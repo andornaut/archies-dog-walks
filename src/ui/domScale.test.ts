@@ -17,8 +17,9 @@ import {
 } from "./domScale.ts";
 import { scrollbarRects } from "./scrollbar.ts";
 
-// Canvas boxes as phones, desktop windows and a dev link's shrunk canvas fit the 360x560 game, at
-// their device pixel ratios: fractional fits and offsets, as Phaser's Scale.FIT gives them.
+// Canvas boxes as phones, desktop windows and a page too short for its width (the canvas narrowed
+// to fit its height) fit the 360x560 game, at their device pixel ratios: fractional fits and
+// offsets, as Phaser's Scale.FIT gives them.
 const CASES = [
   { dpr: 1, width: 360, x: 0, y: 0 },
   { dpr: 1, width: 535.7, x: 412.5, y: 0 },

@@ -7,14 +7,12 @@ import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { type GestureContext, pointerDown, pointerMove } from "./gestures.ts";
 import { walkPagePoint } from "./pageTap.ts";
 
-// The game page in a browser tab: #game is the frame's width, from under the 33px nav bar to over
-// the 24px dev bar, and the canvas fills it as src/main.ts asks of Phaser's Scale Manager
+// The game page in a browser tab with no safe-area insets: #game is the whole frame, as
+// src/main.css lays it out, and the canvas fills it as src/main.ts asks of Phaser's Scale Manager
 // (Scale.FIT, autoCenter CENTER_HORIZONTALLY): the largest zoom that fits, fractional included,
 // at #game's top, centred across. The frame is the viewport, or on a touch screen in landscape the
 // viewport turned onto its side by turn (the kit's frameTurnPortraitGame.css), so a portrait
 // frame as tall as the viewport is wide.
-const NAV_BAR = 33;
-const DEV_BAR = 24;
 
 const PAGES = {
   "desktop 1280x720": { turn: 0, viewport: { height: 720, width: 1280 } },
@@ -70,8 +68,7 @@ function framePointInGame(page: Page, point: Point): Point {
 function pageBoxes(page: Page): PageBoxes {
   const { turn, viewport } = PAGES[page];
   const frame = turn === 0 ? viewport : { height: viewport.width, width: viewport.height };
-  const height = frame.height - NAV_BAR - DEV_BAR;
-  const game = { height, width: frame.width, x: 0, y: NAV_BAR };
+  const game = { height: frame.height, width: frame.width, x: 0, y: 0 };
   const zoom = Math.min(game.width / SCREEN_CONFIG.width, game.height / SCREEN_CONFIG.height);
   const width = SCREEN_CONFIG.width * zoom;
   const x = (game.width - width) / 2;
@@ -83,14 +80,14 @@ describe("the game page's canvas", () => {
   it.each([
     ["phone portrait 360x800", 1],
     ["phone portrait 412x915", 412 / 360],
-    ["iPad portrait 820x1180", 1123 / 560],
-    ["iPad portrait 1024x1366", 1309 / 560],
-    ["mouse landscape 1180x820", 763 / 560],
-    ["desktop 1280x720", 663 / 560],
+    ["iPad portrait 820x1180", 1180 / 560],
+    ["iPad portrait 1024x1366", 1366 / 560],
+    ["mouse landscape 1180x820", 820 / 560],
+    ["desktop 1280x720", 720 / 560],
     ["phone turned -90 800x360", 1],
     ["phone turned 90 800x360", 1],
-    ["iPad turned -90 1180x820", 1123 / 560],
-    ["iPad turned 90 1180x820", 1123 / 560],
+    ["iPad turned -90 1180x820", 1180 / 560],
+    ["iPad turned 90 1180x820", 1180 / 560],
   ] satisfies readonly [Page, number][])(
     "%s: zoom %f, filling #game's width or height",
     (page, zoom) => {
