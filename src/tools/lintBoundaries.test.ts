@@ -4,6 +4,8 @@ import { ESLint } from "eslint";
 import { expect, it } from "vitest";
 
 const lint = new ESLint({ cwd: fileURLToPath(new URL("../../", import.meta.url)) });
+const KIT_RULE = "@typescript-eslint/no-restricted-imports";
+const KIT_WEB = "@andornaut/game-kit/runtime/web";
 
 it.each([
   ["hud/probe.test.ts", "../testing/probe.ts", false],
@@ -94,11 +96,27 @@ it.each([
   ["scenes/probe.ts", "void document;", undefined],
   ["save/probe.test.ts", "void localStorage;", undefined],
   ["audio/dom/probe.ts", "void document;", undefined],
+  ["home/probe.ts", `import { registerRouter } from "${KIT_WEB}/pwa/dom/launch";`, KIT_RULE],
+  ["save/probe.ts", `import "${KIT_WEB}/save/dom/localSaveStorage";`, KIT_RULE],
+  ["ui/probe.ts", `import "${KIT_WEB}/ui/dom/ui.css";`, KIT_RULE],
+  ["pwa/cachePolicy.ts", `export { launch } from "${KIT_WEB}/pwa/dom/launch";`, KIT_RULE],
+  [
+    "home/probe.ts",
+    `import type { RequiredUpdateState } from "${KIT_WEB}/pwa/dom/launch";`,
+    undefined,
+  ],
+  ["home/probe.ts", `import { runsInAppWindow } from "${KIT_WEB}/pwa/appWindow";`, undefined],
+  ["save/dom/probe.ts", `import "${KIT_WEB}/save/dom/localSaveStorage";`, undefined],
+  ["pwa/probe.ts", `import { registerRouter } from "${KIT_WEB}/pwa/dom/launch";`, undefined],
 ])("holds src/%s with %s to the effects boundary", async (file, text, rule) => {
   const results = await lint.lintText(text, { filePath: `src/${file}` });
   const found = results.flatMap(({ messages }) =>
     messages.flatMap(({ ruleId }) =>
-      ruleId === "no-restricted-globals" || ruleId === "no-restricted-properties" ? [ruleId] : [],
+      ruleId === "no-restricted-globals" ||
+      ruleId === "no-restricted-properties" ||
+      ruleId === KIT_RULE
+        ? [ruleId]
+        : [],
     ),
   );
   expect(found).toEqual(rule === undefined ? [] : [rule]);

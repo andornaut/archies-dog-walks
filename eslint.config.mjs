@@ -137,7 +137,24 @@ const SUPPORT = BANDS.at(-1).rows.flat();
 const LAYER_EXEMPT = [...TEST_FILES, "src/testing/**", "src/**/*.d.ts"];
 
 // Browser and process effects enter at the Platform band, through ports or from callers higher up.
-const PLATFORM_AND_ABOVE = BANDS.slice(BANDS.findIndex(({ band }) => band === "Platform"));
+// Below it, each group holds its own files, less those of a Platform or higher group nested in it.
+const PLATFORM_ROW = BANDS.slice(
+  0,
+  BANDS.findIndex(({ band }) => band === "Platform"),
+).reduce((count, { rows }) => count + rows.length, 0);
+const BELOW_PLATFORM = GROUPS.filter(({ row }) => row < PLATFORM_ROW);
+const NESTED_ABOVE_PLATFORM = GROUPS.filter(
+  ({ group, row }) =>
+    row >= PLATFORM_ROW && BELOW_PLATFORM.some((below) => group.startsWith(`${below.group}/`)),
+);
+// Game Kit's browser-side modules, its dom/ folders and stylesheets, act on the page when they load
+// or run. A type-only import loads nothing, so it stays allowed.
+const KIT_EFFECT_IMPORTS = {
+  allowTypeImports: true,
+  group: ["@andornaut/game-kit/runtime/web/**/dom/**", "@andornaut/game-kit/runtime/web/**/*.css"],
+  message:
+    "Import Game Kit's browser-side modules at the Platform edge, or import only their types.",
+};
 const EFFECT_GLOBALS = Object.entries({
   "Keep browser DOM access at the Platform edge.": [
     "addEventListener",
@@ -312,12 +329,10 @@ export default defineConfig(
     },
   },
   {
-    files: ["src/**/*.ts"],
-    ignores: [
-      ...PLATFORM_AND_ABOVE.flatMap(({ rows }) => rows.flat()).map(groupFiles),
-      ...LAYER_EXEMPT,
-    ],
+    files: BELOW_PLATFORM.map(({ group }) => groupFiles(group)),
+    ignores: [...NESTED_ABOVE_PLATFORM.map(({ group }) => groupFiles(group)), ...LAYER_EXEMPT],
     rules: {
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [KIT_EFFECT_IMPORTS] }],
       "no-restricted-globals": ["error", { checkGlobalObject: true, globals: EFFECT_GLOBALS }],
       "no-restricted-properties": [
         "error",
