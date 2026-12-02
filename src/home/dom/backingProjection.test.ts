@@ -300,15 +300,14 @@ it("projects the slot sign frame without changing hit or pressed-tag geometry", 
         top: `${backing.top - hit.top}px`,
         width: `${backing.width}px`,
       });
-      // The pressed face is forest under white lines, over the focus fill.
-      expect(focusFace.style.display).toBe(pressed ? "none" : "");
+      // The stylesheet draws the pressed face from the pressed attribute; the lines keep their own
+      // colours.
+      expect(view.element.hasAttribute("data-ui-pressed")).toBe(pressed);
       expect(labels.map((label) => label.style.color)).toEqual(
-        pressed
-          ? ["#ffffff", "#ffffff"]
-          : [
-              HOME_LAYOUT.slotSign.headColour,
-              sign.affordable ? HOME_LAYOUT.slotSign.priceColour : GREYED.shortPrice,
-            ].map((colour) => `#${PALETTE[colour].toString(16).padStart(6, "0")}`),
+        [
+          HOME_LAYOUT.slotSign.headColour,
+          sign.affordable ? HOME_LAYOUT.slotSign.priceColour : GREYED.shortPrice,
+        ].map((colour) => `#${PALETTE[colour].toString(16).padStart(6, "0")}`),
       );
       const bounds = labels.map((label, index) => {
         expect(Number.parseFloat(label.style.fontSize!)).toBeCloseTo(8 * pixel);

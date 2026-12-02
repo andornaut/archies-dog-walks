@@ -404,6 +404,18 @@ describe("control state cues", () => {
         "--ui-colour-button-pressed-face:var(--adw-cyan);--ui-colour-button-pressed-text:var(--adw-plum)",
     ],
     [
+      "a slot sign's forest press under white lines",
+      "tile",
+      ".adw-slot-sign",
+      "--ui-colour-button-pressed-face:var(--adw-forest);--ui-colour-button-pressed-text:var(--adw-white)",
+    ],
+    [
+      "a pressed slot sign's lines",
+      "tile",
+      ".adw-slot-sign[data-ui-pressed] .adw-text",
+      "color:var(--ui-colour-button-pressed-text)!important",
+    ],
+    [
       "an available pressed Pet shop row's text",
       "tile",
       ".adw-selection-tile:where([data-picker-selectable])[data-ui-pressed]" +
@@ -551,7 +563,14 @@ describe("control state cues", () => {
       "background-color",
       [".adw-selection-face", ".adw-selection-focus-fill", ".adw-selection-focus-fill)"],
     ],
-    ["slot sign", "tile", ".adw-slot-sign", false, "background-color", [".adw-slot-sign-focus"]],
+    [
+      "slot sign",
+      "tile",
+      ".adw-slot-sign",
+      true,
+      "background-color",
+      [".adw-slot-sign-fill", ".adw-slot-sign-focus"],
+    ],
     [
       "top-bar button",
       "top",

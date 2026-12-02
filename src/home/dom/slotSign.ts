@@ -17,7 +17,6 @@ import {
 } from "../../ui/dom/index.ts";
 import {
   artPixel,
-  cssHex,
   type DomScale,
   GREYED,
   gridRect,
@@ -76,8 +75,8 @@ export function createSlotSign(
   if (fallback !== undefined) {
     paint.append(fallback.element);
   }
-  // The fallback board's fill inside its ink border.
-  const fallbackFill = fallback?.element.firstElementChild as HTMLElement | null | undefined;
+  // The fallback board's fill inside its ink border, which the stylesheet fills while pressed.
+  fallback?.element.firstElementChild?.classList.add("adw-slot-sign-fill");
   const origin = layout.hit;
   const at = slotSignText(fontMetrics(body));
   const focusFace = doc.createElement("span");
@@ -173,15 +172,8 @@ export function createSlotSign(
       const pressDrop = art !== undefined && motion.pressed ? layout.pressDrop : 0;
       const cream = { ...at.cream, y: at.cream.y + pressDrop };
       placeBox(scale, origin, focusFace, cream);
-      // The pressed face is forest under white lines, over any focus fill.
-      focusFace.style.display = motion.pressed ? "none" : "";
-      fallbackFill?.style.setProperty(
-        "background-color",
-        cssHex(motion.pressed ? PALETTE.forest : PALETTE.cream),
-      );
-      labels.forEach((label, i) => {
-        label.style.color = cssHex(motion.pressed ? PALETTE.white : lines[i]!.colour);
-      });
+      // The stylesheet draws the pressed face's fill and lines from Game Kit's press slots.
+      button.setPressed(motion.pressed);
       placeBackedText(
         body,
         scale,

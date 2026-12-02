@@ -197,10 +197,14 @@
   }
 }
 
-/* The slot sign's focus colours are Game Kit's focus slots, set here once and once again in forced
-   colours; its focus fills its inner text panel. Its press draws its pressed art (slotSign.ts). */
+/* The slot sign's focus and press colours are Game Kit's theme state slots, set here once and once
+   again in forced colours. Its focus fills its inner text panel. Pressed (data-ui-pressed, which
+   slotSign.ts sets) it draws its pressed art with no focus fill, its lines in the press text colour
+   and, with no art, its fallback board in the press face colour. */
 .adw-slot-sign {
   --ui-colour-button-focus-face: var(--adw-cyan);
+  --ui-colour-button-pressed-face: var(--adw-forest);
+  --ui-colour-button-pressed-text: var(--adw-white);
 }
 .adw-slot-sign-focus {
   display: none;
@@ -212,7 +216,7 @@
 .adw-slot-sign.ui-standard-button:focus-visible > .ui-button-face > [aria-hidden="true"] {
   opacity: 1;
 }
-.adw-slot-sign:is(
+.adw-slot-sign:not([data-ui-pressed]):is(
     :focus-visible,
     .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
   )
@@ -220,10 +224,18 @@
   display: block;
   background-color: var(--ui-colour-button-focus-face);
 }
+.adw-slot-sign[data-ui-pressed] .adw-slot-sign-fill {
+  background-color: var(--ui-colour-button-pressed-face) !important;
+}
+.adw-slot-sign[data-ui-pressed] .adw-text {
+  color: var(--ui-colour-button-pressed-text) !important;
+}
 @media (forced-colors: active) {
   .adw-slot-sign {
     --ui-colour-button-focus-face: Highlight;
     --ui-colour-button-focus-text: HighlightText;
+    --ui-colour-button-pressed-face: ButtonFace;
+    --ui-colour-button-pressed-text: ButtonText;
   }
   .adw-slot-sign-focus {
     forced-color-adjust: none;
