@@ -20,7 +20,7 @@ export interface NativeMotionIndex {
 export interface NativeMotionCapture {
   index?: NativeMotionIndex;
 }
-export const readonlyMembers = (members: Set<MoverPlacement>): ReadonlySet<MoverPlacement> => {
+const readonlyMembers = (members: Set<MoverPlacement>): ReadonlySet<MoverPlacement> => {
   const view: ReadonlySet<MoverPlacement> = Object.freeze({
     [Symbol.iterator]: () => members[Symbol.iterator](),
     entries: () => members.entries(),

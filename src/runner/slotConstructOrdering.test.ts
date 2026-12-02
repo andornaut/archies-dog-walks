@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
 import type { PreparedSlotKind } from "./slotCandidates.ts";
 import * as preparation from "./slotCandidates.ts";
@@ -111,11 +112,7 @@ function profiles() {
     weight: 1,
   };
   const compile = (source: SlotSource<string>) =>
-    preparation.prepareSlotKind(
-      { draws: () => 0.5, hops: () => 0.5, steps: () => 0.5 },
-      geometry,
-      source,
-    );
+    prepareSlotKind({ draws: () => 0.5, hops: () => 0.5, steps: () => 0.5 }, geometry, source);
   return {
     exit: compile(exit),
     fixed: compile(fixed),

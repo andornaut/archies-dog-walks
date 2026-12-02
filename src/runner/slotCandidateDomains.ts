@@ -30,8 +30,7 @@ export type SlotMotionTiers =
       readonly tiers: readonly number[];
       readonly draws: readonly MoverDraws[];
     }
-  | { readonly status: "unknown" }
-  | { readonly status: "budget" };
+  | { readonly status: "unknown" };
 export interface SlotCandidateOrder {
   readonly rows: readonly number[];
   readonly columns: readonly number[];
@@ -454,14 +453,11 @@ export function createSlotCandidateDomains<Kind extends string>(
       }
       return result;
     },
-    motionTiers(
-      work: { readonly propagate: () => boolean },
-      prepared: PreparedSlotKind<Kind>,
-    ): SlotMotionTiers {
-      const indexed = projection.motionTiers(work, prepared);
+    motionTiers(prepared: PreparedSlotKind<Kind>): SlotMotionTiers {
+      const indexed = projection.motionTiers(prepared);
       if (indexed.status !== "tiers") {
         motionTiers.delete(prepared);
-        return indexed.status === "budget" ? { status: "budget" } : { status: "unknown" };
+        return { status: "unknown" };
       }
       let saved = motionTiers.get(prepared);
       if (saved === undefined || saved.members !== indexed.members) {

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import type { MoverSpec } from "./moverModel.ts";
 import {
   isNativeSlotPreparation,
   nativeSlotPreparationOrderingHint,
-  prepareSlotKind,
   prepareSlotKindWithin,
 } from "./slotCandidates.ts";
 import type { SlotSource } from "./slotConfig.ts";

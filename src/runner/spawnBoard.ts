@@ -103,12 +103,10 @@ export class SpawnBoard<Kind extends string> {
     this.standingFit = {
       bodyRefusal: (cell, footprint) => this.conflicts.moverBodyRefusal(cell, footprint),
       cells: this.cells,
-      completeLaneCheck: true,
       laneMode: mode,
       lanes: this.lanes,
       places: this.places,
       plan,
-      retainBlocks: true,
       rows: this.rows,
       showRefusal: (quota, cell) =>
         this.visibility.visibilityRefusal(this.visibility.standingTrace(quota, cell)),
@@ -203,8 +201,6 @@ export class SpawnBoard<Kind extends string> {
         this.cells.isFreeForRepair(motion, lane, row, blocking)
           ? undefined
           : { mask: laneMask(lane, 1), row, rule: "cells" },
-      clearRun: (span, row) => this.lanes.clearRun(span, row),
-      heldLanes: (row) => this.lanes.heldAt(row),
       leavesRoom: (spots) => this.cells.leavesRoom(this.cells.untaken(spots)),
       occupy: (body) => {
         this.bodies.push(body);

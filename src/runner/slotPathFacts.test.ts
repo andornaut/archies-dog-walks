@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import * as candidates from "./slotCandidates.ts";
 import type { SlotPlacement } from "./slotFeasibility.ts";
 import { guaranteeCompatiblePath } from "./slotPath.ts";
@@ -32,7 +33,7 @@ const geometry: Omit<spawning.SpawnPlan<string>, "quotas"> = {
 };
 const streams = { draws: () => 0.5, hops: () => 0.5, steps: () => 0.5 };
 function fixedFixture(plan = geometry) {
-  const prepared = candidates.prepareSlotKind(streams, plan, {
+  const prepared = prepareSlotKind(streams, plan, {
     compile: () => ({ blocksLane: true, first: true, footprint: { lanes: 1, rows: 1 } }),
     footprint: { lanes: 1, rows: 1 },
     kind: "wall",
@@ -122,7 +123,7 @@ describe("path transition facts", () => {
       roadLength: 300,
       sightLength: 240,
     });
-    const prepared = candidates.prepareSlotKind(streams, fixture.plan, {
+    const prepared = prepareSlotKind(streams, fixture.plan, {
       compile: () => ({
         blocksLane: true,
         first: true,

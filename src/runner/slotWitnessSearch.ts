@@ -322,7 +322,7 @@ export function createSlotWitnessSearch<Kind extends string>(
           return stopped() ? undefined : checked;
         },
         minimumDelivery: work.minimumDelivery,
-        motionTiers: (prepared) => domains.motionTiers({ propagate }, prepared),
+        motionTiers: (prepared) => domains.motionTiers(prepared),
         ordinaryOrder: work.ordinaryOrder,
         partial: recordPartial,
         preparations: (job) => job.preparations(),

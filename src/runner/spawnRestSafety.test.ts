@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { prepareSlotKind, slotPlacementsAt } from "./slotCandidates.ts";
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
+import { slotPlacementsAt } from "./slotCandidates.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
 import { materialiseSlotPlan } from "./slotPlan.ts";
 import { moverRestSpans, rowSpacing, type SpawnPlan, zoneRows } from "./spawning.ts";

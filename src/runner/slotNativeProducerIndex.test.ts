@@ -9,7 +9,6 @@ import {
   compileSlotKindDomain,
   createSlotPathProjection,
   isNativeSlotPreparation,
-  prepareSlotKind,
   prepareSlotKindWithin,
   slotPlacementsAt,
 } from "./slotCandidates.ts";
@@ -88,15 +87,14 @@ function fixture(kind: "cross" | "ride" = "ride") {
   const template = vi.fn(() => true);
   const prepared = input.prepare(template);
   const projection = createSlotPathProjection(input.geometry, input.path);
-  const propagation = vi.fn(() => true);
-  const tiers = projection.motionTiers({ propagate: propagation }, prepared);
+  const tiers = projection.motionTiers(prepared);
   if (tiers.status !== "tiers") {
     throw Error(`Expected producer draw tiers, received ${tiers.status}`);
   }
   const selected = tiers.members[0]!;
   const count = prepared.placements.filter((placement) => selected.has(placement)).length;
   const anchor = { distance: input.path[4]!.distance, lane: 0, row: 4, slot: 0 };
-  return { ...input, anchor, count, prepared, projection, propagation, selected, template, tiers };
+  return { ...input, anchor, count, prepared, projection, selected, template, tiers };
 }
 
 describe("native producer motion indexing", () => {
@@ -125,7 +123,6 @@ describe("native producer motion indexing", () => {
         );
         expect(retain).toHaveBeenCalledTimes(visits);
         expect(isNativeSlotPreparation(rebuilt)).toBe(false);
-        expect(actual.propagation).not.toHaveBeenCalled();
         expect(actual.projection.statistics()).toMatchObject({
           membershipBuilds: 0,
           membershipVisits: 0,
@@ -182,43 +179,36 @@ describe("native producer motion indexing", () => {
   );
 
   it("preserves exact draw identity when a caller attempts an equivalent-value binding replacement", () => {
-    for (const metered of [false, true]) {
-      const input = inputs();
-      const prepared = metered
-        ? input.prepare()
-        : prepareSlotKind(input.streams, input.geometry, input.source);
-      const placement = prepared.placements[0]!;
-      const selected = placement.selection!;
-      const clone = { ...selected.draws };
-      const before = JSON.stringify(prepared);
-      const changed = Reflect.set(selected, "draws", clone);
-      expect(JSON.stringify(prepared)).toBe(before);
-      const projection = createSlotPathProjection(input.geometry, input.path);
-      const tiers = projection.motionTiers({ propagate: () => true }, prepared);
-      if (tiers.status !== "tiers") {
-        throw Error("Expected native draw groups after equivalent-value replacement attempt");
-      }
-      const draws = [
-        ...new Set([
-          prepared.draws!,
-          ...prepared.placements.map((entry) => entry.selection!.draws),
-        ]),
-      ];
-      expect(tiers.draws.length).toBe(draws.length);
-      draws.forEach((draw, ordinal) => {
-        expect(tiers.draws[ordinal]).toBe(draw);
-        expect([...tiers.members[ordinal]!]).toEqual([
-          ...new Set(prepared.placements.filter((entry) => entry.selection!.draws === draw)),
-        ]);
-      });
-      expect(changed).toBe(false);
-      expect(Object.isFrozen(selected)).toBe(true);
-      expect(Object.isFrozen(selected.draws)).toBe(true);
-      expect(Object.isFrozen(prepared.request.mover)).toBe(true);
+    const input = inputs();
+    const prepared = input.prepare();
+    const placement = prepared.placements[0]!;
+    const selected = placement.selection!;
+    const clone = { ...selected.draws };
+    const before = JSON.stringify(prepared);
+    const changed = Reflect.set(selected, "draws", clone);
+    expect(JSON.stringify(prepared)).toBe(before);
+    const projection = createSlotPathProjection(input.geometry, input.path);
+    const tiers = projection.motionTiers(prepared);
+    if (tiers.status !== "tiers") {
+      throw Error("Expected native draw groups after equivalent-value replacement attempt");
     }
+    const draws = [
+      ...new Set([prepared.draws!, ...prepared.placements.map((entry) => entry.selection!.draws)]),
+    ];
+    expect(tiers.draws.length).toBe(draws.length);
+    draws.forEach((draw, ordinal) => {
+      expect(tiers.draws[ordinal]).toBe(draw);
+      expect([...tiers.members[ordinal]!]).toEqual([
+        ...new Set(prepared.placements.filter((entry) => entry.selection!.draws === draw)),
+      ]);
+    });
+    expect(changed).toBe(false);
+    expect(Object.isFrozen(selected)).toBe(true);
+    expect(Object.isFrozen(selected.draws)).toBe(true);
+    expect(Object.isFrozen(prepared.request.mover)).toBe(true);
   });
 
-  it("keeps copied selectors and unmetered preparations on the complete paid index", () => {
+  it("keeps copied selectors on the complete paid index", () => {
     const actual = fixture();
     const selected = new Set(actual.selected);
     expect(
@@ -235,13 +225,6 @@ describe("native producer motion indexing", () => {
     expect(
       actual.projection.view({ propagate: () => true }, other.prepared, actual.selected),
     ).toEqual({ status: "unknown" });
-    const unmetered = inputs();
-    const prepared = prepareSlotKind(unmetered.streams, unmetered.geometry, unmetered.source);
-    const projection = createSlotPathProjection(unmetered.geometry, unmetered.path);
-    const propagation = vi.fn(() => true);
-    expect(projection.motionTiers({ propagate: propagation }, prepared).status).toBe("tiers");
-    expect(propagation).toHaveBeenCalledTimes(prepared.placements.length);
-    expect(projection.statistics().membershipVisits).toBe(prepared.placements.length);
   });
 
   it("builds the checked alias index lazily for noncontiguous native draw groups", () => {
@@ -252,7 +235,6 @@ describe("native producer motion indexing", () => {
     });
     try {
       const actual = fixture();
-      expect(actual.propagation).not.toHaveBeenCalled();
       const viewed = actual.projection.view(
         { propagate: () => true },
         actual.prepared,
@@ -296,7 +278,6 @@ describe("native producer motion indexing", () => {
     try {
       const actual = fixture();
       expect(actual.count).toBe(0);
-      expect(actual.propagation).not.toHaveBeenCalled();
       const propagation = vi.fn(() => true);
       expect(
         actual.projection.view({ propagate: propagation }, actual.prepared, actual.selected),
@@ -343,10 +324,7 @@ describe("native producer motion indexing", () => {
       }),
     );
     const projection = createSlotPathProjection(input.geometry, input.path);
-    const propagation = vi.fn(() => true);
-    expect(projection.motionTiers({ propagate: propagation }, prepared).status).toBe("tiers");
-    expect(propagation).toHaveBeenCalledTimes(prepared.placements.length);
-    expect(projection.statistics().membershipVisits).toBe(prepared.placements.length);
+    expect(projection.motionTiers(prepared)).toEqual({ status: "unknown" });
     const error = Error("native template callback failure");
     expect(() =>
       input.prepare(
@@ -411,9 +389,7 @@ describe("native producer motion indexing", () => {
       expect(calls).toBe(actual.count + 1);
       expect(changed).toBe(false);
       expect(JSON.stringify([actual.geometry, actual.path, actual.prepared])).toBe(snapshot);
-      expect(actual.projection.motionTiers({ propagate: () => true }, actual.prepared).status).toBe(
-        "tiers",
-      );
+      expect(actual.projection.motionTiers(actual.prepared).status).toBe("tiers");
       let refused = 0;
       expect(
         actual.projection.view(
@@ -431,7 +407,7 @@ describe("native producer motion indexing", () => {
     const actual = fixture("cross");
     const domains = createSlotCandidateDomains(actual.geometry, actual.path);
     const work = { anchor: () => true, check: () => true, propagate: () => true };
-    const tiers = domains.motionTiers(work, actual.prepared);
+    const tiers = domains.motionTiers(actual.prepared);
     if (tiers.status !== "tiers") {
       throw Error("Expected producer tiers");
     }

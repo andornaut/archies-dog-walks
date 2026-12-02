@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { plannerStreams } from "../testing/movers.ts";
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
 import {
   createSlotPathProjection,
-  prepareSlotKind,
   type SlotPathProjectionView,
   slotPlacementsAt,
 } from "./slotCandidates.ts";

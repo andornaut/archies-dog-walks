@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
 import { GAME_ROAD } from "../testing/planner.ts";
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { assignedMovement } from "./movementAssignments.ts";
 import { moverSpec } from "./moverSpecs.ts";
 import { itemHeight } from "./obstacleGeometry.ts";
 import { auditSlotPlan } from "./slotAudit.ts";
 import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
-import { prepareSlotKind } from "./slotCandidates.ts";
 import type { SlotConfiguration, SlotKind } from "./slotConfig.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
 import { slotMotionStreams, slotRandom, type SlotSeedContext } from "./slotEntropy.ts";

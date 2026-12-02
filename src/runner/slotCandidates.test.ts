@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { moverLeavesMinimumLanes } from "./laneAlternatives.ts";
 import { DART_LIFTS, drawMover, moverRetries } from "./moverDraws.ts";
 import * as motion from "./moverPlanning.ts";
@@ -9,7 +10,6 @@ import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
 import {
   compileSlotKindDomain,
   describeSlotKind,
-  prepareSlotKind,
   slotMotionSelections,
   slotPlacementsAt,
 } from "./slotCandidates.ts";
@@ -221,7 +221,7 @@ describe("native slot motion retry capabilities", () => {
       check: vi.fn(() => true),
       propagate: vi.fn(() => true),
     };
-    const tiers = domains.motionTiers(work, prepared);
+    const tiers = domains.motionTiers(prepared);
     expect(tiers.status).toBe("tiers");
     const order = { columnStart: 0, columns: prepared.columns, motionTier: 0, rows: [20, 21] };
     work.propagate.mockClear();
@@ -274,7 +274,7 @@ describe("native slot motion retry capabilities", () => {
       entries: state.entries,
       laneClosure: () => ({ accepted: true }),
       minimumDelivery: 1,
-      motionTiers: (kind) => domains.motionTiers(work, kind),
+      motionTiers: (kind) => domains.motionTiers(kind),
       omissionAttempts: SLOT_OMISSION_ATTEMPTS.reserve,
       ordinaryOrder: "original",
       partial: () => false,

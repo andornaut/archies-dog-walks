@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import {
   createSlotCandidateDomains,
   type SlotCandidate,
   type SlotSequenceStep,
 } from "./slotCandidateDomains.ts";
-import { prepareSlotKind } from "./slotCandidates.ts";
 import { traverseSlotSources } from "./slotSourceTraversal.ts";
 import { rowSpacing, type SpawnPlan, zoneRows } from "./spawning.ts";
 

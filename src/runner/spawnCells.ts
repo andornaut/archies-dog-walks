@@ -2,7 +2,7 @@ import { itemAt, partitionPoint, removeItem } from "@andornaut/game-kit/runtime/
 
 import { laneMask } from "../layout/index.ts";
 import { alternativeLanesOpen, type LaneAlternativeBlock } from "./laneAlternatives.ts";
-import type { LaneSpan, MoverPath } from "./movers.ts";
+import type { MoverPath } from "./movers.ts";
 import { moverReservationsMayShare } from "./moverSpots.ts";
 import type { FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 import {
@@ -32,14 +32,13 @@ interface Block extends LaneAlternativeBlock {
   row: number;
 }
 
-// How tryBlock tries a block: as a dart's sweep where dart is set and a wall otherwise, kept where
-// keep is set and it is admitted, checking every row's open lanes where wholeZone is set and only
-// the rows it blocks otherwise, each stretch of road open in complete mode only, and a reactive
-// mover's alternative or occupancy lane masks where given.
+// How tryBlock tries a block: as a dart's sweep where dart is set and a wall otherwise, checking
+// every row's open lanes where wholeZone is set and only the rows it blocks otherwise, each
+// stretch of road open in complete mode only, and a reactive mover's alternative or occupancy lane
+// masks where given.
 export interface BlockTrial {
   readonly alternatives?: readonly number[] | undefined;
   readonly dart?: boolean;
-  readonly keep?: boolean;
   readonly mode?: "complete" | "partial";
   readonly occupancy?: readonly number[] | undefined;
   readonly wholeZone?: boolean;
@@ -116,19 +115,11 @@ export class LaneBlocks {
   // Blocks the footprint's lanes and returns the refusal, or undefined when they keep clear of
   // the path, leave minOpenLanes open in every window and gap they block and leave each stretch
   // of road open in every window they block (openStretches), counting them as a dart's sweep
-  // where the trial is a dart's and as a wall otherwise. Undoes the block unless the trial keeps
-  // it and it is admitted.
+  // where the trial is a dart's and as a wall otherwise, then undoes the block.
   tryBlock(trial: BlockTrial, cell: Cell, footprint: Footprint): FeasibilityWitness | undefined {
     const { blocked, gapBlocked, plan } = this;
     const { laneCount, minOpenLanes } = plan;
-    const {
-      alternatives,
-      dart = false,
-      keep = false,
-      mode = "complete",
-      occupancy,
-      wholeZone,
-    } = trial;
+    const { alternatives, dart = false, mode = "complete", occupancy, wholeZone } = trial;
     const offPath = this.pathRefusal(cell, footprint);
     if (offPath !== undefined) {
       return offPath;
@@ -185,17 +176,12 @@ export class LaneBlocks {
     } else if (refusal === undefined && wholeZone === true) {
       refusal = this.openLanesRefusal(mode);
     }
-    if (refusal === undefined && keep) {
-      this.blocks.push(trialBlock);
+    for (let row = cell.row; row <= lastRow; row++) {
+      blocked[row] = this.blockedBefore[row] ?? 0;
+      swept[row] = sweptBefore[row] ?? 0;
     }
-    if (refusal !== undefined || !keep) {
-      for (let row = cell.row; row <= lastRow; row++) {
-        blocked[row] = this.blockedBefore[row] ?? 0;
-        swept[row] = sweptBefore[row] ?? 0;
-      }
-      for (let row = cell.row; row <= lastGap; row++) {
-        gapBlocked[row] = this.gapBefore[row] ?? 0;
-      }
+    for (let row = cell.row; row <= lastGap; row++) {
+      gapBlocked[row] = this.gapBefore[row] ?? 0;
     }
     return refusal;
   }
@@ -271,50 +257,6 @@ export class LaneBlocks {
       }
     }
     return undefined;
-  }
-
-  // The block kept last.
-  latest(): Block {
-    return itemAt(this.blocks, this.blocks.length - 1);
-  }
-
-  // Drops a block kept, and recomputes the lanes blocked in the windows and gaps it overlapped
-  // from the blocks still kept, including the separate wall and dart masks.
-  remove(block: Block): void {
-    removeItem(block, this.blocks);
-    const first = block.row;
-    const last = Math.max(block.lastRow, block.lastGap);
-    this.blocked.fill(0, first, last + 1);
-    this.gapBlocked.fill(0, first, last + 1);
-    this.dartBlocked.fill(0, first, last + 1);
-    this.wallBlocked.fill(0, first, last + 1);
-    for (const kept of this.blocks) {
-      for (let row = Math.max(first, kept.row); row <= Math.min(last, kept.lastRow); row++) {
-        addLanes(row, kept.covered, this.blocked);
-        addLanes(row, kept.covered, kept.dart ? this.dartBlocked : this.wallBlocked);
-      }
-      for (let row = Math.max(first, kept.row); row <= Math.min(last, kept.lastGap); row++) {
-        addLanes(row, kept.covered, this.gapBlocked);
-      }
-    }
-  }
-
-  // The longest run of rows through row whose windows leave any one of span's lanes unblocked.
-  clearRun(span: LaneSpan, row: number): number {
-    const { blocked } = this;
-    let best = 0;
-    for (let lane = span.first; lane < span.first + span.count; lane++) {
-      const bit = 1 << lane;
-      let run = 1;
-      for (let r = row - 1; r >= 0 && ((blocked[r] ?? 0) & bit) === 0; r--) {
-        run += 1;
-      }
-      for (let r = row + 1; r < blocked.length && ((blocked[r] ?? 0) & bit) === 0; r++) {
-        run += 1;
-      }
-      best = Math.max(best, run);
-    }
-    return best;
   }
 
   // Whether no wide spawn's hit box is on rows first to last or a row either side of them.

@@ -1,7 +1,7 @@
 import { deepFreeze } from "./deepFreeze.ts";
-import type { MoverDraws, MoverPlacement } from "./moverModel.ts";
+import type { MoverPlacement } from "./moverModel.ts";
 import { leavesPathOpen } from "./moverSpots.ts";
-import { type MotionIndex, readonlyMembers } from "./slotDomainCompile.ts";
+import type { MotionIndex } from "./slotDomainCompile.ts";
 import type { SlotPlacement } from "./slotFeasibility.ts";
 import {
   type Geometry,
@@ -64,18 +64,8 @@ export function createSlotPathProjection<Kind extends string>(
   type PropagationBudget = PathProjectionBudget & { readonly kind: "propagation" };
   interface PreparationIndex {
     readonly aliases: ReadonlyMap<MoverPlacement, readonly number[]>;
-    readonly motion: MotionIndex | undefined;
   }
   const indices = new WeakMap<PreparedSlotKind<Kind>, PreparationIndex>();
-  const nativeRanges = new WeakMap<
-    ReadonlySet<MoverPlacement>,
-    {
-      readonly end: number;
-      readonly first: number;
-      readonly index: PreparationIndex;
-      readonly prepared: PreparedSlotKind<Kind>;
-    }
-  >();
   const views = new WeakMap<
     SlotPathProjectionView<Kind>,
     {
@@ -131,12 +121,6 @@ export function createSlotPathProjection<Kind extends string>(
       return cached;
     }
     const aliases = new Map<MoverPlacement, number[]>();
-    const kind = prepared.request.mover?.motion.kind;
-    const draws = prepared.draws === undefined ? [] : [prepared.draws];
-    const members: Set<MoverPlacement>[] = draws.map(() => new Set());
-    const ranges = draws.map(() => ({ contiguous: true, end: 0, first: -1 }));
-    const byDraw = new Map<MoverDraws, number>(draws.map((draw, ordinal) => [draw, ordinal]));
-    let motion = !prepared.herring && draws.length > 0 && (kind === "cross" || kind === "ride");
     for (let ordinal = 0; ordinal < prepared.placements.length; ordinal++) {
       if (!work.propagate()) {
         return { kind: "propagation", status: "budget" };
@@ -149,48 +133,12 @@ export function createSlotPathProjection<Kind extends string>(
         aliases.set(placement, occurrences);
       }
       occurrences.push(ordinal);
-      motion &&= (placement.rank ?? 0) === 0;
-      if (motion) {
-        const selected = placement.selection?.draws ?? prepared.draws!;
-        let tier = byDraw.get(selected);
-        if (tier === undefined) {
-          tier = draws.length;
-          byDraw.set(selected, tier);
-          draws.push(selected);
-          members.push(new Set());
-          ranges.push({ contiguous: true, end: 0, first: -1 });
-        }
-        members[tier]!.add(placement);
-        const range = ranges[tier]!;
-        if (range.first === -1) {
-          range.first = ordinal;
-        } else {
-          range.contiguous &&= range.end === ordinal;
-        }
-        range.end = ordinal + 1;
-      }
     }
     if (!current(prepared)) {
       return { status: "unknown" };
     }
-    // Publish grouping and all alias ordinals together only after complete billed work.
-    const built: PreparationIndex = {
-      aliases,
-      motion: motion
-        ? { draws: Object.freeze(draws), members: Object.freeze(members.map(readonlyMembers)) }
-        : undefined,
-    };
-    built.motion?.members.forEach((selected, ordinal) => {
-      const range = ranges[ordinal]!;
-      if (range.contiguous) {
-        nativeRanges.set(selected, {
-          end: range.end,
-          first: Math.max(0, range.first),
-          index: built,
-          prepared,
-        });
-      }
-    });
+    // Publish all alias ordinals together only after complete billed work.
+    const built: PreparationIndex = { aliases };
     indices.set(prepared, built);
     stats.membershipBuilds++;
     return built;
@@ -416,13 +364,10 @@ export function createSlotPathProjection<Kind extends string>(
       }
       return { status: "current" };
     },
+    // The draw groups the native producer captured when it compiled the preparation.
     motionTiers(
-      work: { readonly propagate: () => boolean },
       prepared: PreparedSlotKind<Kind>,
-    ):
-      | ({ readonly status: "tiers" } & MotionIndex)
-      | PropagationBudget
-      | { readonly status: "unknown" } {
+    ): ({ readonly status: "tiers" } & MotionIndex) | { readonly status: "unknown" } {
       const kind = prepared.request.mover?.motion.kind;
       if (
         prepared.herring ||
@@ -433,15 +378,9 @@ export function createSlotPathProjection<Kind extends string>(
         return { status: "unknown" };
       }
       const producer = nativeSlotPreparationOf(prepared)!.motion;
-      if (producer !== undefined) {
-        return { ...producer.motion, status: "tiers" };
-      }
-      const saved = index(work, prepared);
-      return "status" in saved
-        ? saved
-        : saved.motion === undefined
-          ? { status: "unknown" }
-          : { ...saved.motion, status: "tiers" };
+      return producer === undefined
+        ? { status: "unknown" }
+        : { ...producer.motion, status: "tiers" };
     },
     statistics() {
       return { ...stats };
@@ -464,12 +403,7 @@ export function createSlotPathProjection<Kind extends string>(
         return { kind: "propagation", status: "budget" };
       }
       // Native draw groups retain their original occurrence order, including aliases.
-      const indexedRange = nativeRanges.get(selectedRefs);
-      const range =
-        nativeSlotPreparationOf(prepared)!.motion?.ranges.get(selectedRefs) ??
-        (indexedRange?.prepared === prepared && indexedRange.index === indices.get(prepared)
-          ? indexedRange
-          : undefined);
+      const range = nativeSlotPreparationOf(prepared)!.motion?.ranges.get(selectedRefs);
       if (range !== undefined) {
         if (range.first === range.end) {
           return current(prepared) ? { status: "empty-view" } : { status: "unknown" };

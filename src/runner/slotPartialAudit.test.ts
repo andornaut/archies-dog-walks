@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { auditSlotPartialPlan, auditSlotPlan } from "./slotAudit.ts";
-import { prepareSlotKind, slotPlacementsAt } from "./slotCandidates.ts";
+import { slotPlacementsAt } from "./slotCandidates.ts";
 import type { SlotConfiguration, SlotKind } from "./slotConfig.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
 import { minimumSlotDelivery, type SlotOmission } from "./slotDelivery.ts";

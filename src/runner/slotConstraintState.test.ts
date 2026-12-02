@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { TEST_TUNING } from "../testing/tuning.ts";
 import { moverSpec } from "./moverSpecs.ts";
 import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
-import { prepareSlotKind, slotPlacementsAt } from "./slotCandidates.ts";
+import { slotPlacementsAt } from "./slotCandidates.ts";
 import {
   createSlotConstraintState,
   createSlotConstructionState,

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import * as moverDraws from "./moverDraws.ts";
 import type { MoverDraws, MoverPlacement } from "./moverModel.ts";
 import * as moverPlanning from "./moverPlanning.ts";
-import { createSlotPathProjection, prepareSlotKind, slotPlacementsAt } from "./slotCandidates.ts";
+import { createSlotPathProjection, slotPlacementsAt } from "./slotCandidates.ts";
 import { rowSpacing, type SpawnPlan, zoneRows } from "./spawning.ts";
 
 function fixture() {
@@ -53,7 +54,7 @@ function fixture() {
     lane: 4,
   }));
   const projection = createSlotPathProjection(geometry, path);
-  const built = projection.motionTiers({ propagate: () => true }, prepared);
+  const built = projection.motionTiers(prepared);
   if (built.status !== "tiers") {
     throw Error(`Expected native draw groups, received ${built.status}`);
   }
@@ -88,7 +89,7 @@ describe("native whole-profile motion ranges", () => {
       expect(result.status).toBe("view");
       expect(propagate).toHaveBeenCalledTimes(count + 1);
       expect(count).toBeGreaterThan(selected.size);
-      expect(projection.statistics().membershipVisits).toBe(prepared.placements.length);
+      expect(projection.statistics().membershipVisits).toBe(0);
       if (result.status !== "view") {
         throw Error("Expected native range view");
       }
@@ -179,8 +180,8 @@ describe("native whole-profile motion ranges", () => {
     expect(projection.view({ propagate: complete }, prepared, selected).status).toBe("view");
     expect(complete).toHaveBeenCalledTimes(count + 1);
     expect(projection.statistics()).toMatchObject({
-      membershipBuilds: 1,
-      membershipVisits: prepared.placements.length,
+      membershipBuilds: 0,
+      membershipVisits: 0,
     });
     const error = Error("native copy interruption");
     expect(() =>

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { visibleMoverRows } from "./moverCoverage.ts";
 import { createSlotCandidateDomains, type SlotCandidate } from "./slotCandidateDomains.ts";
-import { type PreparedSlotKind, prepareSlotKind } from "./slotCandidates.ts";
+import type { PreparedSlotKind } from "./slotCandidates.ts";
 import type { SlotSource } from "./slotConfig.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
 import { coverageLeadingRows, quietCoverage } from "./slotCoverage.ts";

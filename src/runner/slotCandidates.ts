@@ -4,7 +4,6 @@ export {
   isNativeSlotPreparation,
   nativeSlotPreparationOrderingHint,
   type PreparedSlotKind,
-  prepareSlotKind,
   prepareSlotKindWithin,
   type SlotKindDescriptor,
   type SlotPreparationOrdering,

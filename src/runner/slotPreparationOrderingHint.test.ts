@@ -1,11 +1,8 @@
 import { expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
-import {
-  isNativeSlotPreparation,
-  nativeSlotPreparationOrderingHint,
-  prepareSlotKind,
-} from "./slotCandidates.ts";
+import { isNativeSlotPreparation, nativeSlotPreparationOrderingHint } from "./slotCandidates.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
 import { rowSpacing, type SpawnPlan, zoneRows } from "./spawning.ts";
 

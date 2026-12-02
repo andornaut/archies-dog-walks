@@ -21,8 +21,6 @@ import {
 // (showRefusal) and for sharing road with a planned mover's body (bodyRefusal).
 export interface StandingFitContext {
   readonly laneMode?: "complete" | "partial";
-  readonly completeLaneCheck?: true;
-  readonly retainBlocks?: true;
   readonly plan: SpawnPlan<string>;
   readonly rows: readonly number[];
   readonly spacing: number;
@@ -91,11 +89,7 @@ export function standingRefusal(
   }
   return (
     places.refusal(blockingPlace(plan, rows, quota, cell, footprint)) ??
-    lanes.tryBlock(
-      { mode: context.laneMode ?? "complete", wholeZone: context.completeLaneCheck ?? false },
-      cell,
-      footprint,
-    )
+    lanes.tryBlock({ mode: context.laneMode ?? "complete", wholeZone: true }, cell, footprint)
   );
 }
 export function keepStanding(
@@ -114,11 +108,7 @@ export function keepStanding(
     if (footprint.lanes >= WIDE_LANES) {
       lanes.markWide(1, cell.row, lastHitRow(plan, spacing, cell, footprint));
     }
-    if (context.retainBlocks === true) {
-      lanes.retainBlock(cell, footprint);
-    } else {
-      lanes.tryBlock({ keep: true }, cell, footprint);
-    }
+    lanes.retainBlock(cell, footprint);
     places.add(blockingPlace(plan, rows, quota, cell, footprint));
   }
 }

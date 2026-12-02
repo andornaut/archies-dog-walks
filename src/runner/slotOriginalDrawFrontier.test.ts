@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import * as moverPlanning from "./moverPlanning.ts";
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { createSlotCandidateDomains, type SlotCandidateOrder } from "./slotCandidateDomains.ts";
-import { createSlotPathProjection, prepareSlotKind, slotPlacementsAt } from "./slotCandidates.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
 import { SLOT_OMISSION_ATTEMPTS } from "./slotDelivery.ts";
 import {
@@ -100,7 +99,7 @@ function fixture() {
     entries: state.entries,
     laneClosure: () => ({ accepted: true }),
     minimumDelivery: 1,
-    motionTiers: (source) => domains.motionTiers(work, source),
+    motionTiers: (source) => domains.motionTiers(source),
     omissionAttempts: SLOT_OMISSION_ATTEMPTS.reserve,
     ordinaryOrder: "original",
     partial: () => false,
@@ -120,7 +119,7 @@ describe("original draw native frontiers", () => {
     const { compile, domains, job, prepared, streams, work } = fixture();
     const snapshot = JSON.stringify(prepared);
     const draws = Object.values(streams).map((stream) => stream.mock.calls.length);
-    const frontiers = domains.motionTiers(work, prepared);
+    const frontiers = domains.motionTiers(prepared);
     expect(frontiers.status).toBe("tiers");
     if (frontiers.status !== "tiers") {
       throw Error("Expected native draw frontiers");
@@ -167,19 +166,11 @@ describe("original draw native frontiers", () => {
 
   it("keeps interrupted membership work charged and resumes without caching a partial view", () => {
     const { domains, job, path, prepared, work } = fixture();
-    expect(domains.motionTiers(work, { ...prepared, herring: true })).toEqual({
-      status: "unknown",
-    });
+    expect(domains.motionTiers({ ...prepared, herring: true })).toEqual({ status: "unknown" });
     expect(
-      domains.motionTiers(work, {
-        ...prepared,
-        placements: [{ ...prepared.placements[0]!, rank: 1 }],
-      }),
+      domains.motionTiers({ ...prepared, placements: [{ ...prepared.placements[0]!, rank: 1 }] }),
     ).toEqual({ status: "unknown" });
-    expect(domains.motionTiers({ ...work, propagate: () => false }, prepared)).toEqual({
-      status: "budget",
-    });
-    const frontiers = domains.motionTiers(work, prepared);
+    const frontiers = domains.motionTiers(prepared);
     expect(frontiers.status).toBe("tiers");
     const order = { columnStart: 0, columns: prepared.columns, motionTier: 0, rows: [1] };
     const before = domains.statistics();
@@ -277,160 +268,15 @@ describe("original draw native frontiers", () => {
     expect(result.witness[0]!.entry.trace.placement!.selection!.draws).toBe(prepared.draws);
     expect(state.entries()).toEqual([]);
   });
-  it("builds native draw groups and every alias ordinal in one shared traversal", () => {
-    const native = moverPlanning.moverPlacementsWithWork;
-    const repeated = vi
-      .spyOn(moverPlanning, "moverPlacementsWithWork")
-      .mockImplementation((...args) => {
-        const values = native(...args);
-        return values.length > 1
-          ? [values[0]!, values[1]!, values[0]!, ...values.slice(2), values[1]!]
-          : values;
-      });
-    try {
-      const { path, prepared } = fixture();
-      const snapshot = JSON.stringify(prepared);
-      const projection = createSlotPathProjection(geometry, path);
-      const propagate = vi.fn(() => true);
-      const indexed = projection.motionTiers({ propagate }, prepared);
-      expect(indexed.status).toBe("tiers");
-      expect(propagate).toHaveBeenCalledTimes(prepared.placements.length);
-      expect(projection.statistics()).toMatchObject({
-        membershipBuilds: 1,
-        membershipVisits: prepared.placements.length,
-      });
-      if (indexed.status !== "tiers") {
-        throw Error("Expected fused native index");
-      }
-      expect(indexed.draws[0]).toBe(prepared.draws);
-      expect(indexed.draws).toEqual([
-        ...new Set([
-          prepared.draws,
-          ...prepared.placements.map((value) => value.selection?.draws ?? prepared.draws),
-        ]),
-      ]);
-      const aliases = prepared.placements.filter((value) => value === prepared.placements[0]);
-      expect(aliases.length).toBeGreaterThan(1);
-      const selected = new Set([prepared.placements.at(-1)!, prepared.placements[0]!]);
-      const issued = projection.view({ propagate }, prepared, selected);
-      expect(issued.status).toBe("view");
-      if (issued.status !== "view") {
-        throw Error("Expected native alias view");
-      }
-      const anchor = {
-        distance: path[1]!.distance,
-        lane: prepared.placements[0]!.lane,
-        row: 1,
-        slot: 0,
-      };
-      const viewed = projection.at({ check: () => true, propagate }, anchor, prepared, issued.view);
-      const expected = slotPlacementsAt(geometry, anchor, prepared).filter((entry) =>
-        selected.has(entry.placement!),
-      );
-      expect(expected.length).toBeGreaterThan(1);
-      expect(viewed).toEqual({ entries: expected, status: "entries" });
-      expect(projection.statistics().membershipVisits).toBe(prepared.placements.length);
-      const warm = vi.fn(() => false);
-      expect(projection.motionTiers({ propagate: warm }, prepared)).toEqual(indexed);
-      expect(warm).not.toHaveBeenCalled();
-      expect(projection.statistics().nativeChecks).toBeGreaterThan(0);
-      expect(JSON.stringify(prepared)).toBe(snapshot);
-    } finally {
-      repeated.mockRestore();
-    }
-  });
-
-  it("reuses an arbitrary selected-reference index when motion tiers are requested later", () => {
-    const { path, prepared } = fixture();
-    const projection = createSlotPathProjection(geometry, path);
-    const selected = prepared.placements[0]!;
-    expect(projection.view({ propagate: () => true }, prepared, new Set([selected])).status).toBe(
-      "view",
-    );
-    const propagate = vi.fn(() => false);
-    expect(projection.motionTiers({ propagate }, prepared).status).toBe("tiers");
-    expect(propagate).not.toHaveBeenCalled();
-    expect(projection.statistics()).toMatchObject({
-      membershipBuilds: 1,
-      membershipVisits: prepared.placements.length,
-    });
-  });
-
-  it("discards both incomplete structures at the last charge boundary and retains spent work", () => {
-    const { path, prepared } = fixture();
-    const projection = createSlotPathProjection(geometry, path);
-    let remaining = prepared.placements.length - 1;
-    const refused = vi.fn(() => remaining-- > 0);
-    expect(projection.motionTiers({ propagate: refused }, prepared)).toEqual({
-      kind: "propagation",
-      status: "budget",
-    });
-    expect(refused).toHaveBeenCalledTimes(prepared.placements.length);
-    expect(projection.statistics()).toMatchObject({
-      membershipBuilds: 0,
-      membershipVisits: prepared.placements.length - 1,
-    });
-    const complete = vi.fn(() => true);
-    expect(projection.motionTiers({ propagate: complete }, prepared).status).toBe("tiers");
-    expect(complete).toHaveBeenCalledTimes(prepared.placements.length);
-    expect(projection.statistics()).toMatchObject({
-      membershipBuilds: 1,
-      membershipVisits: 2 * prepared.placements.length - 1,
-    });
-    const exact = createSlotPathProjection(geometry, path);
-    let allowance = prepared.placements.length;
-    const boundary = vi.fn(() => allowance-- > 0);
-    expect(exact.motionTiers({ propagate: boundary }, prepared).status).toBe("tiers");
-    expect(boundary).toHaveBeenCalledTimes(prepared.placements.length);
-  });
-
-  it("publishes no index after callback interruption and rejects a source change during the traversal", () => {
-    const { path, prepared } = fixture();
-    const projection = createSlotPathProjection(geometry, path);
-    const interrupted = vi.fn(() => {
-      throw Error("fixture-interruption");
-    });
-    expect(() => projection.motionTiers({ propagate: interrupted }, prepared)).toThrow(
-      "fixture-interruption",
-    );
-    expect(projection.statistics().membershipBuilds).toBe(0);
-    const compile = prepared.source.compile;
-    let calls = 0;
-    let replaced: boolean | undefined;
-    expect(
-      projection.motionTiers(
-        {
-          propagate: () => {
-            if (++calls === prepared.placements.length) {
-              replaced = Reflect.set(
-                prepared.source,
-                "compile",
-                (...args: Parameters<typeof compile>) => compile(...args),
-              );
-            }
-            return true;
-          },
-        },
-        prepared,
-      ).status,
-    ).toBe("tiers");
-    expect(calls).toBe(prepared.placements.length);
-    expect(replaced).toBe(false);
-    expect(prepared.source.compile).toBe(compile);
-    expect(projection.statistics().membershipBuilds).toBe(1);
-  });
-
   it("keeps shared indices warm while the frozen source and context reject changes", () => {
-    const { domains, path, prepared, work } = fixture();
-    expect(domains.motionTiers(work, prepared).status).toBe("tiers");
+    const { domains, path, prepared } = fixture();
+    expect(domains.motionTiers(prepared).status).toBe("tiers");
     expect(() => {
       path[0]!.lane = 3;
     }).toThrow(TypeError);
     const warning = prepared.placements[0]!.path.warning;
     expect(Reflect.set(prepared.placements[0]!.path, "warning", warning + 1)).toBe(false);
-    work.propagate.mockClear();
-    expect(domains.motionTiers(work, prepared).status).toBe("tiers");
-    expect(work.propagate).not.toHaveBeenCalled();
-    expect(domains.motionTiers(work, { ...prepared })).toEqual({ status: "unknown" });
+    expect(domains.motionTiers(prepared).status).toBe("tiers");
+    expect(domains.motionTiers({ ...prepared })).toEqual({ status: "unknown" });
   });
 });

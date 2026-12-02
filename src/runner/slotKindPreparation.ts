@@ -5,7 +5,6 @@ import type { MoverDraws, MoverPlacement, MoverStreams } from "./moverModel.ts";
 import { slotFootprint, type SlotSource } from "./slotConfig.ts";
 import {
   compileSlotDomain,
-  compileSlotKindDomain,
   type NativeMotionCapture,
   type NativeMotionIndex,
 } from "./slotDomainCompile.ts";
@@ -91,17 +90,6 @@ export function nativeSlotPreparationOrderingHint(
   }
   const origin = nativePreparations.get(prepared);
   return origin === undefined ? { status: "unknown" } : { hint: origin.ordering, status: "hint" };
-}
-
-export function prepareSlotKind<Kind extends string>(
-  streams: MoverStreams,
-  geometry: Geometry<Kind>,
-  source: SlotSource<Kind>,
-): PreparedSlotKind<Kind> {
-  return nativePreparation(
-    undefined,
-    compileSlotKindDomain(undefined, geometry, describeSlotKind(streams, source)),
-  );
 }
 
 export function prepareSlotKindWithin<Kind extends string>(

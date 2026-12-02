@@ -2,12 +2,13 @@ import * as random from "@andornaut/game-kit/runtime/random";
 import { describe, expect, it, vi } from "vitest";
 
 import { testState } from "../testing/runState.ts";
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { TEST_TUNING } from "../testing/tuning.ts";
 import { moverPlace, moverTell } from "./movers.ts";
 import { moverSpec } from "./moverSpecs.ts";
 import { auditSlotPlan } from "./slotAudit.ts";
 import * as candidateDomains from "./slotCandidateDomains.ts";
-import { prepareSlotKind, slotPlacementsAt } from "./slotCandidates.ts";
+import { slotPlacementsAt } from "./slotCandidates.ts";
 import { apportionSlotCounts, type SlotConfiguration, type SlotKind } from "./slotConfig.ts";
 import * as constraintState from "./slotConstraintState.ts";
 import { coverageLeadingRows, quietCoverage } from "./slotCoverage.ts";

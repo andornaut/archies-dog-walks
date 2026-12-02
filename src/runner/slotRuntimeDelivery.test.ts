@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
-import { prepareSlotKind } from "./slotCandidates.ts";
 import type { SlotKind } from "./slotConfig.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
 import { SLOT_OMISSION_ATTEMPTS } from "./slotDelivery.ts";

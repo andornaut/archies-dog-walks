@@ -45,8 +45,7 @@ export function moverReservationsMayShare(
 // bodyRefusal refuses a mover's body, at distances along the zone, that shares road with a
 // lane-blocking standing spawn placed so far, which a dart may set off over. riderRefusal refuses
 // a lane-blocking rider's hit box within riderFollowGap of that of one recorded by rode, which a
-// grid of movers that block no lane leaves out. heldLanes is the lane mask the path holds on a
-// row, none without it.
+// grid of movers that block no lane leaves out.
 export interface MoverVisibilityProof {
   readonly block: {
     readonly dart: boolean;
@@ -75,7 +74,6 @@ export interface MoverGrid {
     lane: number,
     row: number,
   ): FeasibilityWitness | undefined;
-  clearRun(lanes: LaneSpan, row: number): number;
   leavesRoom(cells: readonly BlockCell[]): boolean;
   occupy(body: MoverBody): void;
   packRefusal(stands: readonly MoverStand[]): FeasibilityWitness | undefined;
@@ -86,18 +84,7 @@ export interface MoverGrid {
     interval: readonly [number, number],
     cells?: readonly BlockCell[],
   ): FeasibilityWitness | undefined;
-  showed?(
-    spawn: MoverSpawn<string>,
-    interval: readonly [number, number],
-    proof?: MoverVisibilityProof,
-    request?: {
-      readonly memberIndex: number;
-      readonly quotaIndex: number;
-      readonly requestedDraws?: MoverDraws;
-    },
-  ): void;
   riderRefusal?(ride: RiderSpan): FeasibilityWitness | undefined;
-  heldLanes?(row: number): number;
   rode?(ride: RiderSpan): void;
 }
 

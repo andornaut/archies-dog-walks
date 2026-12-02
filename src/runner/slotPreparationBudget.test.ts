@@ -1,12 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import type { MoverSpec } from "./moverModel.ts";
 import * as audits from "./slotAudit.ts";
-import {
-  isNativeSlotPreparation,
-  prepareSlotKind,
-  prepareSlotKindWithin,
-} from "./slotCandidates.ts";
+import { isNativeSlotPreparation, prepareSlotKindWithin } from "./slotCandidates.ts";
 import type { SlotKind } from "./slotConfig.ts";
 import * as entropy from "./slotEntropy.ts";
 import { planSlotSpawns, SLOT_LIMITS } from "./slotPlanner.ts";

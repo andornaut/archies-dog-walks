@@ -106,10 +106,6 @@ export function createWitnessSourceOptions<Kind extends string>(
         sourceRows = hinted;
       }
       const frontiers = ports.motionTiers(source);
-      if (frontiers.status === "budget") {
-        exhaust();
-        return;
-      }
       const tiers = frontiers.status === "tiers" ? frontiers.tiers : [undefined];
       let fallback = false;
       for (let index = 0; index < tiers.length || fallback; index++) {

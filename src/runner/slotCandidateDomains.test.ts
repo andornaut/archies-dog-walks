@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { gameData } from "../data/index.ts";
 import { plannerStreams } from "../testing/movers.ts";
 import { GAME_ROAD } from "../testing/planner.ts";
+import { prepareSlotKind } from "../testing/slotPreparation.ts";
 import { assignedMovement } from "./movementAssignments.ts";
 import { moverSpec } from "./moverSpecs.ts";
 import { itemHeight } from "./obstacleGeometry.ts";
@@ -73,7 +74,7 @@ const stopSource = {
 
 describe("compiled native slot domains", () => {
   it("enumerates once with stable identities and exact repeated weighted occurrences", () => {
-    const prepared = native.prepareSlotKind(plannerStreams(3), geometry, {
+    const prepared = prepareSlotKind(plannerStreams(3), geometry, {
       compile: () => ({
         blocksLane: true,
         mover: {
@@ -126,7 +127,7 @@ describe("compiled native slot domains", () => {
     ).toEqual(candidates.map((candidate) => candidate.id));
     expect(domain.at("active:minorMoving:0", repeated, 4, 0)[0]!.id).not.toBe(candidates[0]!.id);
     expect(JSON.stringify(repeated)).toBe(before);
-    const changed = native.prepareSlotKind(plannerStreams(3), geometry, {
+    const changed = prepareSlotKind(plannerStreams(3), geometry, {
       ...prepared.source,
       compile: () => ({
         blocksLane: true,
@@ -180,7 +181,7 @@ describe("compiled native slot domains", () => {
   });
 
   it("replays compact valid sequences without revisiting invalid anchors or hiding budget exits", () => {
-    const prepared = native.prepareSlotKind(plannerStreams(1), geometry, {
+    const prepared = prepareSlotKind(plannerStreams(1), geometry, {
       compile: () => ({ blocksLane: false, footprint: { lanes: 1, rows: 1 }, within: [0, 0.25] }),
       footprint: { lanes: 1, rows: 1 },
       kind: "prize",
@@ -231,7 +232,7 @@ describe("compiled native slot domains", () => {
   });
 
   it("replays filtered native frontiers without rescanning known rejected values", () => {
-    const prepared = native.prepareSlotKind(plannerStreams(1), geometry, {
+    const prepared = prepareSlotKind(plannerStreams(1), geometry, {
       compile: () => ({ blocksLane: false, footprint: { lanes: 1, rows: 1 } }),
       footprint: { lanes: 1, rows: 1 },
       kind: "prize",
@@ -272,7 +273,7 @@ describe("compiled native slot domains", () => {
 
   it("projects trusted stop groups before translation while preserving raw identities and foreign validation", () => {
     const source = stopSource;
-    const prepared = native.prepareSlotKind(
+    const prepared = prepareSlotKind(
       { draws: () => 0.9, hops: () => 0.9, steps: () => 0.9 },
       geometry,
       source,
@@ -294,7 +295,7 @@ describe("compiled native slot domains", () => {
     expect(projected).toMatchObject({ entries: [], status: "entries" });
     expect(projection.statistics().skippedTemplates).toBeGreaterThan(0);
     const evaluations = work.check.mock.calls.length;
-    const another = native.prepareSlotKind(
+    const another = prepareSlotKind(
       { draws: () => 0.9, hops: () => 0.9, steps: () => 0.9 },
       geometry,
       {
@@ -305,7 +306,7 @@ describe("compiled native slot domains", () => {
     expect(projection.at(work, anchor, another)).toMatchObject({ entries: [], status: "entries" });
     expect(work.check).toHaveBeenCalledTimes(evaluations);
     expect(projection.statistics().stopReuse).toBeGreaterThan(0);
-    const unequal = native.prepareSlotKind(
+    const unequal = prepareSlotKind(
       { draws: () => 0.9, hops: () => 0.9, steps: () => 0.9 },
       geometry,
       {
@@ -373,7 +374,7 @@ describe("compiled native slot domains", () => {
       ),
     ]).toEqual([]);
     expect(anchorWork).toHaveBeenCalledTimes(1);
-    const unblocked = native.prepareSlotKind(
+    const unblocked = prepareSlotKind(
       { draws: () => 0.9, hops: () => 0.9, steps: () => 0.9 },
       geometry,
       {
@@ -524,7 +525,7 @@ describe("compiled native slot domains", () => {
     ];
     const movement = assignedMovement(gameData, "yongeStreet", "raccoon")!;
     const footprint = footprintOf(gameData, "raccoon");
-    const prepared = native.prepareSlotKind(
+    const prepared = prepareSlotKind(
       slotMotionStreams({ seed: 3, zoneIndex: 3 }, "active:minorMoving:11", "raccoon"),
       capturedGeometry,
       {
@@ -550,7 +551,7 @@ describe("compiled native slot domains", () => {
     expect(proof).toEqual({ accepted: false, rule: "path" });
     expect(domain.intrinsic(candidate)).toBe(proof);
     const rows = zoneRows(capturedGeometry, rowSpacing({ ...capturedGeometry, quotas: [] }));
-    const blockerPrepared = native.prepareSlotKind(plannerStreams(1), capturedGeometry, {
+    const blockerPrepared = prepareSlotKind(plannerStreams(1), capturedGeometry, {
       compile: () => ({
         blocksLane: true,
         mover: {
@@ -610,7 +611,7 @@ describe("compiled native slot domains", () => {
   });
 
   it("keeps quota and native row bounds as intrinsic facts without pruning occurrences", () => {
-    const within = native.prepareSlotKind(plannerStreams(1), geometry, {
+    const within = prepareSlotKind(plannerStreams(1), geometry, {
       compile: () => ({ blocksLane: false, footprint: { lanes: 1, rows: 1 }, within: [0, 0.25] }),
       footprint: { lanes: 1, rows: 1 },
       kind: "prize",
@@ -621,7 +622,7 @@ describe("compiled native slot domains", () => {
     const outside = domain.at("active:minorFixed:0", within, 10, 0);
     expect(outside).toHaveLength(1);
     expect(domain.intrinsic(outside[0]!)).toEqual({ accepted: false, rule: "quota-span" });
-    const long = native.prepareSlotKind(plannerStreams(1), geometry, {
+    const long = prepareSlotKind(plannerStreams(1), geometry, {
       compile: () => ({ blocksLane: true, footprint: { lanes: 1, rows: 2 } }),
       footprint: { lanes: 1, rows: 2 },
       kind: "long",
@@ -635,7 +636,7 @@ describe("compiled native slot domains", () => {
 
 describe("native path-footprint projection", () => {
   it("rejects shared native footprints before translation and resumes interrupted indexing and proofs", () => {
-    const prepared = native.prepareSlotKind(plannerStreams(3), geometry, {
+    const prepared = prepareSlotKind(plannerStreams(3), geometry, {
       compile: () => ({
         blocksLane: true,
         mover: {
@@ -733,7 +734,7 @@ describe("native path-footprint projection", () => {
       ...stopSource,
       compile: () => ({ ...stopSource.compile(), blocksLane: false }),
     };
-    const prepared = native.prepareSlotKind(plannerStreams(3), geometry, source);
+    const prepared = prepareSlotKind(plannerStreams(3), geometry, source);
     const template = prepared.placements.find((placement) => placement.stop !== undefined)!;
     const heldPath = path.map((row) => ({ ...row, lane: template.stop!.first }));
     const projection = native.createSlotPathProjection(geometry, heldPath);
@@ -753,7 +754,7 @@ describe("native path-footprint projection", () => {
       stopCatalogueReuse: 1,
       stopEvaluations: first.stopEvaluations,
     });
-    const another = native.prepareSlotKind(plannerStreams(3), geometry, source);
+    const another = prepareSlotKind(plannerStreams(3), geometry, source);
     expect(projection.at(work, next, another)).toEqual({ entries: [], status: "entries" });
     expect(projection.statistics().groupLookups).toBeGreaterThan(first.groupLookups);
 
@@ -782,7 +783,7 @@ describe("native path-footprint projection", () => {
 
   it("keeps positive footprints subject to native checks and separates lane spans and anchor rows", () => {
     const rider = (lanes: number) =>
-      native.prepareSlotKind(plannerStreams(3), geometry, {
+      prepareSlotKind(plannerStreams(3), geometry, {
         compile: () => ({
           blocksLane: true,
           mover: {
@@ -835,7 +836,7 @@ describe("native path-footprint projection", () => {
     ];
     expect(steps).toEqual(expected.map((candidate) => ({ candidate, status: "candidate" })));
     expect(domains.statistics().unaryChecks).toBeGreaterThan(0);
-    const prize = native.prepareSlotKind(plannerStreams(3), geometry, {
+    const prize = prepareSlotKind(plannerStreams(3), geometry, {
       ...stopSource,
       compile: () => ({ ...stopSource.compile(), blocksLane: false }),
     });
