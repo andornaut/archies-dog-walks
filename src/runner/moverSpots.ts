@@ -12,8 +12,7 @@ import type {
 import type { LaneSpan, MoverPath } from "./movers.ts";
 import { type MoverCaps, type OnScreen, onScreenOf, screenRefusal } from "./moverScreen.ts";
 import { type RiderSpan, riderSpanOf } from "./riderSpans.ts";
-import type { SpawnRejection } from "./spawnAdmission.ts";
-import type { FeasibilityObserver } from "./spawnFeasibilityDiagnostics.ts";
+import type { FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 
 export function isDartPlacement(placement: Pick<MoverPlacement, "path">): boolean {
   return placement.path.motion === "cross";
@@ -33,20 +32,21 @@ export function moverReservationsMayShare(
   );
 }
 
-// The spawn planner's grid of rows and lanes. block blocks lanes in a row's window for rows rows,
-// as a dart's sweep where dart is set, if every lane-blocking spawn keeps clear of the path, and
-// undoes it unless keep is set. leavesRoom is false when taking the cells would leave too few for
-// the spawns placed later that are never skipped. packFits is true when the pack fits between each
-// stand and every lane-blocking spawn placed so far along the path, and between the stands
-// themselves, and stand records the stands for the spawns placed later. isFree is true when a mover
-// of a motion may take a cell (moverMayTake in spawning.ts). take holds a cell for a mover, a dart
-// if dart is set, so nothing placed later takes it, but a lane-blocking standing spawn where no
-// mover's body comes: occupy records a mover's body, at distances along the zone, for those.
-// clearOf is true when a mover's body, at distances along the zone, shares no road with a
-// lane-blocking standing spawn placed so far, which a dart may set off over. clearOfRiders is true
-// when a lane-blocking rider's hit box keeps riderFollowGap from that of each recorded by rode, which a grid of
-// movers that block no lane leaves out. heldLanes is the lane mask the path holds on a row, none
-// without it.
+// The spawn planner's grid of rows and lanes. Each refusal method returns a check's refusal, or
+// undefined to admit. block blocks lanes in a row's window for rows rows, as a dart's sweep where
+// dart is set, and blockRefusal refuses a block, which it undoes, that crosses the path or leaves
+// too few lanes open. leavesRoom is false when taking the cells would leave too few for the spawns
+// placed later that are never skipped. packRefusal refuses stands where the pack does not fit
+// between each and every lane-blocking spawn placed so far along the path, or between the stands
+// themselves, and stand records the stands for the spawns placed later. cellRefusal refuses a cell
+// a mover of a motion may not take (moverMayTake in spawning.ts). take holds a cell for a mover, a
+// dart if dart is set, so nothing placed later takes it, but a lane-blocking standing spawn where
+// no mover's body comes: occupy records a mover's body, at distances along the zone, for those.
+// bodyRefusal refuses a mover's body, at distances along the zone, that shares road with a
+// lane-blocking standing spawn placed so far, which a dart may set off over. riderRefusal refuses
+// a lane-blocking rider's hit box within riderFollowGap of that of one recorded by rode, which a
+// grid of movers that block no lane leaves out. heldLanes is the lane mask the path holds on a
+// row, none without it.
 export interface MoverVisibilityProof {
   readonly block: {
     readonly dart: boolean;
@@ -62,21 +62,30 @@ export interface MoverVisibilityProof {
 }
 
 export interface MoverGrid {
-  readonly onFailure?: FeasibilityObserver | undefined;
-  block(row: number, lanes: LaneSpan, rows: number, keep: boolean, dart?: boolean): boolean;
-  clearOf(body: MoverBody): boolean;
+  block(row: number, lanes: LaneSpan, rows: number, dart: boolean): void;
+  blockRefusal(
+    row: number,
+    lanes: LaneSpan,
+    rows: number,
+    dart: boolean,
+  ): FeasibilityWitness | undefined;
+  bodyRefusal(body: MoverBody): FeasibilityWitness | undefined;
+  cellRefusal(
+    motion: MoverPath["motion"],
+    lane: number,
+    row: number,
+  ): FeasibilityWitness | undefined;
   clearRun(lanes: LaneSpan, row: number): number;
-  isFree(motion: MoverPath["motion"], lane: number, row: number): boolean;
   leavesRoom(cells: readonly BlockCell[]): boolean;
   occupy(body: MoverBody): void;
-  packFits(stands: readonly MoverStand[]): boolean;
+  packRefusal(stands: readonly MoverStand[]): FeasibilityWitness | undefined;
   stand(stands: readonly MoverStand[]): void;
   take(dart: boolean, lane: number, row: number, rider?: boolean): void;
-  canShow?(
+  showRefusal?(
     spawn: MoverSpawn<string>,
     interval: readonly [number, number],
     cells?: readonly BlockCell[],
-  ): boolean;
+  ): FeasibilityWitness | undefined;
   showed?(
     spawn: MoverSpawn<string>,
     interval: readonly [number, number],
@@ -87,7 +96,7 @@ export interface MoverGrid {
       readonly requestedDraws?: MoverDraws;
     },
   ): void;
-  clearOfRiders?(ride: RiderSpan): boolean;
+  riderRefusal?(ride: RiderSpan): FeasibilityWitness | undefined;
   heldLanes?(row: number): number;
   rode?(ride: RiderSpan): void;
 }
@@ -148,7 +157,7 @@ export function keepMoverSpot(keep: SpotKeep, spec: MoverSpec, spot: Spot): void
   if (body !== undefined) {
     grid.occupy(body);
   }
-  grid.block(spot.row, placement.lanes, placement.rows, true, dart);
+  grid.block(spot.row, placement.lanes, placement.rows, dart);
   grid.stand(standsOf(spot));
   onScreen.push(onScreenOf(placement.path, screenOf(spot)));
 }
@@ -159,70 +168,71 @@ export function moverWithinZone(geometry: { readonly zoneLength: number }, spot:
 }
 
 // What a spot is fitted against: the road's geometry and the zone's length, the screen caps, the
-// planner's grid and the movers on screen that its caps count, and reject, which records why a
-// spot does not fit.
+// planner's grid and the movers on screen that its caps count.
 interface SpotFit {
   readonly caps: MoverCaps;
   readonly geometry: MoverGeometry & { readonly zoneLength: number };
   readonly grid: MoverGrid;
   readonly onScreen: readonly OnScreen[];
-  readonly reject: (reason: SpawnRejection) => false;
 }
 
-export function fitsMoverSpot(
+// A mover spot's refusal, or undefined to admit it: the first rule it fails, of the zone, showing,
+// the screen caps, its cells, a rider's gap, its body, the cells reserved, the pack's room between
+// stands and the open lanes.
+export function moverSpotRefusal(
   fit: SpotFit,
   spec: MoverSpec,
   kind: string | undefined,
   spot: Spot,
-): boolean {
-  const { caps, geometry, grid, onScreen, reject } = fit;
+): FeasibilityWitness | undefined {
+  const { caps, geometry, grid, onScreen } = fit;
   const [start, end] = screenOf(spot);
   const { placement } = spot;
   const { cells } = placement;
   const body = bodyOf(spot);
   const rider = riderSpanOf(geometry, spec, spot.distance + placement.appears, placement);
   if (!moverWithinZone(geometry, spot)) {
-    return reject("outside-zone");
+    return { intrinsic: true, rule: "outside-zone" };
   }
-  if (
-    kind !== undefined &&
-    !(
-      grid.canShow?.(
-        {
-          distance: spot.distance + placement.appears,
-          kind,
-          lane: placement.lane,
-          mover: placement.path,
-        },
-        [start, end],
-        cells.map(({ lane, row }) => ({ lane, row: spot.row + row })),
-      ) ?? true
-    )
-  ) {
-    return false;
+  const hidden =
+    kind === undefined
+      ? undefined
+      : grid.showRefusal?.(
+          {
+            distance: spot.distance + placement.appears,
+            kind,
+            lane: placement.lane,
+            mover: placement.path,
+          },
+          [start, end],
+          cells.map(({ lane, row }) => ({ lane, row: spot.row + row })),
+        );
+  if (hidden !== undefined) {
+    return hidden;
   }
   const crowded = screenRefusal(caps, onScreen, onScreenOf(placement.path, [start, end]));
   if (crowded !== undefined) {
-    grid.onFailure?.(crowded);
-    return reject("screen-cap");
+    return crowded;
   }
-  if (!cells.every(({ lane, row }) => grid.isFree(placement.path.motion, lane, spot.row + row))) {
-    return reject("cells");
+  for (const { lane, row } of cells) {
+    const taken = grid.cellRefusal(placement.path.motion, lane, spot.row + row);
+    if (taken !== undefined) {
+      return taken;
+    }
   }
-  if (!(rider === undefined || (grid.clearOfRiders?.(rider) ?? true))) {
-    return reject("rider-gap");
+  const tailgating = rider === undefined ? undefined : grid.riderRefusal?.(rider);
+  if (tailgating !== undefined) {
+    return tailgating;
   }
-  if (body !== undefined && !grid.clearOf(body)) {
-    return reject("body");
+  const blocked = body === undefined ? undefined : grid.bodyRefusal(body);
+  if (blocked !== undefined) {
+    return blocked;
   }
   if (!grid.leavesRoom(cells.map(({ lane, row }) => ({ lane, row: spot.row + row })))) {
-    return reject("reservation");
-  }
-  if (!grid.packFits(standsOf(spot))) {
-    return reject("pack-gap");
+    return { rule: "reservation" };
   }
   return (
-    grid.block(spot.row, placement.lanes, placement.rows, false, isDartPlacement(placement)) ||
-    reject("open-lanes")
+    grid.packRefusal(standsOf(spot)) ??
+    grid.blockRefusal(spot.row, placement.lanes, placement.rows, isDartPlacement(placement))
   );
 }

@@ -1,8 +1,7 @@
 import { laneMask } from "../layout/index.ts";
 import type { MoverSpec } from "./moverModel.ts";
-import type { SpawnRejection } from "./spawnAdmission.ts";
 import type { LaneBlocks, PlacedPlaces, SpawnCells } from "./spawnCells.ts";
-import type { FeasibilityObserver, FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
+import type { FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 import {
   blockingPlace,
   type Cell,
@@ -17,9 +16,11 @@ import {
   type SpawnQuota,
   WIDE_LANES,
 } from "./spawning.ts";
+// What a standing spawn is fitted against: the zone's rows, the planner's cells, lane blocks and
+// places, and the board's refusals for showing a standing spawn of a quota at a cell
+// (showRefusal) and for sharing road with a planned mover's body (bodyRefusal).
 export interface StandingFitContext {
   readonly laneMode?: "complete" | "partial";
-  onFailure?: FeasibilityObserver;
   readonly completeLaneCheck?: true;
   readonly retainBlocks?: true;
   readonly plan: SpawnPlan<string>;
@@ -28,9 +29,8 @@ export interface StandingFitContext {
   readonly cells: SpawnCells;
   readonly lanes: LaneBlocks;
   readonly places: PlacedPlaces;
-  canShow(quota: SpawnQuota<string>, cell: Cell): boolean;
-  clearOfMovers(cell: Cell, footprint: Footprint): boolean;
-  reject(kind: string, reason: SpawnRejection): false;
+  bodyRefusal(cell: Cell, footprint: Footprint): FeasibilityWitness | undefined;
+  showRefusal(quota: SpawnQuota<string>, cell: Cell): FeasibilityWitness | undefined;
 }
 export function standingSpan(
   context: Pick<StandingFitContext, "plan" | "rows" | "spacing">,
@@ -44,38 +44,31 @@ export function standingSpan(
   const last = lastRowTaken(context.plan, context.spacing, cell, footprint, quota.blocksLane);
   return last >= context.rows.length ? { rule: "outside-rows" } : { last };
 }
-// Reports a refusal to the observer, and admits only without one.
-function reported(
-  onFailure: FeasibilityObserver | undefined,
-  refusal: FeasibilityWitness | undefined,
-): boolean {
-  if (refusal !== undefined) {
-    onFailure?.(refusal);
-  }
-  return refusal === undefined;
-}
-export function fitsStanding(
+// A standing spawn's refusal at a cell, or undefined to admit it: the first rule it fails, of
+// showing, the zone's rows, its cells, the cells reserved, a mover's body, a wide spawn's gap, the
+// pack's room between places and the open lanes.
+export function standingRefusal(
   context: StandingFitContext,
   cell: Cell,
   footprint: Footprint,
   quota: SpawnQuota<string>,
-): boolean {
-  const { canShow, cells, clearOfMovers, lanes, places, plan, reject, rows, spacing } = context;
-  const { blocksLane, kind } = quota;
-  if (!canShow(quota, cell)) {
-    return false;
+): FeasibilityWitness | undefined {
+  const { bodyRefusal, cells, lanes, places, plan, rows, showRefusal, spacing } = context;
+  const hidden = showRefusal(quota, cell);
+  if (hidden !== undefined) {
+    return hidden;
   }
   const span = standingSpan(context, cell, footprint, quota);
   if ("rule" in span) {
-    return reject(kind, span.rule);
+    return { intrinsic: true, rule: span.rule };
   }
   const { last } = span;
   const covered = laneMask(cell.lane, footprint.lanes);
   const standingCells: Cell[] = [];
   for (let row = cell.row; row <= last; row++) {
-    if ((cells.heldFor(row, quota) & covered) !== 0) {
-      context.onFailure?.({ mask: cells.heldFor(row, quota) & covered, row, rule: "cells" });
-      return reject(kind, "cells");
+    const held = cells.heldFor(row, quota) & covered;
+    if (held !== 0) {
+      return { mask: held, row, rule: "cells" };
     }
     for (let lane = cell.lane; lane < cell.lane + footprint.lanes; lane++) {
       standingCells.push({ lane, row });
@@ -83,39 +76,26 @@ export function fitsStanding(
   }
   const needed = cells.untaken(standingCells);
   if (footprint.lanes * footprint.rows > 1 && !cells.leavesRoom(needed)) {
-    return reject(kind, "reservation");
+    return { rule: "reservation" };
   }
-  if (!blocksLane) {
-    return true;
+  if (!quota.blocksLane) {
+    return undefined;
   }
-  if (!clearOfMovers(cell, footprint)) {
-    return reject(kind, "body");
+  const body = bodyRefusal(cell, footprint);
+  if (body !== undefined) {
+    return body;
   }
-  if (
-    footprint.lanes >= WIDE_LANES &&
-    !lanes.clearOfWide(cell.row, lastHitRow(plan, spacing, cell, footprint))
-  ) {
-    context.onFailure?.({
-      lastRow: lastHitRow(plan, spacing, cell, footprint),
-      row: cell.row,
-      rule: "wide-gap",
-    });
-    return reject(kind, "wide-gap");
-  }
-  if (
-    !reported(context.onFailure, places.refusal(blockingPlace(plan, rows, quota, cell, footprint)))
-  ) {
-    return reject(kind, "pack-gap");
+  const lastRow = lastHitRow(plan, spacing, cell, footprint);
+  if (footprint.lanes >= WIDE_LANES && !lanes.clearOfWide(cell.row, lastRow)) {
+    return { lastRow, row: cell.row, rule: "wide-gap" };
   }
   return (
-    reported(
-      context.onFailure,
-      lanes.tryBlock(
-        { mode: context.laneMode ?? "complete", wholeZone: context.completeLaneCheck ?? false },
-        cell,
-        footprint,
-      ),
-    ) || reject(kind, "open-lanes")
+    places.refusal(blockingPlace(plan, rows, quota, cell, footprint)) ??
+    lanes.tryBlock(
+      { mode: context.laneMode ?? "complete", wholeZone: context.completeLaneCheck ?? false },
+      cell,
+      footprint,
+    )
   );
 }
 export function keepStanding(

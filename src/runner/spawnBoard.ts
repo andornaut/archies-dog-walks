@@ -1,19 +1,20 @@
 import { laneMask } from "../layout/index.ts";
 import { deterministicOccupancyMasks, reactiveLaneMasks } from "./laneAlternatives.ts";
 import type { MoverBody, MoverPlacement } from "./moverModel.ts";
+import type { LaneSpan } from "./movers.ts";
 import type { OnScreen } from "./moverScreen.ts";
-import { fitsMoverSpot, keepMoverSpot, leavesPathOpen, type MoverGrid } from "./moverSpots.ts";
+import { keepMoverSpot, leavesPathOpen, type MoverGrid, moverSpotRefusal } from "./moverSpots.ts";
 import type { RiderSpan } from "./riderSpans.ts";
 import { createSpawnBoardConflicts } from "./spawnBoardConflicts.ts";
 import { placementIdentity, spotForPlacement } from "./spawnBoardSpots.ts";
 import { createSpawnBoardVisibility } from "./spawnBoardVisibility.ts";
 import { LaneBlocks, PlacedPlaces, SpawnCells, SpawnRetentionError } from "./spawnCells.ts";
-import type { FeasibilityObserver, FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
+import type { FeasibilityRule, FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 import {
-  fitsStanding,
   holdMoverRests,
   keepStanding,
   type StandingFitContext,
+  standingRefusal,
   standingSpan,
 } from "./spawnFeasibilityRules.ts";
 import {
@@ -42,26 +43,18 @@ export interface SpawnPlacement<Kind extends string> {
 export interface PlacementRejection {
   readonly classification: "intrinsic" | "conflict" | "unattributed";
   readonly conflicts: readonly string[];
-  readonly rule: string;
+  readonly rule: FeasibilityRule;
   readonly witness?: { readonly row?: number; readonly moment?: number };
 }
 export type PlacementResult =
   { readonly accepted: true } | { readonly accepted: false; readonly failure: PlacementRejection };
-// A refusal no native rule names.
-const UNATTRIBUTED: PlacementRejection = {
-  classification: "unattributed",
-  conflicts: [],
-  rule: "unattributed",
-};
-// Each admit or refuse check of the board returns its refusal, or undefined to admit. The
-// feasibility rules the board calls into take boolean checks; passes reports a refusal to the
-// probe that is observing and admits only without one.
+// Each admit or refuse check of the board, and of the feasibility rules it calls into, returns
+// its refusal, or undefined to admit.
 export class SpawnBoard<Kind extends string> {
   private readonly mode: "complete" | "partial";
   private readonly plan: SpawnPlan<Kind>;
   private readonly lookupQuota:
     ((entry: SpawnPlacement<Kind>) => SpawnQuota<Kind> | undefined) | undefined;
-  private observation: FeasibilityObserver | undefined;
   private readonly spacing: number;
   private readonly rows: readonly number[];
   private readonly cells: SpawnCells;
@@ -108,22 +101,17 @@ export class SpawnBoard<Kind extends string> {
       visibilityRefusal: this.visibility.visibilityRefusal,
     });
     this.standingFit = {
-      canShow: (quota, cell) =>
-        this.passes(this.visibility.visibilityRefusal(this.visibility.standingTrace(quota, cell))),
+      bodyRefusal: (cell, footprint) => this.conflicts.moverBodyRefusal(cell, footprint),
       cells: this.cells,
-      clearOfMovers: (cell, footprint) =>
-        this.passes(this.conflicts.moverBodyRefusal(cell, footprint)),
       completeLaneCheck: true,
       laneMode: mode,
       lanes: this.lanes,
       places: this.places,
       plan,
-      reject: (_kind, rule) => {
-        this.passes({ intrinsic: rule === "outside-road" || rule === "outside-rows", rule });
-        return false;
-      },
       retainBlocks: true,
       rows: this.rows,
+      showRefusal: (quota, cell) =>
+        this.visibility.visibilityRefusal(this.visibility.standingTrace(quota, cell)),
       spacing: this.spacing,
     };
     for (const entry of entries) {
@@ -172,69 +160,64 @@ export class SpawnBoard<Kind extends string> {
       ? quota
       : undefined;
   }
-  private passes(refusal: FeasibilityWitness | undefined): boolean {
-    if (refusal !== undefined) {
-      this.observation?.(refusal);
-    }
-    return refusal === undefined;
-  }
   private grid(quota: SpawnQuota<Kind>, entry: SpawnPlacement<Kind>): MoverGrid {
     const blocking = quota.blocksLane;
+    // A mover's reactive alternative and deterministic occupancy lane masks, for a block of span.
+    const { mover } = entry.event;
+    const masks = (span: LaneSpan) => ({
+      alternatives:
+        mover === undefined ? undefined : reactiveLaneMasks(quota.mover!.footprint.lanes, mover),
+      occupancy:
+        mover === undefined
+          ? undefined
+          : deterministicOccupancyMasks(
+              this.plan.laneCount,
+              quota.mover!.footprint.lanes,
+              laneMask(span.first, span.count),
+              mover,
+            ),
+    });
     return {
-      block: (row, span, rows, keep, dart = false) => {
-        if (!blocking) {
-          return this.passes(this.lanes.openLanesRefusal(this.mode));
+      block: (row, span, rows, dart) => {
+        if (blocking) {
+          const { alternatives, occupancy } = masks(span);
+          this.lanes.retainBlock(
+            { lane: span.first, row },
+            { lanes: span.count, rows },
+            dart,
+            alternatives,
+            occupancy,
+          );
         }
-        const cell = { lane: span.first, row };
-        const footprint = { lanes: span.count, rows };
-        const alternatives =
-          entry.event.mover === undefined
-            ? undefined
-            : reactiveLaneMasks(quota.mover!.footprint.lanes, entry.event.mover);
-        const occupancy =
-          entry.event.mover === undefined
-            ? undefined
-            : deterministicOccupancyMasks(
-                this.plan.laneCount,
-                quota.mover!.footprint.lanes,
-                laneMask(span.first, span.count),
-                entry.event.mover,
-              );
-        if (keep) {
-          this.lanes.retainBlock(cell, footprint, dart, alternatives, occupancy);
-          return true;
-        }
-        return this.passes(
-          this.lanes.tryBlock(
-            { alternatives, dart, mode: this.mode, occupancy, wholeZone: true },
-            cell,
-            footprint,
-          ),
-        );
       },
-      canShow: (_event, _interval, cells = []) =>
-        this.passes(this.conflicts.moverShowRefusal(quota, entry, cells)),
-      clearOf: (body) => this.passes(this.conflicts.standingBodyRefusal(body)),
-      clearOfRiders: (ride) => !blocking || this.passes(this.conflicts.riderRefusal(ride)),
+      blockRefusal: (row, span, rows, dart) =>
+        blocking
+          ? this.lanes.tryBlock(
+              { ...masks(span), dart, mode: this.mode, wholeZone: true },
+              { lane: span.first, row },
+              { lanes: span.count, rows },
+            )
+          : this.lanes.openLanesRefusal(this.mode),
+      bodyRefusal: (body) => this.conflicts.standingBodyRefusal(body),
+      cellRefusal: (motion, lane, row) =>
+        this.cells.isFreeForRepair(motion, lane, row, blocking)
+          ? undefined
+          : { mask: laneMask(lane, 1), row, rule: "cells" },
       clearRun: (span, row) => this.lanes.clearRun(span, row),
       heldLanes: (row) => this.lanes.heldAt(row),
-      isFree: (motion, lane, row) =>
-        this.passes(
-          this.cells.isFreeForRepair(motion, lane, row, blocking)
-            ? undefined
-            : { mask: laneMask(lane, 1), row, rule: "cells" },
-        ),
       leavesRoom: (spots) => this.cells.leavesRoom(this.cells.untaken(spots)),
       occupy: (body) => {
         this.bodies.push(body);
       },
-      onFailure: this.observation,
-      packFits: (stands) => !blocking || this.passes(this.places.standsRefusal(stands)),
+      packRefusal: (stands) => (blocking ? this.places.standsRefusal(stands) : undefined),
+      riderRefusal: (ride) => (blocking ? this.conflicts.riderRefusal(ride) : undefined),
       rode: (ride) => {
         if (blocking) {
           this.riders.push(ride);
         }
       },
+      showRefusal: (_event, _interval, cells = []) =>
+        this.conflicts.moverShowRefusal(quota, entry, cells),
       stand: (stands) => {
         if (blocking) {
           for (const stand of stands) {
@@ -251,17 +234,8 @@ export class SpawnBoard<Kind extends string> {
   // The refusal of a placement on the board as it stands, or undefined to admit it: the first
   // native rule it fails, with the placed requests that rule attributes the failure to.
   refusal(entry: SpawnPlacement<Kind>): PlacementRejection | undefined {
-    let rejection: PlacementRejection | undefined;
-    this.observation = (witness) => {
-      rejection ??= this.conflicts.rejection(entry, witness);
-    };
-    this.standingFit.onFailure = this.observation;
-    try {
-      return this.fits(entry) ? undefined : (rejection ?? UNATTRIBUTED);
-    } finally {
-      this.observation = undefined;
-      delete this.standingFit.onFailure;
-    }
+    const witness = this.placementRefusal(entry);
+    return witness === undefined ? undefined : this.conflicts.rejection(entry, witness);
   }
 
   // The first row of the complete board without each stretch of road open, or undefined.
@@ -279,8 +253,8 @@ export class SpawnBoard<Kind extends string> {
 
   checkIntrinsic(
     entry: SpawnPlacement<Kind>,
-  ): { readonly accepted: true } | { readonly accepted: false; readonly rule: string } {
-    const fail = (rule: string) => ({ accepted: false as const, rule });
+  ): { readonly accepted: true } | { readonly accepted: false; readonly rule: FeasibilityRule } {
+    const fail = (rule: FeasibilityRule) => ({ accepted: false as const, rule });
     const quota = this.quota(entry);
     if (quota === undefined) {
       return fail("request-identity");
@@ -352,44 +326,40 @@ export class SpawnBoard<Kind extends string> {
     return { accepted: true };
   }
 
-  private fits(entry: SpawnPlacement<Kind>): boolean {
+  // The first native rule a placement fails on the board as it stands, or undefined to admit it.
+  private placementRefusal(entry: SpawnPlacement<Kind>): FeasibilityWitness | undefined {
     const intrinsic = this.checkIntrinsic(entry);
     if (!intrinsic.accepted) {
-      return this.passes({ intrinsic: true, rule: intrinsic.rule });
+      return { intrinsic: true, rule: intrinsic.rule };
     }
     const quota = this.quota(entry)!;
     if (this.entries.some((other) => placementIdentity(other) === placementIdentity(entry))) {
-      return this.passes({ requests: [placementIdentity(entry)], rule: "duplicate-request" });
+      return { requests: [placementIdentity(entry)], rule: "duplicate-request" };
     }
     if (entry.herring) {
       return (
-        this.passes(this.visibility.visibilityRefusal(entry.trace)) &&
-        this.passes(this.lanes.openLanesRefusal(this.mode))
+        this.visibility.visibilityRefusal(entry.trace) ?? this.lanes.openLanesRefusal(this.mode)
       );
     }
     const row = entry.trace.placement?.block.row ?? this.rows.indexOf(entry.event.distance);
     if (entry.event.mover === undefined) {
-      if (!quota.blocksLane && !this.passes(this.lanes.openLanesRefusal(this.mode))) {
-        return false;
-      }
-      return fitsStanding(
-        this.standingFit,
-        { lane: entry.event.lane, row },
-        quotaFootprint(quota),
-        quota,
+      return (
+        (quota.blocksLane ? undefined : this.lanes.openLanesRefusal(this.mode)) ??
+        standingRefusal(
+          this.standingFit,
+          { lane: entry.event.lane, row },
+          quotaFootprint(quota),
+          quota,
+        )
       );
     }
     const spot = spotForPlacement(this.rows, entry, false)!;
-    return fitsMoverSpot(
+    return moverSpotRefusal(
       {
         caps: this.plan.moverCaps,
         geometry: this.geometry,
         grid: this.grid(quota, entry),
         onScreen: quota.blocksLane ? this.screens : this.prizeScreens,
-        reject: (rule) => {
-          this.passes({ intrinsic: rule === "outside-zone", rule });
-          return false;
-        },
       },
       quota.mover!,
       quota.kind,
