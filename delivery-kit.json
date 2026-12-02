@@ -3,7 +3,7 @@
   "git": { "main": "main", "remote": "origin", "github": "andornaut/archies-dog-walks" },
   "schedule": { "departures": ["10"], "timezone": "America/Toronto" },
   "gate": {
-    "image": "sha256:578e112393a279ba4ab9943946713f675ef7227e05ec42f6f77cedfa9022ebaa",
+    "image": "sha256:118c26ac5e40e0534323950e803d7d6e663d3b1d9503a4b32fe96f28a231d1f5",
     "install": "npm ci",
     "steps": [
       { "name": "lint", "run": "tests/container/check lint" },
