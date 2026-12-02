@@ -1,11 +1,12 @@
 # toolchain is the delivery gate image, named by image ID in delivery-kit.json. It holds no project
-# files, since the gate runs its own npm ci. local-check, built on demand by Make, adds the locked
-# dependencies at /opt/check/node_modules.
+# files, since the gate runs its own npm ci, and carries the keep label so the host's weekly image
+# prune, which skips label keep, leaves it. local-check, built on demand by Make from the same
+# unlabelled base, adds the locked dependencies at /opt/check/node_modules.
 # Make and the gate image build pass NODE_VERSION from .nvmrc; the version check below fails the
 # build when the digest-pinned base is not that version. SoX and ffmpeg come from a pinned Debian
 # snapshot at exact versions because the sound builds must reproduce byte-identical output.
 ARG NODE_VERSION=24.22.2
-FROM node:${NODE_VERSION}@sha256:8fa96264f302f58bbb13aa7339c541547b56975766ce956c875da149452a3e40 AS toolchain
+FROM node:${NODE_VERSION}@sha256:8fa96264f302f58bbb13aa7339c541547b56975766ce956c875da149452a3e40 AS base
 ARG NODE_VERSION
 
 COPY --from=koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
@@ -37,7 +38,10 @@ USER 19001:19001
 ENV HOME=/tmp
 WORKDIR /work
 
-FROM toolchain AS local-check
+FROM base AS toolchain
+LABEL keep=true
+
+FROM base AS local-check
 
 WORKDIR /opt/check
 COPY --chown=19001:19001 package.json package-lock.json ./
