@@ -12,10 +12,10 @@ This record summarises the runtime spawn planner's contract and the qualificatio
 - **Full movement profile:** a kind's complete drawn movement: its path, stops, signature path and lateral reach (every lane a stalker or shy hopper may step or hop into toward or away from the pack, `reactiveLaneMasks` in `laneAlternatives.ts`). A movement downgrade is any narrower profile; a substitute is another kind in a request's place
 - **Guarantees:** one placement of each enabled positive-weight kind per neighbourhood visit, in its catalogue role (Admission in [Spawning details](gameplay/design.md#spawning-details)), the signature mover included. A guaranteed owner is the job that holds a guarantee
 - **Job and job order:** a job is one slot the search fills: one member of an active role total, a guarantee or one member of an auxiliary request (`slotJobs.ts`). Job order is the sequence the search fills them in: the original order, or the balanced order, which interleaves fixed, moving and non-blocking jobs in proportion to their counts (`balancedJobOrder` in `slotWitnessOrder.ts`)
-- **Native rules and native safety:** the game's own spawn rules as the runtime spawn checks apply them (`slotConstraintState.ts`, `spawnBoard.ts`): path and lane clearance, cells, bodies, open lanes, pack, rider and wide-obstacle gaps, screen caps and same-kind visibility. A layout that passes them all has native safety
+- **Native rules and native safety:** the game's own spawn rules as the runtime spawn checks apply them (`slotConstraintState.ts`, `spawnBoard.ts`): path and lane clearance, cells, bodies, open lanes, pack, rider and wide-obstacle gaps, screen caps and same-kind visibility. A layout that passes them all has native safety. Each rule is one predicate that returns its typed refusal (`FeasibilityWitness`, whose `rule` is a `FeasibilityRule`) or undefined to admit, and the board returns the first refusal with the placed requests it attributes it to
 - **Quiet coverage:** the Quiet stretches rule of [Spawning details](gameplay/design.md#spawning-details), counted over the rows that come on screen with no lane-blocking obstacle in view (`quietRuns` in `quietRows.ts`)
 - **Runtime witness:** the certified final joint layout, complete or partial, that a runtime attempt returns
-- **Unattributed failure:** a rejected placement that names no rule or owner
+- **Unattributed failure:** a rejected placement whose refusal is neither intrinsic nor attributed to a known placed owner
 
 ## Contract
 
