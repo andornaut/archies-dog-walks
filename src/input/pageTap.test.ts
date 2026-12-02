@@ -7,12 +7,13 @@ import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { type GestureContext, pointerDown, pointerMove } from "./gestures.ts";
 import { walkPagePoint } from "./pageTap.ts";
 
-// The game page in a browser tab with no safe-area insets: #game is the whole frame, as
-// src/main.css lays it out, and the canvas fills it as src/main.ts asks of Phaser's Scale Manager
-// (Scale.FIT, autoCenter CENTER_HORIZONTALLY): the largest zoom that fits, fractional included,
-// at #game's top, centred across. The frame is the viewport, or on a touch screen in landscape the
-// viewport turned onto its side by turn (the kit's frameTurnPortraitGame.css), so a portrait
-// frame as tall as the viewport is wide.
+// The game page: #game is the frame less its safe-area insets (body's padding-top and #game's
+// margins in src/main.css, from the kit's --inset-* properties), and the canvas fills it as
+// src/main.ts asks of Phaser's Scale Manager (Scale.FIT, autoCenter CENTER_HORIZONTALLY): the
+// largest zoom that fits, fractional included, at #game's top, centred across. The frame is the
+// viewport, or on a touch screen in landscape the viewport turned onto its side by turn (the kit's
+// frameTurnPortraitGame.css), so a portrait frame as tall as the viewport is wide. A browser tab
+// has no insets; an installed phone app clears the notch and the home indicator.
 
 const PAGES = {
   "desktop 1280x720": { turn: 0, viewport: { height: 720, width: 1280 } },
@@ -21,15 +22,29 @@ const PAGES = {
   "iPad turned -90 1180x820": { turn: -90, viewport: { height: 820, width: 1180 } },
   "iPad turned 90 1180x820": { turn: 90, viewport: { height: 820, width: 1180 } },
   "mouse landscape 1180x820": { turn: 0, viewport: { height: 820, width: 1180 } },
+  "phone app portrait 390x844": {
+    insets: { bottom: 34, left: 0, right: 0, top: 47 },
+    turn: 0,
+    viewport: { height: 844, width: 390 },
+  },
   "phone portrait 360x800": { turn: 0, viewport: { height: 800, width: 360 } },
   "phone portrait 412x915": { turn: 0, viewport: { height: 915, width: 412 } },
   "phone turned -90 800x360": { turn: -90, viewport: { height: 360, width: 800 } },
   "phone turned 90 800x360": { turn: 90, viewport: { height: 360, width: 800 } },
 } as const satisfies Record<
   string,
-  { turn: FrameTurn; viewport: { height: number; width: number } }
+  { insets?: Insets; turn: FrameTurn; viewport: { height: number; width: number } }
 >;
 type Page = keyof typeof PAGES;
+
+// Safe-area insets on the frame's own edges, in its pixels.
+interface Insets {
+  bottom: number;
+  left: number;
+  right: number;
+  top: number;
+}
+const NO_INSETS: Insets = { bottom: 0, left: 0, right: 0, top: 0 };
 
 // Boxes in the frame's own pixels, which are the client's on an unturned page.
 interface PageBoxes {
@@ -66,37 +81,49 @@ function framePointInGame(page: Page, point: Point): Point {
 }
 
 function pageBoxes(page: Page): PageBoxes {
-  const { turn, viewport } = PAGES[page];
+  const {
+    insets = NO_INSETS,
+    turn,
+    viewport,
+  }: { insets?: Insets } & (typeof PAGES)[Page] = PAGES[page];
   const frame = turn === 0 ? viewport : { height: viewport.width, width: viewport.height };
-  const game = { height: frame.height, width: frame.width, x: 0, y: 0 };
+  const game = {
+    height: frame.height - insets.top - insets.bottom,
+    width: frame.width - insets.left - insets.right,
+    x: insets.left,
+    y: insets.top,
+  };
   const zoom = Math.min(game.width / SCREEN_CONFIG.width, game.height / SCREEN_CONFIG.height);
   const width = SCREEN_CONFIG.width * zoom;
-  const x = (game.width - width) / 2;
+  const x = game.x + (game.width - width) / 2;
   return { canvas: { height: SCREEN_CONFIG.height * zoom, width, x, y: game.y }, game, zoom };
 }
 
-// Each page's zoom, the canvas filling #game's width or height.
+// Each page's zoom, the canvas filling #game's width or height, and its top in the frame: #game's,
+// under the top inset.
 describe("the game page's canvas", () => {
   it.each([
-    ["phone portrait 360x800", 1],
-    ["phone portrait 412x915", 412 / 360],
-    ["iPad portrait 820x1180", 1180 / 560],
-    ["iPad portrait 1024x1366", 1366 / 560],
-    ["mouse landscape 1180x820", 820 / 560],
-    ["desktop 1280x720", 720 / 560],
-    ["phone turned -90 800x360", 1],
-    ["phone turned 90 800x360", 1],
-    ["iPad turned -90 1180x820", 1180 / 560],
-    ["iPad turned 90 1180x820", 1180 / 560],
-  ] satisfies readonly [Page, number][])(
-    "%s: zoom %f, filling #game's width or height",
-    (page, zoom) => {
+    ["phone portrait 360x800", 1, 0],
+    ["phone portrait 412x915", 412 / 360, 0],
+    ["iPad portrait 820x1180", 1180 / 560, 0],
+    ["iPad portrait 1024x1366", 1366 / 560, 0],
+    ["mouse landscape 1180x820", 820 / 560, 0],
+    ["desktop 1280x720", 720 / 560, 0],
+    ["phone app portrait 390x844", 390 / 360, 47],
+    ["phone turned -90 800x360", 1, 0],
+    ["phone turned 90 800x360", 1, 0],
+    ["iPad turned -90 1180x820", 1180 / 560, 0],
+    ["iPad turned 90 1180x820", 1180 / 560, 0],
+  ] satisfies readonly [Page, number, number][])(
+    "%s: zoom %f, filling #game's width or height, top at %d",
+    (page, zoom, top) => {
       const { canvas, game } = pageBoxes(page);
       expect(pageBoxes(page).zoom).toBeCloseTo(zoom, 6);
       expect(canvas.width).toBeLessThanOrEqual(game.width + 1e-9);
       expect(canvas.height).toBeLessThanOrEqual(game.height + 1e-9);
       expect(Math.max(canvas.width / game.width, canvas.height / game.height)).toBeCloseTo(1, 9);
       expect(canvas.y).toBe(game.y);
+      expect(canvas.y).toBe(top);
     },
   );
 });
@@ -141,16 +168,16 @@ describe("where a walk press lands", () => {
       x: canvas.x + canvas.width / 4,
       y: game.y + game.height - 1,
     }),
-    "#game's left edge beside the road": ({ canvas }: PageBoxes) => ({
-      x: 0,
+    "#game's left edge beside the road": ({ canvas, game }: PageBoxes) => ({
+      x: game.x,
       y: canvas.y + canvas.height / 2,
     }),
     "#game's left edge beside the walk bar": (boxes: PageBoxes) => ({
       ...onCanvas(boxes, 0, 20),
-      x: 0,
+      x: boxes.game.x,
     }),
     "#game's right edge beside the road": ({ canvas, game }: PageBoxes) => ({
-      x: game.width - 1,
+      x: game.x + game.width - 1,
       y: canvas.y + canvas.height / 2,
     }),
     "a dog card": (boxes: PageBoxes) => onCanvas(boxes, 180, 520),
@@ -175,6 +202,7 @@ describe("where a walk press lands", () => {
     "iPad turned -90 1180x820": "nothing",
     "iPad turned 90 1180x820": "nothing",
     "mouse landscape 1180x820": "nothing",
+    "phone app portrait 390x844": "the walk bar's",
     "phone portrait 360x800": "the walk bar's",
     "phone portrait 412x915": "the walk bar's",
     "phone turned -90 800x360": "the walk bar's",
@@ -193,6 +221,13 @@ describe("where a walk press lands", () => {
   // clamp to its edge. Travel is in game pixels: a lane is 64 wide, the first step at 20.
   it.each([
     ["phone portrait 360x800", "#game's bottom row", { x: 74, y: 700 }, { x: 144, y: 700 }, [1]],
+    [
+      "phone app portrait 390x844",
+      "#game's bottom row",
+      { x: 286, y: 700 },
+      { x: 216, y: 700 },
+      [-1],
+    ],
     [
       "mouse landscape 1180x820",
       "#game's bottom row",
