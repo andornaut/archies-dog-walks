@@ -17,7 +17,6 @@ import { footprintOf } from "./walkItems.ts";
 const geometry: Omit<SpawnPlan<string>, "quotas"> = {
   cellInset: 5,
   cellLength: 30,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 5,
   laneMoveSeconds: 0.1,
@@ -405,7 +404,6 @@ describe("compiled native slot domains", () => {
     const capturedGeometry = {
       cellInset: -18.79754601226989,
       cellLength: 64,
-      fixedKinds: [],
       laneCount: 5,
       laneInset: 12,
       laneMoveSeconds: 0.11111111111111112,

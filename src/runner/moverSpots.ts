@@ -39,9 +39,10 @@ export function moverReservationsMayShare(
 // placed later that are never skipped. packRefusal refuses stands where the pack does not fit
 // between each and every lane-blocking spawn placed so far along the path, or between the stands
 // themselves, and stand records the stands for the spawns placed later. cellRefusal refuses a cell
-// a mover of a motion may not take (moverMayTake in spawning.ts). take holds a cell for a mover, a
-// dart if dart is set, so nothing placed later takes it, but a lane-blocking standing spawn where
-// no mover's body comes: occupy records a mover's body, at distances along the zone, for those.
+// another mover holds that a mover of a motion may not share (moverReservationsMayShare). take
+// holds a cell for a mover, a dart if dart is set, so nothing placed later takes it, but a
+// lane-blocking standing spawn where no mover's body comes: occupy records a mover's body, at
+// distances along the zone, for those.
 // bodyRefusal refuses a mover's body, at distances along the zone, that shares road with a
 // lane-blocking standing spawn placed so far, which a dart may set off over. riderRefusal refuses
 // a lane-blocking rider's hit box within riderFollowGap of that of one recorded by rode, which a

@@ -27,7 +27,6 @@ const context = { seed: 3, zoneIndex: 3 };
 const smallRoad: Geometry = {
   cellInset: 5,
   cellLength: 30,
-  fixedKinds: [],
   laneCount: 2,
   laneInset: 5,
   laneMoveSeconds: 0.1,
@@ -115,7 +114,6 @@ describe("complete witness native contracts", () => {
     const geometry: Geometry = {
       cellInset: -18.79754601226989,
       cellLength: 64,
-      fixedKinds: [],
       laneCount: 5,
       laneInset: 12,
       laneMoveSeconds: 1 / 9,

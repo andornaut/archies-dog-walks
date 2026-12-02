@@ -12,7 +12,6 @@ import {
   type Cell,
   type Footprint,
   laneTotal,
-  moverMayTake,
   openStretches,
   packFitsOnPath,
   packGap,
@@ -33,15 +32,13 @@ interface Block extends LaneAlternativeBlock {
 }
 
 // How tryBlock tries a block: as a dart's sweep where dart is set and a wall otherwise, checking
-// every row's open lanes where wholeZone is set and only the rows it blocks otherwise, each
-// stretch of road open in complete mode only, and a reactive mover's alternative or occupancy lane
-// masks where given.
+// every row's open lanes, each stretch of road open in complete mode only, and a reactive mover's
+// alternative or occupancy lane masks where given.
 export interface BlockTrial {
   readonly alternatives?: readonly number[] | undefined;
   readonly dart?: boolean;
-  readonly mode?: "complete" | "partial";
+  readonly mode: "complete" | "partial";
   readonly occupancy?: readonly number[] | undefined;
-  readonly wholeZone?: boolean;
 }
 
 // A placement the lane board cannot retain: it lacks its compiled request or placement, or it
@@ -119,7 +116,7 @@ export class LaneBlocks {
   tryBlock(trial: BlockTrial, cell: Cell, footprint: Footprint): FeasibilityWitness | undefined {
     const { blocked, gapBlocked, plan } = this;
     const { laneCount, minOpenLanes } = plan;
-    const { alternatives, dart = false, mode = "complete", occupancy, wholeZone } = trial;
+    const { alternatives, dart = false, mode, occupancy } = trial;
     const offPath = this.pathRefusal(cell, footprint);
     if (offPath !== undefined) {
       return offPath;
@@ -173,7 +170,7 @@ export class LaneBlocks {
     }
     if (refusal === undefined && exclusive) {
       refusal = this.alternativesRefusal(mode, [...this.blocks, trialBlock]);
-    } else if (refusal === undefined && wholeZone === true) {
+    } else if (refusal === undefined) {
       refusal = this.openLanesRefusal(mode);
     }
     for (let row = cell.row; row <= lastRow; row++) {
@@ -215,7 +212,7 @@ export class LaneBlocks {
   // each stretch of road open (openStretches), or undefined when every row keeps them. Removal can
   // expose a stretch covered entirely by darts, including rows away from a newly inserted
   // candidate, so this checks the complete trial union.
-  openLanesRefusal(mode: "complete" | "partial" = "complete"): FeasibilityWitness | undefined {
+  openLanesRefusal(mode: "complete" | "partial"): FeasibilityWitness | undefined {
     if (
       this.blocks.some((block) => block.alternatives !== undefined || block.occupancy !== undefined)
     ) {
@@ -382,10 +379,7 @@ export class SpawnCells {
   // holds where no mover's body comes (bodyRefusal), and a dart then sets off
   // over or past it.
   private readonly heldByStanding: Int32Array;
-  private readonly moverBlockingStanding: Int32Array;
   private left: number;
-  // Lanes a mover holds, a dart or any other: lifting a standing spawn never frees them.
-  private readonly moverHeld: Int32Array;
   // Lanes a mover other than a dart holds, which no rider takes.
   private readonly otherMoverHeld: Int32Array;
   // Lanes a mover other than a dart or a lane-blocking rider holds: a lane-blocking rider may take
@@ -403,9 +397,7 @@ export class SpawnCells {
     this.reserved = reserved;
     this.dartHeld = new Int32Array(rowCount);
     this.heldByStanding = new Int32Array(rowCount);
-    this.moverBlockingStanding = new Int32Array(rowCount);
     this.left = rowCount * laneCount;
-    this.moverHeld = new Int32Array(rowCount);
     this.otherMoverHeld = new Int32Array(rowCount);
     this.stepperHeld = new Int32Array(rowCount);
     this.prizeHeld = new Int32Array(rowCount);
@@ -442,20 +434,6 @@ export class SpawnCells {
     return quota.moversRestOn === true ? held : held | (this.restHeld[row] ?? 0);
   }
 
-  // Whether a mover of a motion may take the cell (moverMayTake).
-  isFree(motion: MoverPath["motion"], lane: number, row: number, passRiders = false): boolean {
-    const cell = laneMask(lane, 1);
-    const movers = passRiders && motion === "ride" ? this.stepperHeld : this.otherMoverHeld;
-    return moverMayTake(
-      motion,
-      ((this.dartHeld[row] ?? 0) & cell) !== 0,
-      ((((passRiders ? this.moverBlockingStanding : this.heldByStanding)[row] ?? 0) |
-        (movers[row] ?? 0)) &
-        cell) !==
-        0,
-    );
-  }
-
   // Completed-ledger relocation checks standing bodies and pickup flags separately.
   // Only swept mover reservations participate in this symmetric final-layout query.
   isFreeForRepair(
@@ -481,7 +459,6 @@ export class SpawnCells {
     if (row >= 0 && row < this.taken.length) {
       const cell = laneMask(lane, 1);
       this.take(row, cell);
-      addLanes(row, cell, this.moverHeld);
       addLanes(row, cell, dart ? this.dartHeld : this.otherMoverHeld);
       if (!dart && !rider) {
         addLanes(row, cell, this.stepperHeld);
@@ -498,22 +475,9 @@ export class SpawnCells {
   }
 
   // A standing spawn takes the lanes of mask in row.
-  standOn(row: number, mask: number, passableByMovers = false): void {
+  standOn(row: number, mask: number): void {
     this.take(row, mask);
     addLanes(row, mask, this.heldByStanding);
-    if (!passableByMovers) {
-      addLanes(row, mask, this.moverBlockingStanding);
-    }
-  }
-
-  // A standing spawn leaves the lanes of mask in row, freeing those no mover holds.
-  lift(row: number, mask: number): void {
-    const { heldByStanding, moverHeld, taken } = this;
-    heldByStanding[row] = (heldByStanding[row] ?? 0) & ~mask;
-    this.moverBlockingStanding[row] = (this.moverBlockingStanding[row] ?? 0) & ~mask;
-    const freed = mask & (taken[row] ?? 0) & ~(moverHeld[row] ?? 0);
-    taken[row] = (taken[row] ?? 0) & ~freed;
-    this.left += laneTotal(freed);
   }
 
   // Holds the lanes of mask in row as a spot where a mover may end a move and stand.
@@ -526,8 +490,6 @@ export class SpawnCells {
     const arrays = [
       this.dartHeld,
       this.heldByStanding,
-      this.moverBlockingStanding,
-      this.moverHeld,
       this.otherMoverHeld,
       this.stepperHeld,
       this.prizeHeld,

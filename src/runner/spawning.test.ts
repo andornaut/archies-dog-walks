@@ -5,7 +5,6 @@ import type { MoverPath } from "./movers.ts";
 import { SpawnCells } from "./spawnCells.ts";
 import {
   hitLength,
-  moverMayTake,
   moverRests,
   openStretches,
   packFitsOnPath,
@@ -25,11 +24,9 @@ type Kind = "obstacle" | "tip" | "treat";
 // row's window is 50px, leaving 50px of clear road between rows: at 100px/s that is 0.5s,
 // time for a 0.05s step and 4 moves of 0.1s, so the pack can reach any lane from any row. No cap
 // on rows that come on screen quiet, unless a test sets one. The path starts in the middle lane.
-// No fixed kinds to swap among, unless a test sets them.
 const plan: SpawnPlan<Kind> = {
   cellInset: 5,
   cellLength: 30,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 5,
   laneMoveSeconds: 0.1,
@@ -262,30 +259,6 @@ describe("openStretches", () => {
   });
 });
 
-// A dart may set off over cells other spawns hold, and a rider pass over cells only darts hold;
-// no other mover takes a cell anything holds, and nothing but a dart takes one a dart holds
-// alongside another spawn.
-describe("moverMayTake", () => {
-  it.each([
-    { byDarts: false, byOthers: false, motion: "cross", takes: true },
-    { byDarts: false, byOthers: true, motion: "cross", takes: true },
-    { byDarts: true, byOthers: false, motion: "cross", takes: false },
-    { byDarts: false, byOthers: false, motion: "ride", takes: true },
-    { byDarts: true, byOthers: false, motion: "ride", takes: true },
-    { byDarts: false, byOthers: true, motion: "ride", takes: false },
-    { byDarts: true, byOthers: true, motion: "ride", takes: false },
-    { byDarts: false, byOthers: false, motion: "steps", takes: true },
-    { byDarts: true, byOthers: false, motion: "steps", takes: false },
-    { byDarts: false, byOthers: true, motion: "approach", takes: false },
-    { byDarts: true, byOthers: false, motion: "shy", takes: false },
-  ] as const)(
-    "lets a $motion mover take a cell held by darts $byDarts, by others $byOthers: $takes",
-    ({ byDarts, byOthers, motion, takes }) => {
-      expect(moverMayTake(motion, byDarts, byOthers)).toBe(takes);
-    },
-  );
-});
-
 describe("takeDueSpawns", () => {
   const events = [
     { distance: 100, kind: "tip", lane: 0 },
@@ -364,17 +337,16 @@ describe("moverRests", () => {
 });
 
 describe("standing pickups during mover admission", () => {
-  it("keeps passable pickup cells occupied and restores their mover-blocking state", () => {
+  it("keeps pickup cells occupied and restores the mover reservations on them", () => {
     const cells = new SpawnCells(3, 3, 0);
-    cells.standOn(1, 2, true);
-    expect(cells.isFree("ride", 1, 1, true)).toBe(true);
+    cells.standOn(1, 2);
+    expect(cells.isFreeForRepair("ride", 1, 1, true)).toBe(true);
     expect(cells.heldFor(1, { blocksLane: true, count: 1, kind: "fixed" })).toBe(2);
     const restore = cells.save();
-    cells.lift(1, 2);
-    cells.standOn(1, 2);
-    expect(cells.isFree("ride", 1, 1, true)).toBe(false);
+    cells.takeMover(false, 1, 1);
+    expect(cells.isFreeForRepair("ride", 1, 1, true)).toBe(false);
     restore();
-    expect(cells.isFree("ride", 1, 1, true)).toBe(true);
+    expect(cells.isFreeForRepair("ride", 1, 1, true)).toBe(true);
     expect(cells.untaken([{ lane: 1, row: 1 }])).toBe(0);
   });
 

@@ -191,7 +191,7 @@ export class SpawnBoard<Kind extends string> {
       blockRefusal: (row, span, rows, dart) =>
         blocking
           ? this.lanes.tryBlock(
-              { ...masks(span), dart, mode: this.mode, wholeZone: true },
+              { ...masks(span), dart, mode: this.mode },
               { lane: span.first, row },
               { lanes: span.count, rows },
             )

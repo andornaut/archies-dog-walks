@@ -12,7 +12,6 @@ import { rowSpacing, type SpawnPlan, zoneRows } from "./spawning.ts";
 const geometry: Omit<SpawnPlan<string>, "quotas"> = {
   cellInset: 0,
   cellLength: 10,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 0,
   laneMoveSeconds: 0.1,

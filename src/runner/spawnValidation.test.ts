@@ -15,7 +15,6 @@ import { auditSpawnPlan, type SpawnAuditTrace } from "./spawnValidation.ts";
 const plan: SpawnPlan<string> = {
   cellInset: 5,
   cellLength: 30,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 5,
   laneMoveSeconds: 0.1,

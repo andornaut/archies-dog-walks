@@ -20,7 +20,6 @@ import { auditSpawnPlan } from "./spawnValidation.ts";
 const geometry: Omit<SpawnPlan<string>, "quotas"> = {
   cellInset: 5,
   cellLength: 30,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 5,
   laneMoveSeconds: 0.1,
@@ -346,19 +345,19 @@ describe("native slot constraint transactions", () => {
       lanes.retainBlock({ lane: 2, row: 3 }, { lanes: 1, rows: 1 });
       expect(
         lanes.tryBlock(
-          { dart: true, occupancy, wholeZone: true },
+          { dart: true, mode: "complete", occupancy },
           { lane: 3, row: 3 },
           { lanes: 2, rows: 1 },
         ),
       ).toMatchObject({ rule: "open-stretches" });
       lanes.retainBlock({ lane: 3, row: 3 }, { lanes: 2, rows: 1 }, true, undefined, occupancy);
       expect(lanes.openLanesRefusal("partial")).toBeUndefined();
-      expect(lanes.openLanesRefusal()).toMatchObject({ rule: "open-stretches" });
+      expect(lanes.openLanesRefusal("complete")).toMatchObject({ rule: "open-stretches" });
       // Adding a wall can repair the stretch without increasing the occupied union.
       lanes.retainBlock({ lane: 3, row: 3 }, { lanes: 2, rows: 1 });
-      expect(lanes.openLanesRefusal()).toBeUndefined();
+      expect(lanes.openLanesRefusal("complete")).toBeUndefined();
       lanes.retainBlock({ lane: 1, row: 3 }, { lanes: 1, rows: 1 });
-      expect(lanes.openLanesRefusal()).toMatchObject({ rule: "open-lanes" });
+      expect(lanes.openLanesRefusal("complete")).toMatchObject({ rule: "open-lanes" });
     }
   });
 
@@ -477,7 +476,7 @@ describe("native slot constraint transactions", () => {
   });
   it("restores every native mover, prize and resting-cell ownership category", () => {
     const cells = new SpawnCells(2, 3, 0);
-    cells.standOn(0, 1, true);
+    cells.standOn(0, 1);
     const root = cells.save();
     cells.takeMover(true, 0, 0);
     cells.takeMover(true, 1, 0);
@@ -505,9 +504,7 @@ describe("native slot constraint transactions", () => {
     ).toBe(0);
     expect(cells.reserved).toBe(0);
     expect(cells.leavesRoom(5)).toBe(true);
-    expect(cells.isFree("ride", 0, 0, true)).toBe(true);
-    cells.lift(0, 1);
-    expect(cells.leavesRoom(6)).toBe(true);
+    expect(cells.leavesRoom(6)).toBe(false);
   });
   it("uses native immutable path checks before occupied-cell owners", () => {
     const owner = { key: "pickup" };

@@ -19,7 +19,6 @@ import {
 const geometry: ZoneSlotInput<WalkItemKind>["geometry"] = {
   cellInset: 0,
   cellLength: 10,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 0,
   laneMoveSeconds: 0.1,

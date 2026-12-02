@@ -69,14 +69,12 @@ export function quotaFootprint(quota: Pick<SpawnQuota<string>, "footprint">): Fo
 // firstContactSeconds, the rows reach back up the road, on the same grid, to the last that meets
 // the pack no sooner than that long after the zone starts: rows at negative distances are on the
 // road in view as the zone starts. pathStart is the lane the zone's guaranteed path starts in
-// (drawPath). fixedKinds lists the zone's fixed obstacles; runtime plans leave it empty.
-// riderFollowGap is the least road between two lane-blocking riders' hit boxes in one lane while
-// both are on the road (ridersMeet).
+// (drawPath). riderFollowGap is the least road between two lane-blocking riders' hit boxes in one
+// lane while both are on the road (ridersMeet).
 export interface SpawnPlan<Kind extends string> {
   cellInset: number;
   cellLength: number;
   firstContactSeconds?: number;
-  fixedKinds: readonly FixedKind<Kind>[];
   laneCount: number;
   laneInset: number;
   laneMoveSeconds: number;
@@ -96,15 +94,6 @@ export interface SpawnPlan<Kind extends string> {
   sightLength: number;
   stepSeconds: number;
   zoneLength: number;
-}
-
-// A kind of fixed obstacle in the zone: its footprint, its drawn hit length (SpawnQuota) and its
-// weight in the zone's draw.
-interface FixedKind<Kind extends string> {
-  footprint: Footprint;
-  hitLength?: number;
-  kind: Kind;
-  weight: number;
 }
 
 // lane is the footprint's leftmost lane. A mover's distance is where its cue appears.
@@ -373,24 +362,6 @@ export function sweptPockets(laneCount: number, walls: number, darts: number): n
 
 export function openStretches(laneCount: number, walls: number, darts: number): boolean {
   return sweptPockets(laneCount, walls, darts) === 0;
-}
-
-// Whether a mover of a motion may take a cell, held by darts or by other spawns or by none: a
-// dart one no dart holds, as it may set off over or past cells other spawns hold; a rider one only
-// darts hold, as it may pass where a dart crosses; any other mover one nothing holds.
-export function moverMayTake(
-  motion: MoverPath["motion"],
-  heldByDarts: boolean,
-  heldByOthers: boolean,
-): boolean {
-  switch (motion) {
-    case "cross":
-      return !heldByDarts;
-    case "ride":
-      return !heldByOthers;
-    default:
-      return !heldByDarts && !heldByOthers;
-  }
 }
 
 // A spot where a mover may end a move and stand: the distance a spawn level with it has, and its

@@ -390,7 +390,6 @@ describe("simulateRun planning diagnostics", () => {
     const geometry = {
       cellInset: 0,
       cellLength: 10,
-      fixedKinds: [],
       laneCount: 5,
       laneInset: 0,
       laneMoveSeconds: 0.1,
@@ -437,7 +436,6 @@ describe("simulateRun planning diagnostics", () => {
           context: { seed: 7, zoneIndex: 1 },
           plan: {
             ...geometry,
-            fixedKinds: [],
             maxEmptyRows: Infinity,
             quotas: [{ blocksLane: false, count: 5, kind: "tip" as const }],
           },

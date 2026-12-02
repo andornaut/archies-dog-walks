@@ -311,7 +311,6 @@ export function planZoneWithContext(
     cellInset: plannedCellInset(data, geometry),
     cellLength: geometry.cell.length,
     ...(firstContact === undefined ? {} : { firstContactSeconds: firstContact }),
-    fixedKinds: [],
     laneCount: geometry.laneCount,
     laneInset: geometry.cell.inset,
     // The slowest pack's lane move sets the row spacing, so every pack fits every gap.

@@ -17,7 +17,6 @@ const key = "active:minorMoving:10";
 const geometry: Omit<SpawnPlan<string>, "quotas"> = {
   cellInset: -18.79754601226989,
   cellLength: 64,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 12,
   laneMoveSeconds: 1 / 9,

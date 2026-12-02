@@ -11,7 +11,6 @@ const geometry: Omit<spawning.SpawnPlan<string>, "quotas"> = {
   cellInset: 5,
   cellLength: 30,
   firstContactSeconds: 0.5,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 5,
   laneMoveSeconds: 0.1,
@@ -33,7 +32,7 @@ const geometry: Omit<spawning.SpawnPlan<string>, "quotas"> = {
 };
 const streams = { draws: () => 0.5, hops: () => 0.5, steps: () => 0.5 };
 function fixedFixture(plan = geometry) {
-  const prepared = prepareSlotKind(streams, plan, {
+  const prepared = prepareSlotKind<string>(streams, plan, {
     compile: () => ({ blocksLane: true, first: true, footprint: { lanes: 1, rows: 1 } }),
     footprint: { lanes: 1, rows: 1 },
     kind: "wall",

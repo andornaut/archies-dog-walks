@@ -92,7 +92,7 @@ export function createSlotCandidateDomains<Kind extends string>(
   const spacing = rowSpacing(plan);
   const rows = zoneRows(plan, spacing);
   const probeIntrinsic = createSlotIntrinsicProbe(nativeGeometry, path);
-  const projection = createSlotPathProjection(nativeGeometry, path);
+  const projection = createSlotPathProjection<Kind>(nativeGeometry, path);
   const jobs = new Map<
     string,
     {

@@ -11,7 +11,6 @@ const geometry: Omit<SpawnPlan<string>, "quotas"> = {
   cellInset: 5,
   cellLength: 30,
   firstContactSeconds: 0,
-  fixedKinds: [],
   laneCount: 4,
   laneInset: 5,
   laneMoveSeconds: 0.1,

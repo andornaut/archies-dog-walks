@@ -89,7 +89,7 @@ export function standingRefusal(
   }
   return (
     places.refusal(blockingPlace(plan, rows, quota, cell, footprint)) ??
-    lanes.tryBlock({ mode: context.laneMode, wholeZone: true }, cell, footprint)
+    lanes.tryBlock({ mode: context.laneMode }, cell, footprint)
   );
 }
 export function keepStanding(
@@ -102,7 +102,7 @@ export function keepStanding(
   const last = lastRowTaken(plan, spacing, cell, footprint, quota.blocksLane);
   const covered = laneMask(cell.lane, footprint.lanes);
   for (let row = cell.row; row <= last; row++) {
-    cells.standOn(row, covered, !quota.blocksLane && quota.moversPassOver === true);
+    cells.standOn(row, covered);
   }
   if (quota.blocksLane) {
     if (footprint.lanes >= WIDE_LANES) {

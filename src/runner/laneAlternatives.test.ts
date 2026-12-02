@@ -249,7 +249,6 @@ it("retains the full union for the safe path and restores alternative reservatio
   const plan: SpawnPlan<string> = {
     cellInset: 0,
     cellLength: 64,
-    fixedKinds: [],
     laneCount: 5,
     laneInset: 12,
     laneMoveSeconds: 0.1,
@@ -274,14 +273,16 @@ it("retains the full union for the safe path and restores alternative reservatio
   const lanes = new LaneBlocks(plan, 300, new Int32Array(20).fill(16));
   const cell = { lane: 0, row: 5 },
     footprint = { lanes: 4, rows: 2 };
-  const trial = { alternatives, wholeZone: true };
+  const trial = { alternatives, mode: "complete" } as const;
   expect(lanes.tryBlock(trial, cell, footprint)).toBeUndefined();
   lanes.retainBlock(cell, footprint, false, alternatives);
   const restore = lanes.save();
-  expect(lanes.tryBlock({}, { lane: 0, row: 5 }, { lanes: 1, rows: 1 })).toBeDefined();
-  expect(lanes.openLanesRefusal()).toBeUndefined();
+  expect(
+    lanes.tryBlock({ mode: "complete" }, { lane: 0, row: 5 }, { lanes: 1, rows: 1 }),
+  ).toBeDefined();
+  expect(lanes.openLanesRefusal("complete")).toBeUndefined();
   restore();
-  expect(lanes.openLanesRefusal()).toBeUndefined();
+  expect(lanes.openLanesRefusal("complete")).toBeUndefined();
   const crossedPath = new LaneBlocks(plan, 300, new Int32Array(20).fill(2));
   expect(crossedPath.tryBlock(trial, cell, footprint)).toBeDefined();
 });

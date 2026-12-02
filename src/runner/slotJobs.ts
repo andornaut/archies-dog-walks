@@ -15,7 +15,6 @@ export interface SlotJob<Kind extends string> {
   readonly guaranteed?: true;
   readonly key: string;
   readonly laneEffect: SlotLaneEffect;
-  readonly quietCoverage?: true;
   readonly ordinal: number;
   readonly phase: "active";
   readonly role: SlotPlanningRole;

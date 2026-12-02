@@ -18,7 +18,6 @@ function inputs(kind: "cross" | "ride" = "ride") {
   const geometry: Omit<SpawnPlan<string>, "quotas"> = {
     cellInset: 5,
     cellLength: 30,
-    fixedKinds: [],
     laneCount: 5,
     laneInset: 5,
     laneMoveSeconds: 0.1,

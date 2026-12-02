@@ -20,7 +20,6 @@ import {
 const plan: SpawnPlan<string> = {
   cellInset: -5,
   cellLength: 50,
-  fixedKinds: [],
   laneCount: 5,
   laneInset: 10,
   laneMoveSeconds: 0.1,
