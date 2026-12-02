@@ -1,7 +1,6 @@
 import type { MoverDraws } from "./moverModel.ts";
 import type { MoverVisibilityProof } from "./moverSpots.ts";
-import type { SpawnRejection } from "./spawnAdmission.ts";
-import type { FeasibilityObserver } from "./spawnFeasibilityDiagnostics.ts";
+import type { FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 
 // Distances are cumulative road scroll. A reservation covers one logical obstacle,
 // including its cue and any scenery left after contact.
@@ -24,66 +23,39 @@ export interface SpawnVisibilityTrace extends SpawnVisibility {
   readonly source: "events" | "herrings";
 }
 
-export function visibilityRejection(
+// A spawn's refusal for sharing the screen with others of its kind: in the same row or lane,
+// entering together, or on screen while two others are. Undefined admits it.
+export function kindRefusal(
   entrySpacing: number,
-  onFailure: FeasibilityObserver | undefined,
   planned: readonly SpawnVisibility[],
   incoming: SpawnVisibility,
-): SpawnRejection | undefined {
+): FeasibilityWitness | undefined {
   const same = planned.filter((other) => other.kind === incoming.kind);
   const overlapping = same.filter(
     (other) => other.entry < incoming.until && incoming.entry < other.until,
   );
-  if (overlapping.some((other) => other.row === incoming.row)) {
-    onFailure?.({
-      contributors: overlapping.filter((other) => other.row === incoming.row),
-      rule: "kind-row",
-    });
-    return "kind-row";
+  const sameRow = overlapping.filter((other) => other.row === incoming.row);
+  if (sameRow.length > 0) {
+    return { contributors: sameRow, rule: "kind-row" };
   }
-  if (overlapping.some((other) => other.lane === incoming.lane)) {
-    onFailure?.({
-      contributors: overlapping.filter((other) => other.lane === incoming.lane),
-      rule: "kind-lane",
-    });
-    return "kind-lane";
+  const sameLane = overlapping.filter((other) => other.lane === incoming.lane);
+  if (sameLane.length > 0) {
+    return { contributors: sameLane, rule: "kind-lane" };
   }
-  if (
-    overlapping.some(
-      (other) => Math.abs(Math.max(0, other.entry) - Math.max(0, incoming.entry)) < entrySpacing,
-    )
-  ) {
-    onFailure?.({
-      contributors: overlapping.filter(
-        (other) => Math.abs(Math.max(0, other.entry) - Math.max(0, incoming.entry)) < entrySpacing,
-      ),
-      rule: "kind-entry",
-    });
-    return "kind-entry";
+  const together = overlapping.filter(
+    (other) => Math.abs(Math.max(0, other.entry) - Math.max(0, incoming.entry)) < entrySpacing,
+  );
+  if (together.length > 0) {
+    return { contributors: together, rule: "kind-entry" };
   }
   const moments = [incoming.entry, ...overlapping.map((other) => other.entry)];
-  if (
-    moments.some(
-      (moment) =>
-        moment >= incoming.entry &&
-        moment < incoming.until &&
-        overlapping.filter((other) => other.entry <= moment && moment < other.until).length >= 2,
-    )
-  ) {
-    if (onFailure !== undefined) {
-      const moment = moments.find(
-        (moment) =>
-          moment >= incoming.entry &&
-          moment < incoming.until &&
-          overlapping.filter((other) => other.entry <= moment && moment < other.until).length >= 2,
-      )!;
-      onFailure({
-        contributors: overlapping.filter((other) => other.entry <= moment && moment < other.until),
-        moment,
-        rule: "kind-cap",
-      });
-    }
-    return "kind-cap";
-  }
-  return undefined;
+  const onScreenAt = (moment: number) =>
+    overlapping.filter((other) => other.entry <= moment && moment < other.until);
+  const moment = moments.find(
+    (moment) =>
+      moment >= incoming.entry && moment < incoming.until && onScreenAt(moment).length >= 2,
+  );
+  return moment === undefined
+    ? undefined
+    : { contributors: onScreenAt(moment), moment, rule: "kind-cap" };
 }
