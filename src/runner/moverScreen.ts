@@ -1,5 +1,5 @@
 import type { MoverPath } from "./movers.ts";
-import type { FeasibilityObserver } from "./spawnFeasibilityDiagnostics.ts";
+import type { FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 
 // How many movers may be on screen at once: in all, darting, and in-lane slower than the road
 // (the slow vehicles).
@@ -29,14 +29,13 @@ export function onScreenOf(path: MoverPath, interval: readonly [number, number])
   };
 }
 
-// True when a mover keeps within every cap alongside the movers already planned: at no moment
-// are more on screen than a cap allows, of the movers that cap counts.
-export function screenHasRoom(
+// A mover's refusal for exceeding a cap alongside the movers already planned, or undefined when at
+// no moment are more on screen than a cap allows, of the movers that cap counts.
+export function screenRefusal(
   caps: MoverCaps,
-  onFailure: FeasibilityObserver | undefined,
   planned: readonly OnScreen[],
   mover: OnScreen,
-): boolean {
+): FeasibilityWitness | undefined {
   const [start, end] = mover.interval;
   const overlapping = planned.filter(({ interval: [from, to] }) => from < end && start < to);
   // The count on screen is highest at the start of one of the intervals.
@@ -44,21 +43,26 @@ export function screenHasRoom(
     start,
     ...overlapping.map(({ interval: [from] }) => from).filter((from) => from > start),
   ];
-  const within = (cap: number, counted: (other: OnScreen) => boolean) =>
-    !counted(mover) ||
-    moments.every((moment) => {
+  const capRefusal = (
+    cap: number,
+    counted: (other: OnScreen) => boolean,
+  ): FeasibilityWitness | undefined => {
+    if (!counted(mover)) {
+      return undefined;
+    }
+    for (const moment of moments) {
       const active = overlapping.filter(
         (other) => counted(other) && other.interval[0] <= moment && moment < other.interval[1],
       );
-      const fits = active.length < cap;
-      if (!fits) {
-        onFailure?.({ contributors: active, intrinsic: cap === 0, moment, rule: "screen-cap" });
+      if (active.length >= cap) {
+        return { contributors: active, intrinsic: cap === 0, moment, rule: "screen-cap" };
       }
-      return fits;
-    });
+    }
+    return undefined;
+  };
   return (
-    within(caps.total, () => true) &&
-    within(caps.darts, (other) => other.dart) &&
-    within(caps.slowVehicles, (other) => other.slowVehicle)
+    capRefusal(caps.total, () => true) ??
+    capRefusal(caps.darts, (other) => other.dart) ??
+    capRefusal(caps.slowVehicles, (other) => other.slowVehicle)
   );
 }

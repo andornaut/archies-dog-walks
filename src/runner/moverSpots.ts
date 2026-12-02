@@ -10,7 +10,7 @@ import type {
   MoverStand,
 } from "./moverModel.ts";
 import type { LaneSpan, MoverPath } from "./movers.ts";
-import { type MoverCaps, type OnScreen, onScreenOf, screenHasRoom } from "./moverScreen.ts";
+import { type MoverCaps, type OnScreen, onScreenOf, screenRefusal } from "./moverScreen.ts";
 import { type RiderSpan, riderSpanOf } from "./riderSpans.ts";
 import type { SpawnRejection } from "./spawnAdmission.ts";
 import type { FeasibilityObserver } from "./spawnFeasibilityDiagnostics.ts";
@@ -201,7 +201,9 @@ export function fitsMoverSpot(
   ) {
     return false;
   }
-  if (!screenHasRoom(caps, grid.onFailure, onScreen, onScreenOf(placement.path, [start, end]))) {
+  const crowded = screenRefusal(caps, onScreen, onScreenOf(placement.path, [start, end]));
+  if (crowded !== undefined) {
+    grid.onFailure?.(crowded);
     return reject("screen-cap");
   }
   if (!cells.every(({ lane, row }) => grid.isFree(placement.path.motion, lane, spot.row + row))) {

@@ -30,7 +30,7 @@ import {
   moverTell,
   type StepShape,
 } from "./movers.ts";
-import { type MoverCaps, type OnScreen, onScreenOf, screenHasRoom } from "./moverScreen.ts";
+import { type MoverCaps, type OnScreen, onScreenOf, screenRefusal } from "./moverScreen.ts";
 import { leavesPathOpen } from "./moverSpots.ts";
 import { moverOutcomes } from "./outcomes.ts";
 import { moverRests } from "./spawning.ts";
@@ -1279,14 +1279,14 @@ describe("moverPlacements", () => {
   );
 });
 
-describe("screenHasRoom", () => {
+describe("screenRefusal", () => {
   // A mover on screen over [0, 10): darting, a slow vehicle, or neither.
   const dart: OnScreen = onScreenOf(crosser(1), [0, 10]);
   const slow: OnScreen = onScreenOf(rider(0.5), [0, 10]);
   const other: OnScreen = onScreenOf(rider(2), [0, 10]);
   const times = (count: number, mover: OnScreen) => Array.from({ length: count }, () => mover);
   const later = (mover: OnScreen): OnScreen => ({ ...mover, interval: [10, 20] });
-  it("has room for a mover only under every cap", () => {
+  it("refuses a mover over any cap", () => {
     for (const { mover, planned, room } of [
       { mover: other, name: "a mover on an empty screen", planned: [], room: true },
       {
@@ -1352,7 +1352,7 @@ describe("screenHasRoom", () => {
       planned: readonly OnScreen[];
       room: boolean;
     }[]) {
-      expect(screenHasRoom(CAPS, undefined, planned, mover)).toBe(room);
+      expect(screenRefusal(CAPS, planned, mover)?.rule).toBe(room ? undefined : "screen-cap");
     }
   });
 });

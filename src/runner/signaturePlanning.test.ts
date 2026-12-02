@@ -4,7 +4,7 @@ import type { SignatureProfile } from "../data/types.ts";
 import { moverRetries } from "./moverDraws.ts";
 import type { MoverGeometry, MoverSpec } from "./moverModel.ts";
 import { moverPlacements } from "./moverPlanning.ts";
-import { onScreenOf, screenHasRoom } from "./moverScreen.ts";
+import { onScreenOf, screenRefusal } from "./moverScreen.ts";
 import { signaturePlace } from "./signaturePaths.ts";
 
 const common = { finishAheadSeconds: 1, warningSeconds: 0.3 };
@@ -84,10 +84,8 @@ describe("signature admission", () => {
     const other = { dart: true, interval: [0, 100] as const, slowVehicle: false };
     const limits = { darts: 1, slowVehicles: 1, total: 10 };
     expect(shown.dart).toBe(true);
-    expect(screenHasRoom(limits, undefined, [other], shown)).toBe(false);
-    expect(screenHasRoom(limits, undefined, [{ ...other, interval: [100, 200] }], shown)).toBe(
-      true,
-    );
+    expect(screenRefusal(limits, [other], shown)?.rule).toBe("screen-cap");
+    expect(screenRefusal(limits, [{ ...other, interval: [100, 200] }], shown)).toBeUndefined();
   });
 
   it.each(profiles)(
