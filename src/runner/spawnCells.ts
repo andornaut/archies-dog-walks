@@ -4,7 +4,7 @@ import { laneMask } from "../layout/index.ts";
 import { alternativeLanesOpen, type LaneAlternativeBlock } from "./laneAlternatives.ts";
 import type { LaneSpan, MoverPath } from "./movers.ts";
 import { moverReservationsMayShare } from "./moverSpots.ts";
-import type { FeasibilityObserver } from "./spawnFeasibilityDiagnostics.ts";
+import type { FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 import {
   addLanes,
   type BlockingPlace,
@@ -30,6 +30,19 @@ interface Block extends LaneAlternativeBlock {
   lastGap: number;
   lastRow: number;
   row: number;
+}
+
+// How tryBlock tries a block: as a dart's sweep where dart is set and a wall otherwise, kept where
+// keep is set and it is admitted, checking every row's open lanes where wholeZone is set and only
+// the rows it blocks otherwise, each stretch of road open in complete mode only, and a reactive
+// mover's alternative or occupancy lane masks where given.
+export interface BlockTrial {
+  readonly alternatives?: readonly number[] | undefined;
+  readonly dart?: boolean;
+  readonly keep?: boolean;
+  readonly mode?: "complete" | "partial";
+  readonly occupancy?: readonly number[] | undefined;
+  readonly wholeZone?: boolean;
 }
 
 // A placement the lane board cannot retain: it lacks its compiled request or placement, or it
@@ -83,43 +96,42 @@ export class LaneBlocks {
     return this.pathHeld[row] ?? 0;
   }
 
-  // Checks only the immutable path and authored row extent.
-  pathFits(cell: Cell, footprint: Footprint, onFailure?: FeasibilityObserver): boolean {
+  // A footprint's refusal for leaving the zone's rows or crossing the path, checking only the
+  // immutable path and authored row extent.
+  pathRefusal(cell: Cell, footprint: Footprint): FeasibilityWitness | undefined {
     const rowCount = this.pathHeld.length;
     const { lastGap, lastRow } = blockingSpan(this.plan, this.spacing, cell.row, footprint.rows);
     if (lastRow >= rowCount || lastGap >= rowCount - 1) {
-      onFailure?.({ intrinsic: true, rule: "outside-rows" });
-      return false;
+      return { intrinsic: true, rule: "outside-rows" };
     }
     const covered = laneMask(cell.lane, footprint.lanes);
     for (let row = cell.row; row <= Math.max(lastRow, lastGap); row++) {
       if (((this.pathHeld[row] ?? 0) & covered) !== 0) {
-        onFailure?.({ intrinsic: true, row, rule: "path" });
-        return false;
+        return { intrinsic: true, row, rule: "path" };
       }
     }
-    return true;
+    return undefined;
   }
 
-  // Blocks the footprint's lanes where they keep clear of the path, leave minOpenLanes open in
-  // every window and gap they block and leave each stretch of road open in every window they
-  // block (openStretches), counting them as a dart's sweep where dart is set and as a wall
-  // otherwise, and undoes the block unless keep is set and they do.
-  tryBlock(
-    cell: Cell,
-    footprint: Footprint,
-    keep: boolean,
-    dart = false,
-    wholeZone = false,
-    onFailure?: FeasibilityObserver,
-    mode: "complete" | "partial" = "complete",
-    alternatives?: readonly number[],
-    occupancy?: readonly number[],
-  ): boolean {
+  // Blocks the footprint's lanes and returns the refusal, or undefined when they keep clear of
+  // the path, leave minOpenLanes open in every window and gap they block and leave each stretch
+  // of road open in every window they block (openStretches), counting them as a dart's sweep
+  // where the trial is a dart's and as a wall otherwise. Undoes the block unless the trial keeps
+  // it and it is admitted.
+  tryBlock(trial: BlockTrial, cell: Cell, footprint: Footprint): FeasibilityWitness | undefined {
     const { blocked, gapBlocked, plan } = this;
     const { laneCount, minOpenLanes } = plan;
-    if (!this.pathFits(cell, footprint, onFailure)) {
-      return false;
+    const {
+      alternatives,
+      dart = false,
+      keep = false,
+      mode = "complete",
+      occupancy,
+      wholeZone,
+    } = trial;
+    const offPath = this.pathRefusal(cell, footprint);
+    if (offPath !== undefined) {
+      return offPath;
     }
     const { lastGap, lastRow } = blockingSpan(plan, this.spacing, cell.row, footprint.rows);
     const covered = laneMask(cell.lane, footprint.lanes);
@@ -135,7 +147,7 @@ export class LaneBlocks {
       this.gapBefore[row] = gapBlocked[row] ?? 0;
       addLanes(row, covered, gapBlocked);
     }
-    const trial: Block = {
+    const trialBlock: Block = {
       alternatives,
       covered,
       dart,
@@ -150,34 +162,33 @@ export class LaneBlocks {
       this.blocks.some(
         (block) => block.alternatives !== undefined || block.occupancy !== undefined,
       );
-    let ok = true;
+    let refusal: FeasibilityWitness | undefined;
     if (!exclusive) {
-      for (let row = cell.row; ok && row <= lastRow; row++) {
+      for (let row = cell.row; refusal === undefined && row <= lastRow; row++) {
         const enoughLanes = laneCount - laneTotal(blocked[row] ?? 0) >= minOpenLanes;
-        ok =
-          enoughLanes &&
-          (mode === "partial" ||
-            openStretches(laneCount, this.wallBlocked[row] ?? 0, this.dartBlocked[row] ?? 0));
-        if (!ok) {
-          onFailure?.({ row, rule: enoughLanes ? "open-stretches" : "open-lanes" });
+        if (
+          !enoughLanes ||
+          (mode === "complete" &&
+            !openStretches(laneCount, this.wallBlocked[row] ?? 0, this.dartBlocked[row] ?? 0))
+        ) {
+          refusal = { row, rule: enoughLanes ? "open-stretches" : "open-lanes" };
         }
       }
-      for (let row = cell.row; ok && row <= lastGap; row++) {
-        ok = laneCount - laneTotal(gapBlocked[row] ?? 0) >= minOpenLanes;
-        if (!ok) {
-          onFailure?.({ gap: true, row, rule: "open-lanes" });
+      for (let row = cell.row; refusal === undefined && row <= lastGap; row++) {
+        if (laneCount - laneTotal(gapBlocked[row] ?? 0) < minOpenLanes) {
+          refusal = { gap: true, row, rule: "open-lanes" };
         }
       }
     }
-    if (ok && exclusive) {
-      ok = this.alternativesKeepOpen([...this.blocks, trial], onFailure, mode);
-    } else if (ok && wholeZone) {
-      ok = this.keepsAllLanesOpen(onFailure, mode);
+    if (refusal === undefined && exclusive) {
+      refusal = this.alternativesRefusal(mode, [...this.blocks, trialBlock]);
+    } else if (refusal === undefined && wholeZone === true) {
+      refusal = this.openLanesRefusal(mode);
     }
-    if (ok && keep) {
-      this.blocks.push(trial);
+    if (refusal === undefined && keep) {
+      this.blocks.push(trialBlock);
     }
-    if (!ok || !keep) {
+    if (refusal !== undefined || !keep) {
       for (let row = cell.row; row <= lastRow; row++) {
         blocked[row] = this.blockedBefore[row] ?? 0;
         swept[row] = sweptBefore[row] ?? 0;
@@ -186,7 +197,7 @@ export class LaneBlocks {
         gapBlocked[row] = this.gapBefore[row] ?? 0;
       }
     }
-    return ok;
+    return refusal;
   }
 
   // Retained individual reservations are already certified. Their partial union
@@ -214,16 +225,15 @@ export class LaneBlocks {
     this.blocks.push({ alternatives, covered, dart, lastGap, lastRow, occupancy, row: cell.row });
   }
 
-  // Removal can expose a stretch covered entirely by darts, including rows away
-  // from a newly inserted candidate. Check the complete trial union.
-  keepsAllLanesOpen(
-    onFailure?: FeasibilityObserver,
-    mode: "complete" | "partial" = "complete",
-  ): boolean {
+  // The first row without minOpenLanes open in its window or gap, or, in complete mode, without
+  // each stretch of road open (openStretches), or undefined when every row keeps them. Removal can
+  // expose a stretch covered entirely by darts, including rows away from a newly inserted
+  // candidate, so this checks the complete trial union.
+  openLanesRefusal(mode: "complete" | "partial" = "complete"): FeasibilityWitness | undefined {
     if (
       this.blocks.some((block) => block.alternatives !== undefined || block.occupancy !== undefined)
     ) {
-      return this.alternativesKeepOpen(this.blocks, onFailure, mode);
+      return this.alternativesRefusal(mode, this.blocks);
     }
     const { laneCount, minOpenLanes } = this.plan;
     for (let row = 0; row < this.pathHeld.length; row++) {
@@ -236,22 +246,20 @@ export class LaneBlocks {
         !gapOpen ||
         (mode === "complete" && !openStretches(laneCount, walls, darts))
       ) {
-        onFailure?.({
+        return {
           gap: !gapOpen,
           row,
           rule: windowOpen && gapOpen ? "open-stretches" : "open-lanes",
-        });
-        return false;
+        };
       }
     }
-    return true;
+    return undefined;
   }
 
-  private alternativesKeepOpen(
-    blocks: readonly Block[],
-    onFailure: FeasibilityObserver | undefined,
+  private alternativesRefusal(
     mode: "complete" | "partial",
-  ): boolean {
+    blocks: readonly Block[],
+  ): FeasibilityWitness | undefined {
     const { laneCount, minOpenLanes } = this.plan;
     for (let row = 0; row < this.pathHeld.length; row++) {
       const window = blocks.filter((block) => row >= block.row && row <= block.lastRow);
@@ -259,11 +267,10 @@ export class LaneBlocks {
       const gapOpen = alternativeLanesOpen(laneCount, minOpenLanes, false, gap);
       if (!gapOpen || !alternativeLanesOpen(laneCount, minOpenLanes, mode === "complete", window)) {
         const windowOpen = gapOpen && alternativeLanesOpen(laneCount, minOpenLanes, false, window);
-        onFailure?.({ gap: !gapOpen, row, rule: windowOpen ? "open-stretches" : "open-lanes" });
-        return false;
+        return { gap: !gapOpen, row, rule: windowOpen ? "open-stretches" : "open-lanes" };
       }
     }
-    return true;
+    return undefined;
   }
 
   // The block kept last.
@@ -368,39 +375,47 @@ export class PlacedPlaces {
     this.longest = Math.max(this.longest, place.length);
   }
 
-  // True when the pack fits between a place and every place placed.
-  fits(place: BlockingPlace, onFailure?: FeasibilityObserver): boolean {
+  // A place's refusal for leaving the pack no room between it and a place placed, or undefined
+  // when the pack fits between it and every one.
+  refusal(place: BlockingPlace): FeasibilityWitness | undefined {
     const { places } = this;
     const from = place.distance - this.longest - this.widestGap;
     const to = place.distance + Math.max(0, place.length) + this.widestGap;
     for (let i = partitionPoint((other) => other.distance < from, places); i < places.length; i++) {
       const other = itemAt(places, i);
       if (other.distance > to) {
-        return true;
+        return undefined;
       }
       if (!packFitsOnPath(this.plan, this.changes, place, other)) {
-        onFailure?.({ contributors: [other], rule: "pack-gap" });
-        return false;
+        return { contributors: [other], rule: "pack-gap" };
       }
     }
-    return true;
+    return undefined;
   }
 
-  fitsSelf(stands: readonly BlockingPlace[], onFailure?: FeasibilityObserver): boolean {
-    return stands.every((stand, index) =>
-      stands.slice(index + 1).every((other) => {
-        const fits = packFitsOnPath(this.plan, this.changes, stand, other);
-        if (!fits) {
-          onFailure?.({ intrinsic: true, rule: "pack-gap" });
-        }
-        return fits;
-      }),
+  // A mover's refusal for leaving the pack no room between two of its own stands.
+  selfRefusal(stands: readonly BlockingPlace[]): FeasibilityWitness | undefined {
+    const fits = stands.every((stand, index) =>
+      stands
+        .slice(index + 1)
+        .every((other) => packFitsOnPath(this.plan, this.changes, stand, other)),
     );
+    return fits ? undefined : { intrinsic: true, rule: "pack-gap" };
   }
 
-  // Checks native self-pairs before pairs with the mutable prefix.
-  fitsAll(stands: readonly BlockingPlace[], onFailure?: FeasibilityObserver): boolean {
-    return this.fitsSelf(stands, onFailure) && stands.every((stand) => this.fits(stand, onFailure));
+  // A mover's stands' refusal, checking its own pairs before pairs with the places placed.
+  standsRefusal(stands: readonly BlockingPlace[]): FeasibilityWitness | undefined {
+    const own = this.selfRefusal(stands);
+    if (own !== undefined) {
+      return own;
+    }
+    for (const stand of stands) {
+      const refusal = this.refusal(stand);
+      if (refusal !== undefined) {
+        return refusal;
+      }
+    }
+    return undefined;
   }
 
   remove(place: BlockingPlace): void {
@@ -426,7 +441,7 @@ export class SpawnCells {
   // Lanes a dart holds.
   private readonly dartHeld: Int32Array;
   // Lanes taken by a standing spawn: a lane-blocking standing spawn may take a cell a mover
-  // holds where no mover's body comes (clearOfMovers), and a dart then sets off
+  // holds where no mover's body comes (bodyRefusal), and a dart then sets off
   // over or past it.
   private readonly heldByStanding: Int32Array;
   private readonly moverBlockingStanding: Int32Array;

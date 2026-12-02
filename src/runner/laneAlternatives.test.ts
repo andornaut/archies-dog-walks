@@ -274,17 +274,14 @@ it("retains the full union for the safe path and restores alternative reservatio
   const lanes = new LaneBlocks(plan, 300, new Int32Array(20).fill(16));
   const cell = { lane: 0, row: 5 },
     footprint = { lanes: 4, rows: 2 };
-  expect(
-    lanes.tryBlock(cell, footprint, true, false, true, undefined, "complete", alternatives),
-  ).toBe(true);
+  const trial = { alternatives, keep: true, wholeZone: true };
+  expect(lanes.tryBlock(trial, cell, footprint)).toBeUndefined();
   const restore = lanes.save();
-  expect(lanes.tryBlock({ lane: 0, row: 5 }, { lanes: 1, rows: 1 }, true)).toBe(false);
-  expect(lanes.keepsAllLanesOpen()).toBe(true);
+  expect(lanes.tryBlock({ keep: true }, { lane: 0, row: 5 }, { lanes: 1, rows: 1 })).toBeDefined();
+  expect(lanes.openLanesRefusal()).toBeUndefined();
   lanes.remove(lanes.latest());
   restore();
-  expect(lanes.keepsAllLanesOpen()).toBe(true);
+  expect(lanes.openLanesRefusal()).toBeUndefined();
   const crossedPath = new LaneBlocks(plan, 300, new Int32Array(20).fill(2));
-  expect(
-    crossedPath.tryBlock(cell, footprint, true, false, true, undefined, "complete", alternatives),
-  ).toBe(false);
+  expect(crossedPath.tryBlock(trial, cell, footprint)).toBeDefined();
 });

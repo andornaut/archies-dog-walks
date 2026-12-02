@@ -297,10 +297,11 @@ export function createSlotPathProjection<Kind extends string>(
             return { kind: "candidateChecks", status: "budget" };
           }
           const placement = members[0]!;
-          pathAccepted = lanes.pathFits(
-            { lane: placement.lanes.first, row: anchor.row },
-            { lanes: placement.lanes.count, rows: placement.rows },
-          );
+          pathAccepted =
+            lanes.pathRefusal(
+              { lane: placement.lanes.first, row: anchor.row },
+              { lanes: placement.lanes.count, rows: placement.rows },
+            ) === undefined;
           proofs.set(pathKey, pathAccepted);
           stats.pathEvaluations++;
         } else {

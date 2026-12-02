@@ -183,7 +183,7 @@ export class SpawnBoard<Kind extends string> {
     return {
       block: (row, span, rows, keep, dart = false) => {
         if (!blocking) {
-          return this.lanes.keepsAllLanesOpen(this.observation, this.mode);
+          return this.passes(this.lanes.openLanesRefusal(this.mode));
         }
         const cell = { lane: span.first, row };
         const footprint = { lanes: span.count, rows };
@@ -204,16 +204,12 @@ export class SpawnBoard<Kind extends string> {
           this.lanes.retainBlock(cell, footprint, dart, alternatives, occupancy);
           return true;
         }
-        return this.lanes.tryBlock(
-          cell,
-          footprint,
-          false,
-          dart,
-          true,
-          this.observation,
-          this.mode,
-          alternatives,
-          occupancy,
+        return this.passes(
+          this.lanes.tryBlock(
+            { alternatives, dart, mode: this.mode, occupancy, wholeZone: true },
+            cell,
+            footprint,
+          ),
         );
       },
       canShow: (_event, _interval, cells = []) =>
@@ -233,7 +229,7 @@ export class SpawnBoard<Kind extends string> {
         this.bodies.push(body);
       },
       onFailure: this.observation,
-      packFits: (stands) => !blocking || this.places.fitsAll(stands, this.observation),
+      packFits: (stands) => !blocking || this.passes(this.places.standsRefusal(stands)),
       rode: (ride) => {
         if (blocking) {
           this.riders.push(ride);
@@ -268,24 +264,17 @@ export class SpawnBoard<Kind extends string> {
     }
   }
 
+  // The first row of the complete board without each stretch of road open, or undefined.
   openStretchRow(): number | undefined {
-    let row: number | undefined;
-    this.lanes.keepsAllLanesOpen((witness) => {
-      if (witness.rule === "open-stretches") {
-        row = witness.row;
-      }
-    }, "complete");
-    return row;
+    const witness = this.lanes.openLanesRefusal("complete");
+    return witness?.rule === "open-stretches" ? witness.row : undefined;
   }
 
   // The complete board's refusal for a row without its open lanes, or undefined when every row
   // keeps them.
   completeRefusal(): PlacementRejection | undefined {
-    let rejection: PlacementRejection | undefined;
-    const open = this.lanes.keepsAllLanesOpen((witness) => {
-      rejection ??= this.conflicts.rejection(undefined, witness);
-    }, "complete");
-    return open ? undefined : (rejection ?? UNATTRIBUTED);
+    const witness = this.lanes.openLanesRefusal("complete");
+    return witness === undefined ? undefined : this.conflicts.rejection(undefined, witness);
   }
 
   checkIntrinsic(
@@ -328,16 +317,8 @@ export class SpawnBoard<Kind extends string> {
       if ("rule" in span) {
         return fail(span.rule);
       }
-      let rule: string | undefined;
-      if (
-        quota.blocksLane &&
-        !this.lanes.pathFits(cell, footprint, (failure) => {
-          rule = failure.rule;
-        })
-      ) {
-        return fail(rule ?? "path");
-      }
-      return { accepted: true };
+      const offPath = quota.blocksLane ? this.lanes.pathRefusal(cell, footprint) : undefined;
+      return offPath === undefined ? { accepted: true } : fail(offPath.rule);
     }
     const spot = spotForPlacement(this.rows, entry, false);
     if (
@@ -353,23 +334,18 @@ export class SpawnBoard<Kind extends string> {
       return fail("path-stop");
     }
     if (quota.blocksLane) {
-      let rule: string | undefined;
-      if (
-        !this.lanes.pathFits(
-          { lane: spot.placement.lanes.first, row: spot.row },
-          { lanes: spot.placement.lanes.count, rows: spot.placement.rows },
-          (failure) => {
-            rule = failure.rule;
-          },
-        )
-      ) {
-        return fail(rule ?? "path");
+      const offPath = this.lanes.pathRefusal(
+        { lane: spot.placement.lanes.first, row: spot.row },
+        { lanes: spot.placement.lanes.count, rows: spot.placement.rows },
+      );
+      if (offPath !== undefined) {
+        return fail(offPath.rule);
       }
       const stands = spot.placement.stands.map((stand) => ({
         ...stand,
         distance: spot.distance + stand.distance,
       }));
-      if (!this.places.fitsSelf(stands)) {
+      if (this.places.selfRefusal(stands) !== undefined) {
         return fail("pack-gap");
       }
     }
@@ -388,12 +364,12 @@ export class SpawnBoard<Kind extends string> {
     if (entry.herring) {
       return (
         this.passes(this.visibility.visibilityRefusal(entry.trace)) &&
-        this.lanes.keepsAllLanesOpen(this.observation, this.mode)
+        this.passes(this.lanes.openLanesRefusal(this.mode))
       );
     }
     const row = entry.trace.placement?.block.row ?? this.rows.indexOf(entry.event.distance);
     if (entry.event.mover === undefined) {
-      if (!quota.blocksLane && !this.lanes.keepsAllLanesOpen(this.observation, this.mode)) {
+      if (!quota.blocksLane && !this.passes(this.lanes.openLanesRefusal(this.mode))) {
         return false;
       }
       return fitsStanding(

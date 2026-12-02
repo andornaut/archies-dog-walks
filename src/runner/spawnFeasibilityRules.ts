@@ -2,7 +2,7 @@ import { laneMask } from "../layout/index.ts";
 import type { MoverSpec } from "./moverModel.ts";
 import type { SpawnRejection } from "./spawnAdmission.ts";
 import type { LaneBlocks, PlacedPlaces, SpawnCells } from "./spawnCells.ts";
-import type { FeasibilityObserver } from "./spawnFeasibilityDiagnostics.ts";
+import type { FeasibilityObserver, FeasibilityWitness } from "./spawnFeasibilityDiagnostics.ts";
 import {
   blockingPlace,
   type Cell,
@@ -43,6 +43,16 @@ export function standingSpan(
   }
   const last = lastRowTaken(context.plan, context.spacing, cell, footprint, quota.blocksLane);
   return last >= context.rows.length ? { rule: "outside-rows" } : { last };
+}
+// Reports a refusal to the observer, and admits only without one.
+function reported(
+  onFailure: FeasibilityObserver | undefined,
+  refusal: FeasibilityWitness | undefined,
+): boolean {
+  if (refusal !== undefined) {
+    onFailure?.(refusal);
+  }
+  return refusal === undefined;
 }
 export function fitsStanding(
   context: StandingFitContext,
@@ -92,18 +102,19 @@ export function fitsStanding(
     });
     return reject(kind, "wide-gap");
   }
-  if (!places.fits(blockingPlace(plan, rows, quota, cell, footprint), context.onFailure)) {
+  if (
+    !reported(context.onFailure, places.refusal(blockingPlace(plan, rows, quota, cell, footprint)))
+  ) {
     return reject(kind, "pack-gap");
   }
   return (
-    lanes.tryBlock(
-      cell,
-      footprint,
-      false,
-      false,
-      context.completeLaneCheck ?? false,
+    reported(
       context.onFailure,
-      context.laneMode ?? "complete",
+      lanes.tryBlock(
+        { mode: context.laneMode ?? "complete", wholeZone: context.completeLaneCheck ?? false },
+        cell,
+        footprint,
+      ),
     ) || reject(kind, "open-lanes")
   );
 }
@@ -126,7 +137,7 @@ export function keepStanding(
     if (context.retainBlocks === true) {
       lanes.retainBlock(cell, footprint);
     } else {
-      lanes.tryBlock(cell, footprint, true);
+      lanes.tryBlock({ keep: true }, cell, footprint);
     }
     places.add(blockingPlace(plan, rows, quota, cell, footprint));
   }

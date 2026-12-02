@@ -343,31 +343,21 @@ describe("native slot constraint transactions", () => {
     for (const occupancy of [undefined, [0, 8, 16, 24]]) {
       const lanes = new LaneBlocks(plan, rowSpacing(plan), new Int32Array(path.length));
       lanes.retainBlock({ lane: 2, row: 3 }, { lanes: 1, rows: 1 });
-      const failed = vi.fn();
       expect(
         lanes.tryBlock(
+          { dart: true, occupancy, wholeZone: true },
           { lane: 3, row: 3 },
           { lanes: 2, rows: 1 },
-          false,
-          true,
-          true,
-          failed,
-          "complete",
-          undefined,
-          occupancy,
         ),
-      ).toBe(false);
-      expect(failed).toHaveBeenLastCalledWith(expect.objectContaining({ rule: "open-stretches" }));
+      ).toMatchObject({ rule: "open-stretches" });
       lanes.retainBlock({ lane: 3, row: 3 }, { lanes: 2, rows: 1 }, true, undefined, occupancy);
-      expect(lanes.keepsAllLanesOpen(failed, "partial")).toBe(true);
-      expect(lanes.keepsAllLanesOpen(failed)).toBe(false);
-      expect(failed).toHaveBeenLastCalledWith(expect.objectContaining({ rule: "open-stretches" }));
+      expect(lanes.openLanesRefusal("partial")).toBeUndefined();
+      expect(lanes.openLanesRefusal()).toMatchObject({ rule: "open-stretches" });
       // Adding a wall can repair the stretch without increasing the occupied union.
       lanes.retainBlock({ lane: 3, row: 3 }, { lanes: 2, rows: 1 });
-      expect(lanes.keepsAllLanesOpen()).toBe(true);
+      expect(lanes.openLanesRefusal()).toBeUndefined();
       lanes.retainBlock({ lane: 1, row: 3 }, { lanes: 1, rows: 1 });
-      expect(lanes.keepsAllLanesOpen(failed)).toBe(false);
-      expect(failed).toHaveBeenLastCalledWith(expect.objectContaining({ rule: "open-lanes" }));
+      expect(lanes.openLanesRefusal()).toMatchObject({ rule: "open-lanes" });
     }
   });
 
@@ -389,10 +379,7 @@ describe("native slot constraint transactions", () => {
     )[0]!;
     const failure = vi
       .spyOn(LaneBlocks.prototype, "tryBlock")
-      .mockImplementation((_cell, _footprint, _keep, _dart, _wholeZone, observer) => {
-        observer?.({ row: 5, rule: "open-stretches" });
-        return false;
-      });
+      .mockReturnValue({ row: 5, rule: "open-stretches" });
     try {
       expect(state.probe({ key: "incoming" }, incoming)).toEqual({
         accepted: false,
