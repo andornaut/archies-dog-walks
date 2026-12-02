@@ -20,7 +20,7 @@ import {
 // places, and the board's refusals for showing a standing spawn of a quota at a cell
 // (showRefusal) and for sharing road with a planned mover's body (bodyRefusal).
 export interface StandingFitContext {
-  readonly laneMode?: "complete" | "partial";
+  readonly laneMode: "complete" | "partial";
   readonly plan: SpawnPlan<string>;
   readonly rows: readonly number[];
   readonly spacing: number;
@@ -89,7 +89,7 @@ export function standingRefusal(
   }
   return (
     places.refusal(blockingPlace(plan, rows, quota, cell, footprint)) ??
-    lanes.tryBlock({ mode: context.laneMode ?? "complete", wholeZone: true }, cell, footprint)
+    lanes.tryBlock({ mode: context.laneMode, wholeZone: true }, cell, footprint)
   );
 }
 export function keepStanding(

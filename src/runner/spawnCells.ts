@@ -1,4 +1,4 @@
-import { itemAt, partitionPoint, removeItem } from "@andornaut/game-kit/runtime/arrays";
+import { itemAt, partitionPoint } from "@andornaut/game-kit/runtime/arrays";
 
 import { laneMask } from "../layout/index.ts";
 import { alternativeLanesOpen, type LaneAlternativeBlock } from "./laneAlternatives.ts";
@@ -358,10 +358,6 @@ export class PlacedPlaces {
       }
     }
     return undefined;
-  }
-
-  remove(place: BlockingPlace): void {
-    removeItem(place, this.places);
   }
 
   // Saves the places and their search bound.
