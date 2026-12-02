@@ -44,7 +44,7 @@ const CSS_URL = /url\(\s*(["']?)(\/[^"')\s]+)\1\s*\)/g;
 // archives alone: the code only the game's dynamic import reaches, and the art under
 // /assets/art/ that no built page or stylesheet names. Everything else a page loads directly
 // stays a file: each page, the static imports of every entry, and the art the site's pages and
-// stylesheets name (the nav bar's and the home page's DOM sheet images).
+// stylesheets name, such as the home page's backdrop.
 export function gameOnlyFiles(bundle: Readonly<Record<string, OutputFile>>): Set<string> {
   const decoder = new TextDecoder();
   const linked = new Set<string>();
