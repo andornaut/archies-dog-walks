@@ -61,13 +61,17 @@ it("does not reserve the widest action after it leaves the visible group", () =>
   );
 });
 
-it("places the same primary rightmost in a horizontal action group", () => {
+it("centres a two-action row as one group with the primary rightmost", () => {
   const short = [gameData.homeText.shop.confirmBuy, gameData.homeText.shop.confirmCancel].map(
     (label, index) => panelButton(measure, buttons[index]!.rect, index === 0, label),
   );
-  const row = arrangePanelActions(measure, SCREEN_LAYOUT.screen, "row", short);
+  const panel = SCREEN_LAYOUT.screen;
+  const row = arrangePanelActions(measure, panel, "row", short);
   expect(row.map(({ actionIndex }) => actionIndex)).toEqual([1, 0]);
   expect(row[0]!.rect.y).toBe(row[1]!.rect.y);
   expect(row[0]!.rect.x + row[0]!.rect.width + BUTTON_SIZE.gap).toBe(row[1]!.rect.x);
   expect(row[1]!.primary).toBe(true);
+  const left = row[0]!.rect.x - panel.x;
+  const right = panel.x + panel.width - (row[1]!.rect.x + row[1]!.rect.width);
+  expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
 });
