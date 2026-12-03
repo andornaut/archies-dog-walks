@@ -8,6 +8,7 @@ import { END_LAYOUT } from "../../home/endLayout.ts";
 import { endScreenView, QUIP_TAIL_KEY } from "../../home/endScreenView.ts";
 import { ownerNameWrap } from "../../presentation/ownerName.ts";
 import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom.ts";
+import { controlName, inReadingOrder, tabOrder } from "../../testing/focusOrder.ts";
 import { fontInk, fontInkRows, gameFont } from "../../testing/fontInk.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
 import { shownText } from "../../ui/dom/pixelLine.ts";
@@ -354,6 +355,25 @@ it("fills End owner wells at a fractional viewport and keeps live frames in the 
   expect(portrait.style.top).toBe(
     `${gridRect(scale, { height: 32, width: 32, x: face.x, y: face.y + VIEW.offsetY + 1 }).top}px`,
   );
+});
+
+it("takes Tab across the badges it earned, left to right, then to Back to title", async () => {
+  const earned = gameData.achievements.slice(0, 2).map(({ id }) => id);
+  const badges = earnedBadges(gameData, earned);
+  const view = endView(earned);
+  const current = endScreen(393, fonts.title, view, {}, badges);
+  await vi.waitFor(() => expect(current.frames).toHaveLength(1));
+  current.frames.shift()?.();
+  const order = tabOrder(current.doc, current.shown.element as unknown as FakeElement).filter(
+    (control) => control.getAttribute("role") !== "region",
+  );
+  expect(order.map(controlName)).toEqual([
+    ...badges.map(({ name }) => name),
+    view.backToTitle.text.text,
+  ]);
+  const hits = badgeStripHits(view.strip!.panel, view.strip!.rows, earned.length);
+  expect(inReadingOrder([...hits, view.backToTitle.rect])).toBe(true);
+  current.shown.destroy();
 });
 
 it.each(["tap", "hold", "outside"] as const)(

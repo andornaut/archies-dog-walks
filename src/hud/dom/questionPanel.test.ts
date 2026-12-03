@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { gameData } from "../../data/index.ts";
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { FakeDocument, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
+import { controlName, inReadingOrder, tabOrder } from "../../testing/focusOrder.ts";
 import { gameFont } from "../../testing/fontInk.ts";
 import { artPixel, domScale, gridRect } from "../../ui/domScale.ts";
 import { dismissFooter } from "../../ui/modal/dismissFooter.ts";
@@ -190,6 +191,57 @@ describe("the HTML pause menu", () => {
     expect(button?.getAttribute("data-ui-pressed")).toBeNull();
   });
 });
+
+// Each question's labels in source (digit) order and where its primary is declared; placement
+// puts the primary last.
+it.each([
+  ["the pause menu", PAUSE_MENU_ITEMS.map((item) => pauseMenuItemLabel(gameData, item)), "last"],
+  [
+    gameData.runText.homeQuestion.title,
+    [gameData.runText.homeQuestion.keepWalking, gameData.runText.homeQuestion.headHome],
+    "first",
+  ],
+  [
+    gameData.menuText.cheats.reset.title,
+    [gameData.menuText.cheats.reset.cancel, gameData.menuText.cheats.reset.confirm],
+    "last",
+  ],
+] as const)(
+  "%s takes Tab through its buttons as placed, then the close control",
+  (title, labels, primary) => {
+    const { doc, element, layer } = menuContext();
+    const view = questionPanelView(MEASURE, SCREEN_LAYOUT.walkView, {
+      labels,
+      note: [],
+      primary,
+      sentenceLines: false,
+      showKeyNumbers: false,
+      title,
+    });
+    showQuestionPanel(layer, {
+      close: vi.fn(),
+      closeLabel: gameData.menuText.common,
+      fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+      numberKeys: true,
+      presses: labels.map(() => vi.fn()),
+      toGame: (point) => point,
+      view,
+    });
+    const [dialog] = layerViews(element);
+    const order = tabOrder(doc, dialog!);
+    const placed = primary === "first" ? [...labels.slice(1), labels[0]] : labels;
+    expect(order.map(controlName)).toEqual([...placed, gameData.menuText.common.close]);
+    const rects = order.slice(0, -1).map((control) => {
+      const button = view.buttons.find(({ label }) => label === controlName(control));
+      return button!.rect;
+    });
+    expect(inReadingOrder(rects)).toBe(true);
+    // Digits keep their source order wherever a button is placed.
+    expect(order.slice(0, -1).map((control) => control.getAttribute("aria-keyshortcuts"))).toEqual(
+      placed.map((label) => String(labels.indexOf(label) + 1)),
+    );
+  },
+);
 
 it("only activates the top native dialog and restores the original one when it closes", () => {
   const context = menuContext();

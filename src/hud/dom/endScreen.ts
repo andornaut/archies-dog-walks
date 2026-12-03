@@ -390,8 +390,9 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     ...results.texts.map((text) => textPart(doc, input, text)),
     ...(badges?.parts ?? []),
     ...(strip === undefined ? [] : [linesPart(doc, fonts, strip.title), ...badgeNames]),
-    backToTitle,
+    // Focus follows reading order: the badges, which sit over Back to title, then Back to title.
     ...badgeControls,
+    backToTitle,
   ];
   const element = doc.createElement("div");
   element.className = "adw-framed";

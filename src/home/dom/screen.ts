@@ -124,6 +124,38 @@ export function createNativeHomeView(
   const sections = createHomeSections(doc, source, fonts.title, snapshot);
   element.append(sections.element);
   const focused = snapshot.focus;
+  // Controls in reading order, which is their focus order: the yard's speech bubble and dog slot
+  // sign, left to right, then the tiles row by row, then Start. None overlaps another.
+  const controls = new Map<string, HTMLButtonElement>();
+  const speech = createHomeSpeech(doc, source, fonts, context.pillColours, snapshot.speech);
+  const speechControl = doc.createElement(snapshot.bubbleInteractive ? "button" : "div");
+  if (snapshot.bubbleInteractive) {
+    (speechControl as HTMLButtonElement).type = "button";
+  }
+  speechControl.className = "adw-button adw-reset-button";
+  speechControl.style.position = "absolute";
+  speechControl.style.pointerEvents = snapshot.bubbleInteractive ? "auto" : "none";
+  speechControl.setAttribute("aria-label", snapshot.speech.lines.map(spokenText).join(" "));
+  speechControl.append(speech.element);
+  element.append(speechControl);
+  if (snapshot.bubbleInteractive) {
+    controls.set("bubble", speechControl as HTMLButtonElement);
+  }
+  const slot =
+    snapshot.slot === undefined
+      ? undefined
+      : createSlotSign(
+          doc,
+          source,
+          fonts.body,
+          () => context.activate("slotSign"),
+          { crop: snapshot.slot.crop, focused: focused === "slotSign" },
+          snapshot.slot.sign,
+        );
+  if (slot !== undefined) {
+    element.append(slot.element);
+    controls.set("slotSign", slot.element);
+  }
   const selections = new Map(
     snapshot.selections.map((tile) => [
       tile.id,
@@ -140,21 +172,9 @@ export function createNativeHomeView(
       ),
     ]),
   );
-  element.append(...[...selections.values()].map(({ element }) => element));
-  const controls = new Map([...selections].map(([id, view]) => [id, view.element]));
-  const speech = createHomeSpeech(doc, source, fonts, context.pillColours, snapshot.speech);
-  const speechControl = doc.createElement(snapshot.bubbleInteractive ? "button" : "div");
-  if (snapshot.bubbleInteractive) {
-    (speechControl as HTMLButtonElement).type = "button";
-  }
-  speechControl.className = "adw-button adw-reset-button";
-  speechControl.style.position = "absolute";
-  speechControl.style.pointerEvents = snapshot.bubbleInteractive ? "auto" : "none";
-  speechControl.setAttribute("aria-label", snapshot.speech.lines.map(spokenText).join(" "));
-  speechControl.append(speech.element);
-  element.append(speechControl);
-  if (snapshot.bubbleInteractive) {
-    controls.set("bubble", speechControl as HTMLButtonElement);
+  for (const [id, view] of selections) {
+    element.append(view.element);
+    controls.set(id, view.element);
   }
   const start = createStartControl(doc, fonts.title, {
     ...snapshot.start,
@@ -163,21 +183,6 @@ export function createNativeHomeView(
   });
   element.append(start.element);
   controls.set("start", start.element);
-  const slot =
-    snapshot.slot === undefined
-      ? undefined
-      : createSlotSign(
-          doc,
-          source,
-          fonts.body,
-          () => context.activate("slotSign"),
-          { crop: snapshot.slot.crop, focused: focused === "slotSign" },
-          snapshot.slot.sign,
-        );
-  if (slot !== undefined) {
-    element.append(slot.element);
-    controls.set("slotSign", slot.element);
-  }
   const gearBadge =
     snapshot.gearBadge === undefined
       ? undefined
