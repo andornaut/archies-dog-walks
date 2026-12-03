@@ -159,6 +159,11 @@ export class FakeElement extends FakeTarget {
     }
   }
 
+  // The fake holds no text nodes, so its child nodes are its children.
+  get childNodes(): readonly FakeElement[] {
+    return this.children;
+  }
+
   get firstElementChild(): FakeElement | null {
     return this.children[0] ?? null;
   }
@@ -166,6 +171,10 @@ export class FakeElement extends FakeTarget {
   get nextElementSibling(): FakeElement | null {
     const siblings = this.parent?.children ?? [];
     return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+
+  get nextSibling(): FakeElement | null {
+    return this.nextElementSibling;
   }
 
   // Moves node before ref, or to the end with none, counting the move on the document.
