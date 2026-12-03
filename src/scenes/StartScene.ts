@@ -944,8 +944,11 @@ export class StartScene extends Scene {
     const shop = this.petShop;
     if (shop !== undefined) {
       const down = dip("petShop") > 0;
+      // Arrow keys and native focus both move the focused item, so the yard follows it live.
+      const focused = this.focused()?.kind === "petShop";
       shop.iconButton?.setPressed(down);
-      shop.focusFallback?.setVisible(!down);
+      shop.shopBoard?.setFocused(focused);
+      shop.focusFallback?.setVisible(focused && !down);
       shop.shopBoard?.place(reduced, now);
       shop.shopIdle?.update(
         !reduced &&
@@ -1028,11 +1031,7 @@ export class StartScene extends Scene {
     // The porch's shadows, under the figures on the canvas.
     const yard = addGraphicsIn(this, root);
     this.drawTopBar(save);
-    this.petShop = drawStartShop(
-      this,
-      { focus: () => this.focused()?.kind === "petShop", root },
-      save,
-    );
+    this.petShop = drawStartShop(this, { root }, save);
     const gate = drawStartGate(
       this,
       { purchasePops: this.purchasePops, root, save, yard },

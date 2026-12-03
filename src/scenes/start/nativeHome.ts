@@ -158,6 +158,7 @@ export function createStartHomeView(
             },
       sections,
       selections,
+      shopName: gameData.homeText.shop.title,
       slot: sign === null ? undefined : { crop: HERO_CROP, sign },
       speech,
       start: {

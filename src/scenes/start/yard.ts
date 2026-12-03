@@ -159,7 +159,7 @@ export function gearBadgeAtGate(loadout: HomeLoadout): Rect | undefined {
 // affordable. Drawn in code while the art is missing, when the whole building dips instead.
 export function drawStartShop(
   scene: Scene,
-  { focus, root }: { readonly focus: () => boolean; readonly root: GameObjects.Container },
+  { root }: { readonly root: GameObjects.Container },
   save: SaveDocument,
 ): YardShop {
   const clip = scene.add.container(0, 0);
@@ -169,7 +169,6 @@ export function drawStartShop(
   const container = scene.add.container(0, 0);
   clip.add(container);
   const view: YardShop = { container };
-  const focused = focus();
   const faces = addPressFaces(scene, SHOP_ART.petShop, PET_SHOP);
   if (faces !== undefined) {
     const [normal, pressed] = faces;
@@ -190,9 +189,13 @@ export function drawStartShop(
       view.iconButton = shop;
     } else {
       view.container.add(board);
-      const focusFace = focused
-        ? addTagImage(scene, SHOP_ART.petShopBoard, "focused", PET_SHOP_BOARD.x, PET_SHOP_BOARD.y)
-        : undefined;
+      const focusFace = addTagImage(
+        scene,
+        SHOP_ART.petShopBoard,
+        "focused",
+        PET_SHOP_BOARD.x,
+        PET_SHOP_BOARD.y,
+      );
       if (focusFace !== undefined) {
         view.container.add(focusFace);
       }
@@ -203,15 +206,12 @@ export function drawStartShop(
     }
     view.iconButton.setPressed(false);
   } else {
-    const fallback = drawPetShopFallback(
+    view.focusFallback = drawPetShopFallback(
       scene,
       view.container,
       PET_SHOP,
       gameData.homeText.shop.title,
     );
-    if (focused) {
-      view.focusFallback = fallback.setVisible(true);
-    }
   }
   if (shopAffordable(gameData, save.owned, save.bankCents)) {
     addAffordFrame(scene, view.container, PET_SHOP, currentSettings(scene).reducedMotion);

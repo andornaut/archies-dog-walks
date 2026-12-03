@@ -188,6 +188,7 @@ export function nativeTarget(id: string): Target | undefined {
     ...gearIds().map((gear): Target => ({ gear, kind: "gear" })),
     ...walkerIds().map((walker): Target => ({ kind: "walker", walker })),
     { kind: "bubble" },
+    { kind: "petShop" },
     { kind: "start" },
     { kind: "slotSign" },
   ];

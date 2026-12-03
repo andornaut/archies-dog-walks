@@ -85,6 +85,7 @@ export function createNativeHomeView(
     readonly selections: readonly HomeSelectionView[];
     readonly speech: HomeSpeechView;
     readonly bubbleInteractive: boolean;
+    readonly shopName: string;
     readonly streetSign: string;
     readonly slot:
       | {
@@ -124,8 +125,9 @@ export function createNativeHomeView(
   const sections = createHomeSections(doc, source, fonts.title, snapshot);
   element.append(sections.element);
   const focused = snapshot.focus;
-  // Controls in reading order, which is their focus order: the yard's speech bubble and dog slot
-  // sign, left to right, then the tiles row by row, then Start. None overlaps another.
+  // Controls in reading order, which is their focus order: the yard's speech bubble, the Pet shop
+  // right of it and the dog slot sign hung from the shop, then the tiles row by row, then Start.
+  // Only the Pet shop's control overlaps others, and it takes no taps.
   const controls = new Map<string, HTMLButtonElement>();
   const speech = createHomeSpeech(doc, source, fonts, context.pillColours, snapshot.speech);
   const speechControl = doc.createElement(snapshot.bubbleInteractive ? "button" : "div");
@@ -141,6 +143,16 @@ export function createNativeHomeView(
   if (snapshot.bubbleInteractive) {
     controls.set("bubble", speechControl as HTMLButtonElement);
   }
+  // The Pet shop is drawn in the yard, which shows its focus and takes its taps, so its control
+  // is an invisible keyboard stop over its press area.
+  const shopControl = doc.createElement("button");
+  shopControl.type = "button";
+  shopControl.className = "adw-button adw-reset-button";
+  shopControl.style.position = "absolute";
+  shopControl.style.pointerEvents = "none";
+  shopControl.setAttribute("aria-label", snapshot.shopName);
+  element.append(shopControl);
+  controls.set("petShop", shopControl);
   const slot =
     snapshot.slot === undefined
       ? undefined
@@ -223,6 +235,7 @@ export function createNativeHomeView(
         sections.place(scale);
         placeText(fonts.title, scale, { x: 0, y: 0 }, sign, signLine);
         setBox(speechControl, gridRect(scale, snapshot.speech.rect));
+        setBox(shopControl, gridRect(scale, HOME_LAYOUT.petShop.hit));
         const speechX = gridX(scale, snapshot.speech.rect.x);
         const speechY = gridY(scale, snapshot.speech.rect.y);
         speech.element.style.transform = `translate(${-speechX}px,${-speechY}px)`;

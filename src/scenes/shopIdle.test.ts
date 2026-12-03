@@ -129,8 +129,9 @@ function shopBoardScene(focused = false) {
   const focusFace = face(rest.y);
   const board = addShopBoard(
     boardFaces as unknown as [GameObjects.Image, GameObjects.Image],
-    focused ? (focusFace as unknown as GameObjects.Image) : undefined,
+    focusFace as unknown as GameObjects.Image,
   );
+  board.setFocused(focused);
   // The board's and the shop's rows at now, while up or pressed, after the scene's place step.
   const rows = (now: number, down: boolean, reduced = false) => {
     board.setPressed(down);
@@ -140,7 +141,7 @@ function shopBoardScene(focused = false) {
       shop: shopFaces.map(({ y }) => y - shopY),
     };
   };
-  return { boardFaces, focusFace, rows, shopFaces };
+  return { board, boardFaces, focusFace, rows, shopFaces };
 }
 
 describe("Pet shop board", () => {
@@ -180,8 +181,8 @@ describe("Pet shop board", () => {
       false,
     ]);
   });
-  it("uses the bobbing focused board only while the shop is up", () => {
-    const { boardFaces, focusFace, rows, shopFaces } = shopBoardScene(true);
+  it("uses the bobbing focused board only while the shop is up and focused", () => {
+    const { board, boardFaces, focusFace, rows, shopFaces } = shopBoardScene(true);
     rows(beat, false);
     expect(focusFace.visible).toBe(true);
     expect(focusFace.y).toBe(boardFaces[1].y);
@@ -193,6 +194,8 @@ describe("Pet shop board", () => {
     rows(beat, false);
     expect(focusFace.visible).toBe(true);
     expect(boardFaces[1].visible).toBe(false);
+    board.setFocused(false);
+    expect([focusFace, ...boardFaces].map(({ visible }) => visible)).toEqual([false, true, false]);
   });
 });
 
