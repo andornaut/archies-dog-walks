@@ -851,9 +851,7 @@ function pennyRoad(pq: Pose): Drawable {
   }
   // a deep, broad chest and barrel
   const bx = 16 + sw;
-  gold(g, bx, 20.5 + o + b, 7.5, 5.5, 2.3);
-  g.rect(bx - 6, 16 + o + b, 12, 2, "blue");
-  g.rect(bx - 6, 16 + o + b, 12, 1, "sky");
+  gold(g, bx, 20.5 + o + b, 7.5, 5.5, 2);
   // a thick otter tail laid over the rump in the shade colour, tapering to a blunt tip and swinging
   // from its root, lit down its left side
   const tx = 16 + q.tail * 2;
@@ -865,7 +863,7 @@ function pennyRoad(pq: Pose): Drawable {
     g.tri([left, 22 + b], [r, 22 + b], [tx + tr, ty], c);
     g.tri([left, 22 + b], [tx + tl, ty], [tx + tr, ty], c);
   }
-  // a broad skull with short flat drop ears at its sides, in the shade colour, over a neck as wide as
+  // a rounded skull with short round drop ears at its sides, in the shade colour, over a neck as wide as
   // the skull down to the collar, so no road shows between an ear and the collar
   hindPaws(g, q, [GOLD[0], GOLD[1]], "dbrown", [
     [10.5, 28.8, 1.3, 1.0],
@@ -876,14 +874,15 @@ function pennyRoad(pq: Pose): Drawable {
   const left = Math.min(hx, bx) - 6.5;
   const right = Math.max(hx, bx) + 6.5;
   g.rect(left, 13 + o + hb, right - left, 3, GOLD[0]);
-  g.rect(bx - 6, 16 + o + b, 12, 2, "blue");
-  g.rect(bx - 6, 16 + o + b, 12, 1, "sky");
-  gold(g, hx, 9.5 + o + hb, 6.5, 4.5, 2.8);
+  // The collar wraps inside the shoulders, leaving golden coat beside it.
+  g.rect(bx - 5, 16 + o + b, 10, 2, "blue");
+  g.rect(bx - 5, 16 + o + b, 10, 1, "sky");
+  gold(g, hx, 10.1 + o + hb, 6, 4.5, 2);
   for (const [x, t] of [
     [hx - 6.5, 0],
     [hx + 6.5, q.twitch],
   ] as const) {
-    g.blob(x, 10.5 + o + hb - q.ears + q.flop + t, 1.8, 2.5, GOLD[1], null, null, 3);
+    g.blob(x, 9.9 + o + hb - q.ears + q.flop + t, 1.8, 2.5, GOLD[1], null, null, 2);
   }
   spray(g, q.spray);
   return g;
@@ -1236,6 +1235,10 @@ function fitsFaceFrame(rows: Frame): boolean {
 // its frame and its picker tile's box.
 export const FACE_SIDE: Readonly<Record<string, number>> = Object.fromEntries(
   Object.entries(DOGS).map(([name, [, face]]) => {
+    // Ada's approved crown and collar are composed on Penny's 37-unit portrait.
+    if (name === "penny") {
+      return [name, 37];
+    }
     for (let faceSide = FACE_SIDE_MAX; faceSide > 0; faceSide--) {
       const fits = FACE_TAGS.every((mood) =>
         fitsFaceFrame(small(roadScope, scope, faceSide / FACE_FRAME, face, mood).outlined()),
@@ -1274,7 +1277,102 @@ export function framed(rows: Frame, frameSide: number): Frame {
 // face(mood)'s outlined rows, drawn at faceSide over 32 of its 32-unit design and set on the bottom
 // edge of a 32x32 frame; a side over 32 zooms in past the frame, cropping the chest at the sides.
 export function faceFrame(face: FaceDraw, mood: Mood, faceSide: number): Frame {
-  return framed(small(roadScope, scope, faceSide / FACE_FRAME, face, mood).outlined(), FACE_FRAME);
+  const rows = framed(
+    small(roadScope, scope, faceSide / FACE_FRAME, face, mood).outlined(),
+    FACE_FRAME,
+  );
+  return face === pennyFace ? pennyPortrait(rows, mood) : rows;
+}
+
+// Ada's approved Penny adaptation, aa750fa03de5c817639893602cc1542744035769,
+// art/tools/penny-portrait.ts, reapplied to our generated rows. Same owner and CC BY-NC-SA 4.0.
+// Keep her expressions intact while rounding the crown and ears and wrapping the collar.
+function pennyPortrait(source: Frame, mood: Mood): Frame {
+  const out = source.map((row) => [...row]);
+  const keys: Readonly<Record<string, Colour>> = {
+    ".": null,
+    E: K.dbrown!,
+    H: K.ink!,
+    d: K.orange!,
+    l: K.yellow!,
+    o: K.amber!,
+  };
+  const set = (x: number, y: number, colour: Colour) => {
+    out[y]![x] = colour;
+  };
+  const ears = mood === "happy" ? 4 : mood === "neutral" ? 5 : 7;
+  const face = mood === "upset" ? 9 : 11;
+  for (let x = 0; x < FACE_FRAME; x++) {
+    set(x, 1, null);
+    set(x, 2, x >= 13 && x <= 19 ? K.ink! : null);
+  }
+  let first = ears;
+  if (mood === "happy") {
+    ["....HHHHHHlllloooHHHHHH....", "...HddddEoooooooooEddddH..."].forEach((row, i) =>
+      [...row].forEach((key, x) => set(3 + x, 3 + i, keys[key]!)),
+    );
+    first = 5;
+  } else {
+    for (let x = 0; x < FACE_FRAME; x++) {
+      set(
+        x,
+        3,
+        (x >= 9 && x <= 12) || (x >= 20 && x <= 23)
+          ? K.ink!
+          : x >= 13 && x <= 19
+            ? source[2]![x <= 16 ? x - 2 : x + 2]!
+            : null,
+      );
+    }
+    for (let y = 4; y < ears; y++) {
+      for (let x = 0; x < FACE_FRAME; x++) {
+        set(
+          x,
+          y,
+          x >= 1 && x <= 15
+            ? source[y]![x - 1]!
+            : x === 16
+              ? source[y]![x]!
+              : x >= 17 && x <= 30
+                ? source[y]![x + 1]!
+                : null,
+        );
+      }
+    }
+  }
+  for (let y = first; y < face; y++) {
+    const inlay = out[y]!.flatMap((c, x) => (c === K.dbrown ? [x] : []));
+    const left = inlay.filter((x) => x < 16);
+    const right = inlay.filter((x) => x > 16);
+    if (left.length) {
+      const x = Math.max(...left);
+      set(x, y, K.orange!);
+      set(x + 1, y, K.dbrown!);
+    }
+    if (right.length) {
+      const x = Math.min(...right);
+      set(x, y, K.orange!);
+      set(x - 1, y, K.dbrown!);
+    }
+  }
+  const x0 = source[ears]!.findIndex((c) => c === K.ink);
+  for (const x of [x0, x0 + 1]) {
+    if (mood !== "happy") {
+      set(x, ears, null);
+      set(32 - x, ears, null);
+    }
+    set(x, ears + 1, K.ink!);
+    set(32 - x, ears + 1, K.ink!);
+  }
+  set(x0 - 1, ears + 1, null);
+  set(33 - x0, ears + 1, null);
+  for (const y of [25, 26]) {
+    set(7, y, source[27]![7]!);
+    set(8, y, K.ink!);
+    set(24, y, K.ink!);
+    set(25, y, source[27]![25]!);
+  }
+  return out;
 }
 
 // The scale dog-<name>'s 32-unit design is drawn at: its DOG_SIZE over 32.

@@ -10,7 +10,7 @@ export const START_PICKER_INK: Readonly<
   "face-dog-ginger": [1, 1, 31, 31],
   "face-dog-kilo": [3, 0, 30, 32],
   "face-dog-lady": [1, 4, 31, 32],
-  "face-dog-penny": [1, 0, 31, 32],
+  "face-dog-penny": [2, 2, 31, 32],
   "face-dog-pepe": [1, 2, 31, 32],
   "face-dog-reggie": [2, 0, 30, 31],
   "face-dog-sequoia": [0, 0, 32, 32],

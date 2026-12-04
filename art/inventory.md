@@ -22,6 +22,8 @@ Road sprites have depth variants `<key>@94`, `@88`, `@81`, `@75`, `@69`, `@62`, 
 
 `walker-mr-b` also has `phone`: 4 frames at 400ms, drawn at 2× for his new-walker welcome. He looks down at the phone in his hands while the celebration plays around him.
 
+`face-dog-penny` reproduces the approved Ada portrait adaptation at `aa750fa03de5c817639893602cc1542744035769` (`art/tools/penny-portrait.ts`), under the same owner and CC BY-NC-SA 4.0 licence. `dogs.ts` generates the source at 37 units before rounding the crown and outer ears, narrowing the forehead and wrapping the collar. The three 32×32 frames retain their expressions. Alpha bounds `[left, top, right, bottom]`, with exclusive right and bottom, are happy `[3,2,30,32]`, neutral `[2,2,31,32]` and upset `[1,2,32,32]`; the Start happy/neutral union is `[2,2,31,32]`, and the all-mood union is `[1,2,32,32]`. Her road poses adapt the rounded silhouette while retaining the standing legs, otter tail and existing contact anchors.
+
 Road character tags keep their names and order. Frame ranges below are inclusive; all depth variants of a pack dog carry the same tag ranges and durations. Faces and portraits keep their separate semantic poses and sizes.
 
 | Family              | Tag       | Frames | Per-frame timing | Full cycle |
