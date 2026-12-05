@@ -2,20 +2,21 @@
 
 Ordinary screens, overlays, choice cards and the walk HUD render as native DOM views on game-kit's shared UI modules; Phaser draws the road, backdrops, actors, world effects, Boot's art and Help's illustrations, and art only the native interface draws ships outside the Phaser atlas. The [Art layout guide](../../art/layout.md) owns exact UI measurements, including target sizes, compact HUD exceptions, spacing, modal families, close controls and the physical-top loading strip. Text on a backing centres on its visible ink. Required file failures show the shared error with Retry.
 
-Under a modal the whole background, top controls included, is dimmed and inactive. Ordinary dismissible details keep their Close footer and corner X. A sole visible footer action is centred. Settings uses Back when opened from Menu or Pause and Close when opened standalone. Confirmations keep their existing action labels, such as Cancel and Buy. Primary actions sit bottommost or rightmost.
+Under a modal the whole background, top controls included, is dimmed and inactive. Ordinary dismissible details keep their Close footer and corner X. A sole visible footer action is centred. Settings is a full-screen page with Back. Confirmations keep their existing action labels, such as Cancel and Buy. Primary actions sit bottommost or rightmost.
 
 Back restores the immediate invoking view. Help and Logbook opened from Menu return to that
 same Menu; pages opened from Pause leave the walk paused until Resume. Close, X, Escape and
-outside dismissal leave one layer when dismissal is allowed. A tap on a bar outside the rendered
-game uses the top page or modal’s Back, Close or X action. Previous only changes the page within
-a view. Restore focus to the invoking control when available, and keep required choices
-nondismissible.
+outside dismissal leave one layer when dismissal is allowed. A tap in the letterbox dismisses the
+top modal if it allows outside dismissal. Archie's [full-screen page rule](../work/adw-0262.md#decisions)
+uses Back, Escape or system Back to return. Previous only changes the page within a view.
+Restore focus to the invoking control when available, and keep required choices nondismissible.
 
-The Sound button shows its current On or Off state under its icon. Settings uses one Install
-button with its decorative install icon, and opens the browser prompt or instructions on
-activation. Recovery buttons use the same action for a tap, key activation or hold. Developer
-Copy keeps the crash screen open and Reload restarts it. A pressed choice highlights its title
-band. Required choices retain their existing gesture and dismissal rules.
+The Sound button uses distinct audible and muted glyphs and exposes its state to assistive
+technology. Settings offers an Install button while the app is eligible for installation.
+Activating it opens the browser prompt or instructions. Recovery buttons use the same action
+for a tap, key activation or hold. Developer Copy keeps the crash screen open and Reload
+restarts it. A pressed choice highlights its title band. Required choices retain their existing
+gesture and dismissal rules.
 
 Settings and Cheats use one switch row layout. The state label sits below the switch on the
 same centre. Descriptions wrap at words in the available row width, using the wider of the two
