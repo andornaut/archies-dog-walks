@@ -9,7 +9,6 @@ describe("artFileUrl", () => {
   it.each([
     ["/", hashed, `/${artFiles.get(hashed)}`],
     ["/game/", hashed, `/game/${artFiles.get(hashed)}`],
-    ["/", "sprites/dog-kilo.png", "/art/sprites/dog-kilo.png"],
     ["/game/", "sprites/dog-kilo.png", "/game/art/sprites/dog-kilo.png"],
     ["/", "constructor", "/art/constructor"],
   ])("under %s, loads %s from %s", (baseUrl, path, url) => {

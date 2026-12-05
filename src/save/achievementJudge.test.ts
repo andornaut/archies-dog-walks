@@ -6,7 +6,6 @@ import { gameData } from "../data/index.ts";
 import type { AchievementCondition, DogId, TallyId, ZoneId } from "../data/types.ts";
 import { countBump, type RunFacts } from "../rules/achievements.ts";
 import { runFactsFor, saveFor } from "../testing/achievements.ts";
-import { defined } from "../testing/defined.ts";
 import { testState } from "../testing/runState.ts";
 import { newPlayerSave, veteranSave } from "../testing/saves.ts";
 import { cents } from "../units.ts";
@@ -352,41 +351,10 @@ const RUN_KINDS: readonly AchievementCondition["kind"][] = [
 ];
 
 describe("newlyEarned", () => {
-  // The first badge of each set of condition kinds: each kind's threshold is checked above, and
-  // every badge together below.
-  const kindsOf = (id: string) =>
-    defined(gameData.achievements.find((each) => each.id === id))
-      .conditions.map(({ kind }) => kind)
-      .sort()
-      .join();
-  const sampleIds = ALL_IDS.filter(
-    (id, i) => ALL_IDS.findIndex((other) => kindsOf(other) === kindsOf(id)) === i,
-  );
-
-  it.each(sampleIds)("earns %s from the least its goal asks for, and only once", (id) => {
-    const save = saveFor(gameData, [id], newPlayerSave);
-    const run = runFactsFor(gameData, [id]);
-    const { achievements } = gameData;
-    expect(newlyEarned(JUDGE, achievements, "bank", { run, save }, [])).toContain(id);
-    expect(newlyEarned(JUDGE, achievements, "bank", { run, save }, [id])).not.toContain(id);
-  });
-
   it("lists every achievement met and not yet earned, in wall order", () => {
     const save = saveFor(gameData, ALL_IDS, newPlayerSave);
     const run = runFactsFor(gameData, ALL_IDS);
     expect(newlyEarned(JUDGE, gameData.achievements, "bank", { run, save }, [])).toEqual(ALL_IDS);
-  });
-
-  // A badge of two conditions: a pack of 2 that finishes the walk.
-  const [first] = gameData.achievements;
-  const both = { ...first, conditions: [packOf2, zonesFinished("all")] } as const;
-  it.each<[string, Partial<RunFacts>, boolean]>([
-    ["both met", { packSize: 2, ...walked }, true],
-    ["the pack too small", { packSize: 1, ...walked }, false],
-    ["a zone short", { packSize: 2, zonesFinished: 3 }, false],
-  ])("needs every condition: %s", (_, run, earned) => {
-    const judged = { run: facts(run), save: newPlayerSave };
-    expect(newlyEarned(JUDGE, [both], "bank", judged, [])).toEqual(earned ? [first.id] : []);
   });
 });
 

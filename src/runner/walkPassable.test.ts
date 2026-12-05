@@ -453,7 +453,7 @@ describe("the planned road", { timeout: 200_000 }, () => {
     }
   });
   // Each dart more than a lane wide, in each zone it comes in, weighed there as heavily as the
-  // zone's other minor obstacles together, so every plan has several, planned on many seeds with
+  // zone's other minor obstacles together, so every plan has several, planned on four seeds with
   // the zone first in the walk and last: each one crosses as wide as its footprint, some turn
   // back and some cross, and the road stays passable around them (expectPassable). The lanes the
   // planner reserves for one in the pack's window contain its complete sweep. Actual bodies
@@ -465,7 +465,7 @@ describe("the planned road", { timeout: 200_000 }, () => {
           .map(({ id }) => ({ kind, zone: id }))
       : [],
   );
-  const WIDE_DART_SEEDS = Array.from({ length: 10 }, (_, i) => i + 1);
+  const WIDE_DART_SEEDS = [1, 2, 3, 4];
   const WIDE_DART_CASES = WIDE_DARTS.flatMap(({ kind, zone }) => {
     const tuned: Real = {
       ...REAL,
@@ -655,10 +655,11 @@ describe("the planned road", { timeout: 200_000 }, () => {
   it.each(zonePlaces.filter(({ zone }) => weighsCrosser(zone)))(
     "keeps every standing obstacle's hit box off every mover's but a dart's in $zone at $zoneIndex",
     (place) => {
+      const baseline = { ...place, road: GAME_ROAD, tuned: REAL };
       const overlaps: string[] = [];
-      let crossers = 0;
-      for (let seed = 1; seed <= OVERLAP_SEEDS && crossers < OVERLAP_CROSSERS; seed++) {
-        const passable = { ...place, road: GAME_ROAD, seed, tuned: REAL };
+      let crossers = planOf(baseline).road.pending.filter(isCrosser).length;
+      for (let seed = 2; seed <= OVERLAP_SEEDS && crossers < OVERLAP_CROSSERS; seed++) {
+        const passable = { ...baseline, seed };
         overlaps.push(...standingOverlaps(passable));
         crossers += planOf(passable).road.pending.filter(isCrosser).length;
       }

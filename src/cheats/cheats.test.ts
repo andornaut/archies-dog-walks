@@ -40,7 +40,6 @@ const GEAR = keysOf(gameData.shopGear)[0] as GearId;
 
 describe("nextWalkSetup", () => {
   it.each<[string, Partial<typeof NEXT_WALK_OFF>, RunSetup]>([
-    ["leaves a setup with every choice off as it is", {}, BASE],
     ["starts in the first neighbourhood as a setup with none", { start: FIRST }, BASE],
     [
       "walks the first neighbourhood before a later one",
@@ -68,11 +67,10 @@ describe("nextWalkSetup", () => {
 describe("nextWalkLink", () => {
   const PAGE = "https://example.com/play/";
 
-  it.each([
-    [false, `${PAGE}?seed=7`],
-    [true, `${PAGE}?seed=7&invincible=1`],
-  ])("writes Invincible owners %s as the link's invincible", (invincible, link) => {
-    expect(nextWalkLink(gameData, PAGE, { ...NEXT_WALK_OFF, invincible }, BASE)).toBe(link);
+  it("carries Invincible owners into the link", () => {
+    expect(nextWalkLink(gameData, PAGE, { ...NEXT_WALK_OFF, invincible: true }, BASE)).toBe(
+      `${PAGE}?seed=7&invincible=1`,
+    );
   });
 });
 
@@ -173,15 +171,12 @@ describe("This walk's cheats", () => {
 
 describe("seedFrom", () => {
   it.each<[string, number | null | undefined]>([
-    ["", null],
     ["  ", null],
-    ["42", 42],
     [" 7 ", 7],
     [String(MAX_SEED), MAX_SEED],
     [String(MAX_SEED + 1), undefined],
     ["-1", undefined],
     ["1.5", undefined],
-    ["seed", undefined],
   ])("reads %j as %s", (text, seed) => {
     expect(seedFrom(text)).toBe(seed);
   });

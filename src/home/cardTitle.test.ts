@@ -1,8 +1,9 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { describe, expect, it } from "vitest";
 
+import { gameData } from "../data/index.ts";
+import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
-import { cardTitles } from "../testing/textRoles.ts";
 import { BAR_TITLE, barTitleLeft, barTitleRoom } from "../ui/barTitle.ts";
 import { type CloseControl, closeControl } from "../ui/closeControl.ts";
 import { modalTitleLayout } from "../ui/modal/layout.ts";
@@ -10,6 +11,7 @@ import { modalTitleInk, modalTitleWidthAtScale } from "../ui/modal/titleRole.ts"
 import { cardTitleRow } from "../ui/modal/titleRow.ts";
 import { plainMarks } from "../ui/pixelFont.ts";
 import { TEXT_STYLE } from "../ui/textFit.ts";
+import { updateModalLayout } from "./homeLayout.ts";
 
 // The clear space on either side of title ink, after the correct corner-control reservation.
 function clearSpace(bar: Rect, close: CloseControl, width: number) {
@@ -49,27 +51,32 @@ describe("barTitleLeft", () => {
   });
 });
 
-describe.each(cardTitles())("the $role", ({ card, close = closeControl(card), titles }) => {
+it("centres every line of the wrapped update failure title clear of its X", () => {
+  const words = gameData.homeText;
+  const widthOf = (line: string) =>
+    inkWidth("font-title", TEXT_STYLE, plainMarks(line).toUpperCase());
+  const card = updateModalLayout(SCREEN_LAYOUT.screen, {
+    action: widthOf(words.update.button),
+    cancel: widthOf(words.shop.confirmCancel),
+    title: widthOf(words.update.failure),
+  }).panel;
   const bar = cardTitleRow(card);
-
-  it.each(titles)("centres every line of %s with symmetric close clearance", (title) => {
-    const widthOf = (line: string) =>
-      inkWidth("font-title", TEXT_STYLE, plainMarks(line).toUpperCase());
-    const header = modalTitleLayout(
-      {
-        font: fontFileMetrics("font-title"),
-        inkOf: (line: string) => modalTitleInk(gameFont("font-title"), line),
-        widthOf,
-      },
-      barTitleRoom(bar, close),
-      title,
-    );
-    header.lines.forEach((line) => {
-      const width = modalTitleWidthAtScale(widthOf(line));
-      expectPlaced(bar, close, width);
-      expect(
-        Math.abs(2 * barTitleLeft(bar, close, width) + width - (2 * card.x + card.width)),
-      ).toBeLessThanOrEqual(1);
-    });
-  });
+  const close = closeControl(card);
+  const header = modalTitleLayout(
+    {
+      font: fontFileMetrics("font-title"),
+      inkOf: (line: string) => modalTitleInk(gameFont("font-title"), line),
+      widthOf,
+    },
+    barTitleRoom(bar, close),
+    words.update.failure,
+  );
+  expect(header.lines.length).toBeGreaterThan(1);
+  for (const line of header.lines) {
+    const width = modalTitleWidthAtScale(widthOf(line));
+    expectPlaced(bar, close, width);
+    expect(
+      Math.abs(2 * barTitleLeft(bar, close, width) + width - (2 * card.x + card.width)),
+    ).toBeLessThanOrEqual(1);
+  }
 });

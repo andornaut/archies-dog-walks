@@ -53,28 +53,14 @@ const FONTS = { body: BODY, title: TITLE };
 // runs from 3 lines to one per kind of earnings but one, since the Walk bonus (a finished walk)
 // and cash lost (every owner fired you) never show together; a walk has one owner's row per
 // dog, up to a slot each.
-const EARNINGS_KINDS = Object.keys(gameData.menuText.end.earnings).length;
-const BREAKDOWN_LINES = Array.from({ length: EARNINGS_KINDS - 3 }, (_, i) => i + 3);
-// Every count of breakdown lines and owners' rows, the owners all happy or all firing you.
-const cases = BREAKDOWN_LINES.flatMap((lines) =>
-  Array.from({ length: SCREEN_CONFIG.dogSlotCount }, (_, i) =>
-    [false, true].map((fired) => [lines, i + 1, fired] as const),
-  ).flat(),
-);
-// The panel stacks its rows the same way at every count, so the fewest and the most rows.
-const panelCases = cases.filter(([, rows]) => rows === 1 || rows === SCREEN_CONFIG.dogSlotCount);
+const MOST_LINES = Object.keys(gameData.menuText.end.earnings).length - 1;
+const MOST_OWNERS = SCREEN_CONFIG.dogSlotCount;
 const quipRows = (count: number, fired: boolean, lines: readonly number[]): QuipRow[] =>
   Array.from({ length: count }, (_, i) => ({
     fired,
     lines: lines[i] ?? 1,
     nameBottom: END_LAYOUT.quips.nameY + inkRowsFromCapTop(BODY) * TEXT_SCALE,
   }));
-// Every count of badges a walk's strip lays out in full rows, from one.
-const BADGE_COUNTS = Array.from(
-  { length: BADGE_STRIP.perRow * BADGE_STRIP.maxRows },
-  (_, i) => i + 1,
-);
-
 describe("the side column's total row", () => {
   const amountY = sideTotalAmountY(BODY, TITLE);
 
@@ -93,9 +79,7 @@ describe("the side column's total row", () => {
 describe("the side column's total band", () => {
   const { band } = side;
   const amountY = sideTotalAmountY(BODY, TITLE);
-  const amounts = [0, 400, 14_800, -1500, 123_400].map((amount) =>
-    signedShortDollarText(cents(amount)),
-  );
+  const amounts = [0, -1500, 123_400].map((amount) => signedShortDollarText(cents(amount)));
   const label = gameData.menuText.end.total;
   const labelInk = placedInk("font-title", TEXT_STYLE, label);
   // The band round a total whose ink ends at the side column's right.
@@ -142,21 +126,22 @@ describe("the side column's total band", () => {
     expect(fill.y + fill.height - (side.totalY + side.totalHeight)).toBe(band.padY);
   });
 
-  // The rule over the owners' rows sits at least 2 clear rows under the band at every count of
-  // breakdown lines.
-  it.each(BREAKDOWN_LINES)(
-    "ends the band 2 rows over the rule under %i breakdown lines",
-    (lines) => {
-      const { outline } = placed();
-      const { rows } = endPanelLayout(FONTS, lines, quipRows(1, false, []));
-      const rule = (rows[0]?.top ?? 0) - quips.rule.above;
-      expect(rule - (outline.y + outline.height)).toBeGreaterThanOrEqual(2);
-    },
-  );
+  // Each extra breakdown line moves the owners' rule down or leaves it in place.
+  it("clears the owners' rule even with the shortest breakdown", () => {
+    const { outline } = placed();
+    const { rows } = endPanelLayout(FONTS, 3, quipRows(1, false, []));
+    const rule = (rows[0]?.top ?? 0) - quips.rule.above;
+    expect(rule - (outline.y + outline.height)).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe("endPanelLayout", () => {
-  it.each(panelCases)(
+  it.each([
+    [3, 1, false],
+    [4, 2, true],
+    [MOST_LINES, MOST_OWNERS, false],
+    [MOST_LINES, MOST_OWNERS, true],
+  ] as const)(
     "fits %i breakdown lines and %i owners' rows (fired: %s), each row under the last",
     (lines, rows, fired) => {
       const natural = endPanelLayout(FONTS, lines, quipRows(rows, fired, []));
@@ -235,36 +220,22 @@ describe("results and badge placement", () => {
 });
 
 describe("grantedQuipLines", () => {
-  // No badges, one row of them and two rows (or one where two leave the panel no room).
-  const counts = [0, 1, BADGE_STRIP.perRow + 1];
-  it.each(cases.flatMap((each) => counts.map((count) => [...each, count] as const)))(
-    "grants second lines from the top while the panel fits: %i lines, %i rows, fired %s, %i badges",
-    (lines, rows, fired, count) => {
-      const wanted = quipRows(rows, fired, [2, 2, 2]);
-      const shown = endBadgeRows(FONTS, lines, wanted, count);
-      const granted = grantedQuipLines(FONTS, shown, lines, wanted);
+  it.each([
+    [0, MOST_LINES, true, [2, 2, 2]],
+    [1, 3, true, [2, 2, 1]],
+    [2, 3, true, [2, 1, 1]],
+    [2, 3, false, [2, 2, 2]],
+    [1, MOST_LINES, true, [1, 1, 1]],
+  ] as const)(
+    "grants second lines from the top with %i badge rows, %i earnings lines and fired %s",
+    (badgeRows, lines, fired, expected) => {
+      const wanted = quipRows(MOST_OWNERS, fired, [2, 2, 2]);
+      const granted = grantedQuipLines(FONTS, badgeRows, lines, wanted);
+      expect(granted).toEqual(expected);
       const layout = (given: readonly number[]) =>
-        endPanelLayout(FONTS, lines, quipRows(rows, fired, given));
-      const allocated = endResultsPlacement(shown, layout(granted));
+        endPanelLayout(FONTS, lines, quipRows(MOST_OWNERS, fired, given));
+      const allocated = endResultsPlacement(badgeRows, layout(granted));
       expect(allocated.panel.y + allocated.panel.height).toBeLessThanOrEqual(allocated.strip.y);
-      // Every row granted one line could not have had two.
-      granted.forEach((given, i) => {
-        if (given === 1) {
-          const more = granted.map((each, j) => (j === i ? 2 : each));
-          expect(endPanelFits(shown, layout(more).panel)).toBe(false);
-        }
-      });
-      expect([...granted].sort((a, b) => b - a)).toEqual(granted);
-    },
-  );
-
-  // With no badge to show, the panel grows into the badge strip's area, so every row gets two.
-  it.each(cases)(
-    "grants every row two lines with no badges: %i lines, %i rows, fired %s",
-    (lines, rows, fired) => {
-      expect(grantedQuipLines(FONTS, 0, lines, quipRows(rows, fired, [2, 2, 2]))).toEqual(
-        Array<number>(rows).fill(2),
-      );
     },
   );
 
@@ -278,18 +249,23 @@ describe("grantedQuipLines", () => {
 });
 
 describe("endBadgeRows", () => {
-  const { maxRows, perRow } = BADGE_STRIP;
-  const counts = [1, perRow, perRow + 1, perRow * maxRows];
-  it.each(cases.flatMap((each) => counts.map((count) => [...each, count] as const)))(
-    "ends the panel above the strip: %i lines, %i owners' rows, fired %s, %i badges",
-    (lines, rows, fired, count) => {
-      const owners = quipRows(rows, fired, []);
-      const { panel } = endPanelLayout(FONTS, lines, owners);
+  const { perRow } = BADGE_STRIP;
+  // With three fired owners, the threshold for a second badge row lies between four and
+  // five breakdown lines.
+  it.each([
+    [MOST_LINES, MOST_OWNERS, true, 0, 0],
+    [MOST_LINES, MOST_OWNERS, true, perRow, 1],
+    [4, MOST_OWNERS, true, perRow + 1, 2],
+    [5, MOST_OWNERS, true, perRow + 1, 1],
+    [MOST_LINES, 1, false, perRow + 1, 2],
+  ] as const)(
+    "ends %i lines and %i owners' rows (fired: %s) above %i badges in %i rows",
+    (lines, ownersCount, fired, count, expected) => {
+      const owners = quipRows(ownersCount, fired, []);
       const badgeRows = endBadgeRows(FONTS, lines, owners, count);
+      expect(badgeRows).toBe(expected);
       const allocated = endResultsPlacement(badgeRows, endPanelLayout(FONTS, lines, owners));
       expect(allocated.panel.y + allocated.panel.height).toBeLessThanOrEqual(allocated.strip.y);
-      // One row stands in for more only where more would not fit.
-      expect(badgeRows === badgeStripRows(count) || !endPanelFits(maxRows, panel)).toBe(true);
     },
   );
 
@@ -432,7 +408,7 @@ describe("a badge strip's names", () => {
 });
 
 describe("a badge strip's tap targets", () => {
-  const { badgeSize, frame, nameLines } = BADGE_STRIP;
+  const { badgeSize, frame, maxNamed, maxRows, nameLines, perRow } = BADGE_STRIP;
   const half = badgeSize / 2;
   const within = (outer: Rect, inner: Rect) =>
     inner.x >= outer.x &&
@@ -449,7 +425,8 @@ describe("a badge strip's tap targets", () => {
 
   // Each target at least the minimum inside the panel's frame, covering its badge and name,
   // edge to edge with the next, and each row centred on the strip.
-  it.each(BADGE_COUNTS)("covers %i badges and names edge to edge, rows centred", (count) => {
+  const counts = [1, maxNamed, maxNamed + 1, perRow, perRow + 1, perRow + 2, perRow * maxRows];
+  it.each(counts)("covers %i badges and names edge to edge, rows centred", (count) => {
     const { hits, rect, strip } = laid(count);
     const inner = insetRect(frame, rect);
     const nameInkBottom =

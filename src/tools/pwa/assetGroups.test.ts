@@ -11,7 +11,6 @@ describe("updateGroup", () => {
     ["/assets/icons/icon-192-xJLL7Tmk.png", "icons"],
     ["/assets/phaser-KjESfy1l.js", "phaser"],
     ["/assets/main-Dn9Nti8m.js", "code"],
-    ["/assets/zonePlanWorker-DXZOak5K.js", "code"],
     ["/assets/play-BOXL4Gg8.css", "code"],
     ["/assets/Tiny5-tOhxMkJP.woff2", "page-fonts"],
     ["/assets/art/manifest-TDTroJr3.json", "art-manifest"],

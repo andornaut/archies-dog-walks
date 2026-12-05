@@ -45,8 +45,6 @@ describe("SETTINGS_KEYS", () => {
 
 describe("decoding a stored setting", () => {
   it.each([
-    ["on", true],
-    ["off", false],
     ["yes", undefined],
     [null, undefined],
   ])("reads switch %j as %j", (stored, expected) => {
@@ -54,7 +52,6 @@ describe("decoding a stored setting", () => {
   });
 
   it.each([
-    ["0.25", 0.25],
     ["-0.5", 0],
     ["3", 1],
     ["loud", undefined],

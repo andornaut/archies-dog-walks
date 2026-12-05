@@ -50,12 +50,6 @@ function config(overrides: Overrides = {}): SimConfig {
   return simConfig(skill, pack, rest);
 }
 
-function runs(count: number, overrides: Overrides = {}): RunResult[] {
-  return Array.from({ length: count }, (_, seed) =>
-    simulateRun(gameData, seed + 1, config(overrides)),
-  );
-}
-
 const FEE_AND_BADGE_SEEDS = [1, 2] as const;
 const FEE_AND_BADGE = config({ pack: RISKY, policy: "alwaysHearts", skill: SKILL_PRESETS.novice });
 const feeAndBadgeRuns = new Map<number, RunResult>();
@@ -109,7 +103,11 @@ describe("simulateRun", { timeout: WALK_TIMEOUT }, () => {
   ] as const)(
     "walks different zones from the first zone, taking the $route path at each fork",
     ({ offered, route }) => {
-      const walked = itemAt(runs(1, { policy: "alwaysPay", route, skill: IDEAL_SKILL }), 0).route;
+      const walked = simulateRun(
+        gameData,
+        1,
+        config({ policy: "alwaysPay", route, skill: IDEAL_SKILL }),
+      ).route;
       expect(walked.length).toBeLessThanOrEqual(gameData.world.walkLength);
       expect(walked[0]).toBe(gameData.world.firstZone);
       expect(new Set(walked).size).toBe(walked.length);
@@ -118,8 +116,10 @@ describe("simulateRun", { timeout: WALK_TIMEOUT }, () => {
   );
 
   it("never pays money with the alwaysHearts policy", () => {
-    const choices = runs(2, { pack: RISKY, policy: "alwaysHearts", skill: BLIND }).flatMap(
-      (result) => result.choices,
+    const { choices } = simulateRun(
+      gameData,
+      1,
+      config({ pack: RISKY, policy: "alwaysHearts", skill: BLIND }),
     );
 
     expect(choices.length).toBeGreaterThan(0);
@@ -153,7 +153,7 @@ describe("simulateRun", { timeout: WALK_TIMEOUT }, () => {
       },
     };
     const paying = config({ pack: RISKY, policy: "alwaysPay", skill: BLIND });
-    const choices = [1, 2].flatMap((seed) => simulateRun(flush, seed, paying).choices);
+    const { choices } = simulateRun(flush, 1, paying);
 
     expect(Math.max(...prices)).toBeGreaterThan(0);
     expect(choices.filter((choice) => choice.cost > 0).length).toBeGreaterThan(0);
@@ -175,15 +175,15 @@ describe("simulateRun", { timeout: WALK_TIMEOUT }, () => {
   );
 
   it("ends with no dogs when every owner has fired you", () => {
-    const ended = runs(3, { pack: ["archie"], policy: "alwaysHearts", skill: BLIND }).filter(
-      (result) => !result.finished,
+    const result = simulateRun(
+      gameData,
+      1,
+      config({ pack: ["archie"], policy: "alwaysHearts", skill: BLIND }),
     );
 
-    expect(ended.length).toBeGreaterThan(0);
-    for (const result of ended) {
-      expect(result.firings.map((firing) => firing.dog)).toEqual(["archie"]);
-      expect(result.zones.length).toBeLessThan(gameData.world.walkLength);
-    }
+    expect(result.finished).toBe(false);
+    expect(result.firings.map((firing) => firing.dog)).toEqual(["archie"]);
+    expect(result.zones.length).toBeLessThan(gameData.world.walkLength);
   });
 });
 

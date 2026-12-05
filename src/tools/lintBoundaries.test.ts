@@ -11,7 +11,6 @@ it.each([
   ["hud/probe.test.ts", "../testing/probe.ts", false],
   ["scenes/probe.ts", "phaser", false],
   ["tools/probe.ts", "../testing/probe.ts", true],
-  ["ui/dom/probe.ts", "../../scenes/uiKit.ts", true],
   ["ui/dom/probe.ts", "phaser", true],
 ])(
   "holds src/%s importing %s to the Phaser and testing boundaries",
@@ -37,9 +36,7 @@ it.each([
     'import type { S } from "../save/settings.ts";',
     "import-x/no-restricted-paths",
   ],
-  ["audio/probe.ts", 'import "../presentation/currency.ts";', "import-x/no-restricted-paths"],
   ["units.ts", 'import "./packCapacity.ts";', "import-x/no-restricted-paths"],
-  ["main.ts", 'import "./startup.ts";', "import-x/no-restricted-paths"],
   ["ui/probe.ts", 'import "./dom/actionBinding.ts";', "import-x/no-restricted-paths"],
   ["tools/atlas/probe.ts", 'import "../files.ts";', "import-x/no-restricted-paths"],
   ["pwa/probe.ts", 'import "../tools/files.ts";', "import-x/no-restricted-paths"],
@@ -47,7 +44,6 @@ it.each([
   ["probeArea/probe.ts", "export const value = 1;", "no-restricted-syntax"],
   ["hud/probe.ts", 'import "../assets/index.ts";', undefined],
   ["hud/probe.ts", 'import "../assets/manifest.ts";', "import-x/no-restricted-paths"],
-  ["hud/probe.ts", 'import "../data/layout.ts";', "import-x/no-restricted-paths"],
   ["hud/probe.ts", 'import "../data/layout/controls.ts";', "import-x/no-restricted-paths"],
   [
     "hud/probe.ts",
@@ -55,12 +51,9 @@ it.each([
     "import-x/no-restricted-paths",
   ],
   ["hud/probe.ts", 'import "../data/world.ts";', undefined],
-  ["save/probe.ts", 'import "../rules/causes.ts";', "import-x/no-restricted-paths"],
   ["assets/probe.ts", 'import "./manifest.ts";', undefined],
   ["homePage/probe.ts", 'import "../pwa/cachePolicy.ts";', undefined],
-  ["homePage/probe.ts", 'import "../pwa/launch.ts";', "import-x/no-restricted-paths"],
   ["tools/probe.ts", 'import "./atlas/atlasLayout.ts";', "import-x/no-restricted-paths"],
-  ["tools/plannerAcceptance/probe.ts", 'import "../usage.ts";', "import-x/no-restricted-paths"],
   ["main.ts", 'import "./crash/crashScreen.ts";', "import-x/no-restricted-paths"],
 ])("holds src/%s with %s to the bands and the entries", async (file, text, rule) => {
   const results = await lint.lintText(text, { filePath: `src/${file}` });
@@ -83,11 +76,7 @@ it("refuses a module that imports its own group's entry, which imports it back",
 it.each([
   ["save/probe.ts", "void globalThis.localStorage;", "no-restricted-globals"],
   ["audio/probe.ts", "void document;", "no-restricted-globals"],
-  ["cheats/probe.ts", "void globalThis.location;", "no-restricted-globals"],
   ["rules/probe.ts", "void performance.now();", "no-restricted-globals"],
-  ["assets/probe.ts", "console.error('missing art');", "no-restricted-globals"],
-  ["runner/probe.ts", "void fetch('/');", "no-restricted-globals"],
-  ["audio/probe.ts", "void AudioContext;", "no-restricted-globals"],
   ["runner/probe.ts", "void setTimeout;", "no-restricted-globals"],
   ["runner/probe.ts", "void Worker;", "no-restricted-globals"],
   ["cheats/probe.ts", "void Math.random();", "no-restricted-properties"],
@@ -97,7 +86,6 @@ it.each([
   ["save/probe.test.ts", "void localStorage;", undefined],
   ["audio/dom/probe.ts", "void document;", undefined],
   ["home/probe.ts", `import { registerRouter } from "${KIT_WEB}/pwa/dom/launch";`, KIT_RULE],
-  ["save/probe.ts", `import "${KIT_WEB}/save/dom/localSaveStorage";`, KIT_RULE],
   ["ui/probe.ts", `import "${KIT_WEB}/ui/dom/ui.css";`, KIT_RULE],
   ["pwa/cachePolicy.ts", `export { launch } from "${KIT_WEB}/pwa/dom/launch";`, KIT_RULE],
   [

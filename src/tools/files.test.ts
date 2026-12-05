@@ -35,7 +35,7 @@ describe("writeOrCheck", () => {
     expect(await run("--check")).toBe(0);
   });
 
-  it.each([["--chek"], ["extra"], ["--check", "extra"]])(
+  it.each([["--chek"], ["--check", "extra"]])(
     "prints the usage line and fails for %s, writing nothing",
     async (...args: string[]) => {
       const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);

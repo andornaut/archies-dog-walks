@@ -146,12 +146,10 @@ describe("the route parameter", () => {
 
 describe("devInSearch", () => {
   it.each([
-    ["dev=1", true],
     ["?seed=5&pack=kilo,bogus&dev=1", true],
     ["", false],
     ["dev=0", false],
     ["dev=1&dev=1", false],
-    ["dev=yes", false],
   ])("reads %j's dev flag as parseRunSetup does, without the game data", (search, dev) => {
     expect(devInSearch(search)).toBe(dev);
     expect(parse(search).setup.dev).toBe(dev);

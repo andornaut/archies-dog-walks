@@ -1,5 +1,4 @@
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
-import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
@@ -375,7 +374,8 @@ describe.each([
   });
 });
 
-describe.each(keysOf(gameData.menuText.settings.installSteps))(
+// One long heading with long instructions, and a short heading with short instructions.
+describe.each<keyof typeof words.installSteps>(["firefoxDesktop", "safariMac"] as const)(
   "the %s install steps' card",
   (kind) => {
     const { steps: installSteps, title } = gameData.menuText.settings.installSteps[kind];

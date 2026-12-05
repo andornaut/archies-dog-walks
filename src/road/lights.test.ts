@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { describe, expect, it } from "vitest";
 
 import manifest from "../../public/art/manifest.json" with { type: "json" };
@@ -242,10 +243,15 @@ describe("LIGHT_ATTACHMENTS", () => {
       // frame its light shows brightest.
       const pulse = attachment.pulse ?? [1];
       const strength = (frame: number) => pulse[frame % pulse.length] ?? 1;
+      const sheets = new Map<string, ReturnType<typeof decodePng>>();
       const misses = cone.views.flatMap((view) => {
         // The frame, anchored as drawn: centred across its full frame, its feet on the
         // manifest's row.
-        const { data, width } = decodePng(readFileSync(`public/art/sprites/${view.step}.png`));
+        const { data, width } = getOrInsertComputed(
+          view.step,
+          () => decodePng(readFileSync(`public/art/sprites/${view.step}.png`)),
+          sheets,
+        );
         const frames = framesOf(view.step);
         const sheetFrame = itemAt(frames, view.frame);
         const anchor = {

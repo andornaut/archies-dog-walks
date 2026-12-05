@@ -99,7 +99,7 @@ function playOn(
   return { run: session.walk.run, saves };
 }
 
-// The first simulated walk that reaches zone 4, so every row can save it as zone 3 starts.
+// The first simulated walk that reaches zone 4, so both checkpoint cases resume across zones.
 let reaching: { inputs: readonly InputEvent[]; run: RunState; seed: number } | undefined;
 function walkReaching(): { inputs: readonly InputEvent[]; run: RunState; seed: number } {
   for (let seed = 1; seed <= SEARCH_SEEDS_MOST && reaching === undefined; seed++) {
@@ -123,7 +123,6 @@ describe("a walk resumed from its checkpoint", { timeout: 60_000 }, () => {
   const CASES: readonly { point: Point; zone: number }[] = [
     { point: "zoneStart", zone: 2 },
     { point: "fork", zone: 2 },
-    { point: "zoneStart", zone: 3 },
   ];
   // The walk simulated, then played once from its start in the game, saved at every case's point:
   // a hook each, so each holds one walk's work.

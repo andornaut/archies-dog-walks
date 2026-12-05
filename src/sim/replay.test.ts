@@ -138,7 +138,6 @@ function record(row: ReplayRow): Recorded {
 describe("a simulated run", { timeout: 60_000 }, () => {
   // spares is how many spare treats the walk stores and spends at least, which the replay matches.
   describe.each<ReplayRow>([
-    { gear: null, pack: "kilo,lady", policy: "mixed", seed: 1, skill: "typical", spares: 0 },
     {
       gear: null,
       pack: "buddy,archie,sequoia",

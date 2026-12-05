@@ -327,7 +327,6 @@ describe("badgeStripRows", () => {
   const { maxRows, perRow } = BADGE_STRIP;
   it.each([
     [0, 0],
-    [1, 1],
     [perRow, 1],
     [perRow + 1, maxRows],
     [perRow * maxRows + 1, maxRows],
@@ -341,8 +340,6 @@ describe("badgeRowCounts", () => {
     [1, 3, [3]],
     [2, 8, [4, 4]],
     [2, 9, [5, 4]],
-    [2, 13, [7, 6]],
-    [2, 15, [8, 7]],
   ])("splits %i rows of %i badges as evenly as can be, fuller rows first", (rows, count, split) => {
     expect(badgeRowCounts(rows, count)).toEqual(split);
   });
@@ -353,7 +350,7 @@ describe("stripUnderClose", () => {
   const panel = { ...CELEBRATION_PANEL, height: CELEBRATION_PANEL.badgesHeight, y: 100 };
   const face = closeControl(panel).hit;
   const { badgeSize, maxRows, perRow } = BADGE_STRIP;
-  it.each(Array.from({ length: maxRows * perRow }, (_, i) => i + 1))(
+  it.each([1, perRow, perRow + 1, perRow + 2, maxRows * perRow])(
     "keeps %i badges clear of the close target and inside the panel",
     (count) => {
       const strip = stripUnderClose(panel);

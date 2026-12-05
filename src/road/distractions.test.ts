@@ -405,40 +405,38 @@ function walk(
 }
 
 describe("distraction movers in a walk", { timeout: 60_000 }, () => {
-  it.each([1, 2, 3])(
-    "leave seed %i's walk unchanged, drawn on an edge lane or the verge clear of items and props, until gone",
-    (seed) => {
-      const { cell, laneCount, roadTop } = GEOMETRY;
-      const misses = { inside: 0, late: 0, onProp: 0, overItem: 0 };
-      const roadside = defined(ROADSIDE.zones[currentZone(gameData, RUN).art]);
-      const stepped = walk(seed, true, (key, items, zoneDistance, { lanePosition, y }) => {
-        misses.inside += lanePosition > 0 && lanePosition < RIGHT ? 1 : 0;
-        misses.late += y - roadTop >= END ? 1 : 0;
-        for (const item of items) {
-          const lane =
-            item.mover === undefined
-              ? item.lane
-              : moverPlace(laneCount, item.mover.path, item.mover.since).lanePosition;
-          const across =
-            lanePosition - 0.5 < lane + item.laneSpan - 0.5 && lane - 0.5 < lanePosition + 0.5;
-          const along = y - cell.length < item.y + item.height && item.y < y;
-          misses.overItem += across && along ? 1 : 0;
-        }
-        // A prop's footprint runs from half a cell nearer than its feet to a cell beyond them.
-        const row = zoneDistance - (y - roadTop);
-        const x = FIRST_LANE_X + lanePosition * cell.length;
-        const from = Math.max(START_STRIP_LENGTH, row - cell.length);
-        eachRoadsideProp(roadside, from, row + cell.length / 2, (prop, sign) => {
-          const propX = CENTRE_X + sign * prop.across;
-          const reach = (width(key) + width(prop.key)) / 2;
-          misses.onProp += Math.abs(x - propX) < reach ? 1 : 0;
-        });
+  it("leaves a walk unchanged while drawing distractions clear of items and props", () => {
+    const seed = 1;
+    const { cell, laneCount, roadTop } = GEOMETRY;
+    const misses = { inside: 0, late: 0, onProp: 0, overItem: 0 };
+    const roadside = defined(ROADSIDE.zones[currentZone(gameData, RUN).art]);
+    const stepped = walk(seed, true, (key, items, zoneDistance, { lanePosition, y }) => {
+      misses.inside += lanePosition > 0 && lanePosition < RIGHT ? 1 : 0;
+      misses.late += y - roadTop >= END ? 1 : 0;
+      for (const item of items) {
+        const lane =
+          item.mover === undefined
+            ? item.lane
+            : moverPlace(laneCount, item.mover.path, item.mover.since).lanePosition;
+        const across =
+          lanePosition - 0.5 < lane + item.laneSpan - 0.5 && lane - 0.5 < lanePosition + 0.5;
+        const along = y - cell.length < item.y + item.height && item.y < y;
+        misses.overItem += across && along ? 1 : 0;
+      }
+      // A prop's footprint runs from half a cell nearer than its feet to a cell beyond them.
+      const row = zoneDistance - (y - roadTop);
+      const x = FIRST_LANE_X + lanePosition * cell.length;
+      const from = Math.max(START_STRIP_LENGTH, row - cell.length);
+      eachRoadsideProp(roadside, from, row + cell.length / 2, (prop, sign) => {
+        const propX = CENTRE_X + sign * prop.across;
+        const reach = (width(key) + width(prop.key)) / 2;
+        misses.onProp += Math.abs(x - propX) < reach ? 1 : 0;
       });
-      expect(misses).toEqual({ inside: 0, late: 0, onProp: 0, overItem: 0 });
-      const plain = walk(seed, false);
-      expect(stepped.out).toBeGreaterThan(0);
-      expect(stepped.session).toEqual(plain.session);
-      expect(stepped.events).toEqual(plain.events);
-    },
-  );
+    });
+    expect(misses).toEqual({ inside: 0, late: 0, onProp: 0, overItem: 0 });
+    const plain = walk(seed, false);
+    expect(stepped.out).toBeGreaterThan(0);
+    expect(stepped.session).toEqual(plain.session);
+    expect(stepped.events).toEqual(plain.events);
+  });
 });

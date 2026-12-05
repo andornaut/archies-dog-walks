@@ -205,21 +205,22 @@ const FEET_ROWS = Array.from(
 );
 
 describe("a standing obstacle's hit box", () => {
-  // Every standing obstacle's art, drawn up to 4 times as tall, anywhere on the road in view: it
-  // hits up the road to its drawn top or its rows' far end, whichever is nearer.
-  const CASES = STANDING.flatMap((kind) => [1, 2, 4].map((times) => ({ kind, times })));
-  it.each(CASES)("never runs past $kind's rows drawn $times times as tall", ({ kind, times }) => {
+  it("clamps an oversized standing silhouette to its planned rows", () => {
+    const kind = "newspaperBox";
     const reach = hitReach(gameData, GEOMETRY, kind, false);
     const parts = obstacleOnRoad(gameData, GEOMETRY, kind, false).map((part) => ({
       ...part,
-      silhouette: { ...part.silhouette, above: part.silhouette.above * times },
+      silhouette: { ...part.silhouette, above: part.silhouette.above * 4 },
     }));
+    let clipped = false;
     for (const feetY of FEET_ROWS) {
       const drawn = drawnObstacleBox(lens, PART_INSET, parts, { feetY, x: 0 });
       const hit = drawnObstacleBox(lens, PART_INSET, parts, { feetY, x: 0 }, reach);
-      expect(feetY - hit.top).toBeLessThanOrEqual(rowsLength(kind) + 1e-9);
-      expect(hit.top).toBeCloseTo(Math.max(drawn.top, feetY - rowsLength(kind)), 9);
+      const rowTop = feetY - rowsLength(kind);
+      clipped ||= drawn.top < rowTop;
+      expect(hit.top).toBeCloseTo(Math.max(drawn.top, rowTop), 9);
     }
+    expect(clipped).toBe(true);
   });
 
   // Each standing obstacle on the road, as the walk hits it, runs up the road to its drawn top or

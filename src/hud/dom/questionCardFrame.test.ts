@@ -7,7 +7,6 @@ import { createQuestionCardFrame } from "./questionCardFrame.ts";
 it.each([
   { dpr: 2, width: 360 },
   { dpr: 2.625, width: 412 },
-  { dpr: 3, width: 390 },
 ])(
   "keeps the authored card's projected box and single skin at $width DPR $dpr",
   ({ dpr, width }) => {

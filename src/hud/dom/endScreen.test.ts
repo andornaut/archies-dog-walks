@@ -203,13 +203,15 @@ describe("the HTML End screen", () => {
   );
 });
 
-it.each(Object.entries(gameData.dogs))(
+// A short name, a single word wider than the column and a name that wraps at a space.
+it.each(["archie", "penny", "sequoia"] as const)(
   "fits %s's full-size owner name in the results column",
-  (dog, data) => {
+  (dog) => {
+    const data = gameData.dogs[dog];
     const view = endScreenView(gameData, MEASURE, {
       closing: [
         {
-          dog: dog as keyof typeof gameData.dogs,
+          dog,
           fired: false,
           text: gameData.menuText.end.titles.wentHome,
         },

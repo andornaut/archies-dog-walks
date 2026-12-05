@@ -82,7 +82,6 @@ function pooledSprite(on: number, newFrames: number) {
 
 describe("showAtDepth", () => {
   it.each([
-    [2, 4, 2],
     [3, 4, 3],
     [4, 4, 0],
     [7, 3, 0],

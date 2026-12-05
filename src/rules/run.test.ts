@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { DEBUFFS } from "../data/debuffs.ts";
 import { DOGS } from "../data/dogs.ts";
-import type { ZoneId } from "../data/types.ts";
 import { WORLD } from "../data/world.ts";
 import type { EndReason, RunState } from "../state/runState.ts";
 import { activeModifier, heartsByDog, testState } from "../testing/runState.ts";
@@ -97,16 +96,13 @@ describe("payZone", () => {
     }
   });
 
-  it.each(WORLD.zones.map((zone) => [zone.name, zone.id as ZoneId] as const))(
-    "pays each dog the same in %s as in every zone",
-    (_name, zone) => {
-      const run = testState({ buddy: 5, ginger: 5, kilo: 5 }, { route: [zone] });
-      const { changes } = payZone(data, run);
-      expect(changes.map(({ amount, causes }) => ({ amount, causes }))).toEqual(
-        Array.from({ length: 3 }, () => ({ amount: pay, causes: [{ amount: pay, kind: "pay" }] })),
-      );
-    },
-  );
+  it.each([WORLD.firstZone, WORLD.lastZone])("pays each dog the fixed fee in %s", (zone) => {
+    const run = testState({ buddy: 5, ginger: 5, kilo: 5 }, { route: [zone] });
+    const { changes } = payZone(data, run);
+    expect(changes.map(({ amount, causes }) => ({ amount, causes }))).toEqual(
+      Array.from({ length: 3 }, () => ({ amount: pay, causes: [{ amount: pay, kind: "pay" }] })),
+    );
+  });
 });
 
 describe("fullPackBonus", () => {

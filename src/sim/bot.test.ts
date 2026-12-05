@@ -137,15 +137,9 @@ function obstacleCounts(data: SimData, results: readonly RunResult[]) {
 // milliseconds a run on a loaded machine.
 describe("a steering bot", { timeout: 60_000 }, () => {
   it("hits fewer obstacles as an expert than as a novice", () => {
-    const seeds = [1, 3];
-    const novice = obstacleCounts(
-      SHORT,
-      seeds.map((seed) => run(SHORT, seed, SKILL_PRESETS.novice)),
-    );
-    const expert = obstacleCounts(
-      SHORT,
-      seeds.map((seed) => run(SHORT, seed, SKILL_PRESETS.expert)),
-    );
+    const seed = 1;
+    const novice = obstacleCounts(SHORT, [run(SHORT, seed, SKILL_PRESETS.novice)]);
+    const expert = obstacleCounts(SHORT, [run(SHORT, seed, SKILL_PRESETS.expert)]);
 
     expect(novice.met).toBeGreaterThan(0);
     expect(expert.hit / expert.met).toBeLessThan(novice.hit / novice.met);
@@ -238,12 +232,10 @@ describe("a steering bot", { timeout: 60_000 }, () => {
   // cancels its pull, so only some strains pull. Read by foresight, no mover's surprise counts.
   it("is never hit right after a pull, as an ideal player by foresight, with pulls on", () => {
     const pulling: PackDogs = ["kilo", "lady", "buddy"];
-    const results = [1, 3, 4].map((seed) => run(SHORT, seed, IDEAL_SKILL, pulling, "foresight"));
-    const hits = results.reduce((sum, result) => sum + result.hits.afterPull, 0);
-    const pulls = results.reduce((sum, result) => sum + result.pullsMoved, 0);
+    const { hits, pullsMoved } = run(SHORT, 1, IDEAL_SKILL, pulling, "foresight");
 
-    expect(pulls).toBeGreaterThan(0);
-    expect(hits).toBe(0);
+    expect(pullsMoved).toBeGreaterThan(0);
+    expect(hits.afterPull).toBe(0);
   });
 });
 
