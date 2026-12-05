@@ -92,3 +92,4 @@ Reference: [Developing](../../README.md#developing), [Deploying](../../README.md
 | adw-0299 | Adopt Game Kit 0.95.2 hard-refresh recovery                                  | [adw-0299.md](../work/adw-0299.md) |
 | adw-0301 | Audit and correct current project documentation                              | [adw-0301.md](../work/adw-0301.md) |
 | adw-0302 | Prune redundant tests from the routine gate                                  | [adw-0302.md](../work/adw-0302.md) |
+| adw-0303 | Adopt the existing cross-spawn dependency update                             | [adw-0303.md](../work/adw-0303.md) |
