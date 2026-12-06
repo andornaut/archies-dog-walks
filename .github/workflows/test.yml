@@ -110,7 +110,16 @@ jobs:
       - name: Test
         run: make test
 
+      - name: Check delivery admission
+        id: delivery_admission
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        uses: andornaut/delivery-kit/.github/actions/delivery-admission@2b69113fe6f09701f048249b4126f416c00ce288
+        with:
+          admission_actor_id: ${{ vars.DELIVERY_ADMISSION_ACTOR_ID }}
+
       - name: Build
+        if: ${{ steps.delivery_admission.outcome != 'success' || steps.delivery_admission.outputs.state != 'admitted' }}
         run: make build
 
   lint:
