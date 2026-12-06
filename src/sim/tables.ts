@@ -307,24 +307,31 @@ export function formatSpawnEventTable(rows: readonly MatrixRow[], byKind = false
 }
 
 export function formatSpawnFailures(rows: readonly MatrixRow[]): string {
-  const failures = rows.flatMap((row) => row.spawnRuns.filter((run) => run.failure !== null));
-  return textTable(
-    3,
-    ["Seed", "Zone index", "Kind", "Frozen configured", "Admitted", "Valid", "Snapshot"],
-    failures.map((run) => {
-      const failure = run.failure!;
+  const failures = rows.flatMap((row, cell) =>
+    row.spawnRuns.flatMap((run, index) => {
+      const { failure } = run;
+      if (failure === null) {
+        return [];
+      }
       return [
-        String(run.seed),
-        String(run.zoneIndex),
-        "all",
-        String(
-          slotCountTotal(failure.input.config.active) +
-            failure.input.auxiliary.reduce((count, quota) => count + quota.count, 0),
-        ),
-        "unavailable",
-        "unverified",
-        run.snapshotPath ?? "embedded in spawnRuns",
+        [
+          String(run.seed),
+          String(run.zoneIndex),
+          "all",
+          String(
+            slotCountTotal(failure.input.config.active) +
+              failure.input.auxiliary.reduce((count, quota) => count + quota.count, 0),
+          ),
+          "unavailable",
+          "unverified",
+          `.rows[${cell}].spawnRuns[${index}].failure.input`,
+        ],
       ];
     }),
+  );
+  return textTable(
+    3,
+    ["Seed", "Zone index", "Kind", "Frozen configured", "Admitted", "Valid", "Replay input"],
+    failures,
   );
 }

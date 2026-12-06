@@ -1,3 +1,7 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { describe, expect, it, vi } from "vitest";
 
@@ -35,6 +39,7 @@ import {
   sumRoadObstacleEvents,
   sumSpawnEvents,
 } from "./report.ts";
+import { writeSimulationReport } from "./reportFile.ts";
 import * as simulator from "./simulate.ts";
 import { SKILL_PRESET_IDS, SKILL_PRESETS } from "./skills.ts";
 import { capturePlanningFailure, type SpawnFlow, type ZoneWalkEvents } from "./walkEvents.ts";
@@ -496,6 +501,7 @@ describe("spawn reporting", () => {
       expect(table).toContain("all");
       expect(table).toContain("unavailable");
       expect(table).toContain("unverified");
+      expect(table).toContain(".rows[0].spawnRuns[0].failure.input");
     } finally {
       spy.mockRestore();
     }
@@ -511,11 +517,12 @@ describe("spawn reporting", () => {
       route: cell.route,
       walker: cell.walker,
     });
+    const { planningFailure, unsupported } = failedPlanning(result.run);
     const failure = {
       ...result,
       earnings: cents(999999),
       finished: false,
-      planningFailure: failedPlanning(result.run).planningFailure,
+      planningFailure,
     };
     const spy = vi
       .spyOn(simulator, "simulateRun")
@@ -535,6 +542,39 @@ describe("spawn reporting", () => {
         modifiers: result.run.modifiers,
         partial: { earnings: failure.earnings },
       });
+      const directory = mkdtempSync(join(tmpdir(), "sim-report-test-"));
+      const report = {
+        matrix: SMALL,
+        rows: [row],
+        runsPerCell: 2,
+        seed: 7,
+        spawnTarget: DEFAULT_SPAWN_TARGET,
+      };
+      try {
+        const requested = join(directory, "report.json");
+        expect(writeSimulationReport(requested, report)).toEqual({ failed: true, path: requested });
+        expect(readdirSync(directory)).toEqual(["report.json"]);
+        const { rows } = JSON.parse(readFileSync(requested, "utf8")) as typeof report;
+        expect(rows[0]?.spawnRuns[0]?.failure).toBeNull();
+        const frozen = rows[0]?.spawnRuns[1]?.failure?.input;
+        expect(frozen).toBeDefined();
+        expect(replayZoneSlots(frozen!)).toEqual(unsupported);
+        const table = formatSpawnFailures(rows);
+        expect(table).toContain(".rows[0].spawnRuns[1].failure.input");
+        expect(table).not.toContain(".rows[0].spawnRuns[0].failure.input");
+
+        const temporary = writeSimulationReport(undefined, report);
+        expect(temporary).toMatchObject({ failed: true, path: expect.any(String) });
+        const path = temporary.path!;
+        try {
+          expect(readdirSync(dirname(path))).toEqual(["report.json"]);
+          expect(readFileSync(path, "utf8")).toBe(readFileSync(requested, "utf8"));
+        } finally {
+          rmSync(dirname(path), { recursive: true });
+        }
+      } finally {
+        rmSync(directory, { recursive: true });
+      }
       spy.mockReturnValueOnce(failure);
       const failed = simulateCell(gameData, 7, 1, cell);
       expect(JSON.parse(JSON.stringify(failed))).toMatchObject({

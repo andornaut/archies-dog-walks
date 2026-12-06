@@ -22,7 +22,6 @@ export interface SpawnRunReport {
     RunResult,
     "cardsSeen" | "choices" | "earnings" | "facts" | "items" | "movers" | "zones"
   > | null;
-  readonly snapshotPath?: string;
 }
 
 export const DEFAULT_SPAWN_TARGET =

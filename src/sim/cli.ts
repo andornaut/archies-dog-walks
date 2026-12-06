@@ -1,8 +1,6 @@
 // npm run simulate -- --help
-// Runs a matrix, prints its tables and, with --out, writes the rows as JSON.
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+// Runs a matrix and prints its tables, retaining a JSON report on request or planning failure.
+import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
@@ -30,6 +28,7 @@ import {
   simulateCell,
   spawnValidationFailures,
 } from "./report.ts";
+import { writeSimulationReport } from "./reportFile.ts";
 import { BOT_SIGHTS } from "./sight.ts";
 import { SKILL_PRESET_IDS, SKILL_PRESETS } from "./skills.ts";
 
@@ -74,7 +73,9 @@ const USAGE = [
   "  --spawn-target fraction of frozen configured events independently valid in EVERY zone",
   `                 (0.8 to 1, default: ${DEFAULT_SPAWN_TARGET}; use 1 for the 100% configured target)`,
   "                 the runtime delivery policy also applies when a lower target is requested",
-  "  --out     also write the matrix and rows as JSON to this file",
+  "  --out     write the JSON report to this file; use transaction scratch for a handoff",
+  "            a planning failure without --out writes one temporary report",
+  "            use the Replay input table's jq selector to read the frozen input from that report",
   "",
   "Card policies (a safe option leaves no owner whose meter falls at 1 heart or less):",
   "  heartsUnlessLow  the free option, unless it is not safe: then the cheapest safe money option",
@@ -268,46 +269,19 @@ async function main(): Promise<void> {
     return;
   }
   const started = performance.now();
-  let rows = await simulateInWorkers(options);
-  const failed = rows.some((row) => row.planningFailedRuns > 0);
-  if (failed) {
-    const directory =
-      options.out === undefined
-        ? mkdtempSync(join(tmpdir(), "dog-sim-failures-"))
-        : `${resolve(options.out)}.failures`;
-    mkdirSync(directory, { recursive: true });
-    rows = rows.map((row, cell) => ({
-      ...row,
-      spawnRuns: row.spawnRuns.map((run, index) => {
-        if (run.failure === null) {
-          return run;
-        }
-        const snapshotPath = join(
-          directory,
-          `cell-${cell}-run-${index}-seed-${run.seed}-zone-${run.zoneIndex}.json`,
-        );
-        writeFileSync(snapshotPath, `${JSON.stringify(run.failure.input, null, 2)}\n`);
-        writeFileSync(`${snapshotPath}.metadata.json`, `${JSON.stringify(run, null, 2)}\n`);
-        process.stderr.write(
-          `Planning failure: seed ${run.seed}, zone ${run.zoneIndex}, snapshot ${snapshotPath}: ` +
-            `${run.failure.message}\n`,
-        );
-        return { ...run, snapshotPath };
-      }),
-    }));
-    const partialReport = {
-      matrix: options.matrix,
-      rows,
-      seed: options.seed,
-      spawnTarget: options.spawnTarget,
-    };
-    writeFileSync(
-      join(directory, "partial-report.json"),
-      `${JSON.stringify(partialReport, null, 2)}\n`,
-    );
-  }
+  const { matrix, out, runs, seed, spawnTarget } = options;
+  const rows = await simulateInWorkers(options);
   const seconds = (performance.now() - started) / 1000;
-  const { matrix, out, runs, seed } = options;
+  const { failed, path } = writeSimulationReport(out, {
+    matrix,
+    rows,
+    runsPerCell: runs,
+    seed,
+    spawnTarget,
+  });
+  if (path !== undefined) {
+    process.stdout.write(`Wrote ${path}\n`);
+  }
   process.stdout.write(`${formatTable(rows)}\n\nHit rate by obstacle kind\n`);
   process.stdout.write(`${formatKindTable(gameData, rows)}\n\nDebuff costs per walk\n`);
   process.stdout.write(`${formatDebuffCostTable(gameData, rows)}\n\nDelivery by zone\n`);
@@ -327,7 +301,7 @@ async function main(): Promise<void> {
   );
   if (failed) {
     process.stdout.write(
-      `\nFailed plans (partial results retained)\n${formatSpawnFailures(rows)}\n`,
+      `\nFailed plans (zero-based replay selectors in the JSON report)\n${formatSpawnFailures(rows)}\n`,
     );
   }
   if (options.delivery === "kinds") {
@@ -337,12 +311,6 @@ async function main(): Promise<void> {
   process.stdout.write(
     `${rows.length} cells x ${runs} runs, seed ${seed}, bot ${matrix.sight}, in ${seconds.toFixed(1)}s\n`,
   );
-  if (out !== undefined) {
-    const json = { matrix, rows, runsPerCell: runs, seed, spawnTarget: options.spawnTarget };
-    mkdirSync(dirname(resolve(out)), { recursive: true });
-    writeFileSync(out, `${JSON.stringify(json, null, 2)}\n`);
-    process.stdout.write(`Wrote ${out}\n`);
-  }
   const validationFailures = spawnValidationFailures(options.spawnTarget, rows);
   if (validationFailures.length > 0) {
     process.stderr.write(
