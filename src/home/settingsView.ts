@@ -140,21 +140,17 @@ export interface SettingsMeasure extends PanelMeasure {
   ) => { left: number; right: number };
 }
 
-// Fit the same help lines for row height and drawing, using both possible state words
-// so toggling the switch cannot reflow its description.
+// Fit the same help lines for row height and drawing in the shared content column.
+// The value stack clears the note vertically, so toggling never reflows its description.
 export function settingsNoteLines(
-  measure: Pick<SettingsMeasure, "fitBody" | "inkWidth">,
+  measure: Pick<SettingsMeasure, "fitBody">,
   words: MenuText["settings"],
   row: Extract<SettingsRow, { kind: "switch" }>,
 ): string[] {
   if (row.note === undefined) {
     return [];
   }
-  const stateWidth = Math.max(
-    measure.inkWidth("title", words[row.states.on]),
-    measure.inkWidth("title", words[row.states.off]),
-  );
-  const { room, style } = settingsNoteFit(stateWidth);
+  const { room, style } = settingsNoteFit();
   return measure.fitBody(style.lines ?? 1, room, words[row.note]);
 }
 
@@ -299,7 +295,7 @@ function controlRow(
         ? []
         : [
             {
-              anchor: "pen" as const,
+              anchor: "ink" as const,
               capTop: noteY,
               colour: PALETTE.darkBrown,
               font: "body" as const,

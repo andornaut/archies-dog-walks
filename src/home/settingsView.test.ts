@@ -144,7 +144,7 @@ describe("settingsView", () => {
         ]);
       }
       for (const row of current.rows.filter(({ kind }) => kind === "switch")) {
-        const art = switchOf(row.rect);
+        const art = layout.rows[current.rows.indexOf(row)]!.control!;
         const state = row.texts.at(-1)!;
         expect(state.capTop - art.y - SETTINGS_CARD.row.switch.height).toBe(SETTINGS_SWITCH_GAP);
         expect(state).toMatchObject({

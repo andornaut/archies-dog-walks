@@ -130,19 +130,20 @@ export interface SettingsFonts {
 // its title-font label's capitals, ICON_LABEL_GAP before the label's first ink column
 // (iconBesideLabel). A switch row has its note under them in body text,
 // LABEL_HELP_GAP clear rows under the label font's lowest ink (helpCapDy), from the icon's
-// column, wrapped onto up to note.lines lines.
+// label column, wrapped onto up to note.lines lines.
 // A switch sits at the upper right with its state word below, centred on it.
 // Sliders place the percentage on the label line and the track
 // below it, from the labels' column to the row's right inset. A row spans the page's rows'
 // column (ROWS_PAGE_LAYOUT).
 const ROW = SETTINGS_CARD.row;
 const SETTINGS_ICON_SIZE = UI_FUNCTION_ICON_SIZE.standard;
+const SETTINGS_CONTENT_X = ROW.icon.dx + SETTINGS_ICON_SIZE + ICON_LABEL_GAP;
 export const SETTINGS_ROW = {
   // Between a note's room and the control beside it.
   controlGap: ROW.controlGap,
   icon: { ...ROW.icon, size: SETTINGS_ICON_SIZE },
-  label: { dx: ROW.icon.dx + SETTINGS_ICON_SIZE + ICON_LABEL_GAP, dy: ROW.slider.labelY },
-  note: ROW.note,
+  label: { dx: SETTINGS_CONTENT_X, dy: ROW.slider.labelY },
+  note: { ...ROW.note, dx: SETTINGS_CONTENT_X },
   pad: ROW.pad,
   slider: ROW.slider,
   switch: ROW.switch,
@@ -170,12 +171,12 @@ export function settingsFooterFaces(
   return { back, ...(leading === undefined ? {} : { install: leading }) };
 }
 
-// The description shares its row with the right-aligned switch stack. Reserve the full
-// stack width and the same gap as between an icon and its label.
-export function settingsNoteFit(stateInkWidth: number) {
-  const { note, pad, switch: toggle, width } = SETTINGS_ROW;
+// Noted rows keep the value stack above the description, so every note can use the
+// same full content column as the label and slider track.
+export function settingsNoteFit() {
+  const { note, pad, width } = SETTINGS_ROW;
   return {
-    room: width - pad - Math.max(toggle.width, stateInkWidth) - ICON_LABEL_GAP - note.dx,
+    room: width - pad - note.dx,
     style: textOnLines(note.lines),
   };
 }
@@ -301,11 +302,13 @@ export function switchRowContent(
   const { noteLines } = shape;
   const stack = labelStack(fonts, noteLines);
   const labelY = row.y + Math.floor((row.height - stack.height) / 2) + stack.iconRise;
-  return {
-    control: switchRect(fonts.title, row, shape.controlWidth ?? SETTINGS_ROW.switch.width),
-    labelY,
-    noteY: noteLines === 0 ? null : labelY + stack.labelToNote,
-  };
+  const noteY = noteLines === 0 ? null : labelY + stack.labelToNote;
+  const control = switchRect(fonts.title, row, shape.controlWidth ?? SETTINGS_ROW.switch.width);
+  if (noteY !== null) {
+    const noteInkTop = noteY + (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE;
+    control.y = Math.min(control.y, noteInkTop - SEPARATOR.height - switchStackHeight(fonts.title));
+  }
+  return { control, labelY, noteY };
 }
 
 // A switch row with no note: its press height, from the switch to the state word under it.

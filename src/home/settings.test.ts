@@ -88,10 +88,7 @@ const notedRows = SHIPPED_ROWS.filter((row) => row.kind === "switch").filter(
   (row) => row.note !== undefined,
 );
 const fittedNotes = notedRows.map((row) => {
-  const stateWidth = Math.max(
-    ...row.states.map((word) => inkWidth("font-title", { scale: 2 }, word)),
-  );
-  const { room, style } = settingsNoteFit(stateWidth);
+  const { room, style } = settingsNoteFit();
   return fittingText(style, (at, line) => inkWidth("font-body", at, line), room, row.note ?? "");
 });
 const shapes: SettingsRowShape[] = SHIPPED_ROWS.map((row) =>
@@ -258,14 +255,24 @@ describe("the Settings page", () => {
     const leftTop = Math.min(...left.map((part) => part.y));
     const leftBottom = Math.max(...left.map((part) => part.y + part.height));
     expect(Math.abs(leftTop - row.y - (row.y + row.height - leftBottom))).toBeLessThanOrEqual(1);
-    expect(
-      Math.abs(control.y - row.y - (row.y + row.height - state.y - state.height)),
-    ).toBeLessThanOrEqual(1);
+    if (SHIPPED_ROWS[i]?.kind === "switch" && SHIPPED_ROWS[i]?.note !== undefined) {
+      const note = parts.get("note line 1")!;
+      expect(state.y + state.height).toBeLessThan(note.y);
+      expect(control.y).toBeGreaterThanOrEqual(row.y);
+    } else {
+      expect(
+        Math.abs(control.y - row.y - (row.y + row.height - state.y - state.height)),
+      ).toBeLessThanOrEqual(1);
+    }
     expect(inside(state, rows[i]!.rect)).toBe(true);
     const stackLeft = row.x + row.width - SETTINGS_ROW.pad - Math.max(control.width, state.width);
     for (const [name, ink] of parts) {
       if (name.startsWith("note")) {
-        expect(ink.x + ink.width + ICON_LABEL_GAP, name).toBeLessThanOrEqual(stackLeft);
+        expect(ink.x, name).toBe(layout.track.x);
+        const overlaps = ink.y < state.y + state.height && state.y < ink.y + ink.height;
+        if (overlaps) {
+          expect(ink.x + ink.width + ICON_LABEL_GAP, name).toBeLessThanOrEqual(stackLeft);
+        }
       }
     }
     for (const [name, ink] of parts) {

@@ -387,7 +387,10 @@ it.each([
       pixels(row, "--ui-form-switch-end") +
       Number.parseFloat(switchNode.style.left!);
     const switchCentre = switchRight - pixels(row, "--ui-switch-width") / 2;
-    const switchBottom = pixels(row, "--ui-form-value-offset") + pixels(row, "--ui-switch-height");
+    const value = row.children.find((part) => part.classList.contains("ui-form-row-value"))!;
+    const shift = Number.parseFloat(value.style.top ?? "0");
+    const switchBottom =
+      pixels(row, "--ui-form-value-offset") + shift + pixels(row, "--ui-switch-height");
     const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
     const ink = fontInk("font-title", { scale: 1 }, word);
     const inkCentre =

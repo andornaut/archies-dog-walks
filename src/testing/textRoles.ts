@@ -726,16 +726,10 @@ export function textRoleCases(): TextRoleCase[] {
     ),
     ...endRoles(),
     ...shopRoles(),
-    ...plainRole(
-      "settings switch note",
-      "font-body",
-      settingsNoteFit(
-        Math.max(
-          ...[settings.on, settings.off].map((word) => inkWidth("font-title", TEXT_STYLE, word)),
-        ),
-      ),
-      [settings.motionNote, settings.soundNote],
-    ),
+    ...plainRole("settings switch note", "font-body", settingsNoteFit(), [
+      settings.motionNote,
+      settings.soundNote,
+    ]),
     ...plainRole(
       "settings build label",
       "font-body",

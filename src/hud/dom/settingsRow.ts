@@ -161,7 +161,19 @@ function switchPart(
     place(scale: DomScale, placed: PlacedFormRow) {
       const row = view();
       element.toggleAttribute("data-ui-pressed", row.pressed);
-      art.place(scale, row, placed, control.switch);
+      let face = placed.switch;
+      const state = row.texts.find((text) => text.anchor === "inkCentre");
+      if (row.description !== "" && face !== undefined && state !== undefined) {
+        const y = gridY(scale, state.capTop - SETTINGS_ROW.switch.height - SETTINGS_SWITCH_GAP);
+        control.value.style.top = `${y - face.y}px`;
+        face = { ...face, y };
+      }
+      art.place(
+        scale,
+        row,
+        { ...placed, ...(face === undefined ? {} : { switch: face }) },
+        control.switch,
+      );
       control.refresh();
     },
     ready: art.icon?.ready ?? Promise.resolve([]),
