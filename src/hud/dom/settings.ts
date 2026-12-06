@@ -27,8 +27,8 @@ import type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
 export type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
 
 // The Settings page in HTML over the canvas, on the page template (showPage): its title, its
-// rows scrolling in the page's body with the pages' scrollbar, then the fixed version, graphics
-// diagnostics and footer actions. A switch row is Game Kit's form
+// form rows fitted in the page body, then the fixed version, graphics diagnostics and footer
+// actions. A switch row is Game Kit's form
 // row and a volume row its slider, in one kit form row list
 // that places every row and its icon, switch, face and lane on the art-pixel grid; the kit owns
 // their roles, activation, slider keys (the arrows, Home and End) and drags, and draws the

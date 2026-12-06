@@ -319,7 +319,7 @@ export function switchRowHeight(title: FontMetrics): number {
   );
 }
 
-// Rows scroll above the fixed version label, graphics diagnostics and footer actions.
+// Fit the rows above the fixed version, graphics diagnostics and footer actions.
 export function settingsLayout(
   fonts: SettingsFonts,
   shapes: readonly SettingsRowShape[],
