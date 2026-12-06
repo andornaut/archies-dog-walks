@@ -19,19 +19,19 @@ Native npm aliases call the project recipes directly in the current environment.
 
 Development and art utilities retain their npm commands:
 
-| Command                                   | Does                                                                            |
-| ----------------------------------------- | ------------------------------------------------------------------------------- |
-| `npm run art:depth-preview`               | Draw a road sprite contact sheet into the review directory                      |
-| `npm run art:manifest -- --check`         | Check the art manifest                                                          |
-| `npm run art:unused`                      | List unused art keys                                                            |
-| `npm run check:art`                       | Run the art tests                                                               |
-| `npm run dev`                             | Start the Vite dev server                                                       |
-| `npm run export:data -- --check`          | Check generated data exports                                                    |
-| `npm run format`                          | Apply Prettier and ESLint fixes                                                 |
-| `npm run planner:acceptance -- <out-dir>` | Run the approved planner acceptance batch ([source guide](../../src/README.md)) |
-| `npm run preview`                         | Build, then serve through Wrangler                                              |
-| `npm run simulate -- --help`              | Describe simulator options                                                      |
-| `npm run test:game-kit`                   | Run the game-owned game-kit consumer checks                                     |
+| Command                           | Does                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run art:depth-preview`       | Draw a road sprite contact sheet into the review directory                      |
+| `npm run art:manifest -- --check` | Check the art manifest                                                          |
+| `npm run art:unused`              | List unused art keys                                                            |
+| `npm run check:art`               | Run the art tests                                                               |
+| `npm run dev`                     | Start the Vite dev server                                                       |
+| `npm run export:data -- --check`  | Check generated data exports                                                    |
+| `npm run format`                  | Apply Prettier and ESLint fixes                                                 |
+| `npm run planner:acceptance`      | Run the approved planner acceptance batch ([source guide](../../src/README.md)) |
+| `npm run preview`                 | Build, then serve through Wrangler                                              |
+| `npm run simulate -- --help`      | Describe simulator options                                                      |
+| `npm run test:game-kit`           | Run the game-owned game-kit consumer checks                                     |
 
 Run `npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]` with a scoped output
 directory. It writes `contact-sheet.png` there and
