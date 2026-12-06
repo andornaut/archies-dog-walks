@@ -73,12 +73,15 @@ export const ROWS_PAGE_LAYOUT = {
   labelInkBottom: BACK.y - ROWS_PAGE.labelFoot,
 } as const;
 
-// A page's Back: its label's button centred across the page in the Back slot.
-export function pageBack(
-  measure: Pick<PanelMeasure, "inkWidth" | "title" | "titleInk">,
-  label: string,
-): PanelButton {
-  const [back] = arrangeActions(
+// A fixed page footer: Back alone, or one secondary action to its left.
+export function pageFooterFaces(
+  backWidth: number,
+  leadingWidth?: number,
+): {
+  readonly back: Rect;
+  readonly leading?: Rect;
+} {
+  const { actions } = arrangeActions(
     {
       origin: FRAME.footer!,
       press: { margin: 0 },
@@ -86,17 +89,36 @@ export function pageBack(
       width: modalFrameRooms(PAGE_FRAME.context).footer,
     },
     [
-      {
-        key: 0,
-        role: "primary",
-        size: { height: BACK.height, width: modalActionWidth(measure.inkWidth("title", label)) },
-      },
+      ...(leadingWidth === undefined
+        ? []
+        : [
+            {
+              key: "leading",
+              role: "secondary" as const,
+              size: { height: BACK.height, width: leadingWidth },
+            },
+          ]),
+      { key: "back", role: "primary", size: { height: BACK.height, width: backWidth } },
     ],
-  ).actions;
+  );
+  const back = actions.find(({ key }) => key === "back");
+  const leading = actions.find(({ key }) => key === "leading");
   if (back === undefined || back.hidden) {
     throw new Error("Page Back action must be visible");
   }
-  return { ...panelButton(measure, back.face, true, label), actionIndex: 0 };
+  return {
+    back: back.face,
+    ...(leading === undefined || leading.hidden ? {} : { leading: leading.face }),
+  };
+}
+
+// A page's Back: its label's button centred across the page in the Back slot.
+export function pageBack(
+  measure: Pick<PanelMeasure, "inkWidth" | "title" | "titleInk">,
+  label: string,
+): PanelButton {
+  const { back } = pageFooterFaces(modalActionWidth(measure.inkWidth("title", label)));
+  return { ...panelButton(measure, back, true, label), actionIndex: 0 };
 }
 
 // A page's rows from spec.y down, one per height, spec.width wide from spec.x and spec.gap apart.

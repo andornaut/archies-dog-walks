@@ -1,7 +1,7 @@
 import "@andornaut/game-kit/runtime/web/ui/dom/actionGroup.css";
 import "@andornaut/game-kit/runtime/web/ui/dom/modalFrame.css";
 
-import type { Point } from "@andornaut/game-kit/runtime/rect";
+import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { createModalFrame } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 
@@ -73,6 +73,8 @@ export interface DomPageInput extends Pick<
   // What Back does.
   readonly back: () => void;
   readonly chrome: PageChrome;
+  // An optional secondary action paired with Back in the centered footer.
+  readonly footerPart?: DomPart & { readonly size: Pick<Rect, "height" | "width"> };
   // The list or body: its part, the clip its content scrolls in, and its scroll.
   readonly list: {
     readonly clip: HTMLElement;
@@ -220,16 +222,22 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     { fonts: input.fonts, press: { accepts: admits, burst, press: input.back } },
     chrome.back,
   );
+  const { footerPart } = input;
+  if (footerPart !== undefined) {
+    frame.footer.element.append(footerPart.element);
+  }
   frame.footer.element.append(back.element);
   const footer = {
     actions: [
+      ...(footerPart === undefined
+        ? []
+        : [{ element: footerPart.element, role: "secondary" as const, size: footerPart.size }]),
       {
         element: back.element,
         role: chrome.back.primary ? ("primary" as const) : ("secondary" as const),
         size: { height: chrome.back.rect.height, width: chrome.back.rect.width },
       },
     ],
-    // Back's press area is its face.
     context: { press: { margin: 0 } },
   };
 
@@ -238,7 +246,11 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     dialog.addEventListener(type, (event) => event.stopPropagation());
   }
   // Read when used, so a part may change its controls.
-  const focusables = () => [...parts.flatMap((part) => part.controls ?? []), back.element];
+  const focusables = () => [
+    ...parts.flatMap((part) => part.controls ?? []),
+    ...(footerPart?.controls ?? []),
+    back.element,
+  ];
   dialog.addEventListener("focusin", (event) => {
     const at = focusables().indexOf(event.target as HTMLElement);
     input.onFocus?.(at === -1 ? undefined : at);
@@ -281,6 +293,7 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     }
     bodyHost.place(scale, units.body);
     parts.forEach((part) => part.place(scale));
+    footerPart?.place(scale);
     back.placeContent(scale);
   };
   place(layer.scale());
@@ -301,7 +314,9 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
             input.gesture?.cancel?.();
           },
           down: (event) => {
-            sceneGesture = !back.element.contains(event.target as Node);
+            sceneGesture =
+              !back.element.contains(event.target as Node) &&
+              !footerPart?.element.contains(event.target as Node);
             if (sceneGesture) {
               input.gesture?.down?.(event);
             }
@@ -323,9 +338,9 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
       ...(gesture === undefined ? {} : { gesture }),
       modal: false,
       reveal: layer.reveal(
-        Promise.all(parts.flatMap((part) => (part.ready === undefined ? [] : [part.ready]))).then(
-          (ready) => [...urls, ...ready.flat()],
-        ),
+        Promise.all(
+          [...parts, footerPart].flatMap((part) => (part?.ready === undefined ? [] : [part.ready])),
+        ).then((ready) => [...urls, ...ready.flat()]),
         dialog,
       ),
     },

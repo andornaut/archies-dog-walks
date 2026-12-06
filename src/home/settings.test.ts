@@ -5,7 +5,7 @@ import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
 import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
-import { ICON_LABEL_GAP, MIN_PRESS, ROWS_PAGE, SETTINGS_CARD } from "../data/layout.ts";
+import { ICON_LABEL_GAP, MIN_PRESS, ROWS_PAGE } from "../data/layout.ts";
 import { SCREEN_CONFIG } from "../data/screen.ts";
 import { DEFAULT_SETTINGS } from "../save/settings.ts";
 import {
@@ -35,7 +35,6 @@ import {
   SETTINGS_BUILD_LABEL,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
-  settingsInstallWidth,
   settingsLayout,
   settingsNoteFit,
   type SettingsRowShape,
@@ -72,11 +71,10 @@ describe("the volume slider", () => {
   });
 });
 
-// The rows as the scene builds them with the install row, each note fitted alike in its room
+// The rows as the scene builds them, each note fitted alike in its room
 // from the shipped text.
 const words = gameData.menuText.settings;
 type ShippedRow =
-  | { kind: "button"; label: string }
   | { kind: "switch"; label: string; note?: string; states: readonly string[] }
   | { kind: "slider"; label: string };
 const SHIPPED_ROWS: readonly ShippedRow[] = [
@@ -85,7 +83,6 @@ const SHIPPED_ROWS: readonly ShippedRow[] = [
   { kind: "slider", label: words.effects },
   { kind: "switch", label: words.motion, note: words.motionNote, states: [words.on, words.off] },
   { kind: "switch", label: words.fpsCounter, states: [words.shown, words.hidden] },
-  { kind: "button", label: words.install },
 ];
 const notedRows = SHIPPED_ROWS.filter((row) => row.kind === "switch").filter(
   (row) => row.note !== undefined,
@@ -102,15 +99,7 @@ const shapes: SettingsRowShape[] = SHIPPED_ROWS.map((row) =>
     ? { kind: "slider" }
     : {
         kind: row.kind,
-        noteLines:
-          row.kind === "switch" ? (fittedNotes[notedRows.indexOf(row)]?.lines.length ?? 0) : 0,
-        ...(row.kind === "button"
-          ? {
-              controlWidth: settingsInstallWidth(
-                inkWidth("font-title", { scale: 2 }, words.install),
-              ),
-            }
-          : {}),
+        noteLines: fittedNotes[notedRows.indexOf(row)]?.lines.length ?? 0,
       },
 );
 const bodyFont = fontFileMetrics("font-body");
@@ -153,9 +142,6 @@ function rowParts(i: number): [string, Rect][] {
     throw new Error(`no row ${i}`);
   }
   const { rect } = placed;
-  if (row.kind === "button") {
-    return placed.control === null ? [] : [["control", placed.control]];
-  }
   const { icon, label } = SETTINGS_ROW;
   const labelTop = placed.labelY;
   const parts: [string, Rect][] = [
@@ -238,7 +224,6 @@ describe("the Settings page", () => {
   });
 
   // Art's page geometry (art/layout.md#settings-and-cheats-pages).
-  const install = rows[SHIPPED_ROWS.findIndex((row) => row.kind === "button")]!.control!;
   const firstSwitch = rows[SHIPPED_ROWS.findIndex((row) => row.kind === "switch")]!;
   const switchFace = firstSwitch.control!;
   it.each<[string, readonly number[], readonly number[]]>([
@@ -246,7 +231,6 @@ describe("the Settings page", () => {
     ["the body's top", [layout.rowsViewport.y], [103]],
     ["a switch's columns", [switchFace.x, switchFace.x + switchFace.width], [291, 323]],
     ["a slider's track", [layout.track.x, layout.track.x + layout.track.width], [42, 330]],
-    ["Install's centre", [install.x + install.width / 2], [173]],
     ["the version label's lowest ink", [layout.buildLabelY + bodyFont.capHeight * 2], [492]],
   ])("places %s as Art's guide states", (_, placed, art) => {
     expect(placed).toEqual(art);
@@ -310,8 +294,7 @@ describe("the Settings page", () => {
         x: rect.x,
         y: above.y + above.height,
       });
-      const gap = SHIPPED_ROWS[i + 1]?.kind === "button" ? SETTINGS_CARD.installGap : 0;
-      expect(rect.y).toBe(line.y + line.height + gap);
+      expect(rect.y).toBe(line.y + line.height);
     });
   });
 
@@ -338,16 +321,9 @@ describe("the Settings page", () => {
       }
     },
   );
-
-  it("sets the install button's label at 2x within its face", () => {
-    const control = layout.rows[SHIPPED_ROWS.findIndex((row) => row.kind === "button")]?.control;
-    expect(inkWidth("font-title", { scale: 2 }, words.install)).toBeLessThan(
-      (control?.width ?? 0) - 8,
-    );
-  });
 });
 
-// The build label fixed under the body, with the Install row and without it: the widest label a
+// The build label fixed under the body: the widest label a
 // build shows, its glyph rows at the standard body scale from the capitals' top.
 const WIDEST_LABEL = buildLabel("99.99.99", "89abcdef");
 const labelGlyphs = [...WIDEST_LABEL].flatMap((char) => {
@@ -358,21 +334,14 @@ const labelInkBottom =
   (Math.max(...labelGlyphs.map((glyph) => glyph.yOffset + glyph.height)) - bodyFont.capTop) *
   SETTINGS_BUILD_LABEL.style.scale;
 
-describe.each([
-  ["with the Install row", shapes],
-  ["without the Install row", shapes.filter((_, i) => SHIPPED_ROWS[i]?.kind !== "button")],
-])("the build label %s", (_, rowShapes) => {
-  const placed = settingsLayout({ body: bodyFont, title: titleFont }, rowShapes);
-  const { buildLabelY, graphicsViewport, rowsViewport } = placed;
-
-  it("keeps the fixed diagnostics and version between the scroll body and Back", () => {
-    expect(inkWidth("font-body", SETTINGS_BUILD_LABEL.style, WIDEST_LABEL)).toBeLessThanOrEqual(
-      SETTINGS_BUILD_LABEL.room,
-    );
-    expect(PAGE_LAYOUT.back.y - (buildLabelY + labelInkBottom)).toBe(ROWS_PAGE.labelFoot);
-    expect(buildLabelY - (graphicsViewport.y + graphicsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
-    expect(graphicsViewport.y - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
-  });
+it("keeps the fixed diagnostics and version between the scroll body and Back", () => {
+  const { buildLabelY, graphicsViewport, rowsViewport } = layout;
+  expect(inkWidth("font-body", SETTINGS_BUILD_LABEL.style, WIDEST_LABEL)).toBeLessThanOrEqual(
+    SETTINGS_BUILD_LABEL.room,
+  );
+  expect(PAGE_LAYOUT.back.y - (buildLabelY + labelInkBottom)).toBe(ROWS_PAGE.labelFoot);
+  expect(buildLabelY - (graphicsViewport.y + graphicsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
+  expect(graphicsViewport.y - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
 });
 
 // One long heading with long instructions, and a short heading with short instructions.

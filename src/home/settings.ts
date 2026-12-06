@@ -9,7 +9,6 @@ import {
 } from "@andornaut/game-kit/runtime/ui/slider";
 
 import {
-  BUTTON_SIZE,
   ICON_LABEL_GAP,
   MIN_PRESS,
   SCREEN_CONFIG,
@@ -27,6 +26,7 @@ import {
   modalActionWidth,
   modalFamilyWidth,
   modalRect,
+  pageFooterFaces,
   ROWS_PAGE_LAYOUT,
   SEPARATOR,
   SEPARATOR_BAND,
@@ -84,18 +84,18 @@ export function setVolumeSteps(key: VolumeKey, steps: number, settings: Settings
   return { ...settings, [key]: Math.min(VOLUME_STEPS, Math.max(0, steps)) / VOLUME_STEPS };
 }
 
-// A row as the layout needs it: its kind and, for a switch or button row, how many lines its
+// A row as the layout needs it: its kind and, for a switch row, how many lines its
 // note wraps onto.
 export type SettingsRowShape =
   | {
       controlWidth?: number;
-      kind: "button" | "switch";
+      kind: "switch";
       noteLines: number;
     }
   | { kind: "slider" };
 
 interface SettingsRowLayout {
-  // The switch's or the button's face, or null on a slider row.
+  // The switch's face, or null on a slider row.
   control: Rect | null;
   // The label's first capitals' row, centred with its note on a switch row.
   labelY: number;
@@ -127,17 +127,16 @@ export interface SettingsFonts {
 
 // Offsets from a row's top-left corner, every text at 2x. Each row has its 24×24 icon centred on
 // its title-font label's capitals, ICON_LABEL_GAP before the label's first ink column
-// (iconBesideLabel). A switch or button row has its note under them in body text,
+// (iconBesideLabel). A switch row has its note under them in body text,
 // LABEL_HELP_GAP clear rows under the label font's lowest ink (helpCapDy), from the icon's
 // column, wrapped onto up to note.lines lines.
-// A switch sits at the upper right with its state word below, centred on it. The Install button is its row's
-// sole action, centred in the row. Sliders place the percentage on the label line and the track
+// A switch sits at the upper right with its state word below, centred on it.
+// Sliders place the percentage on the label line and the track
 // below it, from the labels' column to the row's right inset. A row spans the page's rows'
 // column (ROWS_PAGE_LAYOUT).
 const ROW = SETTINGS_CARD.row;
 const SETTINGS_ICON_SIZE = UI_FUNCTION_ICON_SIZE.standard;
 export const SETTINGS_ROW = {
-  button: BUTTON_SIZE.compact,
   // Between a note's room and the control beside it.
   controlGap: ROW.controlGap,
   icon: { ...ROW.icon, size: SETTINGS_ICON_SIZE },
@@ -152,9 +151,22 @@ export const SETTINGS_ROW = {
   width: ROWS_PAGE_LAYOUT.column.width,
 } as const;
 
-// Reserve room for Install's icon and gap beside the full action label.
-export function settingsInstallWidth(ink: number): number {
-  return modalActionWidth(ink) + SETTINGS_CARD.installIconInk.width + SETTINGS_CARD.installGap;
+// Use standard action sizes for Settings, including room for Install's icon and label.
+export function settingsFooterFaces(
+  backInk: number,
+  installInk?: number,
+): {
+  readonly back: Rect;
+  readonly install?: Rect;
+} {
+  const installWidth =
+    installInk === undefined
+      ? undefined
+      : modalActionWidth(installInk) +
+        SETTINGS_CARD.installIconInk.width +
+        SETTINGS_CARD.installGap;
+  const { back, leading } = pageFooterFaces(modalActionWidth(backInk), installWidth);
+  return { back, ...(leading === undefined ? {} : { install: leading }) };
 }
 
 // The description shares its row with the right-aligned switch stack. Reserve the full
@@ -261,9 +273,6 @@ function rowHeight(fonts: SettingsFonts, shape: SettingsRowShape): number {
   if (shape.kind === "slider") {
     return SETTINGS_ROW.slider.height;
   }
-  if (shape.kind === "button") {
-    return SETTINGS_ROW.button.height;
-  }
   const content = Math.max(
     labelStack(fonts, shape.noteLines).height,
     switchStackHeight(fonts.title),
@@ -271,22 +280,13 @@ function rowHeight(fonts: SettingsFonts, shape: SettingsRowShape): number {
   return Math.max(MIN_PRESS, content + 2 * SETTINGS_SWITCH_PAD);
 }
 
-function rowControl(title: FontMetrics, row: Rect, shape: SettingsRowShape): Rect | null {
-  if (shape.kind === "slider") {
-    return null;
-  }
-  const size = {
-    ...SETTINGS_ROW[shape.kind],
-    width: shape.controlWidth ?? SETTINGS_ROW[shape.kind].width,
-  };
-  const stackHeight = shape.kind === "switch" ? switchStackHeight(title) : size.height;
+function switchRect(title: FontMetrics, row: Rect, width: number): Rect {
+  const height = SETTINGS_ROW.switch.height;
   return {
-    ...size,
-    x:
-      shape.kind === "switch"
-        ? row.x + row.width - SETTINGS_ROW.switchInset - size.width
-        : row.x + (row.width - size.width) / 2,
-    y: row.y + Math.floor((row.height - stackHeight) / 2),
+    height,
+    width,
+    x: row.x + row.width - SETTINGS_ROW.switchInset - width,
+    y: row.y + Math.floor((row.height - switchStackHeight(title)) / 2),
   };
 }
 
@@ -301,7 +301,7 @@ export function switchRowContent(
   const stack = labelStack(fonts, noteLines);
   const labelY = row.y + Math.floor((row.height - stack.height) / 2) + stack.iconRise;
   return {
-    control: rowControl(fonts.title, row, { ...shape, kind: "switch" })!,
+    control: switchRect(fonts.title, row, shape.controlWidth ?? SETTINGS_ROW.switch.width),
     labelY,
     noteY: noteLines === 0 ? null : labelY + stack.labelToNote,
   };
@@ -336,9 +336,6 @@ export function settingsLayout(
   let rowY = bodyTop;
   const separators: Rect[] = [];
   const rows = shapes.map((shape, i) => {
-    if (i > 0 && shape.kind === "button") {
-      rowY += SETTINGS_CARD.installGap;
-    }
     const rect = { height: rowHeight(fonts, shape), width: column.width, x: column.x, y: rowY };
     const bottom = rect.y + rect.height;
     if (i < shapes.length - 1) {
@@ -349,7 +346,7 @@ export function settingsLayout(
       return { ...switchRowContent(fonts, shape, rect), rect };
     }
     return {
-      control: rowControl(fonts.title, rect, shape),
+      control: null,
       labelY: rect.y + SETTINGS_ROW.label.dy,
       noteY: null,
       rect,

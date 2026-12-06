@@ -26,10 +26,10 @@ import {
   HOME_LAYOUT,
   homeBarButtons,
   overlayRegion,
-  settingsInstallWidth,
+  SETTING_ROWS,
+  settingsFooterFaces,
   settingsLayout,
   settingsNoteLines,
-  settingsRows,
   type SettingsRowShape,
   SHOP_LAYOUT,
   SHOP_TABS,
@@ -129,11 +129,7 @@ function ownerLead(slot: LeadSlot, line: Rect) {
   return { ...lead, panel: ownerLeadPanel(line, lead) };
 }
 
-// SettingsScene's rows with the install row: sound, music, effects, reduced motion, FPS and install,
-// each note on the lines the shipped notes wrap to (src/home/settings.test.ts checks them).
-const installWidth = settingsInstallWidth(
-  inkWidth(readBitmapFont("font-title"), 2, plainMarks(MENU_TEXT.settings.install).toUpperCase()),
-);
+// SettingsScene's rows, with each shipped note wrapped in its measured room.
 const settingsNoteMeasure = {
   fitBody: (lines: number, room: number, text: string) =>
     fittingText(
@@ -145,17 +141,19 @@ const settingsNoteMeasure = {
   inkWidth: (_font: "body" | "title", line: string) =>
     inkWidth(readBitmapFont("font-title"), 2, plainMarks(line).toUpperCase()),
 };
-export const SETTINGS_EXPORT_ROWS: readonly SettingsRowShape[] = settingsRows(true).map((row) => {
-  if (row.kind === "button") {
-    return { controlWidth: installWidth, kind: "button", noteLines: 0 };
-  }
-  return row.kind === "slider"
+export const SETTINGS_EXPORT_ROWS: readonly SettingsRowShape[] = SETTING_ROWS.map((row) =>
+  row.kind === "slider"
     ? { kind: "slider" }
     : {
         kind: "switch",
         noteLines: settingsNoteLines(settingsNoteMeasure, MENU_TEXT.settings, row).length,
-      };
-});
+      },
+);
+
+const SETTINGS_FOOTER = settingsFooterFaces(
+  settingsNoteMeasure.inkWidth("title", MENU_TEXT.pageBack),
+  settingsNoteMeasure.inkWidth("title", MENU_TEXT.settings.install),
+);
 
 // A top-bar button with where its icon sits.
 function withIcon(button: BarButton) {
@@ -384,7 +382,10 @@ export function layoutExport(
           ),
         }),
       },
-      settings: settingsLayout({ body, title }, SETTINGS_EXPORT_ROWS),
+      settings: {
+        ...settingsLayout({ body, title }, SETTINGS_EXPORT_ROWS),
+        footer: SETTINGS_FOOTER,
+      },
       shop: { ...SHOP_LAYOUT, tabRects: shopTabRects(SHOP_TABS.length) },
       stats: { ...STATS_LAYOUT, tabRects: statsTabRects() },
     },

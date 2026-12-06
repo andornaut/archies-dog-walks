@@ -5,7 +5,13 @@ import { describe, expect, it } from "vitest";
 import { DOM_ART_KEYS } from "../assets/domArt.ts";
 import { BUILD_LABEL } from "../buildLabel.ts";
 import { gameData } from "../data/index.ts";
-import { ICON_LABEL_GAP, ROWS_PAGE, SETTINGS_CARD, UI_FUNCTION_ICON_SIZE } from "../data/layout.ts";
+import {
+  BUTTON_SIZE,
+  ICON_LABEL_GAP,
+  ROWS_PAGE,
+  SETTINGS_CARD,
+  UI_FUNCTION_ICON_SIZE,
+} from "../data/layout.ts";
 import { SCREEN_CONFIG } from "../data/screen.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../save/settings.ts";
@@ -23,14 +29,13 @@ import {
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
   settingsFormRows,
-  settingsInstallWidth,
   settingsLayout,
   switchStateCentre,
 } from "./settings.ts";
 import {
+  SETTING_ROWS,
   SETTINGS_ART_KEYS,
   type SettingsMeasure,
-  settingsRows,
   type SettingsState,
   settingsView,
 } from "./settingsView.ts";
@@ -45,21 +50,13 @@ const MEASURE: SettingsMeasure = {
   titleInk: (line: string) => modalTitleInk(gameFont("font-title"), line),
   wrapNote: (_width, text) => [text],
 };
-const rows = settingsRows(true);
+const rows = SETTING_ROWS;
 const layout = settingsLayout(
   fonts,
   rows.map((row) =>
     row.kind === "slider"
       ? { kind: "slider" }
-      : row.kind === "button"
-        ? {
-            controlWidth: settingsInstallWidth(
-              MEASURE.inkWidth("title", gameData.menuText.settings.install),
-            ),
-            kind: row.kind,
-            noteLines: 0,
-          }
-        : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
+      : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
   ),
 );
 const STATE: SettingsState = {
@@ -69,12 +66,13 @@ const STATE: SettingsState = {
   settings: DEFAULT_SETTINGS,
   steps: undefined,
 };
-const view = (state: Partial<SettingsState>) =>
+const view = (state: Partial<SettingsState>, installable = true) =>
   settingsView(
     MEASURE,
     {
       art: () => ({ height: 16, width: 16 }),
       buildLabel: BUILD_LABEL,
+      installable,
       layout,
       rows,
       words: gameData.menuText.settings,
@@ -92,7 +90,7 @@ const switchOf = (rect: Rect) =>
 
 describe("settingsView", () => {
   it("leaves by the page's Back under its page title, on a cream page", () => {
-    const { page } = view({});
+    const { page } = view({}, false);
     expect(page.back).toEqual(pageBack(MEASURE, gameData.menuText.pageBack));
     expect(page.fill).toEqual({ colour: PALETTE.cream, rect: PAGE_LAYOUT.rect });
     expect(page.title.map(({ text }) => text)).toEqual([gameData.menuText.settings.title]);
@@ -213,12 +211,10 @@ describe("settingsView", () => {
   });
 
   it.each([false, true])(
-    "puts FPS on the shared label axis and leaves Install last when offered %s",
+    "puts FPS last on the shared label axis with Install eligibility %s",
     (installable) => {
-      const configured = settingsRows(installable);
-      expect(configured.at(-1)?.key).toBe(installable ? "install" : "fpsCounter");
-      expect(configured.at(-2)?.key).toBe(installable ? "fpsCounter" : "reducedMotion");
-      const fps = view({}).rows.find(({ key }) => key === "fpsCounter")!;
+      const fps = view({}, installable).rows.at(-1)!;
+      expect(fps.key).toBe("fpsCounter");
       const sound = view({}).rows[0]!;
       const caps = MEASURE.title.capHeight * TEXT_SCALE;
       expect(fps.icon).toMatchObject({
@@ -236,17 +232,24 @@ describe("settingsView", () => {
     },
   );
 
-  it("centres the final Install face under FPS with eight pixels after its separator", () => {
-    const { rows, separators } = view({});
-    const install = rows.at(-1)!;
-    const { button, rect } = install;
-    const face = button!.rect;
-    const ink = MEASURE.inkWidth("title", gameData.menuText.settings.install);
-    const divider = separators.at(-1)!;
-    expect(rows.at(-2)?.key).toBe("fpsCounter");
-    expect(face.x - rect.x).toBe(rect.x + rect.width - face.x - face.width);
-    expect(face.width).toBe(settingsInstallWidth(ink));
-    expect(face.y - divider.y - divider.height).toBe(SETTINGS_CARD.installGap);
+  it("centres eligible Install and Back as a pair, or Back alone", () => {
+    const offered = view({});
+    const installed = view({}, false);
+    const back = offered.page.back.rect;
+    const install = offered.install!;
+    const face = install.rect;
+    expect(offered.rows).toEqual(installed.rows);
+    expect(installed.install).toBeUndefined();
+    const solo = installed.page.back.rect;
+    expect(solo.x + solo.width / 2).toBe(SCREEN_CONFIG.width / 2);
+    expect(solo.width).toBe(back.width);
+    const midpoint = (face.x + back.x + back.width) / 2;
+    expect(Math.abs(midpoint - SCREEN_CONFIG.width / 2)).toBeLessThanOrEqual(0.5);
+    expect(face).toMatchObject({ height: back.height, y: back.y });
+    expect(face.x).toBeGreaterThanOrEqual(PAGE_LAYOUT.inset);
+    expect(back.x - face.x - face.width).toBe(BUTTON_SIZE.gap);
+    expect(install.hit).toEqual(face);
+    expect(install.primary).toBe(false);
   });
 
   it("holds a pressed row pressed, its parts in place for its kit row's dip", () => {

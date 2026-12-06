@@ -124,8 +124,8 @@ export {
   SETTINGS_SLIDER,
   SETTINGS_SWITCH_GAP,
   type SettingsFonts,
+  settingsFooterFaces,
   settingsFormRows,
-  settingsInstallWidth,
   type SettingsLayout,
   settingsLayout,
   settingsNoteFit,
@@ -141,12 +141,12 @@ export {
   volumeSteps,
 } from "./settings.ts";
 export {
+  INSTALL_ICON,
   SETTING_ROWS,
   SETTINGS_ART_KEYS,
   type SettingsMeasure,
   settingsNoteLines,
   type SettingsRow,
-  settingsRows,
   type SettingsRowView,
   type SettingsTarget,
   type SettingsText,

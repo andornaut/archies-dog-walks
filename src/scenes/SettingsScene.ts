@@ -5,7 +5,6 @@ import { Scene, Scenes } from "phaser";
 import { BUILD_LABEL } from "../buildLabel.ts";
 import { gameData } from "../data/index.ts";
 import {
-  FEEDBACK,
   type Focus,
   INSTALL_STEPS_FIT,
   type InstallStepsLayout,
@@ -15,12 +14,10 @@ import {
   overlayRegion,
   SETTING_ROWS,
   type SettingsFonts,
-  settingsInstallWidth,
   type SettingsLayout,
   settingsLayout,
   settingsNoteLines,
   type SettingsRow,
-  settingsRows,
   type SettingsRowShape,
   type SettingsTarget,
   type SettingsView,
@@ -101,13 +98,6 @@ function rowShapes(scene: Scene, rows: readonly Row[]): SettingsRowShape[] {
     if (row.kind === "slider") {
       return { kind: "slider" };
     }
-    if (row.kind === "button") {
-      return {
-        controlWidth: settingsInstallWidth(modalTextWidth(scene, "title", [words.install])),
-        kind: "button",
-        noteLines: 0,
-      };
-    }
     return {
       kind: row.kind,
       noteLines: settingsNoteLines(measure, words, row).length,
@@ -137,9 +127,9 @@ export interface SettingsData extends OverlayData {
 // Back, Escape and the system back return to the screen it opened over; it has no outside. Every
 // change is saved and applied at once. The build's label sits under the rows. A switch row is
 // normal and shows its setting in its switch; it dips while held and flips as the tap lifts. A tap
-// anywhere on the Install row, its Get button included, opens the browser's install prompt or,
+// on Install beside Back opens the browser's install prompt or,
 // where the browser holds none, a modal card with that browser's own install steps over the page.
-// Up and Down move the keyboard's focus through the rows and Back; Enter or Space presses the
+// Up and Down move the keyboard's focus through the rows and footer; Enter or Space presses the
 // focused row, and on a slider the left and right keys, Home and End (the kit slider's) and A/D
 // and H/L set the volume.
 export class SettingsScene extends Scene {
@@ -150,7 +140,8 @@ export class SettingsScene extends Scene {
   private layout: SettingsLayout = settingsLayout(NO_FONTS, []);
   private pressed: Target | undefined;
   private resumeKey: SceneKey | undefined;
-  private rows: readonly Row[] = SETTING_ROWS;
+  private readonly rows: readonly Row[] = SETTING_ROWS;
+  private installable = false;
   // The install steps' card and the kind of steps it shows, and its shade over the canvas, while
   // it is open.
   private steps: OpenSteps | undefined;
@@ -169,7 +160,7 @@ export class SettingsScene extends Scene {
   private mount(data: SettingsData): boolean {
     this.resumeKey = data.resume;
     this.dim = overlayRegion(data.region);
-    this.rows = settingsRows(offersInstall(installState()));
+    this.installable = offersInstall(installState());
     this.layout = settingsLayout(settingsFonts(this), rowShapes(this, this.rows));
     this.focus = null;
     this.pressed = undefined;
@@ -211,19 +202,17 @@ export class SettingsScene extends Scene {
     }
     this.render();
 
-    // The install row comes and goes as the game becomes installable or installed.
+    // The Install action comes and goes as the game becomes installable or installed.
     const stopWatching = onInstallStateChange(() => this.scene.restart(data));
     this.events.once(Scenes.Events.SHUTDOWN, stopWatching);
 
-    // Switches act on the admitted release. Install retains its existing prompt timing.
+    // Switches act on the admitted release.
     listenTargetPress<Target>(this, {
-      dipMs: (target) => (target.kind === "install" ? FEEDBACK.pressDipMs : 0),
       onPressed: (target) => {
         this.pressed = target;
         this.render();
       },
       onTap: (target) => this.tap(target),
-      opens: (target) => target.kind === "install",
       same: sameByValue,
       targetAt: (x, y) => this.targetAt(x, y),
     });
@@ -308,19 +297,12 @@ export class SettingsScene extends Scene {
   private confirm(focusedRow: Row | undefined): void {
     if (focusedRow?.kind === "switch") {
       this.flip(focusedRow.key);
-    } else if (focusedRow?.kind === "button") {
-      // Install opens at once, its dip playing on.
-      this.pressed = { kind: "install" };
-      this.render();
-      this.install();
-      this.time.delayedCall(FEEDBACK.pressDipMs, () => {
-        this.pressed = undefined;
-        this.render();
-      });
-    } else if (this.focus?.row === this.rows.length) {
-      this.html?.activateGraphicsCopy();
     } else if (focusedRow === undefined) {
-      this.close();
+      if (this.focus === null) {
+        this.close();
+      } else {
+        this.html?.activateFooter(this.focus.row - this.rows.length);
+      }
     }
   }
 
@@ -375,12 +357,12 @@ export class SettingsScene extends Scene {
     if (this.steps === undefined) {
       return;
     }
-    const row = this.rowIndex("install");
+    const row = this.html?.installFocusIndex();
     this.steps = undefined;
     this.stepsShade.forEach((shade) => shade.destroy());
     this.stepsShade = [];
     this.pressed = undefined;
-    this.focus = row < 0 ? null : { column: 0, row };
+    this.focus = row === undefined ? null : { column: 0, row };
     this.render();
   }
 
@@ -412,7 +394,7 @@ export class SettingsScene extends Scene {
     if (row?.kind === "switch") {
       return { key: row.key, kind: "switch" };
     }
-    return row?.kind === "button" ? { kind: "install" } : undefined;
+    return undefined;
   }
 
   private flip(key: SwitchKey): void {
@@ -453,6 +435,7 @@ export class SettingsScene extends Scene {
           return { height: frame.realHeight, width: frame.realWidth };
         },
         buildLabel: BUILD_LABEL,
+        installable: this.installable,
         layout: this.layout,
         rows: this.rows,
         words: gameData.menuText.settings,

@@ -8,10 +8,9 @@ import {
   installStepsLayout,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
-  settingsInstallWidth,
   settingsLayout,
 } from "../../home/settings.ts";
-import { type SettingsMeasure, settingsRows, settingsView } from "../../home/settingsView.ts";
+import { SETTING_ROWS, type SettingsMeasure, settingsView } from "../../home/settingsView.ts";
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../../save/settings.ts";
 import { FakeDocument, type FakeElement, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
@@ -28,7 +27,7 @@ vi.mock("../../ui/dom/domCuts.ts", () => ({
 }));
 
 function fixture(install = false, width = 360, dpr = 1) {
-  const configuredRows = settingsRows(install);
+  const configuredRows = SETTING_ROWS;
   const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
   const measure: SettingsMeasure = {
     ...fonts,
@@ -43,15 +42,7 @@ function fixture(install = false, width = 360, dpr = 1) {
     configuredRows.map((row) =>
       row.kind === "slider"
         ? { kind: "slider" }
-        : row.kind === "button"
-          ? {
-              controlWidth: settingsInstallWidth(
-                measure.inkWidth("title", gameData.menuText.settings.install),
-              ),
-              kind: row.kind,
-              noteLines: 0,
-            }
-          : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
+        : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
     ),
   );
   const view = (steps = false, kind: InstallStepsKind = "ios") =>
@@ -60,6 +51,7 @@ function fixture(install = false, width = 360, dpr = 1) {
       {
         art: () => ({ height: 16, width: 16 }),
         buildLabel: BUILD_LABEL,
+        installable: install,
         layout,
         rows: configuredRows,
         words: gameData.menuText.settings,
@@ -315,8 +307,8 @@ it("keeps the page's chrome fixed while revealing whole focused rows in its nati
   shown.destroy();
 });
 
-it("keeps one live graphics Copy control before Back and gates it under install steps", async () => {
-  const { doc, element, graphics, shown, view } = fixture(true, 390, 2.625);
+it("orders Copy, Install and Back and blocks the footer under install steps", async () => {
+  const { close, doc, element, graphics, press, shown, view } = fixture(true, 390, 2.625);
   const writeText = vi.fn(() => Promise.resolve());
   Object.assign(doc.defaultView, { navigator: { clipboard: { writeText } } });
   const { rows } = view();
@@ -328,9 +320,21 @@ it("keeps one live graphics Copy control before Back and gates it under install 
   shown.update(view(), rows.length);
   expect(doc.activeElement).toBe(copy);
   shown.update(view(), rows.length + 1);
+  const install = element
+    .all()
+    .find((node) => node.getAttribute("aria-label") === gameData.menuText.settings.install)!;
+  expect(doc.activeElement).toBe(install);
+  expect(install.closest(".ui-modal-footer")).toBe(back.closest(".ui-modal-footer"));
+  expect(install.closest(".ui-modal-footer")).not.toBeNull();
+  install.fire("click", { detail: 0, target: install });
+  expect(press.activate).toHaveBeenCalledExactlyOnceWith({ kind: "install" });
+  expect(close).not.toHaveBeenCalled();
+  shown.update(view(), rows.length + 2);
   expect(doc.activeElement).toBe(back);
   shown.update(view(true), null);
   copy.fire("click", { detail: 0, target: copy });
+  install.fire("click", { detail: 0, target: install });
+  expect(press.activate).toHaveBeenCalledTimes(1);
   expect(writeText).not.toHaveBeenCalled();
   shown.update(view(), rows.length);
   expect(doc.activeElement).toBe(copy);
@@ -444,11 +448,10 @@ it.each([
     const rowElements = element.all().filter((part) => part.classList.contains("adw-row"));
     expect(lists).toHaveLength(1);
     const [list] = lists;
-    // Install, centred across its whole row, shares the list with rows of every height.
     expect(list!.children.map((row) => rows[rowElements.indexOf(row)]!.key)).toEqual(
       rows.map(({ key }) => key),
     );
-    expect(rows.map(({ key }) => key)).toContain("install");
+    expect(rows.at(-1)?.key).toBe("fpsCounter");
     expect([list!.style.left, list!.style.top]).toEqual([
       `${gridX(scale, rows[0]!.rect.x) - gridX(scale, rowsViewport.x)}px`,
       `${gridY(scale, rows[0]!.rect.y) - gridY(scale, rowsViewport.y)}px`,
@@ -474,14 +477,15 @@ it.each([
   async (width, dpr) => {
     const { element, scale, shown, view } = fixture(true, width, dpr);
     await Promise.resolve();
-    const { label: word } = view().rows.at(-1)!;
+    const { label: word, rect } = view().install!;
     const label = element
       .all()
       .find(
         (part) =>
           part.textContent === shownText("title", word) && part.classList.contains("adw-text"),
       )!;
-    const face = element.all().find((part) => part.classList.contains("adw-standard-button-face"))!;
+    const button = element.all().find((part) => part.getAttribute("aria-label") === word)!;
+    const face = button.all().find((part) => part.classList.contains("adw-standard-button-face"))!;
     const icon = face.all().find((part) => part.classList.contains("adw-art"))!;
     const font = gameFont("font-title");
     const px = (part: FakeElement, key: string) => Number.parseFloat(part.style[key]!);
@@ -489,8 +493,20 @@ it.each([
     const ink = fontInk("font-title", { scale: 1 }, shownText("title", word));
     const start = px(label, "left") + ink.left * pixel;
     const end = px(label, "left") + ink.right * pixel;
-    const button = element.all().find((part) => part.children.includes(face))!;
-    const faceWidth = Number.parseFloat(button.style.getPropertyValue("--ui-form-action-width"));
+    const faceWidth = px(face, "width");
+    expect(faceWidth).toBeGreaterThan(end);
+    const position = (control: FakeElement, name: string) =>
+      Number.parseFloat(control.style.getPropertyValue(`--ui-action-${name}`));
+    const back = element
+      .all()
+      .find((node) => node.getAttribute("aria-label") === gameData.menuText.pageBack)!;
+    const backRect = view().page.back.rect;
+    expect(position(button, "height")).toBe(
+      gridY(scale, rect.y + rect.height) - gridY(scale, rect.y),
+    );
+    expect(position(back, "x") - position(button, "x") - position(button, "width")).toBe(
+      gridX(scale, backRect.x) - gridX(scale, rect.x + rect.width),
+    );
     expect(start - px(icon, "left") - px(icon, "width")).toBeCloseTo(
       SETTINGS_CARD.installGap * scale.unit * dpr,
     );

@@ -25,7 +25,7 @@ import {
   type UiLayer,
 } from "../../ui/dom/index.ts";
 import { artPixel, cssHex, deviceY, type DomScale, gridX, gridY } from "../../ui/index.ts";
-import { hideKitText, installPart } from "./settingsInstall.ts";
+import { hideKitText } from "./settingsInstall.ts";
 import type { DomSettingsInput, RowPart } from "./settingsTypes.ts";
 
 // A Settings text block, drawn for sight only: a row's kit control carries its words for a
@@ -270,8 +270,6 @@ export function rowPart(
   const view = () => current().rows[index] as SettingsRowView;
   const first = view();
   switch (first.kind) {
-    case "button":
-      return installPart(layer, input, panel, burst, first);
     case "slider":
       return sliderPart(layer, input, view, panel, burst);
     default:

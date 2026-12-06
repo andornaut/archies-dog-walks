@@ -5,9 +5,9 @@ import { gameData } from "../data/index.ts";
 import { overlayRegion } from "../home/homeBar.ts";
 import { installStepsLayout, settingsLayout } from "../home/settings.ts";
 import {
+  SETTING_ROWS,
   type SettingsMeasure,
   type SettingsRow,
-  settingsRows,
   type SettingsView,
   settingsView,
 } from "../home/settingsView.ts";
@@ -32,7 +32,7 @@ vi.mock("../ui/dom/domCuts.ts", () => ({
 }));
 
 function fixture(install = false, width = 360, dpr = 1) {
-  const configuredRows = settingsRows(install);
+  const configuredRows = SETTING_ROWS;
   const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
   const measure: SettingsMeasure = {
     ...fonts,
@@ -47,7 +47,7 @@ function fixture(install = false, width = 360, dpr = 1) {
     configuredRows.map((row) =>
       row.kind === "slider"
         ? { kind: "slider" }
-        : { kind: row.kind, noteLines: row.kind === "button" || row.note === undefined ? 0 : 1 },
+        : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
     ),
   );
   const view = (steps = false) =>
@@ -56,6 +56,7 @@ function fixture(install = false, width = 360, dpr = 1) {
       {
         art: () => ({ height: 16, width: 16 }),
         buildLabel: BUILD_LABEL,
+        installable: install,
         layout,
         rows: configuredRows,
         words: gameData.menuText.settings,
@@ -105,7 +106,7 @@ function fixture(install = false, width = 360, dpr = 1) {
   return { close, doc, element, layer, press, scale, shown, slide, view };
 }
 
-it("returns manual install instructions to the live Install row without leaving Settings", async () => {
+it("returns manual install instructions to the live Install button without leaving Settings", async () => {
   const f = fixture(true);
   const scene = Object.create(SettingsScene.prototype) as {
     closeSteps(): void;
@@ -117,7 +118,7 @@ it("returns manual install instructions to the live Install row without leaving 
     focus: null,
     html: f.shown,
     pressed: { kind: "install" },
-    rows: settingsRows(true),
+    rows: SETTING_ROWS,
     steps: f.view(true).steps,
     stepsShade: [{ destroy: vi.fn() }],
     view: () => f.view(scene.steps !== undefined),
@@ -125,16 +126,12 @@ it("returns manual install instructions to the live Install row without leaving 
   f.shown.update(f.view(true), null);
   await vi.waitFor(() => expect(f.shown.accepts()).toBe(true));
   expect(layerViews(f.element)).toHaveLength(2);
-  // The kit's one-action row, named by its label.
   const install = f.element
     .all()
-    .find((node) => node.getAttribute("data-ui-form-action") !== null)!;
-  expect(
-    install.all().some((node) => node.textContent === gameData.menuText.settings.install),
-  ).toBe(true);
+    .find((node) => node.getAttribute("aria-label") === gameData.menuText.settings.install)!;
   scene.closeSteps();
   expect(scene.steps).toBeUndefined();
-  expect(scene.focus?.row).toBe(scene.rows.findIndex((row) => row.key === "install"));
+  expect(scene.focus?.row).toBe(f.shown.installFocusIndex());
   expect(f.doc.activeElement).toBe(install);
   expect(layerViews(f.element)).toHaveLength(1);
   expect(f.close).not.toHaveBeenCalled();
@@ -151,31 +148,33 @@ it("flips a confirmed switch immediately without scheduling presentation delay",
     confirm(row: SettingsRow): void;
   };
   Object.assign(scene, { flip, render: vi.fn(), time: { delayedCall } });
-  const row = settingsRows(false).find((row) => row.kind === "switch")!;
+  const row = SETTING_ROWS.find((row) => row.kind === "switch")!;
   scene.confirm(row);
   expect(flip).toHaveBeenCalledExactlyOnceWith(row.key);
   expect(delayedCall).not.toHaveBeenCalled();
 });
 
-it("keeps graphics confirmation separate from Back in the scene's fallback focus route", () => {
-  const rows = settingsRows(false);
-  const activateGraphicsCopy = vi.fn();
+it("routes confirmation to the selected footer control after the preferences", () => {
+  const rows = SETTING_ROWS;
+  const activateFooter = vi.fn();
   const close = vi.fn();
   const scene = Object.create(SettingsScene.prototype) as {
     confirm(row: undefined): void;
-    focus: { column: number; row: number };
+    focus: { column: number; row: number } | null;
   };
   Object.assign(scene, {
     close,
     focus: { column: 0, row: rows.length },
-    html: { activateGraphicsCopy },
+    html: { activateFooter },
     rows,
   });
   scene.confirm(undefined);
-  expect(activateGraphicsCopy).toHaveBeenCalledTimes(1);
-  expect(close).not.toHaveBeenCalled();
+  expect(activateFooter).toHaveBeenLastCalledWith(0);
   scene.focus = { column: 0, row: rows.length + 1 };
   scene.confirm(undefined);
+  expect(activateFooter).toHaveBeenLastCalledWith(1);
+  expect(close).not.toHaveBeenCalled();
+  scene.focus = null;
+  scene.confirm(undefined);
   expect(close).toHaveBeenCalledTimes(1);
-  expect(activateGraphicsCopy).toHaveBeenCalledTimes(1);
 });

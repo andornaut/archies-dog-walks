@@ -92,6 +92,7 @@ export {
   PAGE_LAYOUT,
   PAGE_TITLE_ROW,
   pageBack,
+  pageFooterFaces,
   ROWS_PAGE_LAYOUT,
   stackRows,
 } from "./pageLayout.ts";

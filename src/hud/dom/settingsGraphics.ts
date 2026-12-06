@@ -24,7 +24,7 @@ export function settingsGraphics(
   { accepts, burst }: Omit<PanelPress, "press">,
   graphics: DomSettingsInput["graphics"],
   viewport: () => DomSettingsInput["view"]["graphicsViewport"],
-): DomPart & { readonly controls: readonly HTMLElement[]; activate(): void; dispose(): void } {
+): DomPart & { readonly controls: readonly HTMLElement[]; dispose(): void } {
   const element = doc.createElement("div");
   element.className = "adw-settings-graphics adw-framed adw-font-body";
   let copyButton: HTMLButtonElement | undefined;
@@ -56,7 +56,6 @@ export function settingsGraphics(
     graphics.canvas.addEventListener(event, status.refresh);
   }
   return {
-    activate: () => copyButton?.click(),
     get controls() {
       return [copyButton, manual?.hidden === false ? manual : undefined].filter(
         (control) => control !== undefined,

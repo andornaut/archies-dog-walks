@@ -16,7 +16,7 @@ export interface DomSettingsInput
   };
   // Told the control focus moves to, or null.
   readonly onFocus: (index: number | null) => void;
-  // A switch or install row's activation, and the switch row a pointer holds, shown pressed
+  // A switch or Install activation, and the switch row a pointer holds, shown pressed
   // until it lifts (undefined).
   readonly press: {
     readonly activate: (target: SettingsTarget) => void;
@@ -36,8 +36,9 @@ export interface DomSettings extends Pick<
   DomQuestionPanel,
   "accepts" | "capture" | "destroy" | "setEnabled" | "setInert" | "setDimmed"
 > {
-  activateGraphicsCopy(): void;
+  activateFooter(index: number): void;
   footerControlCount(): number;
+  installFocusIndex(): number | undefined;
   // Plays the game's refusal cue (refuse) on the row (by index).
   refuse(index: number, reducedMotion: boolean): void;
   setShown(shown: boolean): void;

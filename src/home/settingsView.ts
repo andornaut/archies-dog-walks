@@ -12,7 +12,6 @@ import {
   modalCardView,
   PAGE_LAYOUT,
   PAGE_TITLE_ROW,
-  pageBack,
   PALETTE,
   type PanelButton,
   panelButton,
@@ -30,6 +29,7 @@ import {
   SETTINGS_BUILD_LABEL,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
+  settingsFooterFaces,
   type SettingsLayout,
   settingsNoteFit,
   switchStateCentre,
@@ -58,12 +58,6 @@ const DISPLAY_STATES: SwitchStates = { off: "hidden", on: "shown" };
 // slider, show the state), and the menuText.settings keys of its label, its note, its button's
 // label and its switch's state words.
 export type SettingsRow =
-  | {
-      icon: string;
-      key: "install";
-      kind: "button";
-      label: SettingsWord;
-    }
   | {
       icon?: string;
       key: SwitchKey;
@@ -107,17 +101,7 @@ export const SETTING_ROWS: readonly SettingsRow[] = [
     states: DISPLAY_STATES,
   },
 ];
-// Before FPS while the game can be installed (offersInstall).
-export const INSTALL_ROW: SettingsRow = {
-  icon: "icon-install-panel",
-  key: "install",
-  kind: "button",
-  label: "install",
-};
-// FPS stays last whether installation is offered or not.
-export function settingsRows(installable: boolean): readonly SettingsRow[] {
-  return installable ? [...SETTING_ROWS, INSTALL_ROW] : SETTING_ROWS;
-}
+export const INSTALL_ICON = "icon-install-panel";
 
 // The button the install steps start from, drawn before them: the three-dot menu of Chrome or
 // Firefox for Android, or Safari's Share. Other kinds draw none.
@@ -130,7 +114,8 @@ export const STEPS_ICONS: Readonly<Partial<Record<InstallStepsKind, string>>> = 
 // The art the card draws: each row's icon sheet, the switch, the slider and its knob, and the
 // install steps' button glyphs.
 export const SETTINGS_ART_KEYS: readonly string[] = [
-  ...[...SETTING_ROWS, INSTALL_ROW].flatMap(({ icon }) => (icon === undefined ? [] : [icon])),
+  INSTALL_ICON,
+  ...SETTING_ROWS.flatMap(({ icon }) => (icon === undefined ? [] : [icon])),
   "ui-slider",
   "ui-slider-knob",
   "ui-switch",
@@ -210,8 +195,6 @@ export interface SettingsRowView {
   readonly rect: Rect;
   // A switch row's switch, whether it is on and its state word.
   readonly switch?: { readonly on: boolean; readonly word: string };
-  // The install row's secondary button.
-  readonly button?: PanelButton;
   // A slider row's volume in steps of VOLUME_STEPS and in percent, and whether it is disabled,
   // the sound being muted.
   readonly slider?: {
@@ -242,6 +225,7 @@ export interface InstallStepsView {
 export interface SettingsView {
   readonly build: PanelText;
   readonly graphicsViewport: Rect;
+  readonly install?: PanelButton;
   // The page's Back, cream fill and title (PageChrome).
   readonly page: {
     readonly back: PanelButton;
@@ -266,8 +250,7 @@ export interface SettingsState {
 }
 
 // A noted row: its selecting state, icon, label and note, and its
-// switch or button. A switch row shows its setting in its icon and switch. The note wraps in its
-// room.
+// switch, with its note wrapped in the available room.
 function controlRow(
   measure: SettingsMeasure,
   words: MenuText["settings"],
@@ -276,23 +259,6 @@ function controlRow(
   state: SettingsState,
 ): SettingsRowView {
   const { control, labelY, noteY, rect } = layout;
-  if (row.kind === "button" && control !== null) {
-    return {
-      button: panelButton(measure, control, false, words.install),
-      description: "",
-      face: undefined,
-      icon: { key: row.icon, tag: "idle", x: control.x, y: control.y },
-      key: row.key,
-      kind: row.kind,
-      label: words.install,
-      pressed: false,
-      rect,
-      texts: [],
-    };
-  }
-  if (row.kind === "button") {
-    throw new Error("The Install button requires a measured face");
-  }
   const on = switchOn(row.key, state.settings);
   const look = selectLook("normal");
   const pressed = state.pressed?.kind === "switch" && state.pressed.key === row.key;
@@ -464,14 +430,25 @@ export function settingsView(
   context: {
     readonly art: (key: string) => { readonly height: number; readonly width: number } | undefined;
     readonly buildLabel: string;
+    readonly installable?: boolean;
     readonly layout: SettingsLayout;
     readonly rows: readonly SettingsRow[];
     readonly words: MenuText["settings"];
   },
   state: SettingsState,
 ): SettingsView {
-  const { buildLabel, layout, rows, words } = context;
+  const { buildLabel, installable, layout, rows, words } = context;
   const { rect } = PAGE_LAYOUT;
+  const backLabel = MENU_TEXT.pageBack;
+  const faces = settingsFooterFaces(
+    measure.inkWidth("title", backLabel),
+    installable ? measure.inkWidth("title", words.install) : undefined,
+  );
+  const back = { ...panelButton(measure, faces.back, true, backLabel), actionIndex: 0 };
+  const install =
+    faces.install === undefined
+      ? undefined
+      : panelButton(measure, faces.install, false, words.install);
   return {
     build: {
       capTop: layout.buildLabelY,
@@ -484,8 +461,9 @@ export function settingsView(
       text: buildLabel,
     },
     graphicsViewport: layout.graphicsViewport,
+    ...(install === undefined ? {} : { install }),
     page: {
-      back: pageBack(measure, MENU_TEXT.pageBack),
+      back,
       fill: { colour: PALETTE.cream, rect },
       title: panelTitle(measure, rect, PAGE_TITLE_ROW.y, words.title, false),
     },

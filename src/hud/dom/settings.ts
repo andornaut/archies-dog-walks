@@ -21,7 +21,7 @@ import {
 } from "../../ui/dom/index.ts";
 import { gridY } from "../../ui/index.ts";
 import { settingsGraphics } from "./settingsGraphics.ts";
-import { showSteps } from "./settingsInstall.ts";
+import { installPart, showSteps } from "./settingsInstall.ts";
 import { rowPart, SLIDER_FRAMES } from "./settingsRow.ts";
 import type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
 
@@ -30,7 +30,7 @@ export type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
 // The Settings page in HTML over the canvas, on the page template (showPage): its title, its
 // rows scrolling in the page's body with the pages' scrollbar, the version label fixed under the
 // body and Back, each row as its view (settingsView) lays it out. A switch row is Game Kit's form
-// row, the install row its one-action row and a volume row its slider, in one kit form row list
+// row and a volume row its slider, in one kit form row list
 // that places every row and its icon, switch, face and lane on the art-pixel grid; the kit owns
 // their roles, activation, slider keys (the arrows, Home and End) and drags, and draws the
 // switch's and slider's frames by their state. The game draws each row's face and text.
@@ -64,7 +64,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       burst,
     ),
   );
-  // One kit list places every row: a switch or button row at its own height, a slider row at its
+  // One kit list places every row: a switch row at its own height, a slider row at its
   // slider's.
   const rowList = createFormRows(
     doc,
@@ -142,10 +142,16 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     input.graphics,
     () => current.graphicsViewport,
   );
+  const install =
+    current.install === undefined
+      ? undefined
+      : installPart(layer, input, () => page, burst, current.install);
+  const footerControls = () => [...graphics.controls, ...(install?.controls ?? [])];
   const page: DomPage = showPage(layer, {
     back: input.close,
     chrome: current.page,
     fonts: input.fonts,
+    ...(install === undefined ? {} : { footerPart: install }),
     list: {
       clip: viewport,
       part: list,
@@ -168,7 +174,17 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
   let dimmed = false;
   return {
     accepts: () => (steps ?? page).accepts(),
-    activateGraphicsCopy: graphics.activate,
+    activateFooter(index) {
+      if (!page.accepts()) {
+        return;
+      }
+      const controls = footerControls();
+      if (index === controls.length) {
+        input.close();
+      } else if (controls[index]?.tagName.toLowerCase() === "button") {
+        controls[index].click();
+      }
+    },
     capture: () => (steps ?? page).capture(),
     destroy() {
       for (const row of rows) {
@@ -176,9 +192,12 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       }
       steps?.destroy();
       graphics.dispose();
+      install?.dispose();
       page.destroy();
     },
-    footerControlCount: () => graphics.controls.length + 1,
+    footerControlCount: () => footerControls().length + 1,
+    installFocusIndex: () =>
+      install === undefined ? undefined : current.rows.length + graphics.controls.length,
     refuse(index, reducedMotion) {
       rows[index]?.refuse(reducedMotion);
     },

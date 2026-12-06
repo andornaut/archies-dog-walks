@@ -33,7 +33,7 @@ import { quipCapsTop, quipTextY } from "./endLayout.ts";
 import { CARD_TEXT_ROOM, detailCardLayout, detailOwner, type DetailRow } from "./homeLayout.ts";
 import { MENU_TEXT_FIELDS } from "./menuText.ts";
 import { settingsLayout } from "./settings.ts";
-import { settingsRows } from "./settingsView.ts";
+import { SETTING_ROWS } from "./settingsView.ts";
 import { detailTextTops, STATS_LAYOUT, wallLineTops } from "./statsLayout.ts";
 
 type Font = "font-body" | "font-title";
@@ -76,7 +76,7 @@ const fontClearRows = (pair: Pair) =>
 
 // A settings row's title over its note.
 const SETTINGS_WORDS = gameData.menuText.settings;
-const settingsPairs = settingsRows(false).flatMap((setting): Pair[] => {
+const settingsPairs = SETTING_ROWS.flatMap((setting): Pair[] => {
   if (setting.kind !== "switch" || setting.note === undefined) {
     return [];
   }

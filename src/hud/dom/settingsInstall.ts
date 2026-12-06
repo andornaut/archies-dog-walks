@@ -1,23 +1,24 @@
 import { SETTINGS_CARD } from "../../data/index.ts";
-import type { SettingsRowView, SettingsView } from "../../home/index.ts";
+import { INSTALL_ICON, type SettingsView } from "../../home/index.ts";
 import {
   bindPanelFeedback,
   capRows,
-  createGameFormRow,
+  createGameButton,
   createTextLine,
   type DomPart,
   type DomQuestionPanel,
   guardNativeInput,
   imageArt,
+  placeFrame,
   sheetArt,
   shownText,
   textBlock,
   textPlace,
   type UiLayer,
 } from "../../ui/dom/index.ts";
-import { artPixel, type DomScale, lineInk } from "../../ui/index.ts";
+import { artPixel, type DomScale, frameRect, lineInk, type PanelButton } from "../../ui/index.ts";
 import { showQuestionPanel } from "./questionPanel.ts";
-import type { DomSettingsInput, RowPart } from "./settingsTypes.ts";
+import type { DomSettingsInput } from "./settingsTypes.ts";
 
 const ORIGIN = { x: 0, y: 0 } as const;
 
@@ -29,41 +30,36 @@ export function hideKitText(...parts: readonly HTMLElement[]): void {
   }
 }
 
-// The Install row: the kit's one-action row, the whole row its press, with the secondary face of
-// the button's size, and on that face its icon and label ink as one centred group.
+// Install's icon and label ink share the secondary button's centre in the fixed footer.
 export function installPart(
   layer: UiLayer,
   input: DomSettingsInput,
   panel: () => Pick<DomQuestionPanel, "accepts" | "capture">,
   burst: (event: PointerEvent) => void,
-  row: SettingsRowView,
-): RowPart {
+  button: PanelButton,
+): DomPart & {
+  dispose(): void;
+  readonly controls: readonly HTMLElement[];
+  readonly size: Pick<PanelButton["rect"], "height" | "width">;
+} {
   const doc = layer.element.ownerDocument;
-  const { button } = row;
-  const glyph = row.icon;
-  if (button === undefined || glyph === undefined) {
-    throw new Error("The Install action requires a face and icon");
-  }
   const content = doc.createElement("span");
   content.className = "adw-lines";
   content.setAttribute("aria-hidden", "true");
-  const icon = sheetArt(doc, input, glyph.key);
+  const icon = sheetArt(doc, input, INSTALL_ICON);
   const label = createTextLine(doc, button.text);
   content.append(icon.element, label);
   const accepts = () => panel().accepts();
   const press = () => input.press.activate({ kind: "install" });
-  const view = createGameFormRow(doc, {
-    action: {
-      className: "adw-standard-button-face adw-face",
+  const view = createGameButton(doc, {
+    appearance: {
+      className: "adw-button adw-secondary",
+      face: { className: "adw-face" },
       role: "secondary",
-      size: { height: button.rect.height, width: button.rect.width },
     },
-    className: "adw-row adw-standard-button adw-button adw-secondary",
+    content: { icon: content, kind: "icon", name: button.label },
     getAction: () => (accepts() ? { activate: press } : null),
-    label: row.label,
   });
-  hideKitText(view.label);
-  view.face?.append(content);
   const stopFeedback = bindPanelFeedback(view, { accepts, burst });
   const stopInput = guardNativeInput(
     {
@@ -74,17 +70,16 @@ export function installPart(
     view.element,
   );
   return {
-    destroy() {
+    controls: [view.element],
+    dispose() {
       stopInput();
       stopFeedback();
       view.dispose();
     },
     element: view.element,
-    place(scale, placed) {
-      const face = placed.face;
-      if (face === undefined) {
-        return;
-      }
+    place(scale) {
+      placeFrame(scale, button.hit, view.face, button.rect);
+      const face = frameRect(scale, button.rect);
       const font = input.fonts.title;
       const pixel = scale.unit * scale.dpr * button.text.scale;
       const ink = lineInk(font, shownText(button.text.font, button.text.text), pixel);
@@ -98,7 +93,7 @@ export function installPart(
       icon.place(
         scale,
         button.rect,
-        { ...glyph, crop, scale: ratio / artPixel(scale) },
+        { crop, scale: ratio / artPixel(scale), tag: "idle", x: button.rect.x, y: button.rect.y },
         { left, top },
       );
       const text = textPlace(font, scale, button.rect, button.text);
@@ -110,7 +105,7 @@ export function installPart(
       });
     },
     ready: icon.ready,
-    refuse: () => undefined,
+    size: { height: button.rect.height, width: button.rect.width },
   };
 }
 

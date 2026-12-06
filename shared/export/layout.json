@@ -2532,25 +2532,9 @@
             "x": 8,
             "y": 375
           }
-        },
-        {
-          "control": {
-            "height": 48,
-            "width": 131,
-            "x": 107.5,
-            "y": 432
-          },
-          "labelY": 452,
-          "noteY": null,
-          "rect": {
-            "height": 48,
-            "width": 330,
-            "x": 8,
-            "y": 432
-          }
         }
       ],
-      "rowsContentHeight": 377,
+      "rowsContentHeight": 320,
       "rowsViewport": {
         "height": 273,
         "width": 330,
@@ -2581,12 +2565,6 @@
           "width": 330,
           "x": 8,
           "y": 374
-        },
-        {
-          "height": 1,
-          "width": 330,
-          "x": 8,
-          "y": 423
         }
       ],
       "track": {
@@ -2594,6 +2572,20 @@
         "height": 10,
         "width": 288,
         "x": 42
+      },
+      "footer": {
+        "back": {
+          "height": 48,
+          "width": 82,
+          "x": 212,
+          "y": 500
+        },
+        "install": {
+          "height": 48,
+          "width": 131,
+          "x": 65,
+          "y": 500
+        }
       }
     },
     "shop": {
