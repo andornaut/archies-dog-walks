@@ -37,15 +37,26 @@ describe("sweepRow", () => {
 });
 
 describe("depthPreviewArgs", () => {
-  it("takes a key and an optional zone", () => {
-    expect(depthPreviewArgs(["bench"])).toEqual({ key: "bench" });
-    expect(depthPreviewArgs(["bench", "park"])).toEqual({ key: "bench", zone: "park" });
+  it("requires a destination and retains full frames only when requested", () => {
+    expect(depthPreviewArgs(["bench", "--out", "out/review"])).toEqual({
+      frames: false,
+      key: "bench",
+      out: "out/review",
+    });
+    expect(depthPreviewArgs(["bench", "highPark", "--out", "/tmp/review", "--frames"])).toEqual({
+      frames: true,
+      key: "bench",
+      out: "/tmp/review",
+      zone: "highPark",
+    });
   });
 
-  it("rejects no key, a flag or a third argument", () => {
-    expect(depthPreviewArgs([])).toBeNull();
-    expect(depthPreviewArgs(["bench", "--check"])).toBeNull();
-    expect(depthPreviewArgs(["--zone", "bench"])).toBeNull();
-    expect(depthPreviewArgs(["bench", "park", "extra"])).toBeNull();
+  it("rejects missing required values, an unknown flag and extra positional arguments", () => {
+    expect(depthPreviewArgs(["--out", "out/review"])).toBeNull();
+    expect(depthPreviewArgs(["bench", "--frames"])).toBeNull();
+    expect(depthPreviewArgs(["bench", "--out"])).toBeNull();
+    expect(depthPreviewArgs(["bench", "--out", ""])).toBeNull();
+    expect(depthPreviewArgs(["bench", "--out", "out/review", "--check"])).toBeNull();
+    expect(depthPreviewArgs(["bench", "highPark", "extra", "--out", "out/review"])).toBeNull();
   });
 });

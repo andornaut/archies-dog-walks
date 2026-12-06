@@ -19,19 +19,24 @@ Native npm aliases call the project recipes directly in the current environment.
 
 Development and art utilities retain their npm commands:
 
-| Command                                     | Does                                                                            |
-| ------------------------------------------- | ------------------------------------------------------------------------------- |
-| `npm run art:depth-preview -- <key> [zone]` | Draw road sprites into `out/depth-preview/<key>/`                               |
-| `npm run art:manifest -- --check`           | Check the art manifest                                                          |
-| `npm run art:unused`                        | List unused art keys                                                            |
-| `npm run check:art`                         | Run the art tests                                                               |
-| `npm run dev`                               | Start the Vite dev server                                                       |
-| `npm run export:data -- --check`            | Check generated data exports                                                    |
-| `npm run format`                            | Apply Prettier and ESLint fixes                                                 |
-| `npm run planner:acceptance -- <out-dir>`   | Run the approved planner acceptance batch ([source guide](../../src/README.md)) |
-| `npm run preview`                           | Build, then serve through Wrangler                                              |
-| `npm run simulate -- --help`                | Describe simulator options                                                      |
-| `npm run test:game-kit`                     | Run the game-owned game-kit consumer checks                                     |
+| Command                                   | Does                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run art:depth-preview`               | Draw a road sprite contact sheet into the review directory                      |
+| `npm run art:manifest -- --check`         | Check the art manifest                                                          |
+| `npm run art:unused`                      | List unused art keys                                                            |
+| `npm run check:art`                       | Run the art tests                                                               |
+| `npm run dev`                             | Start the Vite dev server                                                       |
+| `npm run export:data -- --check`          | Check generated data exports                                                    |
+| `npm run format`                          | Apply Prettier and ESLint fixes                                                 |
+| `npm run planner:acceptance -- <out-dir>` | Run the approved planner acceptance batch ([source guide](../../src/README.md)) |
+| `npm run preview`                         | Build, then serve through Wrangler                                              |
+| `npm run simulate -- --help`              | Describe simulator options                                                      |
+| `npm run test:game-kit`                   | Run the game-owned game-kit consumer checks                                     |
+
+Run `npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]` with a scoped output
+directory. It writes `contact-sheet.png` there and
+prints the sweep's distances, scales and selected art. The optional zone accepts its ID or art ID.
+Use `--frames` for full 360×520 road views at `<dir>/<zone-art>/dNNNN.png` when needed for review.
 
 Vite bundles the entry pages in `pages/` and the TypeScript they load. It copies static files from `public/` and publishes game art under content-hashed paths in `/assets/art/`. It also keeps the original URLs of art referenced by site pages and stylesheets. Game values and local tuning are documented in the [game data guide](../../src/README.md#game-data). `shared/` holds the files art's tools and the game both read. The game imports shared helpers through `@andornaut/game-kit/runtime/...`, build tooling through `@andornaut/game-kit/build/...` and test helpers through `@andornaut/game-kit/test/...`, installed from the [game-kit release](https://github.com/andornaut/game-kit/releases) pinned in `package.json`. The installed package records its source revision in `SOURCE_COMMIT`.
 

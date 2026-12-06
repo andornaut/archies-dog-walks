@@ -1,3 +1,5 @@
+import { parseArgs } from "node:util";
+
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
@@ -14,13 +16,30 @@ import { glyphAdvance, normalizePixelText, PIXEL_GLYPHS } from "../ui/index.ts";
 // distances, through the walk's projection and depthDraw. These are the pure parts; the
 // script reads the art and writes the PNGs.
 
-// The script's arguments, <key> [zone]: null for no key, any flag or a third argument.
-export function depthPreviewArgs(args: readonly string[]): { key: string; zone?: string } | null {
-  const [key, zone, ...extra] = args;
-  if (key === undefined || extra.length > 0 || args.some((arg) => arg.startsWith("--"))) {
+interface DepthPreviewOptions {
+  readonly frames: boolean;
+  readonly key: string;
+  readonly out: string;
+  readonly zone?: string;
+}
+
+export function depthPreviewArgs(args: readonly string[]): DepthPreviewOptions | null {
+  try {
+    const {
+      positionals: [key, zone, ...extra],
+      values: { frames = false, out },
+    } = parseArgs({
+      allowPositionals: true,
+      args: [...args],
+      options: { frames: { type: "boolean" }, out: { type: "string" } },
+    });
+    if (key === undefined || out === undefined || out.length === 0 || extra.length > 0) {
+      return null;
+    }
+    return { frames, key, out, ...(zone === undefined ? {} : { zone }) };
+  } catch {
     return null;
   }
-  return zone === undefined ? { key } : { key, zone };
 }
 
 // One art step of the sprite: its frame 0 and feet line.

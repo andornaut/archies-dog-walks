@@ -1,11 +1,11 @@
-// npm run art:depth-preview -- <key> [zone]
+// npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]
 // Draws a road sprite as the game draws it at a sweep of distances on each zone's road (or one
 // zone's, by id or art id): the walk's projection, depthDraw's choice of art step and scale,
-// the road raster and the backdrop band over the far road. Writes one PNG per zone and
-// distance to out/depth-preview/<key>/<zone>/, and contact-sheet.png beside them, with the step
-// and scale the game picks at each distance, which it also prints.
+// the road raster and the backdrop band over the far road. Writes a contact sheet into the
+// requested directory and prints the selected steps and scales. With --frames, also writes
+// each full road view under its zone's art id.
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
@@ -44,7 +44,6 @@ import { nodeArtFiles } from "./files.ts";
 import { USAGE_EXIT_CODE } from "./usage.ts";
 
 const PUBLIC_ART = `public/${ART_DIR}`;
-const OUT_DIR = "out/depth-preview";
 const SWEEP_COUNT = 12;
 const CELL = { height: 96, width: 112 };
 const LABEL_HEIGHT = 2 * (GLYPH_HEIGHT + 3) + 2;
@@ -54,14 +53,14 @@ const DOG_ROW = [0x26, 0x2b, 0x44, 0xff];
 const INK = [0xff, 0xff, 0xff, 0xff];
 const DIM = [0x8b, 0x9b, 0xb4, 0xff];
 
-const USAGE = "npm run art:depth-preview -- <key> [zone]";
+const USAGE = "npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]";
 
 const args = depthPreviewArgs(process.argv.slice(2));
 if (args === null) {
   process.stderr.write(`${USAGE}\n`);
   process.exit(USAGE_EXIT_CODE);
 }
-const { key, zone: zoneArg } = args;
+const { frames, key, out, zone: zoneArg } = args;
 
 const root = process.cwd();
 const artFiles = nodeArtFiles(join(root, PUBLIC_ART));
@@ -174,7 +173,7 @@ function format(value: number): string {
   return value.toFixed(2).replace(/^0/, "");
 }
 
-const keyDir = join(root, OUT_DIR, key);
+const outDir = resolve(root, out);
 const sheetWidth = zones.length * CELL.width + (zones.length + 1) * 4;
 const headerHeight = GLYPH_HEIGHT + 6;
 const sheetHeight = headerHeight + rows.length * (CELL.height + LABEL_HEIGHT + 4) + 4;
@@ -190,11 +189,14 @@ for (const { distance, drawn, feetY, projected, rect } of rows) {
   );
 }
 
+await mkdir(outDir, { recursive: true });
 await Promise.all(
   zones.map(async (zone, column) => {
     const { over, under } = await zoneLayers(zone);
-    const zoneDir = join(keyDir, zone.art);
-    await mkdir(zoneDir, { recursive: true });
+    const zoneDir = frames ? join(outDir, zone.art) : null;
+    if (zoneDir !== null) {
+      await mkdir(zoneDir, { recursive: true });
+    }
     const x = 4 + column * (CELL.width + 4);
     drawText(INK, zone.art, { x, y: 3 }, sheet);
     await Promise.all(
@@ -203,10 +205,12 @@ await Promise.all(
         const art = arts.find((candidate) => candidate.key === drawn.key) ?? itemAt(arts, 0);
         drawScaled(art.image, { ...rect, y: rect.y - viewTop }, view);
         paste(over, 0, 0, view);
-        await writeFile(
-          join(zoneDir, `d${String(distance).padStart(4, "0")}.png`),
-          encodePng(view),
-        );
+        if (zoneDir !== null) {
+          await writeFile(
+            join(zoneDir, `d${String(distance).padStart(4, "0")}.png`),
+            encodePng(view),
+          );
+        }
         const cell = crop(view, {
           ...CELL,
           x: Math.round(rect.x + rect.width / 2 - CELL.width / 2),
@@ -232,5 +236,5 @@ await Promise.all(
   }),
 );
 
-await writeFile(join(keyDir, "contact-sheet.png"), encodePng(upscale(SHEET_SCALE, sheet)));
-process.stdout.write(`wrote ${join(OUT_DIR, key)}/\n`);
+await writeFile(join(outDir, "contact-sheet.png"), encodePng(upscale(SHEET_SCALE, sheet)));
+process.stdout.write(`wrote ${outDir}\n`);
