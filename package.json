@@ -67,16 +67,16 @@
   },
   "overrides": {
     "@eslint/config-array": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "eslint": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "eslint-plugin-import-x": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "markdown-it": "15.0.3",
     "markdownlint-cli2@0.24.2": {
