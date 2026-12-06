@@ -9,7 +9,10 @@ import { followScene, htmlPanelInput, htmlPanelPlace } from "./questionPanel.ts"
 // The native settings view uses the same model, gesture controller and scene lifecycle.
 export function addHtmlSettings(
   scene: Scene,
-  input: Omit<DomSettingsInput, "artUrl" | "closeLabel" | "fonts" | "loadSheet" | "toGame">,
+  input: Omit<
+    DomSettingsInput,
+    "artUrl" | "closeLabel" | "fonts" | "graphics" | "loadSheet" | "toGame"
+  >,
 ): DomSettings | undefined {
   const place = htmlPanelPlace(scene);
   if (place === undefined || !SETTINGS_ART_KEYS.every((key) => scene.textures.exists(key))) {
@@ -19,6 +22,7 @@ export function addHtmlSettings(
     ...htmlPanelInput(place),
     ...input,
     artUrl: domArtUrl,
+    graphics: { canvas: scene.game.canvas, getContext: () => scene.game.context },
     loadSheet,
   });
   return followScene(scene, settings);

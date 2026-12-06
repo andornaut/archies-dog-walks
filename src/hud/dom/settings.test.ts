@@ -84,12 +84,14 @@ function fixture(install = false, width = 360, dpr = 1) {
     hold: vi.fn<DomSettingsInput["press"]["hold"]>(),
   };
   const close = vi.fn();
+  const graphics = { canvas: new EventTarget(), getContext: vi.fn(() => null) };
   const shown = showSettings(layer, {
     artUrl: (path) => path,
     close,
     closeLabel: gameData.menuText.common,
     closeSteps: vi.fn(),
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+    graphics,
     loadSheet: () =>
       Promise.resolve({
         frames: { first: { frame: { h: 16, w: 16, x: 0, y: 0 } } },
@@ -105,7 +107,7 @@ function fixture(install = false, width = 360, dpr = 1) {
     toGame: (point) => point,
     view: view(),
   });
-  return { close, doc, element, layer, press, scale, shown, slide, view };
+  return { close, doc, element, graphics, layer, press, scale, shown, slide, view };
 }
 
 const pointer = (target: unknown, pointerId: number, x: number, y: number, type: string) => ({
@@ -311,6 +313,36 @@ it("keeps the page's chrome fixed while revealing whole focused rows in its nati
   shown.update(small, 0);
   expect((viewport as unknown as HTMLElement).scrollTop).toBe(0);
   shown.destroy();
+});
+
+it("keeps one live graphics Copy control before Back and gates it under install steps", async () => {
+  const { doc, element, graphics, shown, view } = fixture(true, 390, 2.625);
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.assign(doc.defaultView, { navigator: { clipboard: { writeText } } });
+  const { rows } = view();
+  const copy = element.all().find((node) => node.classList.contains("adw-settings-copy"))!;
+  const back = element
+    .all()
+    .find((node) => node.getAttribute("aria-label") === gameData.menuText.pageBack)!;
+  await vi.waitFor(() => expect(shown.accepts()).toBe(true));
+  shown.update(view(), rows.length);
+  expect(doc.activeElement).toBe(copy);
+  shown.update(view(), rows.length + 1);
+  expect(doc.activeElement).toBe(back);
+  shown.update(view(true), null);
+  copy.fire("click", { detail: 0, target: copy });
+  expect(writeText).not.toHaveBeenCalled();
+  shown.update(view(), rows.length);
+  expect(doc.activeElement).toBe(copy);
+  copy.fire("click", { detail: 0, target: copy });
+  await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+  graphics.getContext.mockClear();
+  graphics.canvas.dispatchEvent(new Event("webglcontextlost"));
+  graphics.canvas.dispatchEvent(new Event("webglcontextrestored"));
+  expect(graphics.getContext).toHaveBeenCalledTimes(2);
+  shown.destroy();
+  graphics.canvas.dispatchEvent(new Event("webglcontextrestored"));
+  expect(graphics.getContext).toHaveBeenCalledTimes(2);
 });
 
 it.each([

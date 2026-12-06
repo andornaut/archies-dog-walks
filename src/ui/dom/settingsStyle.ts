@@ -17,6 +17,17 @@ export const SETTINGS_STYLE = `
 .adw-settings-rows,.adw-scroll-viewport{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   pointer-events:auto;
   touch-action:pan-y;scrollbar-width:thin}
+.adw-settings-graphics{display:flex;align-items:safe end;overflow:auto;overscroll-behavior:contain;
+  pointer-events:auto;touch-action:pan-y;text-align:center;color:var(--adw-darkBrown);
+  line-height:1.2;overflow-wrap:anywhere}
+.adw-settings-graphics .game-kit-graphics-status{min-width:0;width:100%}
+.adw-settings-graphics .game-kit-graphics-row{justify-content:center}
+.adw-settings-graphics .adw-settings-copy{position:relative;max-width:100%;pointer-events:auto;
+  font-family:"ADW Title";font-size:var(--adw-settings-copy-font);text-transform:uppercase}
+.adw-settings-graphics .adw-settings-copy .ui-button-face{position:relative;inset:auto;
+  min-height:var(--adw-settings-copy-height);padding-inline:var(--adw-settings-copy-pad)}
+.adw-settings-graphics [role=status]:not(:empty){display:block}
+.adw-settings-graphics textarea{box-sizing:border-box;width:100%;resize:none}
 .adw-row:focus-visible{z-index:1}
 .adw-row.ui-form-row{background-color:transparent!important}
 .adw-row{--ui-colour-button-focus-face:var(--adw-cyan);--ui-colour-button-pressed-face:var(--adw-cyan);

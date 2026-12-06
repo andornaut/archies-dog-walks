@@ -1,4 +1,5 @@
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
+import type { GraphicsStatusOptions } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
 
 import type { SettingsTarget, SettingsView, VolumeKey } from "../../home/index.ts";
 import type { DomArtSource, DomQuestionPanel, DomQuestionPanelInput } from "../../ui/dom/index.ts";
@@ -9,7 +10,11 @@ export interface DomSettingsInput
   // What Back and the steps' close control do.
   readonly close: () => void;
   readonly closeSteps: () => void;
-  // Told the row (by index) or Back (the rows' count) focus moves to, or null.
+  readonly graphics: {
+    readonly getContext: GraphicsStatusOptions["getContext"];
+    readonly canvas: EventTarget;
+  };
+  // Told the control focus moves to, or null.
   readonly onFocus: (index: number | null) => void;
   // A switch or install row's activation, and the switch row a pointer holds, shown pressed
   // until it lifts (undefined).
@@ -31,6 +36,8 @@ export interface DomSettings extends Pick<
   DomQuestionPanel,
   "accepts" | "capture" | "destroy" | "setEnabled" | "setInert" | "setDimmed"
 > {
+  activateGraphicsCopy(): void;
+  footerControlCount(): number;
   // Plays the game's refusal cue (refuse) on the row (by index).
   refuse(index: number, reducedMotion: boolean): void;
   setShown(shown: boolean): void;

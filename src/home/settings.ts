@@ -107,6 +107,7 @@ interface SettingsRowLayout {
 export interface SettingsLayout {
   // The version label's capitals' top; the label is centred across the screen.
   buildLabelY: number;
+  graphicsViewport: Rect;
   // The rows, top to bottom.
   rows: SettingsRowLayout[];
   // The unscrolled row content's logical height, starting at rowsViewport.y.
@@ -238,6 +239,8 @@ export const SETTINGS_BUILD_LABEL = {
   style: TEXT_STYLE,
 } as const;
 
+const GRAPHICS_FOOTER_HEIGHT = 88;
+
 // The height of the switch and state together, in the row's trailing column.
 function switchStackHeight(title: FontMetrics): number {
   return SETTINGS_ROW.switch.height + SETTINGS_SWITCH_GAP + title.capHeight * TEXT_SCALE;
@@ -315,9 +318,7 @@ export function switchRowHeight(title: FontMetrics): number {
   );
 }
 
-// The rows down the page's body, from its top, a separator between each pair,
-// and the version label fixed under the body. The body is no taller than the room over the label;
-// rows past it scroll.
+// Rows scroll above the fixed diagnostics, version label and Back action.
 export function settingsLayout(
   fonts: SettingsFonts,
   shapes: readonly SettingsRowShape[],
@@ -326,6 +327,12 @@ export function settingsLayout(
   // The label's digits, hex letters and "v" stand on the baseline, so its ink ends with its
   // capitals.
   const buildLabelY = labelInkBottom - fonts.body.capHeight * SETTINGS_BUILD_LABEL.style.scale;
+  const graphicsViewport = {
+    height: GRAPHICS_FOOTER_HEIGHT,
+    width: column.width,
+    x: column.x,
+    y: buildLabelY - bodyFoot - GRAPHICS_FOOTER_HEIGHT,
+  };
   let rowY = bodyTop;
   const separators: Rect[] = [];
   const rows = shapes.map((shape, i) => {
@@ -352,10 +359,11 @@ export function settingsLayout(
   const { label, pad, track } = SETTINGS_ROW;
   return {
     buildLabelY,
+    graphicsViewport,
     rows,
     rowsContentHeight: last === undefined ? 0 : last.y + last.height - bodyTop,
     rowsViewport: {
-      height: Math.max(0, buildLabelY - bodyFoot - bodyTop),
+      height: Math.max(0, graphicsViewport.y - bodyFoot - bodyTop),
       width: column.width,
       x: column.x,
       y: bodyTop,

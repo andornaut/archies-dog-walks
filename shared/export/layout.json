@@ -2456,6 +2456,12 @@
     },
     "settings": {
       "buildLabelY": 480,
+      "graphicsViewport": {
+        "height": 88,
+        "width": 330,
+        "x": 8,
+        "y": 384
+      },
       "rows": [
         {
           "control": {
@@ -2546,7 +2552,7 @@
       ],
       "rowsContentHeight": 377,
       "rowsViewport": {
-        "height": 369,
+        "height": 273,
         "width": 330,
         "x": 8,
         "y": 103

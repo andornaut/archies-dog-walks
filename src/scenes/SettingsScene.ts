@@ -287,8 +287,12 @@ export class SettingsScene extends Scene {
     }
     const direction = focusDirectionForKey(code);
     if (direction !== undefined) {
-      // The rows, then Back, one per focus row.
-      this.focus = moveFocus([...this.rows.map(() => 1), 1], direction, this.focus);
+      const count = this.rows.length + (this.html?.footerControlCount() ?? 1);
+      this.focus = moveFocus(
+        Array.from({ length: count }, () => 1),
+        direction,
+        this.focus,
+      );
       this.render();
     } else if (isPauseKey(code)) {
       this.close();
@@ -313,6 +317,8 @@ export class SettingsScene extends Scene {
         this.pressed = undefined;
         this.render();
       });
+    } else if (this.focus?.row === this.rows.length) {
+      this.html?.activateGraphicsCopy();
     } else if (focusedRow === undefined) {
       this.close();
     }

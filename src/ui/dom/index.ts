@@ -77,6 +77,7 @@ export {
   shownText,
   spokenText,
   textPlace,
+  WEB_FONT_EM,
 } from "./pixelLine.ts";
 export { dimDrawn, followModalUnderlay, setRampDimmed } from "./rampDim.ts";
 export { REFUSAL_RED, refusalPlaying, refuse } from "./refusal.ts";

@@ -241,6 +241,7 @@ export interface InstallStepsView {
 
 export interface SettingsView {
   readonly build: PanelText;
+  readonly graphicsViewport: Rect;
   // The page's Back, cream fill and title (PageChrome).
   readonly page: {
     readonly back: PanelButton;
@@ -257,7 +258,7 @@ export interface SettingsView {
 export interface SettingsState {
   // The caller's area, which the install steps' card dims.
   readonly dim: Rect;
-  // The focused row's index, the rows' count for Back, or null for none.
+  // The focused control's index, or null for none.
   readonly focus: number | null;
   readonly pressed: SettingsTarget | undefined;
   readonly settings: Settings;
@@ -482,6 +483,7 @@ export function settingsView(
       scale: SETTINGS_BUILD_LABEL.style.scale,
       text: buildLabel,
     },
+    graphicsViewport: layout.graphicsViewport,
     page: {
       back: pageBack(measure, MENU_TEXT.pageBack),
       fill: { colour: PALETTE.cream, rect },

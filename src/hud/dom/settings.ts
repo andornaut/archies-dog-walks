@@ -20,6 +20,7 @@ import {
   type UiLayer,
 } from "../../ui/dom/index.ts";
 import { gridY } from "../../ui/index.ts";
+import { settingsGraphics } from "./settingsGraphics.ts";
 import { showSteps } from "./settingsInstall.ts";
 import { rowPart, SLIDER_FRAMES } from "./settingsRow.ts";
 import type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
@@ -135,6 +136,12 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     place: (scale) =>
       placeText(input.fonts[current.build.font], scale, ORIGIN, build, current.build),
   };
+  const graphics = settingsGraphics(
+    doc,
+    { accepts: () => page.accepts(), burst },
+    input.graphics,
+    () => current.graphicsViewport,
+  );
   const page: DomPage = showPage(layer, {
     back: input.close,
     chrome: current.page,
@@ -151,7 +158,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       revealRow(index);
       input.onFocus(index ?? null);
     },
-    parts: [label],
+    overlays: [graphics, label],
     toGame: input.toGame,
   });
   let steps: DomQuestionPanel | undefined;
@@ -161,14 +168,17 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
   let dimmed = false;
   return {
     accepts: () => (steps ?? page).accepts(),
+    activateGraphicsCopy: graphics.activate,
     capture: () => (steps ?? page).capture(),
     destroy() {
       for (const row of rows) {
         row.destroy();
       }
       steps?.destroy();
+      graphics.dispose();
       page.destroy();
     },
+    footerControlCount: () => graphics.controls.length + 1,
     refuse(index, reducedMotion) {
       rows[index]?.refuse(reducedMotion);
     },

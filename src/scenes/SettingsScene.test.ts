@@ -86,6 +86,7 @@ function fixture(install = false, width = 360, dpr = 1) {
     closeLabel: gameData.menuText.common,
     closeSteps: vi.fn(),
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+    graphics: { canvas: new EventTarget(), getContext: () => null },
     loadSheet: () =>
       Promise.resolve({
         frames: { first: { frame: { h: 16, w: 16, x: 0, y: 0 } } },
@@ -154,4 +155,27 @@ it("flips a confirmed switch immediately without scheduling presentation delay",
   scene.confirm(row);
   expect(flip).toHaveBeenCalledExactlyOnceWith(row.key);
   expect(delayedCall).not.toHaveBeenCalled();
+});
+
+it("keeps graphics confirmation separate from Back in the scene's fallback focus route", () => {
+  const rows = settingsRows(false);
+  const activateGraphicsCopy = vi.fn();
+  const close = vi.fn();
+  const scene = Object.create(SettingsScene.prototype) as {
+    confirm(row: undefined): void;
+    focus: { column: number; row: number };
+  };
+  Object.assign(scene, {
+    close,
+    focus: { column: 0, row: rows.length },
+    html: { activateGraphicsCopy },
+    rows,
+  });
+  scene.confirm(undefined);
+  expect(activateGraphicsCopy).toHaveBeenCalledTimes(1);
+  expect(close).not.toHaveBeenCalled();
+  scene.focus = { column: 0, row: rows.length + 1 };
+  scene.confirm(undefined);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(activateGraphicsCopy).toHaveBeenCalledTimes(1);
 });

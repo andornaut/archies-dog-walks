@@ -363,14 +363,15 @@ describe.each([
   ["without the Install row", shapes.filter((_, i) => SHIPPED_ROWS[i]?.kind !== "button")],
 ])("the build label %s", (_, rowShapes) => {
   const placed = settingsLayout({ body: bodyFont, title: titleFont }, rowShapes);
-  const { buildLabelY, rowsViewport } = placed;
+  const { buildLabelY, graphicsViewport, rowsViewport } = placed;
 
-  it("sits labelFoot over Back's face, the body bodyFoot over it, whatever the rows", () => {
+  it("keeps the fixed diagnostics and version between the scroll body and Back", () => {
     expect(inkWidth("font-body", SETTINGS_BUILD_LABEL.style, WIDEST_LABEL)).toBeLessThanOrEqual(
       SETTINGS_BUILD_LABEL.room,
     );
     expect(PAGE_LAYOUT.back.y - (buildLabelY + labelInkBottom)).toBe(ROWS_PAGE.labelFoot);
-    expect(buildLabelY - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
+    expect(buildLabelY - (graphicsViewport.y + graphicsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
+    expect(graphicsViewport.y - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
   });
 });
 
