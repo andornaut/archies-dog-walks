@@ -23,14 +23,15 @@ export const SETTINGS_STYLE = `
 .adw-settings-graphics .adw-settings-copy{position:relative;display:inline-grid;place-items:center;
   box-sizing:border-box;max-width:100%;pointer-events:auto}
 .adw-settings-copy .ui-control-label::after{content:"";position:absolute;
-  left:var(--adw-copy-underline-left);top:var(--adw-copy-underline-top);
-  width:var(--adw-copy-underline-width);height:var(--adw-copy-underline-height);background:currentColor}
+  --adw-copy-underline-extra:calc(var(--adw-copy-underline-height) * var(--adw-copy-underline-focus,0));
+  left:var(--adw-copy-underline-left);
+  top:calc(var(--adw-copy-underline-top) - var(--adw-copy-underline-extra));
+  width:var(--adw-copy-underline-width);
+  height:calc(var(--adw-copy-underline-height) + var(--adw-copy-underline-extra,0px));background:currentColor}
 .adw-settings-graphics .adw-settings-copy:is(:focus-visible,[data-ui-pressed]){
   color:var(--adw-ink)}
-.adw-settings-copy:focus-visible .ui-control-label::after{
-  top:calc(var(--adw-copy-underline-top) - var(--adw-copy-underline-height));
-  height:calc(2 * var(--adw-copy-underline-height))}
-.adw-settings-graphics .adw-settings-copy:focus-visible{outline:none}
+.adw-settings-graphics .adw-settings-copy:focus-visible{
+  --adw-copy-underline-focus:1;outline:none}
 .adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face{
   forced-color-adjust:auto;background:transparent;color:inherit}
 .adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face>[aria-hidden=true]{opacity:1}
@@ -45,6 +46,7 @@ export const SETTINGS_STYLE = `
 .adw-row{--ui-colour-button-focus-face:var(--adw-cyan);--ui-colour-button-pressed-face:var(--adw-cyan);
   --ui-colour-button-pressed-text:var(--adw-ink)}
 @media (forced-colors:active){
+  .adw-settings-copy .ui-control-label::after{forced-color-adjust:none;background:CanvasText}
   .adw-row{--ui-colour-button-focus-face:Highlight;--ui-colour-button-focus-text:HighlightText;
     --ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText}
   .adw-row:not(.adw-standard-button):is(:focus-visible,[data-ui-pressed]:not([role=slider])),
