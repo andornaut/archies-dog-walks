@@ -1,26 +1,41 @@
-// Planner acceptance batch: npm run planner:acceptance -- <out-dir> [--commit <sha>]
 import { USAGE_EXIT_CODE, UsageError } from "../index.ts";
+import { acceptanceAttempt } from "./evidence.ts";
 import { runBatch } from "./run.ts";
 
-const USAGE = "Usage: planner:acceptance <out-dir> [--commit <sha>]";
+const USAGE =
+  "Usage: planner:acceptance <attempt-dir> --commit <sha> --owner <role> [--diagnostics-for <role>]";
 
-function parse(args: readonly string[]): { commit: string | null; out: string } {
-  const [out, ...rest] = args;
-  if (out === undefined || out.startsWith("-")) {
+function parse(args: readonly string[]) {
+  const [out, commitOption, commit, ownerOption, owner, diagnosticsOption, diagnosticsFor] = args;
+  if (
+    out === undefined ||
+    out.startsWith("-") ||
+    commitOption !== "--commit" ||
+    commit === undefined ||
+    ownerOption !== "--owner" ||
+    owner === undefined ||
+    (args.length !== 5 &&
+      (args.length !== 7 ||
+        diagnosticsOption !== "--diagnostics-for" ||
+        diagnosticsFor === undefined))
+  ) {
     throw new UsageError(USAGE);
   }
-  if (rest.length === 0) {
-    return { commit: null, out };
-  }
-  if (rest.length === 2 && rest[0] === "--commit" && rest[1] !== undefined) {
-    return { commit: rest[1], out };
-  }
-  throw new UsageError(USAGE);
+  return diagnosticsFor === undefined
+    ? { commit, out, owner }
+    : { commit, diagnosticsFor, out, owner };
 }
 
 try {
-  const { commit, out } = parse(process.argv.slice(2));
-  process.exitCode = runBatch(commit, out) ? 0 : 1;
+  const attempt = acceptanceAttempt(
+    {
+      CHECK_REVISION: process.env.CHECK_REVISION,
+      CHECK_SOURCE_DIRTY: process.env.CHECK_SOURCE_DIRTY,
+      CHECK_SOURCE_SHA256: process.env.CHECK_SOURCE_SHA256,
+    },
+    parse(process.argv.slice(2)),
+  );
+  process.exitCode = runBatch(attempt) ? 0 : 1;
 } catch (error) {
   if (!(error instanceof UsageError)) {
     throw error;

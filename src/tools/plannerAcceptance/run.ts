@@ -1,6 +1,3 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { gameData } from "../../data/index.ts";
 import { SLOT_LIMITS, type ZonePlanObservation } from "../../runner/index.ts";
 import {
@@ -10,8 +7,13 @@ import {
   type ZoneWalkEvents,
 } from "../../sim/index.ts";
 import type { RunState } from "../../state/index.ts";
-import { UsageError } from "../index.ts";
 import { certifyPlan, geometryValid } from "./certify.ts";
+import {
+  type AcceptanceAttempt,
+  startEvidence,
+  writeFailureDiagnostics,
+  writeSummary,
+} from "./evidence.ts";
 import {
   ACCEPTANCE_PACK,
   ACCEPTANCE_ROUTES,
@@ -76,48 +78,42 @@ function walkEvidence(observed: readonly Observed[], result: RunResult): WalkEvi
   };
 }
 
-const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
-
-// Runs the fixed acceptance batch into out, route outer and seed inner, and stops at the first
-// walk with a failed criterion or evidence defect, keeping that walk's observations. Returns
-// whether the batch passed. Throws a UsageError when out is not empty.
-export function runBatch(commit: string | null, out: string): boolean {
-  if (existsSync(out) && readdirSync(out).length > 0) {
-    throw new UsageError(`${out} is not empty; give each batch a new output folder`);
-  }
-  mkdirSync(out, { recursive: true });
+// Runs the fixed acceptance batch, route outer and seed inner, and stops on the first failure.
+export function runBatch(attempt: AcceptanceAttempt): boolean {
   const allowance = SLOT_LIMITS.candidateChecks;
   const player = { kind: "skill", sight: "sight", skill: SKILL_PRESETS.expert } as const;
-  writeFileSync(
-    join(out, "batch.json"),
-    json({
-      allowance,
-      commit,
-      gear: null,
-      pack: ACCEPTANCE_PACK,
-      player: { ...player, preset: "expert" },
-      policy: "mixed",
-      routes: ACCEPTANCE_ROUTES,
-      seeds: ACCEPTANCE_SEEDS,
-      walker: gameData.defaultWalker,
-    }),
-  );
-  writeFileSync(join(out, "plans.jsonl"), "");
+  startEvidence(attempt, {
+    allowance,
+    gear: null,
+    pack: ACCEPTANCE_PACK,
+    player: { ...player, preset: "expert" },
+    policy: "mixed",
+    routes: ACCEPTANCE_ROUTES,
+    seeds: ACCEPTANCE_SEEDS,
+    walker: gameData.defaultWalker,
+  });
   const walks: WalkEvidence[] = [];
   const batchStarted = performance.now();
-  let stopped = false;
+  let failedWalk: object | undefined;
   for (const route of ACCEPTANCE_ROUTES) {
     for (const seed of ACCEPTANCE_SEEDS) {
       const observed: Observed[] = [];
       const started = performance.now();
       const walkNumber = walks.length + 1;
-      const keep = (failure: object) => {
-        writeFileSync(join(out, "failure.json"), json({ commit, route, seed, ...failure }));
-        writeFileSync(
-          join(out, `observations-${route}-${seed}.json`),
-          JSON.stringify(observed.map(({ observation, run }) => ({ observation, run }))),
+      const keep = (
+        failure: object,
+        raw = failure,
+        planningFailure?: RunResult["planningFailure"],
+      ) => {
+        failedWalk = { route, seed, ...failure };
+        writeFailureDiagnostics(
+          attempt,
+          { route, seed },
+          raw,
+          observed.map(({ observation, run }) => ({ observation, run })),
+          planningFailure,
         );
-        console.error(JSON.stringify({ route, seed, walk: walkNumber, ...failure }));
+        console.error(JSON.stringify({ ...failedWalk, walk: walkNumber }));
       };
       let result: RunResult;
       try {
@@ -138,24 +134,21 @@ export function runBatch(commit: string | null, out: string): boolean {
           walker: gameData.defaultWalker,
         });
       } catch (error) {
-        keep({
-          error: error instanceof Error ? { message: error.message, stack: error.stack } : error,
-        });
-        stopped = true;
+        const message = error instanceof Error ? error.message : String(error);
+        keep(
+          { error: { message } },
+          { error: error instanceof Error ? { message, stack: error.stack } : error },
+        );
         break;
       }
       if (result.planningFailure !== undefined) {
         const { kind, message } = result.planningFailure;
-        writeFileSync(join(out, "planning-failure.json"), JSON.stringify(result.planningFailure));
-        keep({ planningFailure: { kind, message } });
-        stopped = true;
+        const failure = { planningFailure: { kind, message } };
+        keep(failure, failure, result.planningFailure);
         break;
       }
       const walk = walkEvidence(observed, result);
       walks.push(walk);
-      for (const plan of walk.plans) {
-        appendFileSync(join(out, "plans.jsonl"), `${JSON.stringify(plan)}\n`);
-      }
       const failed = walk.plans
         .map((plan) => ({
           failures: planFailures(allowance, plan),
@@ -165,7 +158,6 @@ export function runBatch(commit: string | null, out: string): boolean {
         .filter((plan) => plan.failures.length > 0);
       if (walk.errors.length > 0 || failed.length > 0) {
         keep({ errors: walk.errors, failedPlans: failed });
-        stopped = true;
         break;
       }
       console.log(
@@ -179,16 +171,16 @@ export function runBatch(commit: string | null, out: string): boolean {
         }),
       );
     }
-    if (stopped) {
+    if (failedWalk !== undefined) {
       break;
     }
   }
   const plans = walks.flatMap((walk) => walk.plans);
   const summary = {
-    commit,
     ...batchVerdict(allowance, walks),
     batchMs: Math.round(performance.now() - batchStarted),
-    stopped,
+    failedWalk,
+    stopped: failedWalk !== undefined,
     topSearch: [...plans]
       .sort((a, b) => peakChecks(b) - peakChecks(a))
       .slice(0, 5)
@@ -202,9 +194,6 @@ export function runBatch(commit: string | null, out: string): boolean {
         zone: plan.zone,
       })),
   };
-  writeFileSync(join(out, "summary.json"), json(summary));
-  const { acceptance, batch, delivery, failedPlans, search } = summary;
-  console.log(JSON.stringify({ acceptance, batch, delivery, failedPlans, search }, null, 1));
   for (const zone of summary.coverage) {
     console.log(
       `${zone.zone}: ${zone.complete}/${zone.plans} complete; ${zone.strata
@@ -212,5 +201,6 @@ export function runBatch(commit: string | null, out: string): boolean {
         .join(", ")}`,
     );
   }
+  writeSummary(attempt, summary);
   return summary.acceptance === "PASS";
 }
