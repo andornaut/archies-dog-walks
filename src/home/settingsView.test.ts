@@ -97,7 +97,7 @@ describe("settingsView", () => {
     expect(page.title[0]?.centreX).toBe(PAGE_LAYOUT.rect.width / 2);
   });
 
-  it("uses readable body text for the centred build label, labelFoot over Back", () => {
+  it("uses readable body text for the centred build label above graphics", () => {
     const current = view({});
     expect(current.rowsViewport).toEqual(layout.rowsViewport);
     expect(current.rowsContentHeight).toBe(layout.rowsContentHeight);
@@ -106,8 +106,8 @@ describe("settingsView", () => {
     expect(current.build.centre).toBe("ink");
     expect(current.build.centreX).toBe(SCREEN_CONFIG.width / 2);
     const visibleInk = fontInkRows("font-body", { scale: current.build.scale }, current.build.text);
-    expect(current.page.back.rect.y - current.build.capTop - visibleInk.bottom).toBe(
-      ROWS_PAGE.labelFoot,
+    expect(current.graphicsViewport.y - current.build.capTop - visibleInk.bottom).toBe(
+      ROWS_PAGE.bodyFoot,
     );
   });
 

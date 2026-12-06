@@ -2455,12 +2455,12 @@
       }
     },
     "settings": {
-      "buildLabelY": 480,
+      "buildLabelY": 384,
       "graphicsViewport": {
         "height": 88,
         "width": 330,
         "x": 8,
-        "y": 384
+        "y": 404
       },
       "rows": [
         {

@@ -312,7 +312,15 @@ it("orders Copy, Install and Back and blocks the footer under install steps", as
   const writeText = vi.fn(() => Promise.resolve());
   Object.assign(doc.defaultView, { navigator: { clipboard: { writeText } } });
   const { rows } = view();
-  const copy = element.all().find((node) => node.classList.contains("adw-settings-copy"))!;
+  const elements = element.all();
+  const build = elements.find((node) => node.textContent === BUILD_LABEL)!;
+  const summary = elements.find((node) => node.classList.contains("game-kit-graphics-row"))!
+    .children[0]!;
+  const copy = elements.find((node) => node.classList.contains("adw-settings-copy"))!;
+  expect(elements.indexOf(build)).toBeLessThan(elements.indexOf(summary));
+  expect(elements.indexOf(summary)).toBeLessThan(elements.indexOf(copy));
+  expect(copy.tagName.toLowerCase()).toBe("button");
+  expect(copy.classList.contains("adw-standard-button")).toBe(false);
   const back = element
     .all()
     .find((node) => node.getAttribute("aria-label") === gameData.menuText.pageBack)!;

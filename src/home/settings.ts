@@ -242,9 +242,7 @@ export const SETTINGS_SLIDER: SliderLayout = {
   line: SETTINGS_ROW.track.dy - sliderLane(SLIDER_ART).trackTop,
 };
 
-// The version label (BUILD_LABEL) uses the standard body role, ink-centred across the screen
-// under the page's body, fixed as the body scrolls: its lowest ink labelFoot rows over Back's
-// face (ROWS_PAGE_LAYOUT.labelInkBottom).
+// The version label uses the standard body role above the fixed graphics diagnostics.
 export const SETTINGS_BUILD_LABEL = {
   colour: "darkBrown",
   room: SETTINGS_ROW.width,
@@ -318,21 +316,20 @@ export function switchRowHeight(title: FontMetrics): number {
   );
 }
 
-// Rows scroll above the fixed diagnostics, version label and Back action.
+// Rows scroll above the fixed version label, graphics diagnostics and footer actions.
 export function settingsLayout(
   fonts: SettingsFonts,
   shapes: readonly SettingsRowShape[],
 ): SettingsLayout {
-  const { bodyFoot, bodyTop, column, labelInkBottom } = ROWS_PAGE_LAYOUT;
-  // The label's digits, hex letters and "v" stand on the baseline, so its ink ends with its
-  // capitals.
-  const buildLabelY = labelInkBottom - fonts.body.capHeight * SETTINGS_BUILD_LABEL.style.scale;
+  const { bodyFoot, bodyTop, column, metadataBottom } = ROWS_PAGE_LAYOUT;
   const graphicsViewport = {
     height: GRAPHICS_FOOTER_HEIGHT,
     width: column.width,
     x: column.x,
-    y: buildLabelY - bodyFoot - GRAPHICS_FOOTER_HEIGHT,
+    y: metadataBottom - GRAPHICS_FOOTER_HEIGHT,
   };
+  const buildLabelY =
+    graphicsViewport.y - bodyFoot - fonts.body.capHeight * SETTINGS_BUILD_LABEL.style.scale;
   let rowY = bodyTop;
   const separators: Rect[] = [];
   const rows = shapes.map((shape, i) => {
@@ -360,7 +357,7 @@ export function settingsLayout(
     rows,
     rowsContentHeight: last === undefined ? 0 : last.y + last.height - bodyTop,
     rowsViewport: {
-      height: Math.max(0, graphicsViewport.y - bodyFoot - bodyTop),
+      height: Math.max(0, buildLabelY - bodyFoot - bodyTop),
       width: column.width,
       x: column.x,
       y: bodyTop,

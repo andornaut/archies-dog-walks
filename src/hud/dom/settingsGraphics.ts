@@ -9,14 +9,7 @@ import {
   placeBox,
   WEB_FONT_EM,
 } from "../../ui/dom/index.ts";
-import {
-  ACTION_LABEL_SCALE,
-  artPixel,
-  fontPixel,
-  gridY,
-  MODAL,
-  TEXT_SCALE,
-} from "../../ui/index.ts";
+import { artPixel, fontPixel, gridY, MODAL, TEXT_SCALE } from "../../ui/index.ts";
 import type { DomSettingsInput } from "./settingsTypes.ts";
 
 export function settingsGraphics(
@@ -35,6 +28,7 @@ export function settingsGraphics(
           appearance: { className: "adw-settings-copy", role: "secondary" },
           content: { kind: "text", label: action.label },
           getAction: () => (accepts() ? { activate: action.activate } : null),
+          skin: "authored",
         });
         copyButton = view.element;
         const stopFeedback = bindPanelFeedback(view, { accepts, burst });
@@ -71,10 +65,6 @@ export function settingsGraphics(
     place(scale) {
       placeBox(scale, { x: 0, y: 0 }, element, viewport());
       element.style.fontSize = `${WEB_FONT_EM * fontPixel(scale, TEXT_SCALE)}px`;
-      element.style.setProperty(
-        "--adw-settings-copy-font",
-        `${WEB_FONT_EM * fontPixel(scale, ACTION_LABEL_SCALE)}px`,
-      );
       element.style.setProperty("--adw-settings-copy-height", `${gridY(scale, MIN_PRESS)}px`);
       element.style.setProperty("--adw-settings-copy-pad", `${MODAL.pad * artPixel(scale)}px`);
     },

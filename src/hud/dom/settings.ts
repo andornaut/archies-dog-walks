@@ -28,8 +28,8 @@ import type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
 export type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
 
 // The Settings page in HTML over the canvas, on the page template (showPage): its title, its
-// rows scrolling in the page's body with the pages' scrollbar, the version label fixed under the
-// body and Back, each row as its view (settingsView) lays it out. A switch row is Game Kit's form
+// rows scrolling in the page's body with the pages' scrollbar, then the fixed version, graphics
+// diagnostics and footer actions. A switch row is Game Kit's form
 // row and a volume row its slider, in one kit form row list
 // that places every row and its icon, switch, face and lane on the art-pixel grid; the kit owns
 // their roles, activation, slider keys (the arrows, Home and End) and drags, and draws the
@@ -164,7 +164,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       revealRow(index);
       input.onFocus(index ?? null);
     },
-    overlays: [graphics, label],
+    overlays: [label, graphics],
     toGame: input.toGame,
   });
   let steps: DomQuestionPanel | undefined;

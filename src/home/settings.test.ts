@@ -231,7 +231,7 @@ describe("the Settings page", () => {
     ["the body's top", [layout.rowsViewport.y], [103]],
     ["a switch's columns", [switchFace.x, switchFace.x + switchFace.width], [291, 323]],
     ["a slider's track", [layout.track.x, layout.track.x + layout.track.width], [42, 330]],
-    ["the version label's lowest ink", [layout.buildLabelY + bodyFont.capHeight * 2], [492]],
+    ["the version label's lowest ink", [layout.buildLabelY + bodyFont.capHeight * 2], [396]],
   ])("places %s as Art's guide states", (_, placed, art) => {
     expect(placed).toEqual(art);
   });
@@ -334,14 +334,16 @@ const labelInkBottom =
   (Math.max(...labelGlyphs.map((glyph) => glyph.yOffset + glyph.height)) - bodyFont.capTop) *
   SETTINGS_BUILD_LABEL.style.scale;
 
-it("keeps the fixed diagnostics and version between the scroll body and Back", () => {
+it("keeps the fixed version then diagnostics between the scroll body and Back", () => {
   const { buildLabelY, graphicsViewport, rowsViewport } = layout;
   expect(inkWidth("font-body", SETTINGS_BUILD_LABEL.style, WIDEST_LABEL)).toBeLessThanOrEqual(
     SETTINGS_BUILD_LABEL.room,
   );
-  expect(PAGE_LAYOUT.back.y - (buildLabelY + labelInkBottom)).toBe(ROWS_PAGE.labelFoot);
-  expect(buildLabelY - (graphicsViewport.y + graphicsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
-  expect(graphicsViewport.y - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
+  expect(PAGE_LAYOUT.back.y - (graphicsViewport.y + graphicsViewport.height)).toBe(
+    ROWS_PAGE.labelFoot,
+  );
+  expect(graphicsViewport.y - (buildLabelY + labelInkBottom)).toBe(ROWS_PAGE.bodyFoot);
+  expect(buildLabelY - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
 });
 
 // One long heading with long instructions, and a short heading with short instructions.

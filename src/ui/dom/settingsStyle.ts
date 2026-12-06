@@ -4,8 +4,7 @@
 // once on .adw-row and once in forced colours; and every content separator's colour
 // (tan, CanvasText in forced colours). Settings' and Cheats' rows are Game Kit form rows (kit
 // buttons, whose own focus fill the face replaces) in kit lists that place them: switch rows,
-// Settings' volume rows, kit sliders, which fill only on focus, and its Install row, a one-action
-// row whose secondary button face the list places. The kit's icon slot, value stack and lane
+// and Settings' volume rows, kit sliders, which fill only on focus. The kit's icon slot, value stack and lane
 // paint over the row's face.
 export const SETTINGS_STYLE = `
 .adw-row{position:relative;box-sizing:border-box;pointer-events:auto;outline:none;cursor:pointer;
@@ -17,15 +16,19 @@ export const SETTINGS_STYLE = `
 .adw-settings-rows,.adw-scroll-viewport{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   pointer-events:auto;
   touch-action:pan-y;scrollbar-width:thin}
-.adw-settings-graphics{display:flex;align-items:safe end;overflow:auto;overscroll-behavior:contain;
+.adw-settings-graphics{overflow:auto;overscroll-behavior:contain;
   pointer-events:auto;touch-action:pan-y;text-align:center;color:var(--adw-darkBrown);
   line-height:1.2;overflow-wrap:anywhere}
-.adw-settings-graphics .game-kit-graphics-status{min-width:0;width:100%}
-.adw-settings-graphics .game-kit-graphics-row{justify-content:center}
-.adw-settings-graphics .adw-settings-copy{position:relative;max-width:100%;pointer-events:auto;
-  font-family:"ADW Title";font-size:var(--adw-settings-copy-font);text-transform:uppercase}
-.adw-settings-graphics .adw-settings-copy .ui-button-face{position:relative;inset:auto;
-  min-height:var(--adw-settings-copy-height);padding-inline:var(--adw-settings-copy-pad)}
+.adw-settings-graphics .game-kit-graphics-row{display:grid!important;justify-items:center;gap:0!important}
+.adw-settings-graphics .adw-settings-copy{position:relative;display:inline-grid;place-items:center;
+  box-sizing:border-box;max-width:100%;min-height:var(--adw-settings-copy-height);
+  padding-inline:var(--adw-settings-copy-pad);pointer-events:auto;text-decoration:underline}
+.adw-settings-graphics .adw-settings-copy:is(:focus-visible,[data-ui-pressed]){
+  color:var(--adw-ink);text-decoration-thickness:.15em}
+.adw-settings-graphics .adw-settings-copy:focus-visible{outline:1px solid currentColor;outline-offset:-1px}
+.adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face{
+  forced-color-adjust:auto;background:transparent;color:inherit}
+.adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face>[aria-hidden=true]{opacity:1}
 .adw-settings-graphics [role=status]:not(:empty){display:block}
 .adw-settings-graphics textarea{box-sizing:border-box;width:100%;resize:none}
 .adw-row:focus-visible{z-index:1}

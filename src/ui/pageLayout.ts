@@ -61,8 +61,8 @@ export const PAGE_LAYOUT = {
 
 // The Settings and Cheats pages: their rows' column, from the page's inset to PAGE.trackGap short
 // of the scrollbar's track, whether or not the rows scroll; the body's top, titleGap rows under the
-// title row; and the rows' foot over what stays fixed under the body (bodyFoot) and the version
-// label's lowest ink over Back's face (labelFoot).
+// title row, the bodyFoot clearance above the fixed content, and the fixed metadata's bottom
+// above Back (labelFoot).
 export const ROWS_PAGE_LAYOUT = {
   bodyFoot: ROWS_PAGE.bodyFoot,
   bodyTop: PAGE_TITLE_ROW.y + PAGE_TITLE_ROW.height + ROWS_PAGE.titleGap,
@@ -70,7 +70,7 @@ export const ROWS_PAGE_LAYOUT = {
     width: PAGE_LAYOUT.scrollbar.x - PAGE.trackGap - PAGE.inset,
     x: PAGE.inset,
   },
-  labelInkBottom: BACK.y - ROWS_PAGE.labelFoot,
+  metadataBottom: BACK.y - ROWS_PAGE.labelFoot,
 } as const;
 
 // A fixed page footer: Back alone, or one secondary action to its left.

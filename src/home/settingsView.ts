@@ -424,7 +424,7 @@ function stepsView(
 
 // The Settings page as it stands: its title and Back, each row, the separators over the rows (a
 // switch row's face covers its top row), the build's label (BUILD_LABEL, which the caller passes)
-// ink-centred across the screen under the body, and the install steps' card.
+// centred between the scrolling body and graphics diagnostics, and the install steps' card.
 export function settingsView(
   measure: SettingsMeasure,
   context: {
