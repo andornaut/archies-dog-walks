@@ -1,0 +1,18 @@
+name: Delivery artifact
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  protected-delivery:
+    name: Protected delivery
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    uses: andornaut/delivery-kit/.github/workflows/cloudflare-delivery.yml@05ca4a24e0b4a6b1d4c1a802f18c4d2acd995f95
+    with:
+      admission_actor_id: ${{ fromJSON(vars.DELIVERY_ADMISSION_ACTOR_ID) }}
+      build_command: make build
