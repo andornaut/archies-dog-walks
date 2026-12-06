@@ -16,21 +16,30 @@ export const SETTINGS_STYLE = `
 .adw-settings-rows,.adw-scroll-viewport{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   pointer-events:auto;
   touch-action:pan-y;scrollbar-width:thin}
-.adw-settings-graphics{overflow:auto;overscroll-behavior:contain;
+.adw-settings-graphics{overflow:visible;overscroll-behavior:contain;
   pointer-events:auto;touch-action:pan-y;text-align:center;color:var(--adw-darkBrown);
   line-height:1.2;overflow-wrap:anywhere}
-.adw-settings-graphics .game-kit-graphics-row{display:grid!important;justify-items:center;gap:0!important}
+.adw-settings-graphics .game-kit-graphics-row{position:relative;display:block!important}
 .adw-settings-graphics .adw-settings-copy{position:relative;display:inline-grid;place-items:center;
-  box-sizing:border-box;max-width:100%;min-height:var(--adw-settings-copy-height);
-  padding-inline:var(--adw-settings-copy-pad);pointer-events:auto;text-decoration:underline}
+  box-sizing:border-box;max-width:100%;pointer-events:auto}
+.adw-settings-copy .ui-control-label::after{content:"";position:absolute;
+  left:var(--adw-copy-underline-left);top:var(--adw-copy-underline-top);
+  width:var(--adw-copy-underline-width);height:var(--adw-copy-underline-height);background:currentColor}
 .adw-settings-graphics .adw-settings-copy:is(:focus-visible,[data-ui-pressed]){
-  color:var(--adw-ink);text-decoration-thickness:.15em}
+  color:var(--adw-ink)}
+.adw-settings-copy:focus-visible .ui-control-label::after{
+  top:calc(var(--adw-copy-underline-top) - var(--adw-copy-underline-height));
+  height:calc(2 * var(--adw-copy-underline-height))}
 .adw-settings-graphics .adw-settings-copy:focus-visible{outline:none}
 .adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face{
   forced-color-adjust:auto;background:transparent;color:inherit}
 .adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face>[aria-hidden=true]{opacity:1}
-.adw-settings-graphics [role=status]:not(:empty){display:block}
-.adw-settings-graphics textarea{box-sizing:border-box;width:100%;resize:none}
+.adw-settings-graphics .game-kit-graphics-status{position:relative;height:100%}
+.adw-settings-graphics .game-kit-graphics-status:has(textarea:not([hidden])) .game-kit-graphics-row{visibility:hidden}
+.adw-settings-graphics .game-kit-graphics-status>[role=status]:not(:empty){
+  display:block;position:absolute;left:0;top:0;width:100%}
+.adw-settings-graphics textarea{position:absolute;bottom:0;left:0;box-sizing:border-box;
+  width:100%;resize:none;pointer-events:auto}
 .adw-row:focus-visible{z-index:1}
 .adw-row.ui-form-row{background-color:transparent!important}
 .adw-row{--ui-colour-button-focus-face:var(--adw-cyan);--ui-colour-button-pressed-face:var(--adw-cyan);

@@ -8,7 +8,6 @@ import { gameData } from "../data/index.ts";
 import {
   BUTTON_SIZE,
   ICON_LABEL_GAP,
-  ROWS_PAGE,
   SETTINGS_CARD,
   UI_FUNCTION_ICON_SIZE,
 } from "../data/layout.ts";
@@ -106,9 +105,7 @@ describe("settingsView", () => {
     expect(current.build.centre).toBe("ink");
     expect(current.build.centreX).toBe(SCREEN_CONFIG.width / 2);
     const visibleInk = fontInkRows("font-body", { scale: current.build.scale }, current.build.text);
-    expect(current.graphicsViewport.y - current.build.capTop - visibleInk.bottom).toBe(
-      ROWS_PAGE.bodyFoot,
-    );
+    expect(current.build.capTop + visibleInk.top).toBe(current.graphicsViewport.y);
   });
 
   it.each([false, true])("shows current switch states with mute %s and stable help", (muted) => {

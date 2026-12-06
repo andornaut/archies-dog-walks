@@ -314,8 +314,9 @@ it("orders Copy, Install and Back and blocks the footer under install steps", as
   const { rows } = view();
   const elements = element.all();
   const build = elements.find((node) => node.textContent === BUILD_LABEL)!;
-  const summary = elements.find((node) => node.classList.contains("game-kit-graphics-row"))!
-    .children[0]!;
+  const summary = elements
+    .find((node) => node.classList.contains("game-kit-graphics-row"))!
+    .children.find((node) => node.getAttribute("role") === "status")!;
   const copy = elements.find((node) => node.classList.contains("adw-settings-copy"))!;
   expect(elements.indexOf(build)).toBeLessThan(elements.indexOf(summary));
   expect(elements.indexOf(summary)).toBeLessThan(elements.indexOf(copy));
@@ -429,19 +430,35 @@ it.each([
   [575, 1],
   [390, 2.625],
   [360, 1],
-])("centres the version's projected visible ink over Back at width %i and DPR %f", (width, dpr) => {
-  const { element, scale, shown, view } = fixture(false, width, dpr);
-  const current = view();
-  const label = element.all().find((node) => node.textContent === current.build.text)!;
-  const ink = fontInk("font-body", { scale: 1 }, current.build.text);
-  const pixel = Number.parseFloat(label.style.fontSize!) / 8;
-  const centre = Number.parseFloat(label.style.left!) + ((ink.left + ink.right) * pixel) / 2;
-  const footer = gridRect(scale, current.page.back.rect);
-  expect(Math.abs(centre - footer.left - footer.width / 2)).toBeLessThanOrEqual(
-    artPixel(scale) / 2 + 0.5,
-  );
-  shown.destroy();
-});
+])(
+  "centres the projected version and graphics group over Back at width %i and DPR %f",
+  (width, dpr) => {
+    const { element, scale, shown, view } = fixture(false, width, dpr);
+    const current = view();
+    const label = element.all().find((node) => node.textContent === current.build.text)!;
+    const graphics = element
+      .all()
+      .find((node) => node.classList.contains("adw-settings-graphics"))!;
+    const summary = element.all().find((node) => node.getAttribute("role") === "status")!;
+    const pixel = Number.parseFloat(graphics.style.fontSize!) / 8;
+    const bounds = (node: typeof label) => {
+      const ink = fontInk("font-body", { scale: 1 }, node.textContent ?? "");
+      const left = Number.parseFloat(graphics.style.left!) + Number.parseFloat(node.style.left!);
+      return { left: left + ink.left * pixel, right: left + ink.right * pixel };
+    };
+    const buildInk = bounds(label);
+    const summaryInk = bounds(summary);
+    const centre =
+      summaryInk.left >= buildInk.right
+        ? (buildInk.left + summaryInk.right) / 2
+        : (buildInk.left + buildInk.right) / 2;
+    const footer = gridRect(scale, current.page.back.rect);
+    expect(Math.abs(centre - footer.left - footer.width / 2)).toBeLessThanOrEqual(
+      artPixel(scale) / 2 + 0.5,
+    );
+    shown.destroy();
+  },
+);
 
 it.each([
   [360, 2],
@@ -524,3 +541,24 @@ it.each([
     shown.destroy();
   },
 );
+
+it("shows the selected manual-copy field in the same footer and restores Copy on blur", async () => {
+  const { doc, element, shown, view } = fixture(false, 360, 1);
+  Object.assign(doc.defaultView, {
+    navigator: { clipboard: { writeText: vi.fn(() => Promise.reject(new Error("Denied"))) } },
+  });
+  await vi.waitFor(() => expect(shown.accepts()).toBe(true));
+  const copy = element.all().find((node) => node.classList.contains("adw-settings-copy"))!;
+  shown.update(view(), view().rows.length);
+  copy.fire("click", { detail: 0, target: copy });
+  const manual = element.all().find((node) => node.tagName.toLowerCase() === "textarea")!;
+  await vi.waitFor(() => expect(manual.hidden).toBe(false));
+  expect(manual.style.height).toBe("48px");
+  shown.update(view(), view().rows.length);
+  expect(doc.activeElement).toBe(manual);
+  manual.fire("blur", {});
+  expect(manual.hidden).toBe(true);
+  shown.update(view(), view().rows.length);
+  expect(doc.activeElement).toBe(copy);
+  shown.destroy();
+});

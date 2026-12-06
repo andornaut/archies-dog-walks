@@ -24,7 +24,7 @@ import { iconBesideLabel } from "../ui/iconLabel.ts";
 import { modalTitleLayout } from "../ui/modal/layout.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { cardTitleRow } from "../ui/modal/titleRow.ts";
-import { PAGE_LAYOUT, ROWS_PAGE_LAYOUT } from "../ui/pageLayout.ts";
+import { PAGE_LAYOUT } from "../ui/pageLayout.ts";
 import { SEPARATOR } from "../ui/separator.ts";
 import { overlayRegion } from "./homeBar.ts";
 import { MENU_TEXT_FIELDS } from "./menuText.ts";
@@ -228,10 +228,10 @@ describe("the Settings page", () => {
   const switchFace = firstSwitch.control!;
   it.each<[string, readonly number[], readonly number[]]>([
     ["the rows' column", [rows[0]!.rect.x, rows[0]!.rect.x + rows[0]!.rect.width], [8, 338]],
-    ["the body's top", [layout.rowsViewport.y], [103]],
+    ["the body's top", [layout.rowsViewport.y], [87]],
     ["a switch's columns", [switchFace.x, switchFace.x + switchFace.width], [291, 323]],
     ["a slider's track", [layout.track.x, layout.track.x + layout.track.width], [42, 330]],
-    ["the version label's lowest ink", [layout.buildLabelY + bodyFont.capHeight * 2], [396]],
+    ["the version label's lowest ink", [layout.buildLabelY + bodyFont.capHeight * 2], [434]],
   ])("places %s as Art's guide states", (_, placed, art) => {
     expect(placed).toEqual(art);
   });
@@ -281,7 +281,7 @@ describe("the Settings page", () => {
   // The first row starts at the body's top; each later row sits under the one separator, the
   // separator line across the rows' full width with no idle gutter.
   it("starts rows at the body's top or under the separator after the row before", () => {
-    expect(rows[0]!.rect.y).toBe(ROWS_PAGE_LAYOUT.bodyTop);
+    expect(rows[0]!.rect.y).toBe(layout.rowsViewport.y);
     expect(rows[0]!.rect.x).toBe(rows.at(-1)!.rect.x);
     expect(rows[0]!.rect.x + rows[0]!.rect.width).toBe(rows[1]!.rect.x + rows[1]!.rect.width);
     expect(layout.separators).toHaveLength(rows.length - 1);
@@ -336,14 +336,14 @@ const labelInkBottom =
 
 it("keeps the fixed version then diagnostics between the scroll body and Back", () => {
   const { buildLabelY, graphicsViewport, rowsViewport } = layout;
+  expect(labelInkBottom).toBeGreaterThan(0);
   expect(inkWidth("font-body", SETTINGS_BUILD_LABEL.style, WIDEST_LABEL)).toBeLessThanOrEqual(
     SETTINGS_BUILD_LABEL.room,
   );
-  expect(PAGE_LAYOUT.back.y - (graphicsViewport.y + graphicsViewport.height)).toBe(
-    ROWS_PAGE.labelFoot,
-  );
-  expect(graphicsViewport.y - (buildLabelY + labelInkBottom)).toBe(ROWS_PAGE.bodyFoot);
-  expect(buildLabelY - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
+  expect(graphicsViewport.y + graphicsViewport.height).toBe(PAGE_LAYOUT.back.y);
+  expect(buildLabelY - graphicsViewport.y).toBe((bodyFont.capTop - bodyFont.letterTop) * 2);
+  expect(graphicsViewport.y - (rowsViewport.y + rowsViewport.height)).toBe(ROWS_PAGE.bodyFoot);
+  expect(layout.rowsContentHeight).toBeLessThanOrEqual(rowsViewport.height);
 });
 
 // One long heading with long instructions, and a short heading with short instructions.

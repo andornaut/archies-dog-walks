@@ -15,7 +15,6 @@ import {
   placeBox,
   placeContentSeparator,
   placeFormRows,
-  placeText,
   switchFrames,
   type UiLayer,
 } from "../../ui/dom/index.ts";
@@ -131,16 +130,12 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     },
     ready: Promise.all([...rows.map((row) => row.ready), art]).then((urls) => urls.flat(2)),
   };
-  const label: DomPart = {
-    element: build,
-    place: (scale) =>
-      placeText(input.fonts[current.build.font], scale, ORIGIN, build, current.build),
-  };
   const graphics = settingsGraphics(
     doc,
     { accepts: () => page.accepts(), burst },
     input.graphics,
     () => current.graphicsViewport,
+    { build, font: input.fonts.body, text: () => current.build },
   );
   const install =
     current.install === undefined
@@ -164,7 +159,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       revealRow(index);
       input.onFocus(index ?? null);
     },
-    overlays: [label, graphics],
+    overlays: [graphics],
     toGame: input.toGame,
   });
   let steps: DomQuestionPanel | undefined;
@@ -225,7 +220,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       current = view;
       const scale = layer.scale();
       list.place(scale);
-      label.place(scale);
+      graphics.place(scale);
       page.follow();
       page.setDimmed(dimmed || view.steps !== undefined);
       if (view.steps !== undefined && steps === undefined) {

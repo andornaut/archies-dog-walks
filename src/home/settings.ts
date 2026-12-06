@@ -26,6 +26,7 @@ import {
   modalActionWidth,
   modalFamilyWidth,
   modalRect,
+  PAGE_LAYOUT,
   pageFooterFaces,
   ROWS_PAGE_LAYOUT,
   SEPARATOR,
@@ -249,7 +250,9 @@ export const SETTINGS_BUILD_LABEL = {
   style: TEXT_STYLE,
 } as const;
 
-const GRAPHICS_FOOTER_HEIGHT = 88;
+// One version line, one graphics line and the underlined copy line, at full body size.
+// The final ink-to-action clearance matches the action-to-page clearance.
+const SETTINGS_FOOTER_GAP = ROWS_PAGE_LAYOUT.bodyFoot;
 
 // The height of the switch and state together, in the row's trailing column.
 function switchStackHeight(title: FontMetrics): number {
@@ -321,15 +324,19 @@ export function settingsLayout(
   fonts: SettingsFonts,
   shapes: readonly SettingsRowShape[],
 ): SettingsLayout {
-  const { bodyFoot, bodyTop, column, metadataBottom } = ROWS_PAGE_LAYOUT;
+  const { bodyFoot, column } = ROWS_PAGE_LAYOUT;
+  const bodyTop = ROWS_PAGE_LAYOUT.bodyTop - 2 * bodyFoot;
+  const inkHeight = (fonts.body.inkBottom - fonts.body.letterTop) * TEXT_SCALE;
+  const underline = 2 * TEXT_SCALE;
+  const pageFoot = SCREEN_CONFIG.height - PAGE_LAYOUT.back.y - PAGE_LAYOUT.back.height;
+  const footerHeight = 3 * inkHeight + underline + 2 * SETTINGS_FOOTER_GAP + pageFoot;
   const graphicsViewport = {
-    height: GRAPHICS_FOOTER_HEIGHT,
-    width: column.width,
+    height: footerHeight,
+    width: SCREEN_CONFIG.width - 2 * column.x,
     x: column.x,
-    y: metadataBottom - GRAPHICS_FOOTER_HEIGHT,
+    y: PAGE_LAYOUT.back.y - footerHeight,
   };
-  const buildLabelY =
-    graphicsViewport.y - bodyFoot - fonts.body.capHeight * SETTINGS_BUILD_LABEL.style.scale;
+  const buildLabelY = graphicsViewport.y + (fonts.body.capTop - fonts.body.letterTop) * TEXT_SCALE;
   let rowY = bodyTop;
   const separators: Rect[] = [];
   const rows = shapes.map((shape, i) => {
@@ -357,7 +364,7 @@ export function settingsLayout(
     rows,
     rowsContentHeight: last === undefined ? 0 : last.y + last.height - bodyTop,
     rowsViewport: {
-      height: Math.max(0, buildLabelY - bodyFoot - bodyTop),
+      height: Math.max(0, graphicsViewport.y - bodyFoot - bodyTop),
       width: column.width,
       x: column.x,
       y: bodyTop,
