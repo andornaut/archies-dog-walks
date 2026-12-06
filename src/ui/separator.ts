@@ -10,12 +10,13 @@ export const SEPARATOR_BAND = 2 * SEPARATOR.clear + SEPARATOR.height;
 // The separator under a box whose last row ends at bottom, across content, and the top of the
 // box under it.
 export function separatorBetween(
-  content: Pick<Rect, "width" | "x">,
+  content: Pick<Rect, "width" | "x"> & { readonly clearance?: number },
   bottom: number,
 ): { readonly line: Rect; readonly next: number } {
-  const y = bottom + SEPARATOR.clear;
+  const clear = content.clearance ?? SEPARATOR.clear;
+  const y = bottom + clear;
   return {
     line: { height: SEPARATOR.height, width: content.width, x: content.x, y },
-    next: y + SEPARATOR.height + SEPARATOR.clear,
+    next: y + SEPARATOR.height + clear,
   };
 }

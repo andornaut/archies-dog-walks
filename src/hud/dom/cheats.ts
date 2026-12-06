@@ -93,9 +93,12 @@ function textLines(
             toggle.element,
           )
         : undefined;
-    placeText(input.fonts[line.font], scale, origin, element, { ...line, ...anchored });
+    placeText(input.fonts[line.font], scale, origin, element, {
+      ...line,
+      ...(anchored === undefined ? {} : { capTop: anchored.capTop }),
+    });
     if (anchored !== undefined) {
-      element.style.left = `${parseFloat(element.style.left) + anchored.shift}px`;
+      element.style.left = `${anchored.penLeft - gridX(scale, origin.x)}px`;
     }
     return element;
   });

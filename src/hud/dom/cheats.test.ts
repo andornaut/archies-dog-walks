@@ -238,17 +238,14 @@ it.each([
       gridX(scale, current.rect.x);
     const switchRight =
       right - pixel("--ui-form-switch-end") + Number.parseFloat(toggle.style.left!);
-    const switchCentre = switchRight - pixel("--ui-switch-width") / 2;
     const switchBottom = pixel("--ui-form-value-offset") + pixel("--ui-switch-height");
     const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
     const ink = fontInk("font-title", { scale: 1 }, word);
-    const inkCentre =
-      Number.parseFloat(span.style.left!) + ((ink.left + ink.right) * fontPixel) / 2;
     const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;
     const capTop =
       Number.parseFloat(span.style.top!) + capRows(gameFont("font-title"), "title") * fontPixel;
-    expect(Math.abs(inkCentre - switchCentre)).toBeLessThanOrEqual(0.5);
-    expect(Math.max(inkRight, switchRight)).toBe(right);
+    expect(inkRight).toBe(right);
+    expect(switchRight).toBe(right);
     expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
     expect(row.getAttribute("aria-checked")).toBe(String(on));
     expect(row.hasAttribute("data-ui-form-press-dip")).toBe(false);

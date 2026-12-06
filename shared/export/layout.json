@@ -2467,13 +2467,13 @@
           "control": {
             "height": 16,
             "width": 32,
-            "x": 291,
+            "x": 298,
             "y": 87
           },
           "labelY": 100,
           "noteY": 122,
           "rect": {
-            "height": 53,
+            "height": 49,
             "width": 330,
             "x": 8,
             "y": 87
@@ -2481,21 +2481,21 @@
         },
         {
           "control": null,
-          "labelY": 161,
+          "labelY": 159,
           "noteY": null,
           "rect": {
-            "height": 73,
+            "height": 61,
             "width": 330,
             "x": 8,
-            "y": 141
+            "y": 145
           }
         },
         {
           "control": null,
-          "labelY": 235,
+          "labelY": 229,
           "noteY": null,
           "rect": {
-            "height": 73,
+            "height": 61,
             "width": 330,
             "x": 8,
             "y": 215
@@ -2505,23 +2505,23 @@
           "control": {
             "height": 16,
             "width": 32,
-            "x": 291,
-            "y": 289
+            "x": 298,
+            "y": 285
           },
-          "labelY": 302,
-          "noteY": 324,
+          "labelY": 298,
+          "noteY": 320,
           "rect": {
-            "height": 73,
+            "height": 69,
             "width": 330,
             "x": 8,
-            "y": 289
+            "y": 285
           }
         },
         {
           "control": {
             "height": 16,
             "width": 32,
-            "x": 291,
+            "x": 298,
             "y": 371
           },
           "labelY": 382,
@@ -2552,23 +2552,23 @@
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 214
+          "y": 210
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 288
+          "y": 280
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 362
+          "y": 358
         }
       ],
       "track": {
-        "dy": 44,
+        "dy": 38,
         "height": 10,
         "width": 288,
         "x": 42

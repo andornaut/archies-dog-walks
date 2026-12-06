@@ -149,16 +149,11 @@ export const SETTINGS_CARD = {
     // The track's inset from the row's sides, and a slider's value's right edge.
     pad: 8,
     // A slider row's height.
-    slider: { clearance: 16, height: 73, iconY: 13, inkTop: 2, labelY: 20 },
+    slider: { clearance: 10, height: 61, iconY: 7, inkTop: 2, labelY: 14 },
     // art: the switch's size.
     switch: { height: 16, width: 32 },
-    // The switch's inset from the row's right: far enough in that the widest state word (Hidden)
-    // centred under it ends on the row's right edge.
-    switchInset: 15,
-    // The state word under a switch (On, Off, Shown, Hidden): its ink centred across the switch.
-    switchState: { align: "switchCentre" },
     // The slider's track: its top and height, and art: the knob's size.
-    track: { dy: 44, height: 10, knobHeight: 16, knobWidth: 10 },
+    track: { dy: 38, height: 10, knobHeight: 16, knobWidth: 10 },
   },
 } as const;
 

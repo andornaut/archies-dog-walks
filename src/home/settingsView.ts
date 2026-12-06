@@ -32,7 +32,6 @@ import {
   settingsFooterFaces,
   type SettingsLayout,
   settingsNoteFit,
-  switchStateCentre,
   type VolumeKey,
   volumePercent,
   volumeSteps,
@@ -158,7 +157,7 @@ export function settingsNoteLines(
 // line's ink centres (inkCentre) or where its widest line's advance ends (right), and capTop its
 // first line's capitals' top, its lines a font line apart.
 export interface SettingsText {
-  readonly anchor: "ink" | "inkCentre" | "pen" | "right";
+  readonly anchor: "ink" | "inkRight" | "pen" | "right";
   readonly capTop: number;
   readonly colour: number;
   readonly font: "body" | "title";
@@ -316,14 +315,14 @@ function controlRow(
     texts: [
       ...view.texts,
       {
-        // Its ink centred on the switch (switchStateCentre).
-        anchor: "inkCentre",
+        // State ink and the switch face end at the same value column independently.
+        anchor: "inkRight",
         capTop: control.y + control.height + SETTINGS_SWITCH_GAP,
         colour: PALETTE[look.text],
         font: "title",
         lines: [word],
         scale: TEXT_SCALE,
-        x: switchStateCentre(control),
+        x: control.x + control.width,
       },
     ],
   };
@@ -364,7 +363,7 @@ function sliderRow(
     slider: { disabled: !active, percent, step: steps },
     texts: [
       { ...title, anchor: "ink", lines: [words[row.label]], x: x + LABEL.dx },
-      { ...title, anchor: "right", lines: [value], x: slider.x + slider.width },
+      { ...title, anchor: "inkRight", lines: [value], x: slider.x + slider.width },
     ],
   };
 }

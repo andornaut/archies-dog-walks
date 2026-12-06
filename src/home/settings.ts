@@ -31,6 +31,7 @@ import {
   ROWS_PAGE_LAYOUT,
   SEPARATOR,
   SEPARATOR_BAND,
+  separatorBetween,
   TEXT_SCALE,
   TEXT_STYLE,
   textOnLines,
@@ -98,7 +99,7 @@ export type SettingsRowShape =
 interface SettingsRowLayout {
   // The switch's face, or null on a slider row.
   control: Rect | null;
-  // The label's first capitals' row, centred with its note on a switch row.
+  // The label's first capitals' row above its note.
   labelY: number;
   // The note's first line's capitals' top, or null on a slider row.
   noteY: number | null;
@@ -129,9 +130,9 @@ export interface SettingsFonts {
 // Offsets from a row's top-left corner, every text at 2x. Each row has its 24×24 icon centred on
 // its title-font label's capitals, ICON_LABEL_GAP before the label's first ink column
 // (iconBesideLabel). A switch row has its note under them in body text,
-// LABEL_HELP_GAP clear rows under the label font's lowest ink (helpCapDy), from the icon's
+// LABEL_HELP_GAP clear rows under the label font's lowest ink (helpCapDy), from the shared
 // label column, wrapped onto up to note.lines lines.
-// A switch sits at the upper right with its state word below, centred on it.
+// A switch and its state ink independently end at the shared value edge.
 // Sliders place the percentage on the label line and the track
 // below it, from the labels' column to the row's right inset. A row spans the page's rows'
 // column (ROWS_PAGE_LAYOUT).
@@ -147,8 +148,6 @@ export const SETTINGS_ROW = {
   pad: ROW.pad,
   slider: ROW.slider,
   switch: ROW.switch,
-  switchInset: ROW.switchInset,
-  switchState: ROW.switchState,
   track: ROW.track,
   width: ROWS_PAGE_LAYOUT.column.width,
 } as const;
@@ -183,25 +182,11 @@ export function settingsNoteFit() {
 
 // Both form pages use the same compact switch and state stack.
 export const SETTINGS_SWITCH_GAP = 6;
-const SETTINGS_SWITCH_PAD = 4;
+// Compact field groups use one shared separator band, with no outer or per-field top gap.
+const SETTINGS_FIELD_CLEARANCE = ICON_LABEL_GAP;
 
-// The x a switch's state word's ink centres on, by the row's switchState rule.
-const STATE_CENTRES: Record<
-  (typeof SETTINGS_ROW)["switchState"]["align"],
-  (control: Pick<Rect, "width" | "x">) => number
-> = {
-  // The switch's centre.
-  switchCentre: (control) => control.x + control.width / 2,
-};
-
-export function switchStateCentre(control: Pick<Rect, "width" | "x">): number {
-  return STATE_CENTRES[SETTINGS_ROW.switchState.align](control);
-}
-
-// Switch rows as Game Kit form rows across the rows' column, on the page's art-pixel grid, as tall
-// as the list's height: the label's column ICON_LABEL_GAP after an icon's, the switch switchInset
-// in from the row's right, centred in a value column that reaches the row's pad, and icon.dy
-// down, its state word SETTINGS_SWITCH_GAP under it and centred on it (switchState), and the rows a
+// Switch rows share the content column and fixed right value edge. State ink and the
+// painted switch end independently at that edge, SETTINGS_SWITCH_GAP apart vertically; rows have a
 // separator and its clearance apart (SEPARATOR_BAND). The list's pad leaves a slider's track to
 // the row's pad. Cheats' rows, which carry no icon, take it as it is; the game draws every label
 // and state word itself.
@@ -214,17 +199,18 @@ export const SWITCH_ROWS: Omit<FormRowLayout, "height"> = {
   value: {
     gap: SETTINGS_SWITCH_GAP,
     offset: SETTINGS_ROW.icon.dy,
-    state: "center",
-    track: SETTINGS_ROW.switch.width + 2 * (SETTINGS_ROW.switchInset - SETTINGS_ROW.pad),
+    state: "end",
+    track: SETTINGS_ROW.switch.width,
   },
 };
 
-// Settings centres the value stack in each row, with just the separator between targets.
+// The field flow owns spacing; the Kit list projects each target without adding another gap.
 export function settingsFormRows(title: FontMetrics, height: number): FormRowLayout {
   return {
     ...SWITCH_ROWS,
     align: "center",
-    gap: SEPARATOR.height,
+    // settingsLayout supplies the shared separator gaps for each row explicitly.
+    gap: 0,
     height,
     icon: { size: SETTINGS_ICON_SIZE, slot: SETTINGS_ICON_SIZE },
     value: {
@@ -289,9 +275,9 @@ function rowHeight(fonts: SettingsFonts, shape: SettingsRowShape): number {
   const content = Math.max(stack.height, switchStackHeight(fonts.title));
   const top =
     shape.noteLines === 0
-      ? SETTINGS_SWITCH_PAD
-      : Math.max(SETTINGS_SWITCH_PAD, noteCapFloor(fonts, 0) - stack.iconRise - stack.labelToNote);
-  return Math.max(MIN_PRESS, content + top + SETTINGS_SWITCH_PAD);
+      ? 0
+      : Math.max(0, noteCapFloor(fonts, 0) - stack.iconRise - stack.labelToNote);
+  return Math.max(MIN_PRESS, content + top);
 }
 
 function switchRect(title: FontMetrics, row: Rect, width: number): Rect {
@@ -299,7 +285,7 @@ function switchRect(title: FontMetrics, row: Rect, width: number): Rect {
   return {
     height,
     width,
-    x: row.x + row.width - SETTINGS_ROW.switchInset - width,
+    x: row.x + row.width - SETTINGS_ROW.pad - width,
     y: row.y + Math.floor((row.height - switchStackHeight(title)) / 2),
   };
 }
@@ -362,9 +348,10 @@ export function settingsLayout(
     const rect = { height: rowHeight(fonts, shape), width: column.width, x: column.x, y: rowY };
     const bottom = rect.y + rect.height;
     if (i < shapes.length - 1) {
-      separators.push({ height: SEPARATOR.height, width: rect.width, x: rect.x, y: bottom });
+      const separator = separatorBetween({ ...rect, clearance: SETTINGS_FIELD_CLEARANCE }, bottom);
+      separators.push(separator.line);
+      rowY = separator.next;
     }
-    rowY = bottom + SEPARATOR.height;
     if (shape.kind === "switch") {
       return { ...switchRowContent(fonts, shape, rect), rect };
     }

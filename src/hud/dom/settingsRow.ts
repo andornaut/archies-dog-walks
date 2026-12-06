@@ -74,8 +74,7 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
       row.texts.forEach((text, i) => {
         const face = placed.switch;
         let anchored = text;
-        let shift = 0;
-        if (text.anchor === "inkCentre" && face !== undefined && toggle !== undefined) {
+        if (text.anchor === "inkRight" && face !== undefined && toggle !== undefined) {
           const placed = placeSwitchState(
             {
               face,
@@ -84,18 +83,16 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
               right: row.rect.x + row.rect.width - SETTINGS_ROW.pad,
               scale,
             },
-            { ...text, centreX: text.x, text: text.lines[0] ?? "" },
+            { ...text, text: text.lines[0] ?? "" },
             toggle,
           );
-          shift = placed.shift;
           anchored = {
             ...text,
             capTop: placed.capTop,
-            x: placed.centreX,
           };
         }
         texts[i]?.update(anchored);
-        texts[i]?.place(scale, row.rect, shift);
+        texts[i]?.place(scale, row.rect);
       });
     },
     texts: texts.map(({ element }) => element),
@@ -162,7 +159,7 @@ function switchPart(
       const row = view();
       element.toggleAttribute("data-ui-pressed", row.pressed);
       let face = placed.switch;
-      const state = row.texts.find((text) => text.anchor === "inkCentre");
+      const state = row.texts.find((text) => text.anchor === "inkRight");
       if (row.description !== "" && face !== undefined && state !== undefined) {
         const y = gridY(scale, state.capTop - SETTINGS_ROW.switch.height - SETTINGS_SWITCH_GAP);
         control.value.style.top = `${y - face.y}px`;

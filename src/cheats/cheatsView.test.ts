@@ -174,11 +174,11 @@ describe("Cheats layout", () => {
       centre: "left",
       centreX: rect.x + SETTINGS_CARD.row.icon.dx,
     });
-    // The state word's ink is centred on the switch.
+    // The state ink and switch end independently at the shared value edge.
     expect(invincible!.texts[1]).toMatchObject({
       capTop: sw.y + dy + sw.height + SETTINGS_SWITCH_GAP,
-      centre: "ink",
-      centreX: sw.x + sw.width / 2,
+      centre: "left",
+      centreX: sw.x + sw.width - MEASURE.inkWidth("title", words.settings.off),
       text: words.settings.off,
     });
     const on = view({ ...HOME, next: { ...HOME.next, invincible: true } }).rows.find(

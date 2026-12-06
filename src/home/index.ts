@@ -134,7 +134,6 @@ export {
   SWITCH_ROWS,
   switchRowContent,
   switchRowHeight,
-  switchStateCentre,
   VOLUME_STEPS,
   type VolumeKey,
   volumeStepForKey,

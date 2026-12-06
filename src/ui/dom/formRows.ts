@@ -11,19 +11,17 @@ import {
   artPixel,
   deviceY,
   type DomScale,
-  exactDeviceX,
   exactDeviceY,
   fontPixel,
   gridX,
   gridY,
   lineInk,
-  wholeArtPixels,
 } from "../index.ts";
 import type { DomArtSource } from "./artElements.ts";
 import { cutDomFrame } from "./domCuts.ts";
 import { type DomTextLine, shownText } from "./pixelLine.ts";
 
-// Keep the switch over its state ink, with their union ending at the row's right inset.
+// Place the switch face and the state ink independently against the fixed value edge.
 // Both pages use the painted switch's whole-art-pixel geometry at fractional viewport fits.
 export function placeSwitchState(
   context: {
@@ -33,22 +31,19 @@ export function placeSwitchState(
     readonly right: number;
     readonly scale: DomScale;
   },
-  text: Pick<DomTextLine, "capTop" | "centreX" | "font" | "scale" | "text">,
+  text: Pick<DomTextLine, "capTop" | "font" | "scale" | "text">,
   toggle: HTMLElement,
-): { readonly capTop: number; readonly centreX: number; readonly shift: number } {
+): { readonly capTop: number; readonly penLeft: number } {
   const { face, font, gap, right, scale } = context;
   const deviceUnit = scale.unit * scale.dpr;
   const ink = lineInk(font, shownText(text.font, text.text), fontPixel(scale, text.scale));
-  const inkWidth = ink.right - ink.left;
-  const centre = gridX(scale, right) - Math.max(face.width, inkWidth) / 2;
-  const inkLeft = centre - inkWidth / 2;
+  const rightEdge = gridX(scale, right);
   toggle.style.position = "relative";
-  toggle.style.left = `${Math.round(centre - face.width / 2) - face.x}px`;
+  toggle.style.left = `${rightEdge - face.width - face.x}px`;
   const cap = face.y + face.height + deviceY(scale, gap);
   return {
     capTop: text.capTop + (cap - exactDeviceY(scale, text.capTop)) / deviceUnit,
-    centreX: text.centreX + (centre - exactDeviceX(scale, text.centreX)) / deviceUnit,
-    shift: Math.round(inkLeft) - wholeArtPixels(scale, inkLeft),
+    penLeft: rightEdge - ink.right,
   };
 }
 

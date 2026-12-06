@@ -16,7 +16,7 @@ import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../save/settings.ts";
 import { fontFileMetrics, fontInkRows, gameFont, inkWidth } from "../testing/fontInk.ts";
 import { blockPlace, shownText } from "../ui/dom/pixelLine.ts";
-import { deviceX, domScale, fontPixel } from "../ui/domScale.ts";
+import { domScale, fontPixel, gridX } from "../ui/domScale.ts";
 import { lineInk } from "../ui/lineInk.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { PAGE_LAYOUT, pageBack, ROWS_PAGE_LAYOUT } from "../ui/pageLayout.ts";
@@ -29,7 +29,6 @@ import {
   SETTINGS_SWITCH_GAP,
   settingsFormRows,
   settingsLayout,
-  switchStateCentre,
 } from "./settings.ts";
 import {
   SETTING_ROWS,
@@ -148,19 +147,19 @@ describe("settingsView", () => {
         const state = row.texts.at(-1)!;
         expect(state.capTop - art.y - SETTINGS_CARD.row.switch.height).toBe(SETTINGS_SWITCH_GAP);
         expect(state).toMatchObject({
-          anchor: "inkCentre",
-          x: art.x + SETTINGS_CARD.row.switch.width / 2,
+          anchor: "inkRight",
+          x: art.x + SETTINGS_CARD.row.switch.width,
         });
       }
     }
   });
 
-  it("keeps each centred switch stack on the common value column", () => {
-    const { switch: art, switchInset } = SETTINGS_CARD.row;
+  it("keeps each switch face on the fixed value column", () => {
+    const { pad, switch: art } = SETTINGS_CARD.row;
     for (const row of view({}).rows.filter(({ kind }) => kind === "switch")) {
       expect(switchOf(row.rect)).toEqual({
         ...art,
-        x: row.rect.x + row.rect.width - switchInset - art.width,
+        x: row.rect.x + row.rect.width - pad - art.width,
         y:
           row.rect.y +
           Math.floor(
@@ -175,27 +174,27 @@ describe("settingsView", () => {
   });
 
   // The switch's centre from its kit list's place and the row's switchState rule.
-  it.each([1, 2, 3])("centres each state word's ink on its switch at DPR %d", (dpr) => {
+  it.each([1, 2, 3])("ends each state word at the fixed value edge at DPR %d", (dpr) => {
     const scale = domScale(dpr, { height: SCREEN_CONFIG.height, width: 360, x: 0, y: 0 });
     const font = gameFont("font-title");
     for (const on of [false, true]) {
       const settings = { ...DEFAULT_SETTINGS, fpsCounter: on, muted: !on, reducedMotion: on };
       for (const row of view({ settings }).rows.filter(({ kind }) => kind === "switch")) {
         const art = switchOf(row.rect);
-        const centre = (deviceX(scale, art.x) + deviceX(scale, art.x + art.width)) / 2;
+        const right = gridX(scale, art.x + art.width);
         const state = row.texts.at(-1)!;
         const ink = lineInk(font, shownText("title", state.lines[0]!), 1);
         const pixel = fontPixel(scale, state.scale);
         const left = blockPlace(font, scale, state).runs[0]!.left;
-        const inkCentre = left + ((ink.left + ink.right) * pixel) / 2;
-        expect(Math.abs(inkCentre - centre), `${row.key} ${String(on)}`).toBeLessThanOrEqual(
+        const inkRight = left + ink.right * pixel;
+        expect(Math.abs(inkRight - right), `${row.key} ${String(on)}`).toBeLessThanOrEqual(
           dpr === 1 ? 0 : pixel / 2,
         );
       }
     }
   });
 
-  it("keeps the widest state word's ink centred on a switch within the rows' column", () => {
+  it("keeps the widest right-aligned state ink inside the rows' column", () => {
     const words = gameData.menuText.settings;
     const widest = Math.max(
       ...[words.on, words.off, words.shown, words.hidden].map((word) =>
@@ -204,7 +203,7 @@ describe("settingsView", () => {
     );
     const { column } = ROWS_PAGE_LAYOUT;
     const art = switchOf({ height: 48, width: column.width, x: column.x, y: 0 });
-    expect(switchStateCentre(art) + widest / 2).toBeLessThanOrEqual(column.x + column.width);
+    expect(art.x + art.width - widest).toBeGreaterThanOrEqual(column.x);
   });
 
   it.each([false, true])(

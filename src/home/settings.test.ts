@@ -39,7 +39,6 @@ import {
   settingsNoteFit,
   type SettingsRowShape,
   setVolumeSteps,
-  switchStateCentre,
   volumeStepForKey,
   volumeSteps,
 } from "./settings.ts";
@@ -174,10 +173,10 @@ function rowParts(i: number): [string, Rect][] {
   const noteY = placed.noteY ?? 0;
   const lines = fitted?.lines ?? [];
   const control = placed.control ?? rect;
-  // Each state word, its ink centred on the switch (switchStateCentre).
+  // Each state word ends at the same value edge as the switch.
   const states = (row.kind === "switch" ? row.states : []).map((word): [string, Rect] => {
     const ink = labelInk("font-title", word, 0, control.y + control.height + SETTINGS_SWITCH_GAP);
-    return [`state ${word}`, { ...ink, x: switchStateCentre(control) - ink.width / 2 }];
+    return [`state ${word}`, { ...ink, x: control.x + control.width - ink.width }];
   });
   // A note line's rows run from its capitals to the font's lowest ink, descenders included.
   const noteInk = (line: string, n: number): Rect => {
@@ -226,30 +225,28 @@ describe("the Settings page", () => {
   it.each<[string, readonly number[], readonly number[]]>([
     ["the rows' column", [rows[0]!.rect.x, rows[0]!.rect.x + rows[0]!.rect.width], [8, 338]],
     ["the body's top", [layout.rowsViewport.y], [87]],
-    ["a switch's columns", [switchFace.x, switchFace.x + switchFace.width], [291, 323]],
+    ["a switch's columns", [switchFace.x, switchFace.x + switchFace.width], [298, 330]],
     ["a slider's track", [layout.track.x, layout.track.x + layout.track.width], [42, 330]],
     ["the version label's lowest ink", [layout.buildLabelY + bodyFont.capHeight * 2], [434]],
   ])("places %s as Art's guide states", (_, placed, art) => {
     expect(placed).toEqual(art);
   });
 
-  // Every switch row's state words, each as drawn: centred under the switch, at the gap below it,
+  // Every switch row's state words end at the fixed value edge, at the gap below its face,
   // inside the row and clear of the label and note column.
   it.each(
     SHIPPED_ROWS.flatMap((row, i) =>
       row.kind === "switch" ? row.states.map((word) => [row.label, word, i] as const) : [],
     ),
-  )("sets the %s row's %s state centred under its switch", (_, word, i) => {
+  )("right-aligns the %s row's %s state with its switch", (_, word, i) => {
     const parts = new Map(rowParts(i));
     const left = [...parts]
       .filter(([name]) => name === "icon" || name === "label" || name.startsWith("note"))
       .map(([, box]) => box);
     const control = parts.get("control")!;
     const state = parts.get(`state ${word}`)!;
-    expect(state.x + state.width / 2).toBe(control.x + control.width / 2);
-    expect(control.x + control.width).toBe(
-      rows[i]!.rect.x + SETTINGS_ROW.width - SETTINGS_ROW.switchInset,
-    );
+    expect(state.x + state.width).toBe(control.x + control.width);
+    expect(control.x + control.width).toBe(rows[i]!.rect.x + SETTINGS_ROW.width - SETTINGS_ROW.pad);
     expect(state.y - control.y - control.height).toBe(SETTINGS_SWITCH_GAP);
     const row = rows[i]!.rect;
     const leftTop = Math.min(...left.map((part) => part.y));
@@ -258,7 +255,7 @@ describe("the Settings page", () => {
       const note = parts.get("note line 1")!;
       expect(state.y + state.height).toBeLessThan(note.y);
       expect(control.y).toBe(row.y);
-      expect(row.y + row.height - leftBottom).toBe(4);
+      expect(row.y + row.height - leftBottom).toBe(0);
     } else {
       expect(Math.abs(leftTop - row.y - (row.y + row.height - leftBottom))).toBeLessThanOrEqual(1);
       expect(
@@ -300,9 +297,9 @@ describe("the Settings page", () => {
         height: SEPARATOR.height,
         width: rect.width,
         x: rect.x,
-        y: above.y + above.height,
+        y: above.y + above.height + ICON_LABEL_GAP,
       });
-      expect(rect.y).toBe(line.y + line.height);
+      expect(rect.y).toBe(line.y + line.height + ICON_LABEL_GAP);
     });
   });
 

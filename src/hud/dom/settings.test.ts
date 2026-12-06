@@ -45,7 +45,7 @@ function fixture(install = false, width = 360, dpr = 1) {
         : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
     ),
   );
-  const view = (steps = false, kind: InstallStepsKind = "ios") =>
+  const view = (steps = false, kind: InstallStepsKind = "ios", settings = DEFAULT_SETTINGS) =>
     settingsView(
       measure,
       {
@@ -60,7 +60,7 @@ function fixture(install = false, width = 360, dpr = 1) {
         dim: SCREEN_LAYOUT.screen,
         focus: null,
         pressed: undefined,
-        settings: DEFAULT_SETTINGS,
+        settings,
         steps: steps ? { ...installStepsLayout(overlayRegion("home"), 1), kind } : undefined,
       },
     );
@@ -386,20 +386,17 @@ it.each([
       gridX(scale, rect.x) -
       pixels(row, "--ui-form-switch-end") +
       Number.parseFloat(switchNode.style.left!);
-    const switchCentre = switchRight - pixels(row, "--ui-switch-width") / 2;
     const value = row.children.find((part) => part.classList.contains("ui-form-row-value"))!;
     const shift = Number.parseFloat(value.style.top ?? "0");
     const switchBottom =
       pixels(row, "--ui-form-value-offset") + shift + pixels(row, "--ui-switch-height");
     const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
     const ink = fontInk("font-title", { scale: 1 }, word);
-    const inkCentre =
-      Number.parseFloat(span.style.left!) + ((ink.left + ink.right) * fontPixel) / 2;
     const capTop =
       Number.parseFloat(span.style.top!) + capRows(gameFont("font-title"), "title") * fontPixel;
-    expect(Math.abs(inkCentre - switchCentre)).toBeLessThanOrEqual(0.5);
     const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;
-    expect(Math.max(inkRight, switchRight)).toBe(right);
+    expect(inkRight).toBe(right);
+    expect(switchRight).toBe(right);
     expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
   });
   const sliders = element.all().filter((part) => part.getAttribute("role") === "slider");
@@ -419,6 +416,15 @@ it.each([
       pixels(row, "--ui-slider-thumb-top") +
       pixels(row, "--ui-slider-thumb-height") +
       Number.parseFloat(track.style.translate!.split(" ")[1]!);
+    const valueWord = shownText("title", sliderViews[i]!.texts[1]!.lines[0]!);
+    const valueSpan = row
+      .all()
+      .find((node) => node.textContent === valueWord && node.style.fontSize !== undefined)!;
+    const valuePixel = Number.parseFloat(valueSpan.style.fontSize!) / WEB_FONT_EM;
+    const valueInk = fontInk("font-title", { scale: valuePixel }, valueWord);
+    expect(Number.parseFloat(valueSpan.style.left!) + valueInk.right).toBe(
+      gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) - gridX(scale, rect.x),
+    );
     expect(iconInkTop).toBeCloseTo(
       deviceY(scale, rect.y + SETTINGS_ROW.slider.clearance) - gridY(scale, rect.y),
     );
@@ -564,3 +570,39 @@ it("shows the selected manual-copy field in the same footer and restores Copy on
   expect(doc.activeElement).toBe(copy);
   shown.destroy();
 });
+
+it.each([
+  [360, 1],
+  [390, 2.625],
+  [575, 1],
+])(
+  "keeps the FPS face and changing state ink on the same fixed right edge at %i/DPR%f",
+  async (width, dpr) => {
+    const { element, scale, shown, view } = fixture(false, width, dpr);
+    await vi.waitFor(() => expect(shown.accepts()).toBe(true));
+    const row = element
+      .all()
+      .filter((node) => node.getAttribute("role") === "switch")
+      .at(-1)!;
+    const toggle = row.all().find((node) => node.classList.contains("ui-switch"))!;
+    const facePositions = [];
+    for (const fpsCounter of [false, true, false]) {
+      const current = view(false, "ios", { ...DEFAULT_SETTINGS, fpsCounter });
+      shown.update(current, null);
+      const word = shownText(
+        "title",
+        fpsCounter ? gameData.menuText.settings.shown : gameData.menuText.settings.hidden,
+      );
+      const span = row
+        .all()
+        .find((node) => node.textContent === word && node.style.fontSize !== undefined)!;
+      const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
+      const ink = fontInk("font-title", { scale: pixel }, word);
+      const edge = gridX(scale, 330) - gridX(scale, current.rows.at(-1)!.rect.x);
+      expect(Number.parseFloat(span.style.left!) + ink.right).toBe(edge);
+      facePositions.push(toggle.style.left);
+    }
+    expect(new Set(facePositions).size).toBe(1);
+    shown.destroy();
+  },
+);

@@ -19,7 +19,6 @@ import {
   SETTINGS_SWITCH_GAP,
   switchRowContent,
   switchRowHeight,
-  switchStateCentre,
 } from "../home/index.ts";
 import { dollarText } from "../presentation/index.ts";
 import {
@@ -488,8 +487,8 @@ function rowView(measure: PanelMeasure, row: CheatLine, rect: Rect): CheatRowVie
           {
             ...line,
             capTop: control.y + control.height + SETTINGS_SWITCH_GAP,
-            centre: "ink",
-            centreX: switchStateCentre(control),
+            centre: "left",
+            centreX: control.x + control.width - measure.inkWidth("title", row.value),
             text: row.value,
           },
         ],
