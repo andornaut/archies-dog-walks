@@ -143,3 +143,4 @@ Reference: [Screens and UI](../../src/README.md#screens-and-ui), [Assets](../../
 | adw-0295 | Keep the Pet Shop right-aligned in Firefox                            | [adw-0295.md](../work/adw-0295.md) |
 | adw-0298 | Open the Start Menu with Escape                                       | [adw-0298.md](../work/adw-0298.md) |
 | adw-0304 | Show active renderer diagnostics in Settings                          | [adw-0304.md](../work/adw-0304.md) |
+| adw-0305 | Move Settings Install beside Back                                     | [adw-0305.md](../work/adw-0305.md) |
