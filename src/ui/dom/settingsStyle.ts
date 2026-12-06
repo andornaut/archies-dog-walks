@@ -25,7 +25,7 @@ export const SETTINGS_STYLE = `
   padding-inline:var(--adw-settings-copy-pad);pointer-events:auto;text-decoration:underline}
 .adw-settings-graphics .adw-settings-copy:is(:focus-visible,[data-ui-pressed]){
   color:var(--adw-ink);text-decoration-thickness:.15em}
-.adw-settings-graphics .adw-settings-copy:focus-visible{outline:1px solid currentColor;outline-offset:-1px}
+.adw-settings-graphics .adw-settings-copy:focus-visible{outline:none}
 .adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face{
   forced-color-adjust:auto;background:transparent;color:inherit}
 .adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face>[aria-hidden=true]{opacity:1}
