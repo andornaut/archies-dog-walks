@@ -2,7 +2,7 @@ import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/insta
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../../buildLabel.ts";
-import { gameData, LABEL_ICON, SETTINGS_CARD } from "../../data/index.ts";
+import { gameData, LABEL_ICON, ROWS_PAGE, SETTINGS_CARD } from "../../data/index.ts";
 import { overlayRegion } from "../../home/homeBar.ts";
 import {
   installStepsLayout,
@@ -14,7 +14,7 @@ import { SETTING_ROWS, type SettingsMeasure, settingsView } from "../../home/set
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../../save/settings.ts";
 import { FakeDocument, type FakeElement, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
-import { fontFileMetrics, fontInk, gameFont } from "../../testing/fontInk.ts";
+import { fontFileMetrics, fontInk, fontInkRows, gameFont } from "../../testing/fontInk.ts";
 import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
 import { artPixel, deviceY, domScale, gridRect, gridX, gridY } from "../../ui/domScale.ts";
@@ -430,35 +430,34 @@ it.each([
   [575, 1],
   [390, 2.625],
   [360, 1],
-])(
-  "centres the projected version and graphics group over Back at width %i and DPR %f",
-  (width, dpr) => {
-    const { element, scale, shown, view } = fixture(false, width, dpr);
-    const current = view();
-    const label = element.all().find((node) => node.textContent === current.build.text)!;
-    const graphics = element
-      .all()
-      .find((node) => node.classList.contains("adw-settings-graphics"))!;
-    const summary = element.all().find((node) => node.getAttribute("role") === "status")!;
-    const pixel = Number.parseFloat(graphics.style.fontSize!) / 8;
-    const bounds = (node: typeof label) => {
-      const ink = fontInk("font-body", { scale: 1 }, node.textContent ?? "");
-      const left = Number.parseFloat(graphics.style.left!) + Number.parseFloat(node.style.left!);
-      return { left: left + ink.left * pixel, right: left + ink.right * pixel };
-    };
-    const buildInk = bounds(label);
-    const summaryInk = bounds(summary);
-    const centre =
-      summaryInk.left >= buildInk.right
-        ? (buildInk.left + summaryInk.right) / 2
-        : (buildInk.left + buildInk.right) / 2;
-    const footer = gridRect(scale, current.page.back.rect);
-    expect(Math.abs(centre - footer.left - footer.width / 2)).toBeLessThanOrEqual(
-      artPixel(scale) / 2 + 0.5,
-    );
-    shown.destroy();
-  },
-);
+])("centres each projected metadata line over Back at width %i and DPR %f", (width, dpr) => {
+  const { element, scale, shown, view } = fixture(false, width, dpr);
+  const current = view();
+  const label = element.all().find((node) => node.textContent === current.build.text)!;
+  const graphics = element.all().find((node) => node.classList.contains("adw-settings-graphics"))!;
+  const summary = element.all().find((node) => node.getAttribute("role") === "status")!;
+  const pixel = Number.parseFloat(graphics.style.fontSize!) / 8;
+  const bounds = (node: typeof label) => {
+    const ink = fontInk("font-body", { scale: 1 }, node.textContent ?? "");
+    const left = Number.parseFloat(graphics.style.left!) + Number.parseFloat(node.style.left!);
+    return { left: left + ink.left * pixel, right: left + ink.right * pixel };
+  };
+  const top = (node: typeof label) => Number.parseFloat(node.style.top!);
+  const buildRows = fontInkRows("font-body", { scale: pixel }, label.textContent ?? "");
+  const summaryRows = fontInkRows("font-body", { scale: pixel }, summary.textContent ?? "");
+  expect(top(summary) + summaryRows.top - top(label) - buildRows.bottom).toBe(
+    deviceY(scale, ROWS_PAGE.bodyFoot),
+  );
+  const buildInk = bounds(label);
+  const summaryInk = bounds(summary);
+  const footer = gridRect(scale, current.page.back.rect);
+  for (const ink of [buildInk, summaryInk]) {
+    expect(
+      Math.abs((ink.left + ink.right) / 2 - footer.left - footer.width / 2),
+    ).toBeLessThanOrEqual(artPixel(scale) / 2 + 0.5);
+  }
+  shown.destroy();
+});
 
 it.each([
   [360, 2],

@@ -14,7 +14,6 @@ it.each([344, 372])(
     };
     const context = { bottom: 80, foot: 12, gap: 8, target: 48, underline: 4, width };
     const placed = graphicsFooterPlacement(context, ink);
-    expect(placed.inline).toBe(width === 372);
     const summaryTop = placed.summary.top + ink.summary.top;
     const summaryBottom = placed.summary.top + ink.summary.bottom;
     const copyTop = placed.copy.top + ink.copy.top;
@@ -24,9 +23,7 @@ it.each([344, 372])(
     expect(placed.copyTarget.height).toBe(48);
     expect(placed.copyTarget.top).toBeLessThanOrEqual(copyTop);
     expect(placed.copyTarget.top + placed.copyTarget.height).toBeGreaterThanOrEqual(copyBottom);
-    if (!placed.inline) {
-      expect(summaryTop - placed.build.top - ink.build.bottom).toBe(context.gap);
-    }
+    expect(summaryTop - placed.build.top - ink.build.bottom).toBe(context.gap);
     for (const key of ["build", "summary"] as const) {
       expect(placed[key].left + ink[key].left).toBeGreaterThanOrEqual(0);
       expect(placed[key].left + ink[key].left + ink[key].width).toBeLessThanOrEqual(width);

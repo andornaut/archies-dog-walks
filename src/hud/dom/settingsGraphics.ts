@@ -13,6 +13,7 @@ import {
 } from "../../ui/dom/index.ts";
 import {
   artPixel,
+  deviceY,
   fontPixel,
   gridRect,
   gridY,
@@ -99,7 +100,7 @@ export function settingsGraphics(
       {
         bottom: box.height,
         foot,
-        gap: ROWS_PAGE_LAYOUT.bodyFoot * artPixel(scale),
+        gap: deviceY(scale, ROWS_PAGE_LAYOUT.bodyFoot),
         target: gridY(scale, MIN_PRESS),
         underline: 2 * pixel,
         width: box.width,

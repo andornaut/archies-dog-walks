@@ -18,8 +18,8 @@ export function graphicsTextInk(font: BitmapFont, pixel: number, text: string) {
 
 type Ink = ReturnType<typeof graphicsTextInk>;
 
-// The copy underline ends one page-foot clearance above the actions. Version and graphics
-// share a centred line when their actual rendered ink fits; otherwise the same gap stacks them.
+// The copy underline ends one page-foot clearance above the actions. Three independent
+// full-size lines share the same visible gap and centre across the footer.
 export function graphicsFooterPlacement(
   context: {
     readonly bottom: number;
@@ -35,27 +35,19 @@ export function graphicsFooterPlacement(
   const copyTop = copyBottom - ink.copy.bottom + ink.copy.top;
   const summaryBottom = copyTop - context.gap;
   const summaryTop = summaryBottom - ink.summary.bottom + ink.summary.top;
-  const inline = ink.build.width + context.gap + ink.summary.width <= context.width;
-  const buildTop = inline
-    ? summaryTop
-    : summaryTop - context.gap - ink.build.bottom + ink.build.top;
-  const groupWidth = ink.build.width + context.gap + ink.summary.width;
-  const buildLeft = inline
-    ? (context.width - groupWidth) / 2
-    : (context.width - ink.build.width) / 2;
+  const buildTop = summaryTop - context.gap - ink.build.bottom + ink.build.top;
   return {
-    build: { left: buildLeft - ink.build.left, top: buildTop - ink.build.top },
+    build: {
+      left: (context.width - ink.build.width) / 2 - ink.build.left,
+      top: buildTop - ink.build.top,
+    },
     copy: {
       left: (context.width - ink.copy.width) / 2 - ink.copy.left,
       top: copyBottom - ink.copy.bottom,
     },
     copyTarget: { height: context.target, top: context.bottom - context.target },
-    inline,
     summary: {
-      left:
-        (inline
-          ? buildLeft + ink.build.width + context.gap
-          : (context.width - ink.summary.width) / 2) - ink.summary.left,
+      left: (context.width - ink.summary.width) / 2 - ink.summary.left,
       top: summaryTop - ink.summary.top,
     },
   };
