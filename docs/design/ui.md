@@ -145,3 +145,4 @@ Reference: [Screens and UI](../../src/README.md#screens-and-ui), [Assets](../../
 | adw-0304 | Show active renderer diagnostics in Settings                          | [adw-0304.md](../work/adw-0304.md) |
 | adw-0305 | Move Settings Install beside Back                                     | [adw-0305.md](../work/adw-0305.md) |
 | adw-0306 | Copy graphics diagnostics silently                                    | [adw-0306.md](../work/adw-0306.md) |
+| adw-0307 | Match the shared Settings diagnostics layout                          | [adw-0307.md](../work/adw-0307.md) |
