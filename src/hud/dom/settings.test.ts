@@ -400,7 +400,7 @@ it.each([
     expect(Math.abs(inkCentre - switchCentre)).toBeLessThanOrEqual(0.5);
     const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;
     expect(Math.max(inkRight, switchRight)).toBe(right);
-    expect(capTop - switchBottom).toBe(SETTINGS_SWITCH_GAP * artPixel(scale));
+    expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
   });
   const sliders = element.all().filter((part) => part.getAttribute("role") === "slider");
   const sliderViews = view().rows.filter(({ kind }) => kind === "slider");

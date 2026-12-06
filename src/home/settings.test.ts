@@ -254,12 +254,13 @@ describe("the Settings page", () => {
     const row = rows[i]!.rect;
     const leftTop = Math.min(...left.map((part) => part.y));
     const leftBottom = Math.max(...left.map((part) => part.y + part.height));
-    expect(Math.abs(leftTop - row.y - (row.y + row.height - leftBottom))).toBeLessThanOrEqual(1);
     if (SHIPPED_ROWS[i]?.kind === "switch" && SHIPPED_ROWS[i]?.note !== undefined) {
       const note = parts.get("note line 1")!;
       expect(state.y + state.height).toBeLessThan(note.y);
-      expect(control.y).toBeGreaterThanOrEqual(row.y);
+      expect(control.y).toBe(row.y);
+      expect(row.y + row.height - leftBottom).toBe(4);
     } else {
+      expect(Math.abs(leftTop - row.y - (row.y + row.height - leftBottom))).toBeLessThanOrEqual(1);
       expect(
         Math.abs(control.y - row.y - (row.y + row.height - state.y - state.height)),
       ).toBeLessThanOrEqual(1);

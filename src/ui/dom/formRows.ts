@@ -9,6 +9,7 @@ import type {
 
 import {
   artPixel,
+  deviceY,
   type DomScale,
   exactDeviceX,
   exactDeviceY,
@@ -43,7 +44,7 @@ export function placeSwitchState(
   const inkLeft = centre - inkWidth / 2;
   toggle.style.position = "relative";
   toggle.style.left = `${Math.round(centre - face.width / 2) - face.x}px`;
-  const cap = face.y + face.height + gap * artPixel(scale);
+  const cap = face.y + face.height + deviceY(scale, gap);
   return {
     capTop: text.capTop + (cap - exactDeviceY(scale, text.capTop)) / deviceUnit,
     centreX: text.centreX + (centre - exactDeviceX(scale, text.centreX)) / deviceUnit,

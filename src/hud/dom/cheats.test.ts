@@ -9,7 +9,7 @@ import { fontFileMetrics, fontInk, gameFont, inkWidth } from "../../testing/font
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
 import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
-import { artPixel, domScale, gridRect, gridX, gridY } from "../../ui/domScale.ts";
+import { deviceY, domScale, gridRect, gridX, gridY } from "../../ui/domScale.ts";
 import { modalTitleInk } from "../../ui/modal/titleRole.ts";
 import { TEXT_SCALE } from "../../ui/textFit.ts";
 import { showCheats } from "./cheats.ts";
@@ -249,7 +249,7 @@ it.each([
       Number.parseFloat(span.style.top!) + capRows(gameFont("font-title"), "title") * fontPixel;
     expect(Math.abs(inkCentre - switchCentre)).toBeLessThanOrEqual(0.5);
     expect(Math.max(inkRight, switchRight)).toBe(right);
-    expect(capTop - switchBottom).toBe(SETTINGS_SWITCH_GAP * artPixel(scale));
+    expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
     expect(row.getAttribute("aria-checked")).toBe(String(on));
     expect(row.hasAttribute("data-ui-form-press-dip")).toBe(false);
     shown.destroy();

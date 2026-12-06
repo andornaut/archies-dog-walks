@@ -2470,10 +2470,10 @@
             "x": 291,
             "y": 87
           },
-          "labelY": 98,
-          "noteY": 120,
+          "labelY": 100,
+          "noteY": 122,
           "rect": {
-            "height": 51,
+            "height": 53,
             "width": 330,
             "x": 8,
             "y": 87
@@ -2481,24 +2481,24 @@
         },
         {
           "control": null,
-          "labelY": 159,
+          "labelY": 161,
           "noteY": null,
           "rect": {
             "height": 73,
             "width": 330,
             "x": 8,
-            "y": 139
+            "y": 141
           }
         },
         {
           "control": null,
-          "labelY": 233,
+          "labelY": 235,
           "noteY": null,
           "rect": {
             "height": 73,
             "width": 330,
             "x": 8,
-            "y": 213
+            "y": 215
           }
         },
         {
@@ -2506,15 +2506,15 @@
             "height": 16,
             "width": 32,
             "x": 291,
-            "y": 287
+            "y": 289
           },
-          "labelY": 298,
-          "noteY": 320,
+          "labelY": 302,
+          "noteY": 324,
           "rect": {
-            "height": 71,
+            "height": 73,
             "width": 330,
             "x": 8,
-            "y": 287
+            "y": 289
           }
         },
         {
@@ -2522,19 +2522,19 @@
             "height": 16,
             "width": 32,
             "x": 291,
-            "y": 368
+            "y": 371
           },
-          "labelY": 378,
+          "labelY": 382,
           "noteY": null,
           "rect": {
             "height": 48,
             "width": 330,
             "x": 8,
-            "y": 359
+            "y": 363
           }
         }
       ],
-      "rowsContentHeight": 320,
+      "rowsContentHeight": 324,
       "rowsViewport": {
         "height": 325,
         "width": 330,
@@ -2546,25 +2546,25 @@
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 138
+          "y": 140
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 212
+          "y": 214
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 286
+          "y": 288
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 358
+          "y": 362
         }
       ],
       "track": {

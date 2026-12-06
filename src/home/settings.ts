@@ -182,7 +182,7 @@ export function settingsNoteFit() {
 }
 
 // Both form pages use the same compact switch and state stack.
-export const SETTINGS_SWITCH_GAP = 4;
+export const SETTINGS_SWITCH_GAP = 6;
 const SETTINGS_SWITCH_PAD = 4;
 
 // The x a switch's state word's ink centres on, by the row's switchState rule.
@@ -260,6 +260,16 @@ function switchStackHeight(title: FontMetrics): number {
   return SETTINGS_ROW.switch.height + SETTINGS_SWITCH_GAP + title.capHeight * TEXT_SCALE;
 }
 
+// Keep the first note ink below the value stack with one separator stroke of clearance.
+function noteCapFloor(fonts: SettingsFonts, top: number): number {
+  return (
+    top +
+    switchStackHeight(fonts.title) +
+    SEPARATOR.height +
+    (fonts.body.capTop - fonts.body.letterTop) * TEXT_SCALE
+  );
+}
+
 function labelStack(fonts: SettingsFonts, noteLines: number) {
   const capHeight = fonts.title.capHeight * TEXT_SCALE;
   const iconRise = Math.floor((SETTINGS_ICON_SIZE - capHeight) / 2);
@@ -275,11 +285,13 @@ function rowHeight(fonts: SettingsFonts, shape: SettingsRowShape): number {
   if (shape.kind === "slider") {
     return SETTINGS_ROW.slider.height;
   }
-  const content = Math.max(
-    labelStack(fonts, shape.noteLines).height,
-    switchStackHeight(fonts.title),
-  );
-  return Math.max(MIN_PRESS, content + 2 * SETTINGS_SWITCH_PAD);
+  const stack = labelStack(fonts, shape.noteLines);
+  const content = Math.max(stack.height, switchStackHeight(fonts.title));
+  const top =
+    shape.noteLines === 0
+      ? SETTINGS_SWITCH_PAD
+      : Math.max(SETTINGS_SWITCH_PAD, noteCapFloor(fonts, 0) - stack.iconRise - stack.labelToNote);
+  return Math.max(MIN_PRESS, content + top + SETTINGS_SWITCH_PAD);
 }
 
 function switchRect(title: FontMetrics, row: Rect, width: number): Rect {
@@ -301,7 +313,11 @@ export function switchRowContent(
 ) {
   const { noteLines } = shape;
   const stack = labelStack(fonts, noteLines);
-  const labelY = row.y + Math.floor((row.height - stack.height) / 2) + stack.iconRise;
+  const centredLabelY = row.y + Math.floor((row.height - stack.height) / 2) + stack.iconRise;
+  const labelY =
+    noteLines === 0
+      ? centredLabelY
+      : Math.max(centredLabelY, noteCapFloor(fonts, row.y) - stack.labelToNote);
   const noteY = noteLines === 0 ? null : labelY + stack.labelToNote;
   const control = switchRect(fonts.title, row, shape.controlWidth ?? SETTINGS_ROW.switch.width);
   if (noteY !== null) {
