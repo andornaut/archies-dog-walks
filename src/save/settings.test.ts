@@ -1,3 +1,4 @@
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -8,28 +9,9 @@ import {
   readSettings,
   type Settings,
   SETTINGS_KEYS,
-  type SettingsStorage,
 } from "./settings.ts";
 
-// A stand-in for localStorage over entries.
-function storageOf(entries = new Map<string, string>()): SettingsStorage {
-  return {
-    getItem: (key) => entries.get(key) ?? null,
-    setItem: (key, value) => {
-      entries.set(key, value);
-    },
-  };
-}
-
-// Storage the browser refuses: every read and write throws.
-const blocked: SettingsStorage = {
-  getItem: () => {
-    throw new Error("blocked");
-  },
-  setItem: () => {
-    throw new Error("blocked");
-  },
-};
+const blocked = failingLocalStorage({ unavailable: true });
 
 describe("SETTINGS_KEYS", () => {
   it("keeps each setting under its own dotted key, apart from the save", () => {
@@ -64,8 +46,11 @@ describe("decoding a stored setting", () => {
 
 describe("readSettings", () => {
   it("gives the defaults with nothing stored, reduced motion following the device", () => {
-    expect(readSettings(storageOf(), false)).toEqual(DEFAULT_SETTINGS);
-    expect(readSettings(storageOf(), true)).toEqual({ ...DEFAULT_SETTINGS, reducedMotion: true });
+    expect(readSettings(failingLocalStorage(), false)).toEqual(DEFAULT_SETTINGS);
+    expect(readSettings(failingLocalStorage(), true)).toEqual({
+      ...DEFAULT_SETTINGS,
+      reducedMotion: true,
+    });
   });
 
   it("reads each setting from its own key, a stored reduced motion over the device's", () => {
@@ -76,7 +61,7 @@ describe("readSettings", () => {
       [SETTINGS_KEYS.reducedMotion, "off"],
       [SETTINGS_KEYS.sfxVolume, "0.5"],
     ]);
-    expect(readSettings(storageOf(entries), true)).toEqual({
+    expect(readSettings(failingLocalStorage({}, entries), true)).toEqual({
       fpsCounter: true,
       musicVolume: 0.25,
       muted: true,
@@ -94,7 +79,7 @@ describe("readSettings", () => {
 describe("DeviceSettings", () => {
   it("writes only the settings that change and tells every listener until it stops", () => {
     const entries = new Map<string, string>();
-    const settings = new DeviceSettings(storageOf(entries), false);
+    const settings = new DeviceSettings(failingLocalStorage({}, entries), false);
     const listener = vi.fn();
     const off = settings.onChange(listener);
     const quiet: Settings = { ...DEFAULT_SETTINGS, musicVolume: 0, muted: true };
@@ -108,7 +93,7 @@ describe("DeviceSettings", () => {
     off();
     settings.set(DEFAULT_SETTINGS);
     expect(listener).toHaveBeenCalledOnce();
-    expect(new DeviceSettings(storageOf(entries), true).current).toEqual({
+    expect(new DeviceSettings(failingLocalStorage({}, entries), true).current).toEqual({
       ...DEFAULT_SETTINGS,
       reducedMotion: true,
     });

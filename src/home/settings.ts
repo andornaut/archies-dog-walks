@@ -1,3 +1,4 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { type FontMetrics, inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import {
@@ -48,7 +49,7 @@ export type VolumeKey = "musicVolume" | "sfxVolume";
 
 // The volume as a whole number of steps, from 0 to VOLUME_STEPS.
 export function volumeSteps(volume: number): number {
-  return Math.min(VOLUME_STEPS, Math.max(0, Math.round(volume * VOLUME_STEPS)));
+  return clamp(0, VOLUME_STEPS, Math.round(volume * VOLUME_STEPS));
 }
 
 // A volume slider's track, in screen pixels.
@@ -86,7 +87,7 @@ export function volumeStepForKey(code: string, steps: number): number | undefine
 }
 
 export function setVolumeSteps(key: VolumeKey, steps: number, settings: Settings): Settings {
-  return { ...settings, [key]: Math.min(VOLUME_STEPS, Math.max(0, steps)) / VOLUME_STEPS };
+  return { ...settings, [key]: clamp(0, VOLUME_STEPS, steps) / VOLUME_STEPS };
 }
 
 // A row as the layout needs it: its kind and, for a switch row, how many lines its
