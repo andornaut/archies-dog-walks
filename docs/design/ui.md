@@ -154,3 +154,4 @@ Reference: [Screens and UI](../../src/README.md#screens-and-ui), [Assets](../../
 | adw-0314 | Adopt the shared Game Kit form spacing                                | [adw-0314.md](../work/adw-0314.md) |
 | adw-0315 | Describe the FPS counter location in Settings                         | [adw-0315.md](../work/adw-0315.md) |
 | adw-0316 | Use shared visible clearance around content dividers                  | [adw-0316.md](../work/adw-0316.md) |
+| adw-0317 | Make Logbook statistics easier to read                                 | [adw-0317.md](../work/adw-0317.md) |
