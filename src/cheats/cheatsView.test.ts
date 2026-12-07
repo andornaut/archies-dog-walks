@@ -197,6 +197,10 @@ describe("Cheats layout", () => {
     const ink = (text: string) => lineInk(gameFont("font-title"), text.toUpperCase());
     const dividers = current.rows.flatMap((row, i) => (row.kind === "divider" ? [i] : []));
     expect(dividers).toHaveLength(3);
+    const enabled = view({ ...HOME, next: { ...HOME.next, invincible: true } });
+    expect(enabled.rows.filter(({ kind }) => kind === "divider").map(({ rect }) => rect)).toEqual(
+      dividers.map((index) => current.rows[index]!.rect),
+    );
     for (const i of dividers) {
       const before = current.rows[i - 1]!;
       const line = current.rows[i]!.rect;
@@ -207,7 +211,8 @@ describe("Cheats layout", () => {
         const paint = Math.max(
           ...before.texts.map(({ capTop, text }) => capTop + ink(text).bottom),
         );
-        expect(line.y).toBe(Math.max(above, paint + SEPARATOR.clear));
+        expect(line.y).toBe(Math.max(above, paint) + SEPARATOR.clear);
+        expect(line.y - (before.rect.y + before.rect.height)).toBe(SEPARATOR.clear);
       } else {
         expect(line.y - above).toBe(SEPARATOR.clear);
       }

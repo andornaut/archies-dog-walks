@@ -40,7 +40,6 @@ import {
   panelTitle,
   ROWS_PAGE_LAYOUT,
   selectLook,
-  SEPARATOR,
   separatorBetween,
   TEXT_SCALE,
   titleLabelInk,
@@ -380,8 +379,8 @@ function placeRows(
               }),
             )
           : rowBottom;
-      // Keep the rule clear of the switch's full row when its focus or refusal fill is visible.
-      const above = Math.max(previousPaintBottom, rowBottom - SEPARATOR.clear);
+      // Reserve clearance from the full switch face in every state, including its focus fill.
+      const above = Math.max(previousPaintBottom, rowBottom);
       const { line, next } = separatorBetween(area, above);
       placed.push(rowView(measure, row, line));
       y = next - firstPaintOffset(measure, rows[i + 1]!);
