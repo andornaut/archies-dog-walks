@@ -53,8 +53,8 @@ const layout = settingsLayout(
   fonts,
   rows.map((row) =>
     row.kind === "slider"
-      ? { kind: "slider" }
-      : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
+      ? { icon: row.icon, kind: "slider" }
+      : { icon: row.icon, kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
   ),
 );
 const STATE: SettingsState = {
@@ -212,17 +212,15 @@ describe("settingsView", () => {
       const fps = view({}, installable).rows.at(-1)!;
       expect(fps.key).toBe("fpsCounter");
       const sound = view({}).rows[0]!;
-      const caps = MEASURE.title.capHeight * TEXT_SCALE;
+
       expect(fps.icon).toMatchObject({
         key: "icon-fps-counter-panel",
         x: sound.icon?.x,
-        y: fps.texts[0]!.capTop - Math.floor((UI_FUNCTION_ICON_SIZE.standard - caps) / 2),
+        y: layout.rows[4]!.iconY,
       });
       expect(fps.texts[0]!.x - fps.icon!.x).toBe(UI_FUNCTION_ICON_SIZE.standard + ICON_LABEL_GAP);
       expect(fps.texts[0]!.x - fps.rect.x).toBe(SETTINGS_ROW.label.dx);
-      expect(fps.icon!.y - fps.rect.y).toBe(
-        Math.floor((fps.rect.height - UI_FUNCTION_ICON_SIZE.standard) / 2),
-      );
+      expect(fps.headerY).toBe(layout.rows[4]!.control!.y);
       expect(fps.texts[0]!.x).toBe(sound.texts[0]!.x);
       expect(fps.texts.at(-1)!.x).toBe(sound.texts.at(-1)!.x);
     },

@@ -182,6 +182,9 @@ export interface SettingsRowView {
   readonly icon?: SettingsArt;
   readonly key: SettingsRow["key"];
   readonly kind: SettingsRow["kind"];
+  readonly headerY: number;
+  readonly knobY?: number | undefined;
+  readonly paint: { readonly top: number; readonly bottom: number };
   readonly label: string;
   // Whether the scene holds the row's selecting state for the current contact.
   readonly pressed: boolean;
@@ -270,14 +273,14 @@ function controlRow(
             key: row.icon,
             tag: "idle",
             x: x + SETTINGS_ROW.icon.dx,
-            y:
-              labelY -
-              Math.floor((SETTINGS_ROW.icon.size - measure.title.capHeight * TEXT_SCALE) / 2),
+            y: layout.iconY,
           },
         }),
+    headerY: layout.labelY,
     key: row.key,
     kind: row.kind,
     label: words[row.label],
+    paint: layout.paint,
     pressed,
     rect,
     texts: [
@@ -332,11 +335,12 @@ function controlRow(
 function sliderRow(
   words: MenuText["settings"],
   layout: SettingsLayout,
-  rect: Rect,
+  at: SettingsLayout["rows"][number],
   row: Extract<SettingsRow, { kind: "slider" }>,
   state: SettingsState,
 ): SettingsRowView {
-  const { x, y } = rect;
+  const { rect } = at;
+  const { x } = rect;
   const { track: slider } = layout;
   const active = !state.settings.muted;
   const steps = volumeSteps(state.settings[row.key]);
@@ -345,19 +349,22 @@ function sliderRow(
   const value = active
     ? fillLine(MENU_TEXT_FIELDS.settings, words, "volume", { percent: String(percent) })
     : words.muted;
-  const title = { capTop: y + LABEL.dy, colour, font: "title", scale: TEXT_SCALE } as const;
+  const title = { capTop: at.labelY, colour, font: "title", scale: TEXT_SCALE } as const;
   return {
     description: value,
     face: undefined,
+    headerY: at.labelY,
     icon: {
       key: row.icon,
       tag: "idle",
       x: x + SETTINGS_ROW.icon.dx,
-      y: y + SETTINGS_ROW.slider.iconY,
+      y: at.iconY,
     },
     key: row.key,
     kind: "slider",
+    knobY: at.knobY ?? undefined,
     label: words[row.label],
+    paint: at.paint,
     pressed: false,
     rect,
     slider: { disabled: !active, percent, step: steps },
@@ -465,7 +472,7 @@ export function settingsView(
     rows: rows.map((row, i) => {
       const at = itemAt(layout.rows, i);
       return row.kind === "slider"
-        ? sliderRow(words, layout, at.rect, row, state)
+        ? sliderRow(words, layout, at, row, state)
         : controlRow(measure, words, at, row, state);
     }),
     rowsContentHeight: layout.rowsContentHeight,

@@ -143,8 +143,9 @@ const settingsNoteMeasure = {
 };
 export const SETTINGS_EXPORT_ROWS: readonly SettingsRowShape[] = SETTING_ROWS.map((row) =>
   row.kind === "slider"
-    ? { kind: "slider" }
+    ? { icon: row.icon, kind: "slider" }
     : {
+        icon: row.icon,
         kind: "switch",
         noteLines: settingsNoteLines(settingsNoteMeasure, MENU_TEXT.settings, row).length,
       },

@@ -2,7 +2,7 @@ import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
 import { createSlider } from "@andornaut/game-kit/runtime/web/ui/dom/slider";
 
-import { gameData, LABEL_ICON } from "../../data/index.ts";
+import { gameData } from "../../data/index.ts";
 import {
   SETTINGS_ROW,
   SETTINGS_SLIDER,
@@ -24,7 +24,7 @@ import {
   textBlock,
   type UiLayer,
 } from "../../ui/dom/index.ts";
-import { artPixel, cssHex, deviceY, type DomScale, gridX, gridY } from "../../ui/index.ts";
+import { cssHex, deviceY, type DomScale, gridX, wholeArtPixels } from "../../ui/index.ts";
 import { hideKitText } from "./settingsInstall.ts";
 import type { DomSettingsInput, RowPart } from "./settingsTypes.ts";
 
@@ -61,14 +61,10 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
         // The leading glyph follows the label's capitals, independently of the trailing stack.
         icon.element.style.position = "relative";
         const size = SETTINGS_ROW.icon.size;
-        const height = gridY(scale, row.icon.y + size) - gridY(scale, row.icon.y);
-        const top =
-          row.kind === "slider"
-            ? deviceY(scale, row.rect.y + SETTINGS_ROW.slider.clearance) -
-              height * (SETTINGS_ROW.slider.inkTop / LABEL_ICON)
-            : gridY(scale, row.icon.y);
+        const height = wholeArtPixels(scale, deviceY(scale, size));
+        const top = deviceY(scale, row.icon.y);
         icon.element.style.top = `${top - placed.icon.y}px`;
-        icon.element.style.width = `${gridX(scale, row.icon.x + size) - gridX(scale, row.icon.x)}px`;
+        icon.element.style.width = `${wholeArtPixels(scale, gridX(scale, size))}px`;
         icon.element.style.height = `${height}px`;
       }
       row.texts.forEach((text, i) => {
@@ -159,9 +155,8 @@ function switchPart(
       const row = view();
       element.toggleAttribute("data-ui-pressed", row.pressed);
       let face = placed.switch;
-      const state = row.texts.find((text) => text.anchor === "inkRight");
-      if (row.description !== "" && face !== undefined && state !== undefined) {
-        const y = gridY(scale, state.capTop - SETTINGS_ROW.switch.height - SETTINGS_SWITCH_GAP);
+      if (face !== undefined) {
+        const y = deviceY(scale, row.headerY);
         control.value.style.top = `${y - face.y}px`;
         face = { ...face, y };
       }
@@ -240,15 +235,10 @@ function sliderPart(
       art.place(scale, row, placed);
       slider.refresh();
       if (placed.lane !== undefined) {
-        // The Kit knob keeps whole source pixels. Set its trailing clearance from the
-        // projected row edge so the extra pixels never eat into the divider padding.
-        const artPx = artPixel(scale);
-        const knobBottom = placed.lane.y + SETTINGS_SLIDER.art.thumb.height * artPx;
-        const lowerInk = deviceY(
-          scale,
-          row.rect.y + row.rect.height - SETTINGS_ROW.slider.clearance,
-        );
-        slider.track.style.translate = `0 ${lowerInk - knobBottom}px`;
+        // Only the painted lane moves; Kit drag/keyboard admission and horizontal travel stay intact.
+        const knobTop = placed.lane.y;
+        const top = deviceY(scale, row.knobY ?? row.headerY);
+        slider.track.style.translate = `0 ${top - knobTop}px`;
       }
     },
     ready: art.icon?.ready ?? Promise.resolve([]),

@@ -140,6 +140,11 @@ export {
   volumeSteps,
 } from "./settings.ts";
 export {
+  SETTINGS_ICON_INK,
+  settingsFieldFlow,
+  type SettingsFieldInk,
+} from "./settingsFieldFlow.ts";
+export {
   INSTALL_ICON,
   SETTING_ROWS,
   SETTINGS_ART_KEYS,

@@ -238,7 +238,11 @@ it.each([
       gridX(scale, current.rect.x);
     const switchRight =
       right - pixel("--ui-form-switch-end") + Number.parseFloat(toggle.style.left!);
-    const switchBottom = pixel("--ui-form-value-offset") + pixel("--ui-switch-height");
+    const value = row.all().find((node) => node.classList.contains("ui-form-row-value"))!;
+    const switchBottom =
+      pixel("--ui-form-value-offset") +
+      Number.parseFloat(value.style.top ?? "0") +
+      pixel("--ui-switch-height");
     const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
     const ink = fontInk("font-title", { scale: 1 }, word);
     const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;

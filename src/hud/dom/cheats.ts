@@ -29,7 +29,7 @@ import {
   switchFrames,
   type UiLayer,
 } from "../../ui/dom/index.ts";
-import { type DomScale, gridX, gridY } from "../../ui/index.ts";
+import { deviceY, type DomScale, gridX, gridY } from "../../ui/index.ts";
 
 // The Cheats page in HTML over the canvas, on the page template (showPage): its title and Back
 // fixed, and between them its rows in the page's body, which scrolls with the pages' scrollbar
@@ -290,6 +290,11 @@ function settingRowPart(
     element,
     place: (scale, row, placed) => {
       const toggle = view.switch;
+      const face = placed?.switch;
+      const headerY = deviceY(scale, row.texts[0]?.capTop ?? row.rect.y);
+      if (face !== undefined) {
+        view.value.style.top = `${headerY - face.y}px`;
+      }
       textLines(
         doc,
         input,
@@ -298,7 +303,7 @@ function settingRowPart(
         scale,
         row,
         toggle !== undefined && placed?.switch !== undefined
-          ? { element: toggle, face: placed.switch }
+          ? { element: toggle, face: { ...placed.switch, y: headerY } }
           : undefined,
       );
       view.setLabel(row.label);

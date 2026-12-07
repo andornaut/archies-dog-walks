@@ -96,9 +96,10 @@ function rowShapes(scene: Scene, rows: readonly Row[]): SettingsRowShape[] {
   const measure = canvasSettingsMeasure(scene);
   return rows.map((row) => {
     if (row.kind === "slider") {
-      return { kind: "slider" };
+      return { icon: row.icon, kind: "slider" };
     }
     return {
+      icon: row.icon,
       kind: row.kind,
       noteLines: settingsNoteLines(measure, words, row).length,
     };

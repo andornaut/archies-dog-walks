@@ -74,7 +74,7 @@ const clearRows = (pair: Pair) =>
 const fontClearRows = (pair: Pair) =>
   pair.help - (pair.labelTop + inkRowsFromCapTop(fontFileMetrics(pair.font)) * TEXT_SCALE);
 
-// A settings row's title over its note.
+// Settings help also clears the full value stack beside its aligned title.
 const SETTINGS_WORDS = gameData.menuText.settings;
 const settingsPairs = SETTING_ROWS.flatMap((setting): Pair[] => {
   if (setting.kind !== "switch" || setting.note === undefined) {
@@ -84,7 +84,7 @@ const settingsPairs = SETTING_ROWS.flatMap((setting): Pair[] => {
   return [
     {
       font: "font-title",
-      held: "exactly",
+      held: "at least",
       help: row!.noteY!,
       label: SETTINGS_WORDS[setting.label],
       labelTop: row!.labelY,

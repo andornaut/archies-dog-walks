@@ -13,12 +13,12 @@ import {
   type DomPart,
   type DomQuestionPanel,
   placeBox,
-  placeContentSeparator,
   placeFormRows,
   switchFrames,
   type UiLayer,
 } from "../../ui/dom/index.ts";
-import { gridY } from "../../ui/index.ts";
+import { artPixel, deviceY, gridX, gridY } from "../../ui/index.ts";
+import { placeSettingsFields } from "./settingsFields.ts";
 import { settingsGraphics } from "./settingsGraphics.ts";
 import { installPart, showSteps } from "./settingsInstall.ts";
 import { rowPart, SLIDER_FRAMES } from "./settingsRow.ts";
@@ -42,7 +42,8 @@ const ORIGIN = { x: 0, y: 0 } as const;
 // The Settings page in layer, shown and its dialog focused.
 export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettings {
   const doc = layer.element.ownerDocument;
-  let current = input.view;
+  let source = input.view;
+  let current = placeSettingsFields({ fonts: input.fonts, scale: layer.scale() }, source);
   const burst = (event: PointerEvent) =>
     addTapBurst(layer, input.toGame({ x: event.clientX, y: event.clientY }));
   const viewport = doc.createElement("div");
@@ -97,6 +98,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     controls: rows.map((row) => row.element),
     element: viewport,
     place: (scale) => {
+      current = placeSettingsFields({ fonts: input.fonts, scale }, source);
       placeBox(scale, ORIGIN, viewport, current.rowsViewport);
       content.style.height = `${
         gridY(scale, current.rowsViewport.y + current.rowsContentHeight) -
@@ -112,19 +114,19 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
             : {
                 gap: row.rect.y - current.rows[i - 1]!.rect.y - current.rows[i - 1]!.rect.height,
               }),
-          ...(row.kind === "slider" ? {} : { height: row.rect.height }),
+          height: row.rect.height,
         })),
       });
       rows.forEach((row, index) => row.place(scale, placed.rows[index]!));
       separators.forEach((element, index) => {
         const rect = current.separators[index];
         if (rect !== undefined) {
-          placeContentSeparator(
-            scale,
-            { origin: current.rowsViewport, projection: "art" },
-            element,
-            rect,
-          );
+          Object.assign(element.style, {
+            height: `${artPixel(scale)}px`,
+            left: `${gridX(scale, rect.x) - gridX(scale, current.rowsViewport.x)}px`,
+            top: `${deviceY(scale, rect.y) - gridY(scale, current.rowsViewport.y)}px`,
+            width: `${gridX(scale, rect.x + rect.width) - gridX(scale, rect.x)}px`,
+          });
         }
       });
     },
@@ -217,7 +219,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       steps?.setShown(show);
     },
     update(view, focus) {
-      current = view;
+      source = view;
       const scale = layer.scale();
       list.place(scale);
       graphics.place(scale);

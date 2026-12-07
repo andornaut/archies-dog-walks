@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
+import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
@@ -42,6 +45,8 @@ import {
   volumeStepForKey,
   volumeSteps,
 } from "./settings.ts";
+import { SETTINGS_ICON_INK } from "./settingsFieldFlow.ts";
+import { SETTING_ROWS } from "./settingsView.ts";
 
 // The first pixel row under a card's title row.
 const belowTitleRow = (card: Rect): number => {
@@ -90,10 +95,11 @@ const fittedNotes = notedRows.map((row) => {
   const { room, style } = settingsNoteFit();
   return fittingText(style, (at, line) => inkWidth("font-body", at, line), room, row.note ?? "");
 });
-const shapes: SettingsRowShape[] = SHIPPED_ROWS.map((row) =>
+const shapes: SettingsRowShape[] = SHIPPED_ROWS.map((row, i) =>
   row.kind === "slider"
-    ? { kind: "slider" }
+    ? { icon: SETTING_ROWS[i]!.icon, kind: "slider" }
     : {
+        icon: SETTING_ROWS[i]!.icon,
         kind: row.kind,
         noteLines: fittedNotes[notedRows.indexOf(row)]?.lines.length ?? 0,
       },
@@ -103,7 +109,6 @@ const titleFont = fontFileMetrics("font-title");
 const layout = settingsLayout({ body: bodyFont, title: titleFont }, shapes);
 const screen: Rect = { ...SCREEN_CONFIG, x: 0, y: 0 };
 const TWO_X = { scale: 2 };
-const KNOB_RISE = 3;
 const KNOB_HEIGHT = 16;
 
 // The rows below a line's top that text's glyphs ink, in a font at 2x.
@@ -140,33 +145,29 @@ function rowParts(i: number): [string, Rect][] {
   const { rect } = placed;
   const { icon, label } = SETTINGS_ROW;
   const labelTop = placed.labelY;
+  const opaque = SETTINGS_ICON_INK[SETTING_ROWS[i]!.icon!]!;
   const parts: [string, Rect][] = [
     ["label", labelInk("font-title", row.label, rect.x + label.dx, labelTop)],
     [
       "icon",
       {
-        height: icon.size,
+        height:
+          Math.round((opaque.bottom * icon.size) / 16) - Math.round((opaque.top * icon.size) / 16),
         width: icon.size,
         x: rect.x + icon.dx,
-        y:
-          row.kind === "slider"
-            ? rect.y + SETTINGS_ROW.slider.iconY
-            : labelTop - Math.floor((icon.size - titleFont.capHeight * 2) / 2),
+        y: placed.iconY + Math.round((opaque.top * icon.size) / 16),
       },
     ],
   ];
   if (row.kind === "slider") {
     const { track } = layout;
     const percent = fillLine(MENU_TEXT_FIELDS.settings, words, "volume", { percent: "100" });
-    const percentInk = labelInk("font-title", percent, 0, rect.y + label.dy);
+    const percentInk = labelInk("font-title", percent, 0, placed.labelY);
     const right = track.x + track.width;
     return [
       ...parts,
       ["percentage", { ...percentInk, x: right - percentInk.width }],
-      [
-        "knob",
-        { height: KNOB_HEIGHT, width: track.width, x: track.x, y: rect.y + track.dy - KNOB_RISE },
-      ],
+      ["knob", { height: KNOB_HEIGHT, width: track.width, x: track.x, y: placed.knobY! }],
     ];
   }
   const fitted = fittedNotes[notedRows.indexOf(row)];
@@ -240,27 +241,16 @@ describe("the Settings page", () => {
     ),
   )("right-aligns the %s row's %s state with its switch", (_, word, i) => {
     const parts = new Map(rowParts(i));
-    const left = [...parts]
-      .filter(([name]) => name === "icon" || name === "label" || name.startsWith("note"))
-      .map(([, box]) => box);
     const control = parts.get("control")!;
     const state = parts.get(`state ${word}`)!;
     expect(state.x + state.width).toBe(control.x + control.width);
     expect(control.x + control.width).toBe(rows[i]!.rect.x + SETTINGS_ROW.width - SETTINGS_ROW.pad);
     expect(state.y - control.y - control.height).toBe(SETTINGS_SWITCH_GAP);
     const row = rows[i]!.rect;
-    const leftTop = Math.min(...left.map((part) => part.y));
-    const leftBottom = Math.max(...left.map((part) => part.y + part.height));
+    expect(control.y).toBe(rows[i]!.labelY);
     if (SHIPPED_ROWS[i]?.kind === "switch" && SHIPPED_ROWS[i]?.note !== undefined) {
       const note = parts.get("note line 1")!;
       expect(state.y + state.height).toBeLessThan(note.y);
-      expect(control.y).toBe(row.y);
-      expect(row.y + row.height - leftBottom).toBe(0);
-    } else {
-      expect(Math.abs(leftTop - row.y - (row.y + row.height - leftBottom))).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(control.y - row.y - (row.y + row.height - state.y - state.height)),
-      ).toBeLessThanOrEqual(1);
     }
     expect(inside(state, rows[i]!.rect)).toBe(true);
     const stackLeft = row.x + row.width - SETTINGS_ROW.pad - Math.max(control.width, state.width);
@@ -283,23 +273,18 @@ describe("the Settings page", () => {
     }
   });
 
-  // The first row starts at the body's top; each later row sits under the one separator, the
-  // separator line across the rows' full width with no idle gutter.
-  it("starts rows at the body's top or under the separator after the row before", () => {
-    expect(rows[0]!.rect.y).toBe(layout.rowsViewport.y);
-    expect(rows[0]!.rect.x).toBe(rows.at(-1)!.rect.x);
-    expect(rows[0]!.rect.x + rows[0]!.rect.width).toBe(rows[1]!.rect.x + rows[1]!.rect.width);
-    expect(layout.separators).toHaveLength(rows.length - 1);
+  it("centres every divider between painted groups while keeping disjoint full-size targets", () => {
+    expect(rows[0]!.paint.top).toBe(layout.rowsViewport.y);
+    expect(layout.rowsContentHeight).toBeLessThanOrEqual(layout.rowsViewport.height);
+    const gaps = layout.separators.flatMap((line, i) => [
+      line.y - rows[i]!.paint.bottom,
+      rows[i + 1]!.paint.top - line.y - line.height,
+    ]);
+    expect(new Set(gaps).size).toBe(1);
+    expect(gaps[0]).toBe(SEPARATOR.clear);
     rows.slice(1).forEach(({ rect }, i) => {
-      const above = rows[i]!.rect;
-      const line = layout.separators[i]!;
-      expect(line).toEqual({
-        height: SEPARATOR.height,
-        width: rect.width,
-        x: rect.x,
-        y: above.y + above.height + ICON_LABEL_GAP,
-      });
-      expect(rect.y).toBe(line.y + line.height + ICON_LABEL_GAP);
+      const before = rows[i]!.rect;
+      expect(rect.y).toBeGreaterThanOrEqual(before.y + before.height);
     });
   });
 
@@ -434,4 +419,20 @@ it("scrolls only the full-size rows, in a body the rows do not size", () => {
   const shorter = settingsLayout(fonts, SETTINGS_EXPORT_ROWS.slice(0, 2));
   expect(shorter.rowsViewport).toEqual(placed.rowsViewport);
   expect(shorter.buildLabelY).toBe(placed.buildLabelY);
+});
+
+it("keeps intrinsic icon geometry tied to the authored idle alpha", () => {
+  for (const [key, expected] of Object.entries(SETTINGS_ICON_INK)) {
+    const sheet = JSON.parse(readFileSync(`public/art/sprites/${key}.json`, "utf8")) as {
+      frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }>;
+    };
+    const frame = Object.values(sheet.frames)[0]!.frame;
+    const png = PNG.sync.read(readFileSync(`public/art/sprites/${key}.png`));
+    const rows = Array.from({ length: frame.h }, (_, y) => y).filter((y) =>
+      Array.from({ length: frame.w }, (_, x) => x).some(
+        (x) => png.data[((frame.y + y) * png.width + frame.x + x) * 4 + 3]! > 0,
+      ),
+    );
+    expect({ bottom: Math.max(...rows) + 1, top: Math.min(...rows) }, key).toEqual(expected);
+  }
 });

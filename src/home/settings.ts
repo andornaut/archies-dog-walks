@@ -21,7 +21,6 @@ import {
   type CloseControl,
   closeControl,
   DISMISS_FOOTER_SPACE,
-  helpCapDy,
   MODAL,
   modalActionWidth,
   modalFamilyWidth,
@@ -31,12 +30,12 @@ import {
   ROWS_PAGE_LAYOUT,
   SEPARATOR,
   SEPARATOR_BAND,
-  separatorBetween,
   TEXT_SCALE,
   TEXT_STYLE,
   textOnLines,
 } from "../ui/index.ts";
 import { HOME_LAYOUT } from "./homeLayout.ts";
+import { SETTINGS_ICON_INK, settingsFieldFlow } from "./settingsFieldFlow.ts";
 
 // The settings screen moves a volume in 5% steps, from 0 to 1.
 export const VOLUME_STEPS = 20;
@@ -88,17 +87,21 @@ export function setVolumeSteps(key: VolumeKey, steps: number, settings: Settings
 
 // A row as the layout needs it: its kind and, for a switch row, how many lines its
 // note wraps onto.
-export type SettingsRowShape =
+export type SettingsRowShape = { readonly icon?: string | undefined } & (
   | {
       controlWidth?: number;
       kind: "switch";
       noteLines: number;
     }
-  | { kind: "slider" };
+  | { kind: "slider" }
+);
 
 interface SettingsRowLayout {
   // The switch's face, or null on a slider row.
   control: Rect | null;
+  iconY: number;
+  knobY: number | null;
+  paint: { readonly top: number; readonly bottom: number };
   // The label's first capitals' row above its note.
   labelY: number;
   // The note's first line's capitals' top, or null on a slider row.
@@ -127,15 +130,8 @@ export interface SettingsFonts {
   title: FontMetrics;
 }
 
-// Offsets from a row's top-left corner, every text at 2x. Each row has its 24×24 icon centred on
-// its title-font label's capitals, ICON_LABEL_GAP before the label's first ink column
-// (iconBesideLabel). A switch row has its note under them in body text,
-// LABEL_HELP_GAP clear rows under the label font's lowest ink (helpCapDy), from the shared
-// label column, wrapped onto up to note.lines lines.
-// A switch and its state ink independently end at the shared value edge.
-// Sliders place the percentage on the label line and the track
-// below it, from the labels' column to the row's right inset. A row spans the page's rows'
-// column (ROWS_PAGE_LAYOUT).
+// Icon-led fields share their visible label/control top and full-width help column. The
+// intrinsic flow measures their opaque art and text before placing separators and targets.
 const ROW = SETTINGS_CARD.row;
 const SETTINGS_ICON_SIZE = UI_FUNCTION_ICON_SIZE.standard;
 const SETTINGS_CONTENT_X = ROW.icon.dx + SETTINGS_ICON_SIZE + ICON_LABEL_GAP;
@@ -183,7 +179,7 @@ export function settingsNoteFit() {
 // Both form pages use the same compact switch and state stack.
 export const SETTINGS_SWITCH_GAP = 6;
 // Compact field groups use one shared separator band, with no outer or per-field top gap.
-const SETTINGS_FIELD_CLEARANCE = ICON_LABEL_GAP;
+const SETTINGS_FIELD_CLEARANCE = SEPARATOR.clear;
 
 // Switch rows share the content column and fixed right value edge. State ink and the
 // painted switch end independently at that edge, SETTINGS_SWITCH_GAP apart vertically; rows have a
@@ -246,71 +242,26 @@ function switchStackHeight(title: FontMetrics): number {
   return SETTINGS_ROW.switch.height + SETTINGS_SWITCH_GAP + title.capHeight * TEXT_SCALE;
 }
 
-// Keep the first note ink below the value stack with one separator stroke of clearance.
-function noteCapFloor(fonts: SettingsFonts, top: number): number {
-  return (
-    top +
-    switchStackHeight(fonts.title) +
-    SEPARATOR.height +
-    (fonts.body.capTop - fonts.body.letterTop) * TEXT_SCALE
-  );
-}
-
-function labelStack(fonts: SettingsFonts, noteLines: number) {
-  const capHeight = fonts.title.capHeight * TEXT_SCALE;
-  const iconRise = Math.floor((SETTINGS_ICON_SIZE - capHeight) / 2);
-  const labelToNote = helpCapDy(fonts.title, TEXT_SCALE);
-  const height =
-    noteLines === 0
-      ? Math.max(SETTINGS_ICON_SIZE, capHeight)
-      : iconRise + labelToNote + inkRowsOfLines(fonts.body, noteLines) * TEXT_SCALE;
-  return { height, iconRise, labelToNote };
-}
-
-function rowHeight(fonts: SettingsFonts, shape: SettingsRowShape): number {
-  if (shape.kind === "slider") {
-    return SETTINGS_ROW.slider.height;
-  }
-  const stack = labelStack(fonts, shape.noteLines);
-  const content = Math.max(stack.height, switchStackHeight(fonts.title));
-  const top =
-    shape.noteLines === 0
-      ? 0
-      : Math.max(0, noteCapFloor(fonts, 0) - stack.iconRise - stack.labelToNote);
-  return Math.max(MIN_PRESS, content + top);
-}
-
-function switchRect(title: FontMetrics, row: Rect, width: number): Rect {
-  const height = SETTINGS_ROW.switch.height;
-  return {
-    height,
-    width,
-    x: row.x + row.width - SETTINGS_ROW.pad - width,
-    y: row.y + Math.floor((row.height - switchStackHeight(title)) / 2),
-  };
-}
-
-// The same label/help stack and toggle origin on Settings and Cheats. Rows without help
-// retain their existing press height and centre their label beside the compact value stack.
+// Iconless fields use the same visible label/control top as Settings.
 export function switchRowContent(
   fonts: SettingsFonts,
   shape: { readonly controlWidth?: number; readonly noteLines: number },
   row: Rect,
 ) {
-  const { noteLines } = shape;
-  const stack = labelStack(fonts, noteLines);
-  const centredLabelY = row.y + Math.floor((row.height - stack.height) / 2) + stack.iconRise;
-  const labelY =
-    noteLines === 0
-      ? centredLabelY
-      : Math.max(centredLabelY, noteCapFloor(fonts, row.y) - stack.labelToNote);
-  const noteY = noteLines === 0 ? null : labelY + stack.labelToNote;
-  const control = switchRect(fonts.title, row, shape.controlWidth ?? SETTINGS_ROW.switch.width);
-  if (noteY !== null) {
-    const noteInkTop = noteY + (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE;
-    control.y = Math.min(control.y, noteInkTop - SEPARATOR.height - switchStackHeight(fonts.title));
-  }
-  return { control, labelY, noteY };
+  const control = {
+    height: SETTINGS_ROW.switch.height,
+    width: shape.controlWidth ?? SETTINGS_ROW.switch.width,
+    x: row.x + row.width - SETTINGS_ROW.pad - (shape.controlWidth ?? SETTINGS_ROW.switch.width),
+    y: row.y,
+  };
+  const noteY =
+    shape.noteLines === 0
+      ? null
+      : row.y +
+        switchStackHeight(fonts.title) +
+        SEPARATOR.height +
+        (fonts.body.capTop - fonts.body.letterTop) * TEXT_SCALE;
+  return { control, labelY: row.y, noteY };
 }
 
 // A switch row with no note: its press height, from the switch to the state word under it.
@@ -342,33 +293,102 @@ export function settingsLayout(
     y: PAGE_LAYOUT.back.y - footerHeight,
   };
   const buildLabelY = graphicsViewport.y + (fonts.body.capTop - fonts.body.letterTop) * TEXT_SCALE;
-  let rowY = bodyTop;
-  const separators: Rect[] = [];
-  const rows = shapes.map((shape, i) => {
-    const rect = { height: rowHeight(fonts, shape), width: column.width, x: column.x, y: rowY };
-    const bottom = rect.y + rect.height;
-    if (i < shapes.length - 1) {
-      const separator = separatorBetween({ ...rect, clearance: SETTINGS_FIELD_CLEARANCE }, bottom);
-      separators.push(separator.line);
-      rowY = separator.next;
-    }
-    if (shape.kind === "switch") {
-      return { ...switchRowContent(fonts, shape, rect), rect };
-    }
+  const titleHeight = fonts.title.capHeight * TEXT_SCALE;
+  const iconSize = SETTINGS_ROW.icon.size;
+  const fields = shapes.map((shape) => {
+    const opaque = shape.icon === undefined ? undefined : SETTINGS_ICON_INK[shape.icon];
+    const iconTop =
+      opaque === undefined
+        ? 0
+        : Math.round(
+            (titleHeight -
+              (Math.round((opaque.bottom * iconSize) / 16) -
+                Math.round((opaque.top * iconSize) / 16))) /
+              2,
+          );
+    const icon =
+      opaque === undefined
+        ? undefined
+        : {
+            bottom:
+              iconTop +
+              (Math.round((opaque.bottom * iconSize) / 16) -
+                Math.round((opaque.top * iconSize) / 16)),
+            top: iconTop,
+          };
+    const headerBottom = shape.kind === "switch" ? switchStackHeight(fonts.title) : titleHeight;
     return {
-      control: null,
-      labelY: rect.y + SETTINGS_ROW.label.dy,
-      noteY: null,
+      headerBottom,
+      ...(icon === undefined ? {} : { icon }),
+      ...(shape.kind === "slider"
+        ? { slider: { gap: ICON_LABEL_GAP, height: SETTINGS_ROW.track.knobHeight } }
+        : {}),
+      ...(shape.kind === "switch" && shape.noteLines > 0
+        ? {
+            note: {
+              bottom:
+                (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE +
+                inkRowsOfLines(fonts.body, shape.noteLines) * TEXT_SCALE,
+              top: (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE,
+            },
+          }
+        : {}),
+    };
+  });
+  const flow = settingsFieldFlow(
+    {
+      clearance: SETTINGS_FIELD_CLEARANCE,
+      height: graphicsViewport.y - bodyFoot - bodyTop,
+      minimumTarget: MIN_PRESS,
+      stroke: SEPARATOR.height,
+    },
+    fields,
+  );
+  const rows = flow.rows.map((at, i) => {
+    const shape = shapes[i]!;
+    const opaque = shape.icon === undefined ? undefined : SETTINGS_ICON_INK[shape.icon];
+    const iconTop = fields[i]?.icon?.top ?? 0;
+    const labelY = bodyTop + at.header;
+    const rect = {
+      height: at.hitBottom - at.hitTop,
+      width: column.width,
+      x: column.x,
+      y: bodyTop + at.hitTop,
+    };
+    return {
+      control:
+        shape.kind === "slider"
+          ? null
+          : {
+              height: SETTINGS_ROW.switch.height,
+              width: shape.controlWidth ?? SETTINGS_ROW.switch.width,
+              x:
+                column.x +
+                column.width -
+                SETTINGS_ROW.pad -
+                (shape.controlWidth ?? SETTINGS_ROW.switch.width),
+              y: labelY,
+            },
+      iconY: labelY + iconTop - Math.round(((opaque?.top ?? 0) * iconSize) / 16),
+      knobY: at.knob === undefined ? null : bodyTop + at.knob,
+      labelY,
+      noteY: at.note === undefined ? null : bodyTop + at.note,
+      paint: { bottom: bodyTop + at.paintBottom, top: bodyTop + at.paintTop },
       rect,
     };
   });
-  const last = rows.at(-1)?.rect;
+  const separators = flow.separators.map((y) => ({
+    height: SEPARATOR.height,
+    width: column.width,
+    x: column.x,
+    y: bodyTop + y,
+  }));
   const { label, pad, track } = SETTINGS_ROW;
   return {
     buildLabelY,
     graphicsViewport,
     rows,
-    rowsContentHeight: last === undefined ? 0 : last.y + last.height - bodyTop,
+    rowsContentHeight: flow.height,
     rowsViewport: {
       height: Math.max(0, graphicsViewport.y - bodyFoot - bodyTop),
       width: column.width,

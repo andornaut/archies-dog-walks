@@ -2,7 +2,7 @@ import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/insta
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../../buildLabel.ts";
-import { gameData, LABEL_ICON, ROWS_PAGE, SETTINGS_CARD } from "../../data/index.ts";
+import { gameData, ROWS_PAGE, SETTINGS_CARD } from "../../data/index.ts";
 import { overlayRegion } from "../../home/homeBar.ts";
 import {
   installStepsLayout,
@@ -10,16 +10,25 @@ import {
   SETTINGS_SWITCH_GAP,
   settingsLayout,
 } from "../../home/settings.ts";
+import { SETTINGS_ICON_INK } from "../../home/settingsFieldFlow.ts";
 import { SETTING_ROWS, type SettingsMeasure, settingsView } from "../../home/settingsView.ts";
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../../save/settings.ts";
 import { FakeDocument, type FakeElement, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
-import { fontFileMetrics, fontInk, fontInkRows, gameFont } from "../../testing/fontInk.ts";
+import {
+  fitInFont,
+  fontFileMetrics,
+  fontInk,
+  fontInkRows,
+  gameFont,
+} from "../../testing/fontInk.ts";
 import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
 import { artPixel, deviceY, domScale, gridRect, gridX, gridY } from "../../ui/domScale.ts";
+import { lineInk } from "../../ui/lineInk.ts";
 import { modalTitleInk } from "../../ui/modal/titleRole.ts";
 import { type DomSettingsInput, showSettings } from "./settings.ts";
+import { placeSettingsFields } from "./settingsFields.ts";
 
 vi.mock("../../ui/dom/domCuts.ts", () => ({
   cutDomArt: vi.fn(() => Promise.resolve("blob:cut")),
@@ -31,7 +40,7 @@ function fixture(install = false, width = 360, dpr = 1) {
   const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
   const measure: SettingsMeasure = {
     ...fonts,
-    fitBody: (_lines, _room, text) => [text],
+    fitBody: (lines, room, text) => fitInFont("font-body", { lines, scale: 2 }, room, text).lines,
     ink: (_font, scale, text) => ({ left: scale, right: text.length * 6 * scale }),
     inkWidth: (_font, text) => text.length * 12,
     titleInk: (line: string) => modalTitleInk(gameFont("font-title"), line),
@@ -41,11 +50,18 @@ function fixture(install = false, width = 360, dpr = 1) {
     fonts,
     configuredRows.map((row) =>
       row.kind === "slider"
-        ? { kind: "slider" }
-        : { kind: row.kind, noteLines: row.note === undefined ? 0 : 1 },
+        ? { icon: row.icon, kind: "slider" }
+        : {
+            icon: row.icon,
+            kind: row.kind,
+            noteLines:
+              row.note === undefined
+                ? 0
+                : measure.fitBody(2, 288, gameData.menuText.settings[row.note]).length,
+          },
     ),
   );
-  const view = (steps = false, kind: InstallStepsKind = "ios", settings = DEFAULT_SETTINGS) =>
+  const rawView = (steps = false, kind: InstallStepsKind = "ios", settings = DEFAULT_SETTINGS) =>
     settingsView(
       measure,
       {
@@ -66,6 +82,11 @@ function fixture(install = false, width = 360, dpr = 1) {
     );
   const doc = new FakeDocument();
   const scale = domScale(dpr, { ...SCREEN_LAYOUT.screen, height: (width * 560) / 360, width });
+  const view = (...args: Parameters<typeof rawView>) =>
+    placeSettingsFields(
+      { fonts: { body: gameFont("font-body"), title: gameFont("font-title") }, scale },
+      rawView(...args),
+    );
   const { element, layer } = fakeLayer(doc, scale);
   const slide = {
     change: vi.fn<DomSettingsInput["slide"]["change"]>(),
@@ -290,7 +311,13 @@ it("keeps the page's chrome fixed while revealing whole focused rows in its nati
   shown.update(small, last);
   const scroll = (viewport as unknown as HTMLElement).scrollTop;
   expect(scroll).toBe(
-    current.rows[last]!.rect.y + current.rows[last]!.rect.height - rect.y - rect.height,
+    placeSettingsFields(
+      {
+        fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+        scale: domScale(1, SCREEN_LAYOUT.screen),
+      },
+      small,
+    ).rowsContentHeight - rect.height,
   );
   expect(viewport.style.height).toBe(`${rect.height}px`);
   // The overflowing rows show the pages' scrollbar beside the body, in the scrollbar's room.
@@ -405,10 +432,6 @@ it.each([
     const { rect } = sliderViews[i]!;
     const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
     const track = row.all().find((part) => part.classList.contains("ui-slider-track"))!;
-    const iconInkTop =
-      pixels(row, "--ui-form-icon-offset") +
-      Number.parseFloat(icon.style.top!) +
-      (Number.parseFloat(icon.style.height!) * SETTINGS_ROW.slider.inkTop) / LABEL_ICON;
     const knobInkBottom =
       pixels(row, "--ui-slider-line") +
       pixels(row, "--ui-slider-gap") +
@@ -425,13 +448,71 @@ it.each([
     expect(Number.parseFloat(valueSpan.style.left!) + valueInk.right).toBe(
       gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) - gridX(scale, rect.x),
     );
-    expect(iconInkTop).toBeCloseTo(
-      deviceY(scale, rect.y + SETTINGS_ROW.slider.clearance) - gridY(scale, rect.y),
-    );
+    const placedRow = sliderViews[i]!;
     expect(knobInkBottom).toBe(
-      deviceY(scale, rect.y + rect.height - SETTINGS_ROW.slider.clearance) - gridY(scale, rect.y),
+      deviceY(scale, placedRow.knobY!) + 16 * artPixel(scale) - gridY(scale, rect.y),
     );
+    expect(Number.isFinite(Number.parseFloat(icon.style.top!))).toBe(true);
   });
+  const painted = view().rows.map((current, i) => {
+    const row = element
+      .all()
+      .filter((node) => ["switch", "slider"].includes(node.getAttribute("role") ?? ""))[i]!;
+    const origin = gridY(scale, current.rect.y);
+    const intervals: { top: number; bottom: number }[] = [];
+    const blocks = row.children.filter((node) => node.classList.contains("adw-lines"));
+    current.texts.forEach((text, n) =>
+      blocks[n]!.children.forEach((span) => {
+        const font = gameFont(`font-${text.font}`);
+        const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
+        const ink = lineInk(font, span.textContent ?? "", pixel);
+        const cap = origin + Number.parseFloat(span.style.top!) + capRows(font, text.font) * pixel;
+        intervals.push({ bottom: cap + ink.bottom, top: cap + ink.top });
+      }),
+    );
+    const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
+    const opaque = SETTINGS_ICON_INK[current.icon!.key]!;
+    const iconTop =
+      origin + pixels(row, "--ui-form-icon-offset") + Number.parseFloat(icon.style.top!);
+    const size = Number.parseFloat(icon.style.height!);
+    intervals.push({
+      bottom: iconTop + Math.round((opaque.bottom * size) / 16),
+      top: iconTop + Math.round((opaque.top * size) / 16),
+    });
+    const labelTop = intervals[0]!.top;
+    if (current.kind === "switch") {
+      const value = row.children.find((part) => part.classList.contains("ui-form-row-value"))!;
+      const top =
+        origin + pixels(row, "--ui-form-value-offset") + Number.parseFloat(value.style.top ?? "0");
+      expect(top).toBe(labelTop);
+      intervals.push({ bottom: top + pixels(row, "--ui-switch-height"), top });
+    } else {
+      const track = row.all().find((part) => part.classList.contains("ui-slider-track"))!;
+      const top =
+        origin +
+        pixels(row, "--ui-slider-line") +
+        pixels(row, "--ui-slider-gap") +
+        pixels(row, "--ui-slider-track-top") +
+        pixels(row, "--ui-slider-thumb-top") +
+        Number.parseFloat(track.style.translate!.split(" ")[1]!);
+      intervals.push({ bottom: top + pixels(row, "--ui-slider-thumb-height"), top });
+      expect(intervals[1]!.top).toBe(labelTop);
+    }
+    return {
+      bottom: Math.max(...intervals.map((box) => box.bottom)),
+      top: Math.min(...intervals.map((box) => box.top)),
+    };
+  });
+  const rules = element.all().filter((node) => node.classList.contains("adw-separator"));
+  const clearances = rules.flatMap((rule, i) => {
+    const top = gridY(scale, view().rowsViewport.y) + Number.parseFloat(rule.style.top!);
+    return [
+      top - painted[i]!.bottom,
+      painted[i + 1]!.top - top - Number.parseFloat(rule.style.height!),
+    ];
+  });
+  expect(new Set(clearances).size).toBe(1);
+  expect(view().rowsContentHeight).toBeLessThanOrEqual(view().rowsViewport.height);
   shown.destroy();
 });
 
