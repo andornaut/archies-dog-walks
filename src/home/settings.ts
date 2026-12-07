@@ -1,6 +1,10 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { type FontMetrics, inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { FORM_ROW_SPACING, type FormRowLayout } from "@andornaut/game-kit/runtime/ui/formRow";
+import {
+  FORM_ROW_ICON_TEXT_GAP,
+  FORM_ROW_SPACING,
+  type FormRowLayout,
+} from "@andornaut/game-kit/runtime/ui/formRow";
 import {
   type SliderArt,
   sliderLane,
@@ -134,7 +138,7 @@ export interface SettingsFonts {
 // intrinsic flow measures their opaque art and text before placing separators and targets.
 const ROW = SETTINGS_CARD.row;
 const SETTINGS_ICON_SIZE = UI_FUNCTION_ICON_SIZE.standard;
-const SETTINGS_CONTENT_X = ROW.icon.dx + SETTINGS_ICON_SIZE + ICON_LABEL_GAP;
+const SETTINGS_CONTENT_X = ROW.icon.dx + SETTINGS_ICON_SIZE + FORM_ROW_ICON_TEXT_GAP;
 export const SETTINGS_ROW = {
   // Between a note's room and the control beside it.
   controlGap: ROW.controlGap,
@@ -209,6 +213,7 @@ export function settingsFormRows(title: FontMetrics, height: number): FormRowLay
     gap: 0,
     height,
     icon: { size: SETTINGS_ICON_SIZE, slot: SETTINGS_ICON_SIZE },
+    iconTextGap: FORM_ROW_ICON_TEXT_GAP,
     spacing: FORM_ROW_SPACING,
     value: {
       ...SWITCH_ROWS.value,

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
+import { FORM_ROW_ICON_TEXT_GAP } from "@andornaut/game-kit/runtime/ui/formRow";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
@@ -224,7 +225,11 @@ describe("the Settings page", () => {
     ["the rows' column", [rows[0]!.rect.x, rows[0]!.rect.x + rows[0]!.rect.width], [8, 338]],
     ["the body's top", [layout.rowsViewport.y], [87]],
     ["a switch's columns", [switchFace.x, switchFace.x + switchFace.width], [298, 330]],
-    ["a slider's track", [layout.track.x, layout.track.x + layout.track.width], [42, 330]],
+    [
+      "a slider's track",
+      [layout.track.x, layout.track.x + layout.track.width],
+      [14 + 24 + FORM_ROW_ICON_TEXT_GAP, 330],
+    ],
     ["the version label's lowest ink", [layout.buildLabelY + bodyFont.capHeight * 2], [434]],
   ])("places %s as Art's guide states", (_, placed, art) => {
     expect(placed).toEqual(art);

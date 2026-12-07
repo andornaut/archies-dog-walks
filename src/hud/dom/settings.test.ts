@@ -34,6 +34,7 @@ import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
 import {
   artPixel,
+  deviceX,
   deviceY,
   domScale,
   fontPixel,
@@ -459,6 +460,7 @@ it.each([
       const { rect } = sliderViews[i]!;
       const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
       const track = row.all().find((part) => part.classList.contains("ui-slider-track"))!;
+      expect(gridX(scale, rect.x) + pixels(row, "--ui-slider-inset-left")).toBe(gridX(scale, 46));
       const knobInkBottom =
         pixels(row, "--ui-slider-line") +
         pixels(row, "--ui-slider-gap") +
@@ -488,6 +490,18 @@ it.each([
       const origin = gridY(scale, current.rect.y);
       const intervals: { top: number; bottom: number }[] = [];
       const blocks = row.children.filter((node) => node.classList.contains("adw-lines"));
+      current.texts.forEach((text, index) => {
+        if (text.anchor !== "ink") {
+          return;
+        }
+        const span = blocks[index]!.children[0]!;
+        const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
+        const ink = lineInk(gameFont(`font-${text.font}`), span.textContent ?? "", pixel);
+        expect(gridX(scale, current.rect.x) + Number.parseFloat(span.style.left!) + ink.left).toBe(
+          deviceX(scale, 46),
+        );
+      });
+
       current.texts.forEach((text, n) =>
         blocks[n]!.children.forEach((span) => {
           const font = gameFont(`font-${text.font}`);
@@ -590,6 +604,9 @@ it.each([
       ];
     });
     expect(new Set(clearances).size).toBe(1);
+    const list = element.all().find((node) => node.classList.contains("adw-form-rows"))!;
+    expect(list.style.getPropertyValue("--ui-form-icon-text-gap")).toBe("8");
+    expect(list.style.getPropertyValue("--ui-form-row-column-gap")).toBe("4");
     expect(clearances[0]).toBe(deviceY(scale, SETTINGS_FIELD_CLEARANCE));
     expect(view().rowsContentHeight).toBeLessThanOrEqual(view().rowsViewport.height);
     shown.destroy();

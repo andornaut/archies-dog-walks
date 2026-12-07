@@ -1,16 +1,11 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
-import { formRowsGeometry } from "@andornaut/game-kit/runtime/ui/formRow";
+import { FORM_ROW_ICON_TEXT_GAP, formRowsGeometry } from "@andornaut/game-kit/runtime/ui/formRow";
 import { describe, expect, it } from "vitest";
 
 import { DOM_ART_KEYS } from "../assets/domArt.ts";
 import { BUILD_LABEL } from "../buildLabel.ts";
 import { gameData } from "../data/index.ts";
-import {
-  BUTTON_SIZE,
-  ICON_LABEL_GAP,
-  SETTINGS_CARD,
-  UI_FUNCTION_ICON_SIZE,
-} from "../data/layout.ts";
+import { BUTTON_SIZE, SETTINGS_CARD, UI_FUNCTION_ICON_SIZE } from "../data/layout.ts";
 import { SCREEN_CONFIG } from "../data/screen.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../save/settings.ts";
@@ -225,7 +220,9 @@ describe("settingsView", () => {
         x: sound.icon?.x,
         y: layout.rows[4]!.iconY,
       });
-      expect(fps.texts[0]!.x - fps.icon!.x).toBe(UI_FUNCTION_ICON_SIZE.standard + ICON_LABEL_GAP);
+      expect(fps.texts[0]!.x - fps.icon!.x).toBe(
+        UI_FUNCTION_ICON_SIZE.standard + FORM_ROW_ICON_TEXT_GAP,
+      );
       expect(fps.texts[0]!.x - fps.rect.x).toBe(SETTINGS_ROW.label.dx);
       expect(fps.headerY).toBe(layout.rows[4]!.control!.y);
       expect(fps.texts[0]!.x).toBe(sound.texts[0]!.x);
