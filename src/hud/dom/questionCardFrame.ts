@@ -1,5 +1,6 @@
 import "@andornaut/game-kit/runtime/web/ui/dom/modalFrame.css";
 
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { createModalFrame } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 
@@ -108,12 +109,12 @@ export function createQuestionCardFrame(
       const footerHeight =
         actions === undefined
           ? 0
-          : Math.min(box.height - closeBottom, Math.max(1, box.top + box.height - actionTop));
+          : clamp(1, box.height - closeBottom, box.top + box.height - actionTop);
       const titleRoom = box.height - footerHeight;
       const inset =
         firstCap === undefined
           ? 0
-          : Math.min(Math.floor(titleRoom / 2), Math.max(0, gridY(scale, titleRow.y) - box.top));
+          : clamp(0, Math.floor(titleRoom / 2), gridY(scale, titleRow.y) - box.top);
       const titleHeight =
         firstCap === undefined || lastCap === undefined
           ? 0

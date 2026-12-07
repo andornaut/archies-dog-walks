@@ -1,3 +1,4 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
 import { domArtPath } from "../../assets/index.ts";
@@ -67,7 +68,7 @@ function aimed(
   const from = edge.left - corner + aim.inset.left * pixel;
   const to = edge.left - corner + edge.width - aim.inset.right * pixel - width;
   const at = wholeArtPixels(scale, exactDeviceX(scale, aim.centreX) - width / 2 - corner);
-  return Math.min(Math.max(at, from), to);
+  return clamp(from, to, at);
 }
 
 // The device column of art at game column x hanging off frame's right side: as many whole art

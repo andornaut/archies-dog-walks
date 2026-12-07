@@ -1,4 +1,5 @@
 import { assertNever } from "@andornaut/game-kit/runtime/assertNever";
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { DebuffId, DogId } from "../data/ids.ts";
 import type {
@@ -211,7 +212,7 @@ function forgivenCause(
   }
   const left =
     modifiedStat(data.tuning, state.modifiers, "forgivenHearts", 0) - state.heartsForgiven;
-  const amount = Math.min(loss, Math.max(0, left));
+  const amount = clamp(0, loss, left);
   return amount === 0
     ? null
     : { amount, forgives: true, kind: "modifier", source: forgiver.source };

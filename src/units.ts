@@ -1,3 +1,4 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import type { Unit } from "@andornaut/game-kit/runtime/units";
 
 // Money in integer cents.
@@ -27,5 +28,5 @@ export function addCents(a: Cents, b: Cents): Cents {
 
 // The only way to make Hearts.
 export function clampHearts(max: number, value: number): Hearts {
-  return Math.min(max, Math.max(0, value)) as Hearts;
+  return clamp(0, max, value) as Hearts;
 }
