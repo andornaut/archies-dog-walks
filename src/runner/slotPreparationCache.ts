@@ -1,3 +1,5 @@
+import { removeItem } from "@andornaut/game-kit/runtime/arrays";
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { weightedPick } from "@andornaut/game-kit/runtime/random";
 
 import {
@@ -101,35 +103,28 @@ export function createSlotWitnessJobs<Kind extends string>(
 ): WitnessJob<Kind>[] {
   const layouts = new Map<string, number>();
   const sourceOrders = new Map<SlotJob<Kind>, readonly SlotSource<Kind>[]>();
-  const orderSources = (job: SlotJob<Kind>) => {
-    let ordered = sourceOrders.get(job);
-    if (ordered === undefined) {
-      const remaining = [...job.sources];
-      const values: SlotSource<Kind>[] = [];
-      const draw = fork(`${job.key}-source-order`);
-      while (remaining.length > 0) {
-        const selected = weightedPick(
-          draw,
-          remaining,
-          remaining.map((source) => source.weight),
-        );
-        values.push(selected);
-        remaining.splice(remaining.indexOf(selected), 1);
-      }
-      ordered = Object.freeze(values);
-      sourceOrders.set(job, ordered);
-    }
-    return ordered;
-  };
+  const orderSources = (job: SlotJob<Kind>) =>
+    getOrInsertComputed(
+      job,
+      () => {
+        const remaining = [...job.sources];
+        const values: SlotSource<Kind>[] = [];
+        const draw = fork(`${job.key}-source-order`);
+        while (remaining.length > 0) {
+          const selected = weightedPick(
+            draw,
+            remaining,
+            remaining.map((source) => source.weight),
+          );
+          values.push(selected);
+          removeItem(selected, remaining);
+        }
+        return Object.freeze(values);
+      },
+      sourceOrders,
+    );
   return originalJobs.map((job) => ({
-    columnPick: () => {
-      let draw = layouts.get(job.key);
-      if (draw === undefined) {
-        draw = fork(`${job.key}-layout`)();
-        layouts.set(job.key, draw);
-      }
-      return draw;
-    },
+    columnPick: () => getOrInsertComputed(job.key, () => fork(`${job.key}-layout`)(), layouts),
     fixed: job.role === "encounterFixed" || job.role === "minorFixed",
     guaranteed: job.guaranteed === true,
     key: job.key,
