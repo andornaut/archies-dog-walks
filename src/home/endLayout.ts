@@ -304,16 +304,23 @@ interface EndPanelLayout {
   rows: { bubble: number; height: number; top: number }[];
 }
 
-// The measured earnings ink sets the visible divider. The pitch end remains the quote/badge budget.
+// The panel's divider follows the painted earnings ink or the Total band, whichever is lower.
 export function endPanelLayout(
   fonts: QuipFonts,
-  breakdownLines: number,
+  earningsInk: { readonly bottom: number },
   quipRows: readonly QuipRow[],
-  earningsInkBottom?: number,
 ): EndPanelLayout {
-  const { breakdown, quips } = END_LAYOUT;
-  const listBottom = earningsInkBottom ?? breakdown.top + breakdownLines * breakdown.pitch;
-  let top = Math.max(listBottom, sideBottom()) + DIVIDER_BAND;
+  const top = Math.max(earningsInk.bottom, sideBottom()) + DIVIDER_BAND;
+  return placeOwnerRows(fonts, top, quipRows);
+}
+
+function placeOwnerRows(
+  fonts: QuipFonts,
+  ownerTop: number,
+  quipRows: readonly QuipRow[],
+): EndPanelLayout {
+  const { quips } = END_LAYOUT;
+  let top = ownerTop;
   const shown = quipRows.length === 0 ? [{ fired: false, lines: 1, nameBottom: 0 }] : quipRows;
   const rows = shown.map((quip) => {
     const row = { bubble: quipBubbleHeight(fonts, quip), height: quipRowHeight(fonts, quip), top };
@@ -378,11 +385,16 @@ export function endPanelFits(badgeRows: number, panel: typeof PANEL): boolean {
 }
 
 // Keep the established content density. The bounded viewport absorbs any additional divider room.
-function previewFits(badgeRows: number, panel: Rect): boolean {
-  return endPanelFits(badgeRows, {
-    ...panel,
-    height: panel.height - (DIVIDER_BAND - END.results.dividerBudget),
-  });
+function previewFits(
+  fonts: QuipFonts,
+  badgeRows: number,
+  breakdownLines: number,
+  owners: readonly QuipRow[],
+): boolean {
+  const { breakdown } = END_LAYOUT;
+  const earningsEnd = breakdown.top + breakdownLines * breakdown.pitch;
+  const ownerTop = Math.max(earningsEnd, sideBottom()) + END.results.dividerBudget;
+  return endPanelFits(badgeRows, placeOwnerRows(fonts, ownerTop, owners).panel);
 }
 
 // The rows count badges take on the end screen (badgeStripRows), or one when the panel, every
@@ -395,8 +407,7 @@ export function endBadgeRows(
 ): number {
   const rows = badgeStripRows(count);
   const oneLine = owners.map((owner) => ({ ...owner, lines: 1 }));
-  const { panel } = endPanelLayout(fonts, breakdownLines, oneLine);
-  return rows <= 1 || previewFits(rows, panel) ? rows : 1;
+  return rows <= 1 || previewFits(fonts, rows, breakdownLines, oneLine) ? rows : 1;
 }
 
 // The lines each owner's row gets: the lines it wants, from the top row down, while the panel
@@ -410,7 +421,7 @@ export function grantedQuipLines(
   return wanted.reduce<number[]>((granted, row, i) => {
     const above = granted.map((lines, j) => ({ ...wanted[j]!, lines }));
     const rest = wanted.slice(i + 1).map((owner) => ({ ...owner, lines: 1 }));
-    const tried = endPanelLayout(fonts, breakdownLines, [...above, row, ...rest]);
-    return [...granted, previewFits(badgeRows, tried.panel) ? row.lines : 1];
+    const fits = previewFits(fonts, badgeRows, breakdownLines, [...above, row, ...rest]);
+    return [...granted, fits ? row.lines : 1];
   }, []);
 }

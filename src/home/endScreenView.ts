@@ -206,7 +206,7 @@ export function endScreenView(
     BREAKDOWN.top,
     ...texts.map((text) => text.capTop + measure.bodyInk(text.lines[0]!).bottom),
   );
-  const layout = endPanelLayout(fonts, lines.length, quipRows, earningsInkBottom);
+  const layout = endPanelLayout(fonts, { bottom: earningsInkBottom }, quipRows);
   const { panel, rows } = layout;
   const placement = endResultsPlacement(badgeRows, layout);
 

@@ -56,6 +56,10 @@ const FONTS = { body: BODY, title: TITLE };
 // dog, up to a slot each.
 const MOST_LINES = Object.keys(gameData.menuText.end.earnings).length - 1;
 const MOST_OWNERS = SCREEN_CONFIG.dogSlotCount;
+function earningsEdge(lines: number) {
+  const bottom = breakdown.top + (lines - 1) * breakdown.pitch + inkRowsFromCapTop(BODY) * 2;
+  return { bottom };
+}
 const quipRows = (count: number, fired: boolean, lines: readonly number[]): QuipRow[] =>
   Array.from({ length: count }, (_, i) => ({
     fired,
@@ -130,7 +134,7 @@ describe("the side column's total band", () => {
   // Each extra breakdown line moves the owners' rule down or leaves it in place.
   it("clears the owners' rule even with the shortest breakdown", () => {
     const { outline } = placed();
-    const { rows } = endPanelLayout(FONTS, 3, quipRows(1, false, []));
+    const { rows } = endPanelLayout(FONTS, earningsEdge(3), quipRows(1, false, []));
     const rule = (rows[0]?.top ?? 0) - quips.rule.above;
     expect(rule - (outline.y + outline.height)).toBeGreaterThanOrEqual(SEPARATOR.clear);
   });
@@ -145,7 +149,7 @@ describe("endPanelLayout", () => {
   ] as const)(
     "fits %i breakdown lines and %i owners' rows (fired: %s), each row under the last",
     (lines, rows, fired) => {
-      const natural = endPanelLayout(FONTS, lines, quipRows(rows, fired, []));
+      const natural = endPanelLayout(FONTS, earningsEdge(lines), quipRows(rows, fired, []));
       const { panel, rows: placed } = natural;
       // The breakdown's last line's ink and the side column's total stay over the rule.
       const listInk = breakdown.top + (lines - 1) * breakdown.pitch + inkRowsFromCapTop(BODY) * 2;
@@ -164,7 +168,7 @@ describe("endPanelLayout", () => {
       expect(fitted.ownerRows.viewport.y + fitted.ownerRows.contentHeight).toBe(
         (last?.top ?? 0) + (last?.height ?? 0),
       );
-      const two = endPanelLayout(FONTS, lines, quipRows(rows, fired, [2, 2, 2])).rows;
+      const two = endPanelLayout(FONTS, earningsEdge(lines), quipRows(rows, fired, [2, 2, 2])).rows;
       two.slice(1).forEach((row, i) => {
         const above = two[i];
         expect(row.top).toBe((above?.top ?? 0) + (above?.height ?? 0) + quips.gap);
@@ -186,7 +190,7 @@ describe("results and badge placement", () => {
   ] as const)(
     "fits %s and centres the allocated badge panel above the button",
     (_, lines, owners, fired, badgeRows) => {
-      const original = endPanelLayout(FONTS, lines, quipRows(owners, fired, []));
+      const original = endPanelLayout(FONTS, earningsEdge(lines), quipRows(owners, fired, []));
       const placed = endResultsPlacement(badgeRows, original);
       expect(placed.panel.y).toBeGreaterThanOrEqual(original.panel.y);
       expect(placed.panel.height).toBeLessThanOrEqual(original.panel.height);
@@ -215,7 +219,7 @@ describe("results and badge placement", () => {
   );
 
   it("rejects fixed content that leaves no visible owner-row viewport", () => {
-    const layout = endPanelLayout(FONTS, 3, quipRows(1, false, []));
+    const layout = endPanelLayout(FONTS, earningsEdge(3), quipRows(1, false, []));
     layout.rows[0]!.top = endBadgeStrip(2).y + quips.rule.above;
     expect(() => endResultsPlacement(2, layout)).toThrow(RangeError);
   });
@@ -235,7 +239,7 @@ describe("grantedQuipLines", () => {
       const granted = grantedQuipLines(FONTS, badgeRows, lines, wanted);
       expect(granted).toEqual(expected);
       const layout = (given: readonly number[]) =>
-        endPanelLayout(FONTS, lines, quipRows(MOST_OWNERS, fired, given));
+        endPanelLayout(FONTS, earningsEdge(lines), quipRows(MOST_OWNERS, fired, given));
       const allocated = endResultsPlacement(badgeRows, layout(granted));
       expect(allocated.panel.y + allocated.panel.height).toBeLessThanOrEqual(allocated.strip.y);
     },
@@ -266,14 +270,17 @@ describe("endBadgeRows", () => {
       const owners = quipRows(ownersCount, fired, []);
       const badgeRows = endBadgeRows(FONTS, lines, owners, count);
       expect(badgeRows).toBe(expected);
-      const allocated = endResultsPlacement(badgeRows, endPanelLayout(FONTS, lines, owners));
+      const allocated = endResultsPlacement(
+        badgeRows,
+        endPanelLayout(FONTS, earningsEdge(lines), owners),
+      );
       expect(allocated.panel.y + allocated.panel.height).toBeLessThanOrEqual(allocated.strip.y);
     },
   );
 
   it("retains complete mandatory owner rows when badges require a bounded viewport", () => {
     const owners = quipRows(3, true, []);
-    const allocated = endResultsPlacement(1, endPanelLayout(FONTS, 5, owners));
+    const allocated = endResultsPlacement(1, endPanelLayout(FONTS, earningsEdge(5), owners));
     expect(allocated.ownerRows.contentHeight).toBeGreaterThan(allocated.ownerRows.viewport.height);
     expect(allocated.panel.y + allocated.panel.height).toBeLessThanOrEqual(allocated.strip.y);
   });
