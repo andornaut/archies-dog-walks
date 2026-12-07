@@ -47,6 +47,8 @@ export interface DomQuestionPanelInput {
   readonly presses: readonly (() => void)[];
   // A tap on the panel's own body, away from its controls, as a detail card's dismissal.
   readonly dismiss?: () => void;
+  // The optional skin of a native card frame.
+  readonly skinClassName?: string;
   // The page point of a press as a game point, through the page frame's turn.
   readonly toGame: (client: Point) => Point;
   readonly view: QuestionPanelView;

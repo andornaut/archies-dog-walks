@@ -19,9 +19,11 @@ import {
   createModalLayer,
   type ModalLayer,
 } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
+import { setNineSlice } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { artUrl, domArtUrl } from "../../assets/files/index.ts";
 import { DOM_STYLE_ART } from "../../assets/index.ts";
+import { SLICES } from "../../data/index.ts";
 import { createPressAdmission, type PressAdmission } from "../../pressAdmission.ts";
 import { type DomScale, domScale, PALETTE, sliceLengths } from "../index.ts";
 import { cutDomArt } from "./domCuts.ts";
@@ -134,6 +136,9 @@ export function mountUiLayer(
       DOM_STYLE_ART.map(async ([kind, key]) => {
         const url = await cutDomArt(doc, SOURCE, kind, key);
         element.style.setProperty(`--adw-${key}`, `url("${url}")`);
+        if (key === "ui-detail-card") {
+          setNineSlice("adw-ui-detail-card", { slice: SLICES[key], url }, element);
+        }
         return url;
       }),
     ).catch((error: unknown) => {

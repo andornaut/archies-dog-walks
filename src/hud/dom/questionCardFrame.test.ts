@@ -19,6 +19,7 @@ it.each([
       actionHits: [actionHit],
       id: "authored-card",
       panel,
+      skinClassName: "adw-card ui-frame",
       title: "A card",
       titleLines: [
         {
@@ -40,6 +41,7 @@ it.each([
     const skins = root.all().filter((node) => node.classList.contains("adw-card"));
     const box = frameRect(scale, panel);
     expect(skins).toHaveLength(1);
+    expect(skins[0]?.classList.contains("ui-frame")).toBe(true);
     expect(skins[0]?.parent).toBe(card);
     expect(card.style["--ui-modal-card-x"]).toBe(String(box.left));
     expect(card.style["--ui-modal-card-y"]).toBe(String(box.top));

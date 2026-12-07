@@ -46,6 +46,7 @@ export function createQuestionCardFrame(
   input: {
     readonly id: string;
     readonly panel: Rect;
+    readonly skinClassName: string;
     readonly title: string;
     readonly titleLines: readonly PanelText[];
     readonly actionHits: readonly Rect[];
@@ -61,7 +62,7 @@ export function createQuestionCardFrame(
 } {
   const frame = createModalFrame(doc, {
     id: input.id,
-    skinClassName: "adw-card",
+    skinClassName: input.skinClassName,
     title: input.title,
   });
   // The existing full-screen dialog owns focus, dismissal and the backdrop. The card supplies

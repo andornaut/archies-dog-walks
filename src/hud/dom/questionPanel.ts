@@ -90,6 +90,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
           ),
           id,
           panel: view.panel,
+          skinClassName: input.skinClassName ?? "adw-card",
           title: titleName,
           titleLines: view.title,
         })

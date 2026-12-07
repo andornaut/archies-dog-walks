@@ -194,6 +194,7 @@ export function showDetailCard(layer: UiLayer, input: DomDetailCardInput): DomQu
     numberKeys: false,
     parts,
     presses: input.presses ?? [],
+    ...(view.card.footer === undefined ? {} : { skinClassName: "adw-card ui-frame" }),
     toGame: input.toGame,
     view: view.card,
   });

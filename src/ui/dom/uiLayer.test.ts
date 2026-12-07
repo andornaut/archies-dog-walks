@@ -216,11 +216,14 @@ it("notifies loading immediately and keeps good cuts when retrying unrelated HUD
     style: { height: "560px", marginLeft: "", width: "360px" },
   };
   const layer = mountUiLayer(page as unknown as Document, canvas as unknown as HTMLCanvasElement)!;
+  expect(root.style.getPropertyValue("--adw-ui-detail-card-image")).toBe("");
   layer.requireAssets([]);
   await new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
   });
   expect(layer.ready()).toBe(true);
+  expect(root.style.getPropertyValue("--adw-ui-detail-card-image")).toBe('url("blob:cut")');
+  expect(root.style.getPropertyValue("--adw-ui-detail-card-slice")).toBe("8 8 8 8");
   const states: string[] = [];
   const off = layer.onReady(() => states.push(layer.assetStatus()));
   layer.requireAssets([{ kind: "image", url: "/hud-required.png" }]);
@@ -236,6 +239,7 @@ it("notifies loading immediately and keeps good cuts when retrying unrelated HUD
   });
   expect(layer.ready()).toBe(true);
   expect(vi.mocked(cutDomArt).mock.calls.length).toBe(cut);
+  expect(root.style.getPropertyValue("--adw-ui-detail-card-image")).toBe('url("blob:cut")');
   off();
   layer.dispose();
 });

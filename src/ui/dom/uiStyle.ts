@@ -11,11 +11,18 @@ import { SETTINGS_STYLE } from "./settingsStyle.ts";
 
 const px = (n: 1 | 2 | 3 | 4 | 5 | 8) => `var(--adw-slice-${n})`;
 
+type NineSliceKey = "ui-detail-card" | "ui-panel" | "ui-quip";
+
+function sliceWidths(key: NineSliceKey): string {
+  const { bottom, left, right, top } = SLICES[key];
+  return [top, right, bottom, left].map(px).join(" ");
+}
+
 // A nine-slice frame: the art cut by its SLICES, its edges drawn as wide as the layer's
 // whole-device-pixel lengths for them.
-export function nineSlice(key: "ui-detail-card" | "ui-panel" | "ui-quip", art: string): string {
+export function nineSlice(key: NineSliceKey, art: string): string {
   const { bottom, left, right, top } = SLICES[key];
-  const widths = [top, right, bottom, left].map((edge) => px(edge as 3 | 4 | 5 | 8)).join(" ");
+  const widths = sliceWidths(key);
   return `border-style:solid;border-color:transparent;border-width:${widths};
   border-image:var(--adw-${art}) ${top} ${right} ${bottom} ${left} fill / ${widths} stretch;
   background-clip:padding-box;image-rendering:pixelated`;
@@ -95,7 +102,11 @@ export const UI_STYLE = `
 .adw-rim{background:var(--adw-tan);clip-path:polygon(${cutCorners(px(1))})}
 /* A ui-panel, and a plate (celebrationStyle.ts) that passes its presses through to the canvas. */
 .adw-panel,.adw-plate-frame{${nineSlice("ui-panel", "ui-panel")};background-color:var(--adw-cream)}
-.adw-card{${nineSlice("ui-detail-card", "ui-detail-card")};background-color:var(--adw-cream)}
+.adw-card{background-color:var(--adw-cream)}
+.adw-card:not(.ui-frame){${nineSlice("ui-detail-card", "ui-detail-card")}}
+.adw-card.ui-frame{--ui-frame-image:var(--adw-ui-detail-card-image);
+  --ui-frame-slice:var(--adw-ui-detail-card-slice);--ui-frame-width:${sliceWidths("ui-detail-card")};
+  border-color:transparent;background-clip:padding-box}
 .adw-plate{background:var(--adw-tan)}
 /* A panel that takes no presses: every press goes through to the canvas. */
 .adw-dialog.adw-passive *,.adw-dialog.adw-inert *{pointer-events:none}
