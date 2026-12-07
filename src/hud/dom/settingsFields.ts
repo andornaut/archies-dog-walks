@@ -1,5 +1,6 @@
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
+import { FORM_ROW_MIN_TARGET_CSS_PX } from "@andornaut/game-kit/runtime/ui/formRow";
 
 import { ICON_LABEL_GAP, MIN_PRESS } from "../../data/index.ts";
 import {
@@ -94,10 +95,7 @@ export function placeSettingsFields(
             bottom: Math.round((opaque.bottom * iconSize) / 16),
             top: Math.round((opaque.top * iconSize) / 16),
           };
-    const iconTop =
-      alpha === undefined
-        ? 0
-        : Math.round((label.bottom - label.top - alpha.bottom + alpha.top) / 2);
+    const iconTop = 0;
     const icon =
       alpha === undefined
         ? undefined
@@ -141,8 +139,13 @@ export function placeSettingsFields(
       clearance: deviceY(scale, SETTINGS_FIELD_CLEARANCE),
       height: gridY(scale, view.rowsViewport.y + view.rowsViewport.height) - top,
       // Whole logical target boundaries must still leave at least MIN_PRESS after rounding.
-      minimumTarget: Math.ceil((MIN_PRESS + 1) * unit),
+      minimumTarget: Math.ceil(
+        Math.max((MIN_PRESS + 1) * scale.unit, FORM_ROW_MIN_TARGET_CSS_PX) * scale.dpr,
+      ),
       stroke,
+      width:
+        gridX(scale, view.rowsViewport.x + view.rowsViewport.width) -
+        gridX(scale, view.rowsViewport.x),
     },
     measured.map(({ field }) => field),
   );

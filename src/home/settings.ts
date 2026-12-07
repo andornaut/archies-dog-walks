@@ -1,6 +1,6 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { type FontMetrics, inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import type { FormRowLayout } from "@andornaut/game-kit/runtime/ui/formRow";
+import { FORM_ROW_SPACING, type FormRowLayout } from "@andornaut/game-kit/runtime/ui/formRow";
 import {
   type SliderArt,
   sliderLane,
@@ -10,7 +10,6 @@ import {
 
 import {
   ICON_LABEL_GAP,
-  LABEL_HELP_GAP,
   MIN_PRESS,
   SCREEN_CONFIG,
   SETTINGS_CARD,
@@ -177,10 +176,10 @@ export function settingsNoteFit(stateInk: number) {
 }
 
 // Both form pages use the same compact switch and state stack.
-export const SETTINGS_SWITCH_GAP = 6;
+export const SETTINGS_SWITCH_GAP = FORM_ROW_SPACING.pairGap;
 // Compact field groups use one shared separator band, with no outer or per-field top gap.
-export const SETTINGS_FIELD_CLEARANCE = 12;
-export const SETTINGS_NOTE_GAP = LABEL_HELP_GAP;
+export const SETTINGS_FIELD_CLEARANCE = (FORM_ROW_SPACING.rowGap - SEPARATOR.height) / 2;
+export const SETTINGS_NOTE_GAP = FORM_ROW_SPACING.pairGap;
 
 // Switch rows share the content column and fixed right value edge. State ink and the
 // painted switch end independently at that edge, SETTINGS_SWITCH_GAP apart vertically; rows have a
@@ -210,6 +209,7 @@ export function settingsFormRows(title: FontMetrics, height: number): FormRowLay
     gap: 0,
     height,
     icon: { size: SETTINGS_ICON_SIZE, slot: SETTINGS_ICON_SIZE },
+    spacing: FORM_ROW_SPACING,
     value: {
       ...SWITCH_ROWS.value,
       gap: SETTINGS_SWITCH_GAP,
@@ -298,15 +298,7 @@ export function settingsLayout(
   const iconSize = SETTINGS_ROW.icon.size;
   const fields = shapes.map((shape) => {
     const opaque = shape.icon === undefined ? undefined : SETTINGS_ICON_INK[shape.icon];
-    const iconTop =
-      opaque === undefined
-        ? 0
-        : Math.round(
-            (titleHeight -
-              (Math.round((opaque.bottom * iconSize) / 16) -
-                Math.round((opaque.top * iconSize) / 16))) /
-              2,
-          );
+    const iconTop = 0;
     const icon =
       opaque === undefined
         ? undefined
@@ -344,6 +336,7 @@ export function settingsLayout(
       height: graphicsViewport.y - bodyFoot - bodyTop,
       minimumTarget: MIN_PRESS,
       stroke: SEPARATOR.height,
+      width: column.width,
     },
     fields,
   );

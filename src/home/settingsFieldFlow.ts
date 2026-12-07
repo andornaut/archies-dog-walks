@@ -1,3 +1,5 @@
+import { formRowsGeometry } from "@andornaut/game-kit/runtime/ui/formRow";
+
 // A field is measured from the shared visible label/control top. Icons may rise above it.
 export interface SettingsFieldInk {
   readonly headerBottom: number;
@@ -31,6 +33,7 @@ export function settingsFieldFlow(
     readonly minimumTarget: number;
     readonly clearance: number;
     readonly stroke: number;
+    readonly width: number;
   },
   fields: readonly SettingsFieldInk[],
 ) {
@@ -85,10 +88,44 @@ export function settingsFieldFlow(
       hitTop = hitBottom;
       return row;
     });
+    // The game allocates disjoint enlarged targets; the Kit places measured fields and the
+    // centred divider once. Native callers already measure in device pixels, so this is identity.
+    if (!targetsFit) {
+      return { height: rows.at(-1)?.hitBottom ?? 0, rows, separators: [], targetsFit };
+    }
+    const geometry = formRowsGeometry(
+      {
+        columnGap: 0,
+        height: 0,
+        spacing: { dividerThickness: context.stroke, pairGap: 0, rowGap: band },
+        value: { track: context.width },
+      },
+      {
+        rows: rows.map((row) => ({
+          height: row.hitBottom - row.hitTop,
+          painted: { bottom: row.paintBottom - row.hitTop, top: row.paintTop - row.hitTop },
+        })),
+        width: context.width,
+      },
+    );
     return {
-      height: rows.at(-1)?.hitBottom ?? 0,
-      rows,
-      separators: paint.slice(0, -1).map((group) => group.bottom + clearance),
+      height: geometry.list.height,
+      rows: rows.map((row, i) => {
+        const placed = geometry.rows[i]!.row;
+        const shift = placed.y - row.hitTop;
+        return {
+          header: row.header + shift,
+          hitBottom: placed.y + placed.height,
+          hitTop: placed.y,
+          knob: row.knob === undefined ? undefined : row.knob + shift,
+          note: row.note === undefined ? undefined : row.note + shift,
+          paintBottom: row.paintBottom + shift,
+          paintTop: row.paintTop + shift,
+        };
+      }),
+      separators: geometry.rows.flatMap(({ dividerBefore }) =>
+        dividerBefore === undefined ? [] : [dividerBefore.y],
+      ),
       targetsFit,
     };
   };

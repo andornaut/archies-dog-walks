@@ -1,3 +1,4 @@
+import { FORM_ROW_MIN_TARGET_CSS_PX } from "@andornaut/game-kit/runtime/ui/formRow";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { expect, it, vi } from "vitest";
 
@@ -500,13 +501,23 @@ it.each([
       const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
       const opaque = SETTINGS_ICON_INK[current.icon!.key]!;
       const iconTop =
-        origin + pixels(row, "--ui-form-icon-offset") + Number.parseFloat(icon.style.top!);
+        origin +
+        pixels(
+          row,
+          row.hasAttribute("data-ui-form-icon-ink")
+            ? "--ui-form-icon-top-px"
+            : "--ui-form-icon-offset",
+        ) +
+        Number.parseFloat(icon.style.top!);
       const size = Number.parseFloat(icon.style.height!);
       intervals.push({
         bottom: iconTop + Math.round((opaque.bottom * size) / 16),
         top: iconTop + Math.round((opaque.top * size) / 16),
       });
       const labelTop = intervals[0]!.top;
+      expect(pixels(row, "--ui-form-row-height") / scale.dpr).toBeGreaterThanOrEqual(
+        FORM_ROW_MIN_TARGET_CSS_PX,
+      );
       const noteIndex = current.texts.findIndex((text) => text.font === "body");
       if (noteIndex >= 0) {
         const note = current.texts[noteIndex]!;
@@ -568,6 +579,9 @@ it.each([
       };
     });
     const rules = element.all().filter((node) => node.classList.contains("adw-separator"));
+    expect(
+      element.all().filter((node) => node.classList.contains("ui-form-row-divider")),
+    ).toHaveLength(0);
     const clearances = rules.flatMap((rule, i) => {
       const top = gridY(scale, view().rowsViewport.y) + Number.parseFloat(rule.style.top!);
       return [

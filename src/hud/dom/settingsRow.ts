@@ -24,7 +24,7 @@ import {
   textBlock,
   type UiLayer,
 } from "../../ui/dom/index.ts";
-import { cssHex, deviceY, type DomScale, gridX, wholeArtPixels } from "../../ui/index.ts";
+import { cssHex, deviceY, type DomScale, gridX, gridY, wholeArtPixels } from "../../ui/index.ts";
 import { hideKitText } from "./settingsInstall.ts";
 import type { DomSettingsInput, RowPart } from "./settingsTypes.ts";
 
@@ -55,7 +55,13 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
   return {
     face,
     icon,
-    place(scale: DomScale, row: SettingsRowView, placed: PlacedFormRow, toggle?: HTMLElement) {
+    place(
+      scale: DomScale,
+      row: SettingsRowView,
+      placed: PlacedFormRow,
+      toggle?: HTMLElement,
+      placeIcon?: (top: number) => void,
+    ) {
       face.style.backgroundColor = row.face === undefined ? "" : cssHex(row.face);
       if (icon !== undefined && row.icon !== undefined && placed.icon !== undefined) {
         // The leading glyph follows the label's capitals, independently of the trailing stack.
@@ -63,7 +69,12 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
         const size = SETTINGS_ROW.icon.size;
         const height = wholeArtPixels(scale, deviceY(scale, size));
         const top = deviceY(scale, row.icon.y);
-        icon.element.style.top = `${top - placed.icon.y}px`;
+        if (placeIcon === undefined) {
+          icon.element.style.top = `${top - placed.icon.y}px`;
+        } else {
+          placeIcon(top - gridY(scale, row.rect.y));
+          icon.element.style.top = "0px";
+        }
         icon.element.style.width = `${wholeArtPixels(scale, gridX(scale, size))}px`;
         icon.element.style.height = `${height}px`;
       }
@@ -165,6 +176,7 @@ function switchPart(
         row,
         { ...placed, ...(face === undefined ? {} : { switch: face }) },
         control.switch,
+        (iconTopPx) => control.setInkSpacing({ iconTopPx }),
       );
       control.refresh();
     },

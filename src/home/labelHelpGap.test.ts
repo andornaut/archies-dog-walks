@@ -32,7 +32,7 @@ import {
 import { quipCapsTop, quipTextY } from "./endLayout.ts";
 import { CARD_TEXT_ROOM, detailCardLayout, detailOwner, type DetailRow } from "./homeLayout.ts";
 import { MENU_TEXT_FIELDS } from "./menuText.ts";
-import { settingsLayout } from "./settings.ts";
+import { SETTINGS_NOTE_GAP, settingsLayout } from "./settings.ts";
 import { SETTING_ROWS } from "./settingsView.ts";
 import { detailTextTops, STATS_LAYOUT, wallLineTops } from "./statsLayout.ts";
 
@@ -84,6 +84,7 @@ const settingsPairs = SETTING_ROWS.flatMap((setting): Pair[] => {
   return [
     {
       font: "font-title",
+      gap: SETTINGS_NOTE_GAP,
       held: "at least",
       help: row!.noteY!,
       label: SETTINGS_WORDS[setting.label],
