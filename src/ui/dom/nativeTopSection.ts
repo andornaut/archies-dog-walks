@@ -1,6 +1,7 @@
 import "./nativeTopSection.css";
 
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
 import {
@@ -206,10 +207,10 @@ export function createNativeTopSection(
   );
   const clearMetadata = () => records.forEach((record) => record.clearMetadata());
   doc.addEventListener("pointercancel", clearMetadata);
-  doc.addEventListener("visibilitychange", clearMetadata);
+  const stopVisibility = watchVisibilitySignals({ visibilityTarget: doc }, clearMetadata);
   cleanups.push(() => {
     doc.removeEventListener("pointercancel", clearMetadata);
-    doc.removeEventListener("visibilitychange", clearMetadata);
+    stopVisibility();
   });
   const money = createTopSectionMoney(
     doc,
