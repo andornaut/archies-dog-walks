@@ -242,7 +242,7 @@ function dogsTab(
   let bottom = top;
   dogRows(data, save.owned, save.stats).forEach((dog, index) => {
     if (index > 0) {
-      top = groupGap(right, bottom, separators);
+      top = groupGap(right, bottom, separators, DOGS.ruleDx);
     }
     const parts = row(right, top, 1);
     const face = dogFaceKey(data, dog.dog);

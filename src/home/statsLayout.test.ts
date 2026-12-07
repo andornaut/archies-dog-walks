@@ -211,6 +211,8 @@ describe("the Dogs and Walks summary columns", () => {
     for (const [index, line] of content.separators.entries()) {
       const above = content.rows[index]!;
       const below = content.rows[index + 1]!;
+      expect(line.x).toBe(rows.left - dogs.ruleDx);
+      expect(line.x + line.width).toBe(rows.right + dogs.ruleDx);
       expect(line.y - (above.rect.y + above.rect.height)).toBe(12);
       expect(below.rect.y - (line.y + line.height)).toBe(12);
     }
@@ -259,7 +261,7 @@ describe("the rows' right edge", () => {
 describe("the scrollbar", () => {
   it.each<[string, number]>([
     ["the rows' values", rows.right],
-    ["a dog block's rule", rows.right],
+    ["a dog block's rule", rows.right + dogs.ruleDx],
     ["the badge rows", wall.x + wall.width],
     ["a badge's text", wall.x + wallText.x + wallText.width],
   ])("stays clear of %s", (_, right) => {
