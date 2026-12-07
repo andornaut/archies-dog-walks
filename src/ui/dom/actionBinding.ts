@@ -6,6 +6,7 @@ import {
   bindHoldActions,
   type HoldActionBinding,
 } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
+import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import type { ButtonView } from "@andornaut/game-kit/runtime/web/ui/dom/button";
 import type { PressGuard } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 
@@ -461,11 +462,11 @@ export function bindGameActionHolds(
     dispose();
     dispose = doc.hidden ? Object.assign(() => undefined, { cancel: () => undefined }) : install();
   };
-  doc.addEventListener("visibilitychange", visibility);
+  const stopVisibility = watchVisibilitySignals({ visibilityTarget: doc }, visibility);
   return () => {
     alive = false;
     stopForeground();
-    doc.removeEventListener("visibilitychange", visibility);
+    stopVisibility();
     dispose();
     if (roots.get(root) === owner) {
       roots.delete(root);

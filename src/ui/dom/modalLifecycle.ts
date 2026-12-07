@@ -1,5 +1,6 @@
 import type { ModalInputGate, ModalInputScope } from "@andornaut/game-kit/runtime/input/modalInput";
 import { followOnePress } from "@andornaut/game-kit/runtime/input/onePress";
+import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { guardClicks, type PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { PENDING_ATTRIBUTE, type Reveal } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
@@ -232,7 +233,7 @@ export function guardNativeInput(guard: NativeInputGuard, root: HTMLElement): ()
   listen();
   const stopChanges = guard.subscribe(cancel);
   doc.defaultView?.addEventListener("blur", suspend);
-  doc.addEventListener("visibilitychange", visibility);
+  const stopVisibility = watchVisibilitySignals({ visibilityTarget: doc }, visibility);
   return () => {
     if (!alive) {
       return;
@@ -242,7 +243,7 @@ export function guardNativeInput(guard: NativeInputGuard, root: HTMLElement): ()
     cancel();
     unlisten();
     doc.defaultView?.removeEventListener("blur", suspend);
-    doc.removeEventListener("visibilitychange", visibility);
+    stopVisibility();
   };
 }
 
