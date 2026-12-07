@@ -1,3 +1,4 @@
+import { decodeDomImage } from "./decodedImages.ts";
 import { loadSheet } from "./sheetFrames.ts";
 
 export type RequiredAssetStatus = "failed" | "loading" | "ready";
@@ -11,7 +12,6 @@ export interface RequiredAsset {
 interface Entry {
   readonly asset: RequiredAsset;
   status: RequiredAssetStatus;
-  image?: HTMLImageElement;
 }
 
 // Startup resources are strict; optional view art keeps its settlement-based reveal policy. cut
@@ -49,10 +49,7 @@ export function requiredAssets(
   const load = async (entry: Entry) => {
     const { kind, url } = entry.asset;
     if (kind === "image") {
-      const image = doc.createElement("img");
-      entry.image = image;
-      image.src = url;
-      await image.decode();
+      await decodeDomImage(doc, url);
     } else if (kind === "sheet") {
       await loadSheet(url);
     } else {

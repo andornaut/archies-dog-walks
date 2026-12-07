@@ -1,26 +1,15 @@
-import { createDecodedImageCache } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 import { cutFrame } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { domArtPath } from "../../assets/index.ts";
 import type { DomArtSource } from "./artElements.ts";
+import { decodeDomImage } from "./decodedImages.ts";
 import { type DomSheetJson, sheetFrame } from "./sheetFrames.ts";
 
 // Art cut from its DOM sheet into files of its own, as blob: URLs, for CSS that draws whole files:
 // the stylesheet's art (DOM_STYLE_ART), a fill CSS repeats and a control's per-state frames. Each
 // cut lasts for the page; a failed one is cut again on the next request.
 
-const imageCaches = new WeakMap<Document, ReturnType<typeof createDecodedImageCache>>();
 const cuts = new Map<string, Promise<string>>();
-
-// Share decoded images across cuts within the document that owns them.
-function decodedImage(doc: Document, url: string): Promise<HTMLImageElement> {
-  let decode = imageCaches.get(doc);
-  if (decode === undefined) {
-    decode = createDecodedImageCache(doc);
-    imageCaches.set(doc, decode);
-  }
-  return decode(url);
-}
 
 // The URL of a key's sheet's JSON, without the fragment that names the key.
 const sheetJsonUrl = (source: DomArtSource, kind: "image" | "sheet", key: string) =>
@@ -40,7 +29,7 @@ export function cutDomArt(
   if (cut === undefined) {
     cut = Promise.all([
       source.loadSheet(sheetJsonUrl(source, kind, key)),
-      decodedImage(doc, url),
+      decodeDomImage(doc, url),
     ]).then(([json, image]) => {
       const rect = (json as DomSheetJson).keys[key]?.rect;
       if (rect === undefined) {
@@ -69,7 +58,7 @@ export function cutDomFrame(
   if (cut === undefined) {
     cut = Promise.all([
       source.loadSheet(source.artUrl(domArtPath("sheet", key, "json"))),
-      decodedImage(doc, url),
+      decodeDomImage(doc, url),
     ]).then(([json, image]) => {
       const { height, width, x, y } = sheetFrame(json, tag);
       return cutFrame(doc, image, { height, width, x, y });
