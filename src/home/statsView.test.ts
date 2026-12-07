@@ -1,46 +1,11 @@
-import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import { describe, expect, it } from "vitest";
 
 import { DOGS } from "../data/dogs.ts";
 import { MENU_TEXT } from "../data/menuText.ts";
 import { newPlayerSave, veteranSave } from "../testing/saves.ts";
-import { MENU_TEXT_FIELDS } from "./menuText.ts";
-import { dogRows, overallRows } from "./statsView.ts";
+import { dogRows, dogSummary, walkSummaries } from "./statsView.ts";
 
 const data = { dogs: DOGS, menuText: MENU_TEXT };
-const words = MENU_TEXT.stats;
-
-describe("overallRows", () => {
-  it("shows the overall figures and runs by outcome", () => {
-    const { outcomes, overall } = overallRows(data, veteranSave().stats);
-    expect(overall).toEqual([
-      { label: words.overall.runsPlayed, value: "5" },
-      { label: words.overall.dogsWalked, value: "7" },
-      { label: words.overall.bestRun, value: "$90" },
-      { label: words.overall.bestRunZones, value: "4" },
-      { label: words.overall.bestRunDogs, value: DOGS.kilo.name },
-      { label: "", value: DOGS.penny.name },
-      { label: words.overall.lifetime, value: "$280" },
-      {
-        label: words.overall.timesFired,
-        value: fillLine(MENU_TEXT_FIELDS.stats, words, "timesFiredBy", {
-          count: "1",
-          owner: DOGS.kilo.owner.name,
-        }),
-      },
-      { label: words.overall.bestZone, value: "4" },
-    ]);
-    expect(outcomes).toEqual([
-      { label: words.outcomes.finished, value: "2" },
-      { label: words.outcomes.wentHome, value: "2" },
-      { label: words.outcomes.noDogs, value: "1" },
-    ]);
-    const before = overallRows(data, newPlayerSave.stats).overall;
-    expect(before).toContainEqual({ label: words.overall.timesFired, value: "0" });
-    expect(before).toContainEqual({ label: words.overall.bestRunZones, value: "0" });
-    expect(before.map(({ label }) => label)).not.toContain(words.overall.bestRunDogs);
-  });
-});
 
 describe("dogRows", () => {
   it("lists every owned or walked dog in roster order, zeros for unwalked ones", () => {
@@ -57,5 +22,41 @@ describe("dogRows", () => {
     expect(rows.find((row) => row.dog === "ginger")).toMatchObject({ walks: 0 });
     const unowned = dogRows(data, { dogs: [] }, save.stats);
     expect(unowned.map((row) => row.dog).sort()).toEqual(["kilo", "lady"]);
+  });
+});
+
+describe("compact summaries", () => {
+  it.each([0, 1, 7])("uses singular only for exactly one in dog counts (%i)", (count) => {
+    expect(dogSummary(data, { timesFired: count, walks: count, zonesFinished: count })).toEqual([
+      count + (count === 1 ? " walk" : " walks"),
+      count + (count === 1 ? " neighbourhood" : " neighbourhoods"),
+      `${count} fired`,
+    ]);
+  });
+
+  it("retains all six groups, every best-walk dog, firing attribution, and zero outcomes", () => {
+    const groups = walkSummaries(data, veteranSave().stats);
+    expect(groups).toHaveLength(6);
+    const text = groups.flatMap(({ clauses }) => clauses).join(" ");
+    for (const value of [
+      "5 walks started",
+      "7 dogs walked",
+      "$280",
+      "$90",
+      "4",
+      DOGS.kilo.name,
+      DOGS.penny.name,
+      DOGS.kilo.owner.name,
+      "2 finished",
+      "2 headed home",
+      "1 out of dogs",
+    ]) {
+      expect(text).toContain(value);
+    }
+    expect(walkSummaries(data, newPlayerSave.stats).at(-1)?.clauses).toEqual([
+      "0 finished",
+      "0 headed home",
+      "0 out of dogs",
+    ]);
   });
 });

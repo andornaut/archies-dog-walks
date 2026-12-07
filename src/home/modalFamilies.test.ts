@@ -41,7 +41,6 @@ import {
   shopRowsBottom,
   shopRowTextLayout,
 } from "./shopLayout.ts";
-import { STATS_LAYOUT } from "./statsLayout.ts";
 
 const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
 const wrap = (room: number, text: string) =>
@@ -212,56 +211,36 @@ it("fits all authored item details at their selected widths without shrinking te
   }
 });
 
-it("reflows narrow Logbook stat labels and grows content before the following section", () => {
+it("keeps oversized joined Walks summaries inside the frame without losing dogs or statistics", () => {
   const save = veteranSave();
-  const view = logbookView({ ...measure, bodyInk: () => ({ bottom: 0, top: 0 }) }, gameData, {
+  const pack = [...save.owned.dogs, ...save.owned.dogs];
+  const view = logbookView({ ...measure, bodyInk: () => ({ bottom: 14, top: 0 }) }, gameData, {
     badges: [],
     save: {
       ...save,
       stats: {
         ...save.stats,
-        bestWalk: { dogs: [...save.owned.dogs, ...save.owned.dogs], zonesFinished: 4 },
+        bestWalk: { dogs: pack, zonesFinished: 4 },
         bestZoneFinished: 99999999,
       },
     },
     tab: "runs",
   });
   const texts = view.content.rows.flatMap((row) => row.texts);
-  const values = texts.filter((text) => text.align === "inkRight");
-  for (const value of values) {
-    const left = value.x - measure.inkWidth("body", value.lines[0]!);
-    for (const label of texts.filter(
-      (text) => text.capTop === value.capTop && text.align !== "inkRight" && text.font !== "title",
-    )) {
-      expect(
-        label.x + measure.inkWidth("body", label.lines[0]!) + STATS_LAYOUT.rows.gap,
-      ).toBeLessThanOrEqual(left);
+  for (const text of texts) {
+    expect(text.align).not.toBe("inkRight");
+    for (const line of text.lines) {
+      expect(text.x + measure.inkWidth(text.font ?? "body", line)).toBeLessThanOrEqual(
+        view.frame.right,
+      );
     }
   }
-  const labelWords = gameData.menuText.stats.overall.bestZone;
-  const lines = measure.wrapNote(
-    view.frame.right -
-      STATS_LAYOUT.rows.left -
-      measure.inkWidth("body", "99999999") -
-      STATS_LAYOUT.rows.gap,
-    labelWords,
-  );
-  expect(lines.length).toBeGreaterThan(1);
-  const first = texts.find((text) => text.lines[0] === lines[0]);
-  expect(first).toBeDefined();
-  lines.forEach((line, index) =>
-    expect(
-      texts.some(
-        (text) =>
-          text.lines[0] === line && text.capTop === first!.capTop + index * STATS_LAYOUT.rows.pitch,
-      ),
-    ).toBe(true),
-  );
-  const heading = texts.find(
-    (text) => text.font === "title" && text.lines[0] === gameData.menuText.stats.sections.runs,
-  )!;
-  expect(heading.capTop).toBeGreaterThan(first!.capTop + lines.length * STATS_LAYOUT.rows.pitch);
-  expect(view.content.bottom).toBeGreaterThan(heading.capTop);
+  const content = texts.flatMap(({ lines }) => lines).join(" ");
+  expect(content).toContain("99999999");
+  expect(content).toContain(pack.map((dog) => gameData.dogs[dog].name).join(", "));
+  expect(content).toContain(gameData.menuText.stats.overall.bestZone);
+  expect(view.content.separators).toHaveLength(2);
+  expect(view.content.bottom).toBeGreaterThan(texts.at(-1)!.capTop);
 });
 
 it("reserves reflowed Shop descriptions and messages before following content", () => {

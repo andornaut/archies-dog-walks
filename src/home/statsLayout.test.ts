@@ -9,7 +9,7 @@ import { SCREEN_CONFIG } from "../data/screen.ts";
 import { scrollMax } from "../input/listScroll.ts";
 import { read } from "../rules/units.ts";
 import { bodyTextWidth } from "../testing/bodyFont.ts";
-import { fontFileMetrics, fontInk, gameFont, inkWidth, placedInk } from "../testing/fontInk.ts";
+import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
 import { veteranSave } from "../testing/saves.ts";
 import { lineInk } from "../ui/lineInk.ts";
 import { DISMISS_FOOTER_SPACE } from "../ui/modal/dismissFooter.ts";
@@ -18,17 +18,15 @@ import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { PAGE_LAYOUT, stackRows } from "../ui/pageLayout.ts";
 import { plainMarks } from "../ui/pixelFont.ts";
 import { scrollbarRects } from "../ui/scrollbar.ts";
-import { SEPARATOR } from "../ui/separator.ts";
 import { TEXT_SCALE } from "../ui/textFit.ts";
 import { cents } from "../units.ts";
 import { BADGE_STRIP, badgeWall, earnedText, wallCell } from "./badgesView.ts";
-import { type LogbookMeasure, logbookView } from "./logbookView.ts";
+import { type LogbookMeasure, logbookView, summaryLines } from "./logbookView.ts";
 import { MENU_TEXT_FIELDS } from "./menuText.ts";
 import {
   badgesBottom,
   detailPanelHeight,
   detailTextTops,
-  DOG_STATS,
   earnedBand,
   earnedCheck,
   STATS_LAYOUT,
@@ -38,7 +36,7 @@ import {
   wallLineTops,
   wallRowHeight,
 } from "./statsLayout.ts";
-import { overallRows } from "./statsView.ts";
+import { dogSummary } from "./statsView.ts";
 
 const BODY = fontFileMetrics("font-body");
 const TITLE = fontFileMetrics("font-title");
@@ -112,48 +110,10 @@ const STYLE = { scale: TEXT_SCALE };
 const GAP = 4;
 const BAR_LEFT = scrollbar.x - GAP;
 // The lowest ink of a body line whose capitals' top is at y.
-const inkBottom = (y: number) => y + inkRowsFromCapTop(BODY) * TEXT_SCALE;
-const bodyRight = (x: number, text: string) => x + fontInk("font-body", STYLE, text).right;
-const titleRight = (x: number, text: string) =>
-  x + placedInk("font-title", STYLE, text.toUpperCase()).right;
-const valueLeft = (value: string) => rows.right - inkWidth("font-body", STYLE, value);
 
-// The Walks tab's rows with the widest figures: four-digit counts and dollars, three-digit
-// firings by the owner with the widest name, and the best walk's first dog as the dog with the
-// widest name. The best walk's later dogs have no label, so the first dog's row covers them.
 const save = veteranSave();
-const widest = (texts: readonly string[]) =>
-  texts.reduce((a, b) =>
-    inkWidth("font-body", STYLE, b) > inkWidth("font-body", STYLE, a) ? b : a,
-  );
-const ownerName = widest(Object.values(gameData.dogs).map(({ owner }) => owner.name));
-const DOG_NAMES = Object.values(gameData.dogs).map(({ name }) => name);
-const WIDEST_DOG = widest(DOG_NAMES);
-// The dog whose name's title ink reaches farthest right in a Dogs tab block.
-const WIDEST_DOG_TITLE = DOG_NAMES.reduce((a, b) => (titleRight(0, b) > titleRight(0, a) ? b : a));
-const walksRows = Object.values(overallRows(gameData, save.stats))
-  .flat()
-  .filter(({ label }) => label !== "")
-  .flatMap(({ label, value }) => {
-    if (label === words.overall.timesFired) {
-      return [
-        {
-          label,
-          value: fillLine(MENU_TEXT_FIELDS.stats, words, "timesFiredBy", {
-            count: "999",
-            owner: ownerName,
-          }),
-        },
-      ];
-    }
-    if (label === words.overall.bestRunDogs) {
-      return [{ label, value: WIDEST_DOG }];
-    }
-    return [{ label, value: value.startsWith("$") ? "$9,999" : "9999" }];
-  });
 // The badge wall's rows with every badge locked and showing the veteran save's progress.
 const bodyInk = (line: string) => inkWidth("font-body", STYLE, line);
-const dogStatRows = DOG_STATS.map((stat) => ({ label: words.dogColumns[stat], value: "9999" }));
 // The Walks tab's rows with a best walk with the fullest pack.
 const fullPack = keysOf(gameData.dogs).slice(0, read(gameData.tuning, "counts", "packSizeMax"));
 const fullestSave = {
@@ -211,8 +171,7 @@ describe("each tab's rows", () => {
         expect(
           rows.some(
             (row, i) =>
-              rule.y - bottom(row) === SEPARATOR.clear &&
-              rows[i + 1]?.rect.y === rule.y + rule.height + SEPARATOR.clear,
+              bottom(row) <= rule.y && (rows[i + 1]?.rect.y ?? -1) >= rule.y + rule.height,
           ),
         ).toBe(true);
       }
@@ -220,39 +179,60 @@ describe("each tab's rows", () => {
   );
 });
 
-describe("the Walks and Dogs tabs' rows", () => {
-  it.each([...walksRows, ...dogStatRows].map((row) => [row.label, row.value] as const))(
-    "keeps %s a gap clear of its value, %s",
-    (label, value) => {
-      const room = valueLeft(value) - rows.left - rows.gap;
-      const lines = wrapWords((line) => inkWidth("font-body", STYLE, line), room, label);
-      for (const line of lines) {
-        expect(bodyRight(rows.left, line) + GAP).toBeLessThanOrEqual(valueLeft(value));
+describe("the Dogs and Walks summary columns", () => {
+  it.each(["dogs", "runs"] as const)(
+    "%s keeps all full-size text inside its measured column",
+    (tab) => {
+      for (const item of actualTab(tab).content.rows) {
+        for (const text of item.texts) {
+          const font = text.font ?? "body";
+          for (const line of text.lines) {
+            expect(text.x + measure.inkWidth(font, line)).toBeLessThanOrEqual(rows.right);
+            expect(text.x).toBe(tab === "dogs" ? rows.left + dogs.nameDx : rows.left);
+          }
+        }
       }
     },
   );
-});
 
-describe("the Dogs tab's blocks", () => {
-  // Each block: the face left of the name, the widest name clear of the scrollbar, the face and
-  // the name's ink over the rows, the last row's ink over the rule above the next block.
-  it(`keeps each block's face, name (${WIDEST_DOG_TITLE}'s at widest), rows and rule in order`, () => {
-    expect(titleRight(rows.left + dogs.nameDx, WIDEST_DOG_TITLE)).toBeLessThanOrEqual(BAR_LEFT);
-    const texts = tabTexts("dogs");
-    const headings = texts.filter((line) => line.font === "title");
-    const top = headings[0]!.capTop - dogs.nameY;
-    const next = headings[1]!.capTop - dogs.nameY;
-    const lastRowInk = Math.max(
-      ...texts
-        .filter((line) => line.font !== "title" && line.capTop < next)
-        .map((line) => inkBottom(line.capTop)),
+  it("top-aligns dog names, gives summaries the shared gap, and separates complete groups", () => {
+    const content = actualTab("dogs").content;
+    expect(content.rows).toHaveLength(fullestSave.owned.dogs.length);
+    for (const item of content.rows) {
+      const name = item.texts[0]!;
+      const summary = item.texts.find((text) => text.font !== "title")!;
+      expect(name.capTop).toBe(item.rect.y);
+      expect(
+        summary.capTop +
+          measure.bodyInk(summary.lines[0]!).top -
+          (name.capTop + TITLE.capHeight * TEXT_SCALE),
+      ).toBe(8);
+    }
+    for (const [index, line] of content.separators.entries()) {
+      const above = content.rows[index]!;
+      const below = content.rows[index + 1]!;
+      expect(line.y - (above.rect.y + above.rect.height)).toBe(12);
+      expect(below.rect.y - (line.y + line.height)).toBe(12);
+    }
+  });
+
+  it("keeps count phrases intact when they fit and wraps oversized clauses without losing text", () => {
+    const clauses = dogSummary(gameData, { timesFired: 9999, walks: 9999, zonesFinished: 9999 });
+    const room = rows.right - rows.left - dogs.nameDx;
+    const lines = summaryLines(measure, room, clauses);
+    expect(lines.join(" ")).toBe(clauses.join(", "));
+    for (const clause of clauses) {
+      expect(lines.some((line) => line.includes(clause))).toBe(true);
+    }
+    const narrowRoom = Math.max(
+      ...clauses
+        .join(", ")
+        .split(/\s+/)
+        .map((word) => measure.inkWidth("body", word)),
     );
-    const nameInk = headings[0]!.capTop + inkRowsFromCapTop(TITLE) * TEXT_SCALE;
-    expect(dogs.faceSize).toBeLessThanOrEqual(dogs.nameDx);
-    expect(Math.max(top + dogs.faceSize, nameInk)).toBeLessThan(top + dogs.rowsY);
-    const rule = actualTab("dogs").content.separators[0]!;
-    expect(rule.y - lastRowInk).toBeGreaterThanOrEqual(SEPARATOR.clear);
-    expect(next - rule.y - rule.height).toBe(SEPARATOR.clear);
+    const narrow = summaryLines(measure, narrowRoom, clauses);
+    expect(narrow.join(" ")).toBe(clauses.join(", "));
+    expect(narrow.every((line) => measure.inkWidth("body", line) <= narrowRoom)).toBe(true);
   });
 });
 
@@ -279,7 +259,7 @@ describe("the rows' right edge", () => {
 describe("the scrollbar", () => {
   it.each<[string, number]>([
     ["the rows' values", rows.right],
-    ["a dog block's rule", rows.right + dogs.ruleDx],
+    ["a dog block's rule", rows.right],
     ["the badge rows", wall.x + wall.width],
     ["a badge's text", wall.x + wallText.x + wallText.width],
   ])("stays clear of %s", (_, right) => {

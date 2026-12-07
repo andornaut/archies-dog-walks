@@ -491,18 +491,12 @@ export interface MenuText {
     readonly badgeLocked: string;
     // A locked badge's progress across walks, under its goal on the wall.
     readonly badgeProgress: string;
-    readonly dogColumns: {
+    readonly dogSummary: {
       readonly fired: string;
-      readonly walks: string;
-      readonly zones: string;
+      readonly neighbourhoods: { readonly one: string; readonly other: string };
+      readonly walks: { readonly one: string; readonly other: string };
     };
     readonly earnedCount: string;
-    // Walks by how they ended.
-    readonly outcomes: {
-      readonly finished: string;
-      readonly noDogs: string;
-      readonly wentHome: string;
-    };
     // The overall rows; bestRunDogs labels the first of the best walk's dogs, one per row,
     // and bestRunZones its neighbourhoods finished.
     readonly overall: {
@@ -510,9 +504,7 @@ export interface MenuText {
       readonly bestRunDogs: string;
       readonly bestRunZones: string;
       readonly bestZone: string;
-      readonly dogsWalked: string;
       readonly lifetime: string;
-      readonly runsPlayed: string;
       readonly timesFired: string;
     };
     readonly sections: {
@@ -526,6 +518,15 @@ export interface MenuText {
     };
     // Times fired once an owner has fired you, naming the owner who did it most.
     readonly timesFiredBy: string;
+    readonly walkSummary: {
+      readonly dogsWalked: { readonly one: string; readonly other: string };
+      readonly outcomes: {
+        readonly finished: string;
+        readonly noDogs: string;
+        readonly wentHome: string;
+      };
+      readonly started: { readonly one: string; readonly other: string };
+    };
     readonly title: string;
   };
 }

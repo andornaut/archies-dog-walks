@@ -153,25 +153,18 @@ export const MENU_TEXT = {
     badgeLine: '"{line}"',
     badgeLocked: "Locked",
     badgeProgress: "{have}/{need}",
-    dogColumns: {
-      fired: "Fired",
-      walks: "Walks",
-      zones: "Neighbourhoods",
+    dogSummary: {
+      fired: "{count} fired",
+      neighbourhoods: { one: "{count} neighbourhood", other: "{count} neighbourhoods" },
+      walks: { one: "{count} walk", other: "{count} walks" },
     },
     earnedCount: "{earned}/{total} earned",
-    outcomes: {
-      finished: "Finished",
-      noDogs: "Out of dogs",
-      wentHome: "Headed home",
-    },
     overall: {
       bestRun: "Most earned in one walk",
       bestRunDogs: "That walk's dogs",
       bestRunZones: "That walk's neighbourhoods",
       bestZone: "Most neighbourhoods in one walk",
-      dogsWalked: "Dogs walked",
       lifetime: "Lifetime earnings",
-      runsPlayed: "Walks started",
       timesFired: "Times fired",
     },
     sections: {
@@ -185,5 +178,14 @@ export const MENU_TEXT = {
     },
     timesFiredBy: "{count} (most: {owner})",
     title: "Logbook",
+    walkSummary: {
+      dogsWalked: { one: "{count} dog walked", other: "{count} dogs walked" },
+      outcomes: {
+        finished: "{count} finished",
+        noDogs: "{count} out of dogs",
+        wentHome: "{count} headed home",
+      },
+      started: { one: "{count} walk started", other: "{count} walks started" },
+    },
   },
 } as const satisfies MenuText;

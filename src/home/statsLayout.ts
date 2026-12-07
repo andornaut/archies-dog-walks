@@ -8,11 +8,6 @@ import { SHOP_LAYOUT, shopListFrame, shopTabRects } from "./shopLayout.ts";
 
 export type StatsTab = "badges" | "dogs" | "runs";
 
-// The Dogs tab's rows under each dog's face and name, top to bottom; each one's label is
-// menuText.stats.dogColumns[stat].
-export type DogStat = "fired" | "walks" | "zones";
-export const DOG_STATS: readonly DogStat[] = ["walks", "zones", "fired"];
-
 // The tabs, left to right; each one's label is menuText.stats.tabs[tab]. The Logbook opens on
 // the first.
 export const STATS_TABS: readonly StatsTab[] = ["badges", "dogs", "runs"];
@@ -54,15 +49,10 @@ export const STATS_LAYOUT = {
     textRight: STATS.detailText.textRight,
     x: STATS.detailText.x,
   },
-  // The Dogs tab: a block per dog from top, each its 32x32 face at the rows' left, the name in
-  // the title font nameDx right of the face's left with its capitals nameY under the block's
-  // top, then a row per DOG_STATS from rowsY. The content divider between blocks extends ruleDx
-  // past both ends of the rows.
+  // One portrait and text column per dog, with the name's ink at the portrait's top.
   dogs: {
     faceSize: STATS.dogs.faceSize,
     nameDx: STATS.dogs.nameDx,
-    nameY: STATS.dogs.nameY,
-    rowsY: STATS.dogs.rowsY,
     ruleDx: STATS.dogs.ruleDx,
     top: TOP,
   },

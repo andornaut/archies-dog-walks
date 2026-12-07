@@ -2743,8 +2743,6 @@
       "dogs": {
         "faceSize": 32,
         "nameDx": 40,
-        "nameY": 12,
-        "rowsY": 38,
         "ruleDx": 2,
         "top": 153
       },

@@ -1,4 +1,6 @@
+import { wrapWords } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { FORM_ROW_SPACING } from "@andornaut/game-kit/runtime/ui/formRow";
 
 import { dogFaceKey } from "../assets/index.ts";
 import type { GameData } from "../data/index.ts";
@@ -21,8 +23,6 @@ import type {
 import { type PageFill, type ShopPageView, shopPageView } from "./shopPageView.ts";
 import {
   badgesBottom,
-  DOG_STATS,
-  type DogStat,
   earnedBand,
   earnedCheck,
   STATS_LAYOUT,
@@ -32,7 +32,7 @@ import {
   wallLineTops,
   wallRowHeight,
 } from "./statsLayout.ts";
-import { dogRows, overallRows, type StatsRow } from "./statsView.ts";
+import { dogRows, dogSummary, walkSummaries } from "./statsView.ts";
 
 // The Logbook laid out as one view the HTML interface draws (src/hud/dom/logbook.ts). Every rect
 // and text origin is in game pixels; the open tab's content is laid out from the list's
@@ -139,101 +139,132 @@ function textInkRight(
   text(parts, { x: at.right, y: at.y }, value, { align: "inkRight", colour });
 }
 
-// A row per stat from y, each its label from the left in dark brown, wrapped clear of its value,
-// and its value's ink up to right, a pitch per label line. Returns the rows and the last one's
-// bottom.
-function statRows(
-  measure: LogbookMeasure,
-  right: number,
-  y: number,
-  stats: readonly StatsRow[],
-): { bottom: number; rows: Parts[] } {
-  let top = y;
-  const rows = stats.map(({ label, value }) => {
-    const room = right - LEFT - measure.inkWidth("body", value) - STATS_LAYOUT.rows.gap;
-    const lines = measure.wrapNote(room, label);
-    const parts = row(right, top, Math.max(1, lines.length) * PITCH);
-    lines.forEach((line, i) =>
-      text(parts, { x: LEFT, y: top + i * PITCH }, line, { colour: PALETTE.darkBrown }),
-    );
-    textInkRight(parts, { right, y: top }, value);
-    top += parts.rect.height;
-    return parts;
-  });
-  return { bottom: top, rows };
+// Pack complete count phrases together, splitting only a clause wider than the column.
+export function summaryLines(
+  measure: Pick<LogbookMeasure, "inkWidth" | "wrapNote">,
+  room: number,
+  clauses: readonly string[],
+): string[] {
+  const lines: string[] = [];
+  for (const [index, clause] of clauses.entries()) {
+    const value = clause + (index < clauses.length - 1 ? "," : "");
+    const last = lines.at(-1);
+    if (last !== undefined && measure.inkWidth("body", `${last} ${value}`) <= room) {
+      lines[lines.length - 1] = `${last} ${value}`;
+    } else {
+      lines.push(...measure.wrapNote(room, value));
+    }
+  }
+  return lines;
 }
 
-// Overall figures, then walks by outcome: each section's heading row, then its stat rows.
+function bodyLines(
+  measure: LogbookMeasure,
+  parts: Parts,
+  x: number,
+  top: number,
+  lines: readonly string[],
+): number {
+  let bottom = top;
+  lines.forEach((line, index) => {
+    const capTop = top - measure.bodyInk(lines[0] ?? "").top + index * PITCH;
+    text(parts, { x, y: capTop }, line);
+    bottom = Math.max(bottom, capTop + measure.bodyInk(line).bottom);
+  });
+  return bottom;
+}
+
+// Each group occupies only its painted content; the shared band separates adjacent groups.
+function groupGap(right: number, bottom: number, separators: Rect[], strokeOverhang = 0): number {
+  const between = separatorBetween(
+    {
+      width: right - LEFT + 2 * strokeOverhang,
+      x: LEFT - strokeOverhang,
+    },
+    bottom,
+  );
+  separators.push(between.line);
+  return between.next;
+}
+
 function runsTab(
   measure: LogbookMeasure,
   data: Data,
   save: Pick<SaveDocument, "stats">,
   right: number,
 ): LogbookContent {
-  const { outcomes, overall } = overallRows(data, save.stats);
-  const words = data.menuText.stats;
-  const sections = [
-    { heading: words.sections.overall, rows: overall },
-    { heading: words.sections.runs, rows: outcomes },
-  ];
   const rows: Parts[] = [];
+  const separators: Rect[] = [];
   let top = STATS_LAYOUT.walks.top;
   let bottom = top;
-  for (const section of sections) {
-    const heading = row(right, top, STATS_LAYOUT.walks.rowsY);
-    text(heading, { x: LEFT, y: top }, section.heading, { font: "title" });
-    const stats = statRows(measure, right, top + STATS_LAYOUT.walks.rowsY, section.rows);
-    rows.push(heading, ...stats.rows);
-    bottom = stats.bottom;
-    top = bottom + STATS_LAYOUT.walks.sectionGap;
+  for (const [index, group] of walkSummaries(data, save.stats).entries()) {
+    if (index > 0) {
+      top =
+        group.heading === undefined
+          ? bottom + FORM_ROW_SPACING.pairGap
+          : groupGap(right, bottom, separators);
+    }
+    const parts = row(right, top, 1);
+    let bodyTop = top;
+    if (group.heading !== undefined) {
+      const lines = wrapWords(
+        (line) => measure.inkWidth("title", line),
+        right - LEFT,
+        group.heading,
+      );
+      lines.forEach((line, i) =>
+        text(parts, { x: LEFT, y: top + i * PITCH }, line, { font: "title" }),
+      );
+      bodyTop =
+        top +
+        (lines.length - 1) * PITCH +
+        measure.title.capHeight * TEXT_SCALE +
+        FORM_ROW_SPACING.pairGap;
+    }
+    const clauses =
+      group.label === undefined ? group.clauses : [`${group.label}: ${group.clauses.join(", ")}`];
+    bottom = bodyLines(measure, parts, LEFT, bodyTop, summaryLines(measure, right - LEFT, clauses));
+    rows.push({ ...parts, rect: { ...parts.rect, height: bottom - top } });
   }
-  return { bottom: bottom + STATS_LAYOUT.scroll.padBottom, rows, separators: [] };
+  return { bottom: bottom + STATS_LAYOUT.scroll.padBottom, rows, separators };
 }
 
-// A block per dog: a row of its face and name, then a row each for its walks, neighbourhoods and
-// firings, with a rule between blocks.
+// One portrait column and one top-aligned name/summary column per owned or recorded dog.
 function dogsTab(
   measure: LogbookMeasure,
   data: Data,
   save: Pick<SaveDocument, "owned" | "stats">,
   right: number,
 ): LogbookContent {
-  const labels = data.menuText.stats.dogColumns;
-  const dogs = dogRows(data, save.owned, save.stats);
   const rows: Parts[] = [];
   const separators: Rect[] = [];
   let top = DOGS.top;
   let bottom = top;
-  dogs.forEach((dog, i) => {
-    if (i > 0) {
-      const { line, next } = separatorBetween(
-        { width: right - LEFT + 2 * DOGS.ruleDx, x: LEFT - DOGS.ruleDx },
-        bottom,
-      );
-      separators.push(line);
-      top = next;
+  dogRows(data, save.owned, save.stats).forEach((dog, index) => {
+    if (index > 0) {
+      top = groupGap(right, bottom, separators);
     }
-    const named = row(right, top, DOGS.rowsY);
+    const parts = row(right, top, 1);
     const face = dogFaceKey(data, dog.dog);
     const size = measure.art(face);
     if (size !== undefined) {
       const tag = measure.hasTag(face, "happy") ? "happy" : undefined;
-      named.art.push({ key: face, scale: 1, sheet: { tag }, size, x: LEFT, y: top });
+      parts.art.push({ key: face, scale: 1, sheet: { tag }, size, x: LEFT, y: top });
     }
-    text(named, { x: LEFT + DOGS.nameDx, y: top + DOGS.nameY }, dog.name, { font: "title" });
-    const values: Record<DogStat, number> = {
-      fired: dog.timesFired,
-      walks: dog.walks,
-      zones: dog.zonesFinished,
-    };
-    const stats = statRows(
-      measure,
-      right,
-      top + DOGS.rowsY,
-      DOG_STATS.map((stat) => ({ label: labels[stat], value: String(values[stat]) })),
+    const x = LEFT + DOGS.nameDx;
+    const room = right - x;
+    const names = wrapWords((line) => measure.inkWidth("title", line), room, dog.name);
+    names.forEach((line, i) => text(parts, { x, y: top + i * PITCH }, line, { font: "title" }));
+    const bodyTop =
+      top +
+      (names.length - 1) * PITCH +
+      measure.title.capHeight * TEXT_SCALE +
+      FORM_ROW_SPACING.pairGap;
+    bottom = Math.max(
+      top + (size?.height ?? DOGS.faceSize),
+      bodyLines(measure, parts, x, bodyTop, summaryLines(measure, room, dogSummary(data, dog))),
     );
-    rows.push(named, ...stats.rows);
-    bottom = stats.bottom;
+    rows.push({ ...parts, rect: { ...parts.rect, height: bottom - top } });
   });
   return { bottom: bottom + STATS_LAYOUT.scroll.padBottom, rows, separators };
 }
