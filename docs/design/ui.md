@@ -150,3 +150,4 @@ Reference: [Screens and UI](../../src/README.md#screens-and-ui), [Assets](../../
 | adw-0310 | Align field descriptions with the form content column                 | [adw-0310.md](../work/adw-0310.md) |
 | adw-0311 | Align form controls on a fixed right edge                             | [adw-0311.md](../work/adw-0311.md) |
 | adw-0312 | Increase Settings divider clearance                                   | [adw-0312.md](../work/adw-0312.md) |
+| adw-0313 | Bring Settings descriptions closer to their labels                    | [adw-0313.md](../work/adw-0313.md) |
