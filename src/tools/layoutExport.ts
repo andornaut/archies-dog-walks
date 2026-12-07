@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
+
+import { decodePng } from "@andornaut/art-kit/build/png";
+import { opaqueBoundsOfRgba } from "@andornaut/game-kit/runtime/opaqueBounds";
+import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
-import { fontMetrics, inkWidth } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { fontMetrics, inkRowsOfLines, inkWidth } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 
 import {
@@ -9,10 +14,12 @@ import {
   ROAD_HIT_SIZE,
   ROAD_SPRITE_SIZE,
   UNMEASURED_PREFIXES,
+  ZONE_CELEBRATION_ART,
 } from "../assets/index.ts";
 import {
   DEBUFF_BAR,
   type GameData,
+  LABEL_ICON,
   LANE_COUNT,
   LOADING_WALKER_START,
   OWNER_LEAD,
@@ -43,6 +50,7 @@ import {
   type BarButton,
   buttonIcon,
   CELEBRATION_LAYOUT,
+  celebrationText,
   debuffBarRects,
   DOG_CARD,
   hudLanes,
@@ -96,6 +104,8 @@ import { MAX_CARD_OPTIONS, read } from "../rules/index.ts";
 import { walkProjection } from "../runner/index.ts";
 import {
   gridRects,
+  iconBesideLabel,
+  lineInk,
   MODAL,
   modalActionWidth,
   navigationMenuWidth,
@@ -103,6 +113,7 @@ import {
   PAUSE_MENU_ITEMS,
   pauseMenuItemLabel,
   plainMarks,
+  TEXT_SCALE,
   textOnLines,
 } from "../ui/index.ts";
 import { readBitmapFont } from "./fontFile.ts";
@@ -188,7 +199,15 @@ function helpPagers(data: Pick<GameData, "help" | "menuText">) {
 export function layoutExport(
   data: Pick<
     GameData,
-    "dogs" | "help" | "homeText" | "menuText" | "runText" | "shopGear" | "walkers" | "tuning"
+    | "dogs"
+    | "help"
+    | "homeText"
+    | "menuText"
+    | "runText"
+    | "shopGear"
+    | "walkerPerks"
+    | "walkers"
+    | "tuning"
   >,
 ) {
   const regions = SCREEN_LAYOUT;
@@ -206,13 +225,38 @@ export function layoutExport(
     cancel: titleInk(data.homeText.shop.confirmCancel),
     title: titleInk(data.homeText.update.title),
   });
-  // Reference rows use the maximum greeting/info budgets, with the actual fixed-size font.
-  const walkerRows = newWalkerRows(
-    body,
-    2,
-    { lines: ["", ""], style: { scale: 2 } },
-    titleInk(data.runText.newWalker.button),
+  // Reference rows reserve two greeting lines, an agility line and a perk with its full icon.
+  const greeting = CELEBRATION_LAYOUT.newWalker.greeting;
+  const iconTop = iconBesideLabel({
+    capHeight: body.capHeight * TEXT_SCALE,
+    capTop: body.capTop * TEXT_SCALE,
+    inkLeft: 0,
+  }).y;
+  const textBottom = body.inkBottom * TEXT_SCALE;
+  const display = readBitmapFont("font-display");
+  const subtitleHeight = Math.max(
+    ...keysOf(data.walkers).map((walker) => {
+      const { subtitle } = celebrationText(data, { kind: "newWalker", walker });
+      const ink = lineInk(display, plainMarks(subtitle).toUpperCase(), 1);
+      return ink.bottom - ink.top;
+    }),
   );
+  const burstPath = new URL(
+    `../../public/art/images/${ZONE_CELEBRATION_ART.burst}.png`,
+    import.meta.url,
+  );
+  const burst = decodePng(readFileSync(burstPath));
+  const burstInkTop = opaqueBoundsOfRgba(burst.width, burst.height, burst.data)?.top ?? 0;
+  const walkerRows = newWalkerRows(body, {
+    actionInk: titleInk(data.runText.newWalker.button),
+    burstMinY: CELEBRATION_LAYOUT.subtitleInkTop + subtitleHeight + MODAL.gap - burstInkTop,
+    greetingBottom:
+      greeting.top + (body.capTop + inkRowsOfLines(body, greeting.lines)) * TEXT_SCALE,
+    info: [
+      { bottom: textBottom, top: body.letterTop * TEXT_SCALE },
+      { bottom: Math.max(textBottom, iconTop + LABEL_ICON), top: iconTop },
+    ],
+  });
   const zoneRows = zoneDoneRows(body, titleInk(data.runText.zoneDone.button));
   return {
     camera: {

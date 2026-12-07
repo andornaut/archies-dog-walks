@@ -1324,48 +1324,48 @@
       "newWalker": {
         "burst": {
           "x": 106,
-          "y": 165
+          "y": 166
         },
-        "feetY": 303,
+        "feetY": 301,
         "walker": {
           "x": 132,
-          "y": 159
+          "y": 157
         },
         "bubble": {
-          "height": 110,
+          "height": 117,
           "width": 264,
           "x": 48,
-          "y": 311
+          "y": 309
         },
         "button": {
           "height": 48,
           "width": 127,
           "x": 117,
-          "y": 429
+          "y": 434
         },
         "greeting": {
           "lines": 2,
           "maxWidth": 232,
-          "top": 327
+          "top": 319
         },
         "info": {
           "iconGap": 4,
           "itemGap": 10,
           "maxWidth": 232,
           "y": [
-            373,
-            391
+            380,
+            398
           ]
         },
         "rule": {
           "fromX": 64,
           "step": 3,
           "toX": 295,
-          "y": 368
+          "y": 369
         },
         "tail": {
           "x": 176,
-          "y": 307
+          "y": 305
         }
       },
       "runIn": {

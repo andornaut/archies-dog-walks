@@ -26,6 +26,7 @@ import {
   fontPixel,
   frameRect,
   gridX,
+  gridY,
   type PanelText,
   type QuestionPanelView,
   TEXT_SCALE,
@@ -69,7 +70,7 @@ function rulePart(doc: Document, frame: Rect, rule: DottedRule): DomPart {
       setBox(element, {
         height: pixel,
         left: box.left + (rule.inset + Math.floor(spare / 2)) * pixel,
-        top: box.top + (rule.y - frame.y) * pixel,
+        top: gridY(scale, rule.y),
         width: ((dots - 1) * rule.step + 1) * pixel,
       });
     },
@@ -118,7 +119,7 @@ export function showZoneCelebration(
     headline?: { font: BitmapFont; text: { title: string; subtitle: string } };
     label: string;
     press: () => void;
-    view: ZoneCelebrationView;
+    view: Omit<ZoneCelebrationView, "actors">;
   },
 ): DomQuestionPanel {
   const doc = layer.element.ownerDocument;

@@ -77,14 +77,15 @@ export function measureSprite(scene: Scene, key: string, anchor: SpriteAnchor | 
   });
 }
 
+// An image's visible rows in its loaded first frame, with the bottom edge exclusive.
+export function spriteInkBounds(scene: Scene, key: string): PixelBounds | undefined {
+  return scene.textures.exists(key) ? firstFrameBounds(scene, key) : undefined;
+}
+
 // A loaded sprite's top opaque row in its first frame, read from its pixels on first use and
 // kept: the manifest's anchors give only the feet line and width.
 export function spriteTopY(scene: Scene, key: string): number {
-  return getOrInsertComputed(
-    key,
-    () => (scene.textures.exists(key) ? (firstFrameBounds(scene, key)?.top ?? 0) : 0),
-    tops,
-  );
+  return getOrInsertComputed(key, () => spriteInkBounds(scene, key)?.top ?? 0, tops);
 }
 
 // A loaded sprite's top opaque row across its tag's frames, read from their pixels on first use

@@ -274,6 +274,8 @@ export const CELEBRATIONS = {
     bubbleHeight: 127,
     // The button's top under the bubble's top.
     buttonDy: 105,
+    // Equal top and bottom speech content insets. The divider keeps the standard side insets.
+    contentPadY: 10,
     // The walker's feet row.
     feet: 105,
     // The greeting's lines.

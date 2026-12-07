@@ -21,6 +21,7 @@ export {
   playTagOnce,
   type Shadow,
   showAtDepth,
+  spriteInkBounds,
   spriteMetrics,
   spriteTopY,
   tagTopY,

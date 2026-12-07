@@ -1,11 +1,19 @@
-import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { FittedText } from "@andornaut/game-kit/runtime/text/textFit";
 
 import { ZONE_CELEBRATION_ART } from "../assets/index.ts";
 import { ICON_LABEL_GAP, SLICES } from "../data/index.ts";
-import type { DetailArt, DetailArtSize, DetailMeasure, DetailText } from "../home/index.ts";
+import type {
+  DetailArt,
+  DetailArtSize,
+  DetailInkMeasure,
+  DetailMeasure,
+  DetailText,
+} from "../home/index.ts";
 import {
   iconBesideLabel,
+  type InkRows,
+  MODAL,
   PALETTE,
   type PanelButton,
   panelButton,
@@ -28,8 +36,10 @@ import type { CelebrationText, LinePart } from "./zoneCelebration.ts";
 
 // What the view measures with: a detail card's measures, and the greeting fitted on the body
 // font (GREETING_FIT).
-export interface CelebrationMeasure extends DetailMeasure {
+export interface CelebrationMeasure extends DetailInkMeasure {
+  readonly artInk: (key: string) => InkRows | undefined;
   readonly fitGreeting: (text: string) => FittedText;
+  readonly subtitleInk: (text: string) => InkRows;
 }
 
 // A nine-slice frame by its key: the earnings plate's ui-panel or the greeting's ui-quip.
@@ -59,6 +69,7 @@ export interface CentredRow {
 }
 
 export interface ZoneCelebrationView {
+  readonly actors: { readonly burst: Point; readonly feetY: number };
   // Over the frame: the bubble's tail, its top-left whole pixels from the bubble's.
   readonly art: readonly DetailArt[];
   readonly button: PanelButton;
@@ -133,6 +144,7 @@ function zoneDoneView(
     x: LAYOUT.centreX,
   };
   return {
+    actors: { burst: LAYOUT.zoneDone.burst, feetY: LAYOUT.zoneDone.feetY },
     art: [],
     button: action(measure, keyed, rows.button, text.button),
     frame: { key: "ui-panel", rect: rows.plate },
@@ -184,6 +196,25 @@ function infoLine(
   };
 }
 
+function infoInk(measure: CelebrationMeasure, row: CentredRow): InkRows {
+  const parts = row.items.map((item) => {
+    if ("art" in item) {
+      const { key, size, y } = item.art;
+      const ink = measure.artInk(key);
+      return { bottom: y + (ink?.bottom ?? size.height), top: y + (ink?.top ?? 0) };
+    }
+    const { capTop, lines } = item.text;
+    const ink = measure.bodyInk(lines[0]!);
+    return { bottom: capTop + ink.bottom, top: capTop + ink.top };
+  });
+  return parts.length === 0
+    ? { bottom: 0, top: 0 }
+    : {
+        bottom: Math.max(...parts.map(({ bottom }) => bottom)),
+        top: Math.min(...parts.map(({ top }) => top)),
+      };
+}
+
 // The walker's line in a speech bubble whose tail points up at them, a dotted rule, and their
 // agility over their perk under it, the bubble sized to its lines, over its button.
 function newWalkerView(
@@ -193,13 +224,25 @@ function newWalkerView(
 ): ZoneCelebrationView {
   const fitted = measure.fitGreeting(text.greeting);
   const { lines, style } = fitted;
-  const rows = newWalkerRows(
-    measure.body,
-    text.info.length,
-    fitted,
-    actionInk(measure, keyed, text.button),
+  const tops = greetingLineTops(measure.body, style.scale, lines.length);
+  const greetingCaps = tops.map((top) => capTopAt(measure, top, style.scale));
+  const greetingBottom = Math.max(
+    LAYOUT.newWalker.greeting.top,
+    ...lines.map(
+      (line, i) => greetingCaps[i]! + (measure.bodyInk(line).bottom * style.scale) / TEXT_SCALE,
+    ),
   );
+  const contentRows = text.info.map((parts) => infoLine(measure, { y: 0 }, parts));
+  const subtitle = measure.subtitleInk(text.subtitle);
+  const subtitleBottom = LAYOUT.subtitleInkTop + subtitle.bottom - subtitle.top;
+  const rows = newWalkerRows(measure.body, {
+    actionInk: actionInk(measure, keyed, text.button),
+    burstMinY: subtitleBottom + MODAL.gap - (measure.artInk(ZONE_CELEBRATION_ART.burst)?.top ?? 0),
+    greetingBottom,
+    info: contentRows.map((row) => infoInk(measure, row)),
+  });
   const { bubble } = rows;
+  const offset = rows.greeting.top - LAYOUT.newWalker.greeting.top;
   const tailSize = measure.art(TAIL_KEY);
   // The tail's place counts from the bubble's corner, so it overlaps the bubble's rim as drawn.
   const art: DetailArt[] =
@@ -218,28 +261,35 @@ function newWalkerView(
             key: TAIL_KEY,
             scale: 1,
             size: tailSize,
-            ...LAYOUT.newWalker.tail,
+            ...rows.tail,
           },
         ];
-  const tops = greetingLineTops(measure.body, style.scale, lines.length);
   // Each line centred on the screen, as a label with originX 0.5 at centreX.
   const texts: DetailText[] = lines.map((line, i) => ({
     align: "centre",
-    capTop: capTopAt(measure, tops[i] ?? LAYOUT.newWalker.greeting.top, style.scale),
+    capTop: greetingCaps[i]! + offset,
     colour: PALETTE.plum,
     lines: [line],
     scale: style.scale,
     x: Math.round(LAYOUT.centreX),
   }));
-  const infoRows = text.info.flatMap((parts, i) => {
-    const row = rows.info[i];
-    return row === undefined ? [] : [infoLine(measure, row, parts)];
+  const infoRows = contentRows.map((row, index) => {
+    const y = rows.info[index]!.y;
+    return {
+      ...row,
+      items: row.items.map((item) =>
+        "art" in item
+          ? { ...item, art: { ...item.art, y: item.art.y + y } }
+          : { ...item, text: { ...item.text, capTop: item.text.capTop + y } },
+      ),
+    };
   });
   // As many dots as fit from rule.fromX to rule.toX, centred there.
   const { rule } = rows;
   const dots = Math.floor((rule.toX - rule.fromX) / rule.step) + 1;
   const spare = rule.toX - rule.fromX - (dots - 1) * rule.step;
   return {
+    actors: { burst: rows.burst, feetY: rows.feetY },
     art,
     button: action(measure, keyed, rows.button, text.button),
     frame: { key: "ui-quip", rect: bubble },

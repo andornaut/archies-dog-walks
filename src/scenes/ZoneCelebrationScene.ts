@@ -11,6 +11,7 @@ import {
   celebrationAdvance,
   celebrationText,
   type ZoneCelebration,
+  type ZoneCelebrationView,
   zoneCelebrationView,
 } from "../hud/index.ts";
 import {
@@ -60,11 +61,9 @@ export class ZoneCelebrationScene extends Scene {
       this.dropConfetti();
     }
     const text = celebrationText(gameData, data.celebration);
-    const version = text.kind === "zoneDone" ? LAYOUT.zoneDone : LAYOUT.newWalker;
-    if (this.textures.exists(ART.burst)) {
-      this.add.image(version.burst.x, version.burst.y, ART.burst).setOrigin(0);
+    if (text.kind === "zoneDone") {
+      this.addActors(data.celebration, reduced, LAYOUT.zoneDone);
     }
-    this.addWalker(data.celebration, reduced, version.feetY);
     // A finished neighbourhood plays its own sound; a walker unlocked plays the badge's.
     soundboardOf(this).play(text.kind === "zoneDone" ? "zoneDone" : "badge");
 
@@ -103,7 +102,10 @@ export class ZoneCelebrationScene extends Scene {
       if (place === undefined || display === undefined) {
         return false;
       }
-      const view = zoneCelebrationView(canvasCelebrationMeasure(this), keyed, text);
+      const view = zoneCelebrationView(canvasCelebrationMeasure(this, display), keyed, text);
+      if (text.kind === "newWalker") {
+        this.addActors(data.celebration, reduced, view.actors);
+      }
       html = followScene(
         this,
         showZoneCelebration(place.layer, {
@@ -118,6 +120,17 @@ export class ZoneCelebrationScene extends Scene {
       return true;
     };
     mountNativeOverlay(this, mount);
+  }
+
+  private addActors(
+    celebration: ZoneCelebration,
+    reduced: boolean,
+    { burst, feetY }: ZoneCelebrationView["actors"],
+  ): void {
+    if (this.textures.exists(ART.burst)) {
+      this.add.image(burst.x, burst.y, ART.burst).setOrigin(0);
+    }
+    this.addWalker(celebration, reduced, feetY);
   }
 
   // The walker's celebration at 2x, its frame's bottom centre on the feet line. Mr. B's welcome
@@ -139,7 +152,8 @@ export class ZoneCelebrationScene extends Scene {
     this.tweens.add({
       duration: runIn.durationMs,
       ease: "Cubic.easeOut",
-      onComplete: () => addConfetti(this, false, 1, centreX, runIn.burstY),
+      onComplete: () =>
+        addConfetti(this, false, 1, centreX, runIn.burstY + (feetY - LAYOUT.newWalker.feetY)),
       targets: sprite,
       x: centreX,
     });

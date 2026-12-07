@@ -1,11 +1,13 @@
+import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { Scene } from "phaser";
 
-import { firstTag } from "../assets/phaser/index.ts";
+import { firstTag, spriteInkBounds } from "../assets/phaser/index.ts";
 import { type DetailInkMeasure, type EndMeasure, QUIP_TEXT_ROOM } from "../home/index.ts";
 import { type CelebrationMeasure, GREETING_FIT, NOTE_PLATE } from "../hud/index.ts";
 import { ownerNameWrap } from "../presentation/index.ts";
-import { bodyLineInk } from "../ui/dom/index.ts";
+import { bodyLineInk, shownText } from "../ui/dom/index.ts";
 import {
+  lineInk,
   modalTitleInk,
   modalTitleLayout,
   PALETTE,
@@ -87,14 +89,16 @@ export function canvasDetailMeasure(scene: Scene): DetailInkMeasure {
 
 // A zone celebration's text and art measured as a detail card's are, and its greeting fitted
 // on the body font.
-export function canvasCelebrationMeasure(scene: Scene): CelebrationMeasure {
+export function canvasCelebrationMeasure(scene: Scene, display: BitmapFont): CelebrationMeasure {
   return {
     ...canvasDetailMeasure(scene),
+    artInk: (key) => spriteInkBounds(scene, key),
     fitGreeting: (text) =>
       withProbe(scene, DETAIL_TEXT, (probe) => {
         setPixelText(probe, text);
         return fitPixelText(probe, GREETING_FIT, 0, 0);
       }),
+    subtitleInk: (line) => lineInk(display, shownText("display", line), 1),
   };
 }
 

@@ -8,7 +8,7 @@ import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { FakeDocument, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
 import { controlName, inReadingOrder, tabOrder } from "../../testing/focusOrder.ts";
 import { gameFont } from "../../testing/fontInk.ts";
-import { artPixel, domScale, gridRect } from "../../ui/domScale.ts";
+import { artPixel, domScale, gridRect, gridY } from "../../ui/domScale.ts";
 import { dismissFooter } from "../../ui/modal/dismissFooter.ts";
 import { modalTitleInk } from "../../ui/modal/titleRole.ts";
 import type { PanelMeasure } from "../../ui/modal/types.ts";
@@ -454,13 +454,13 @@ describe("an HTML zone celebration", () => {
     expect(press).toHaveBeenCalledOnce();
   });
 
-  // 393 CSS px wide over the 360-wide game: at DPR 3 a game pixel is 3.275 device pixels, an art
-  // pixel 3, and the screen's middle column 590 device pixels in, off the art-pixel grid.
+  // At a fractional fit the line's Y follows the layout grid, while icons and dots retain whole
+  // art pixels.
   it.each([1, 2, 3])(
-    "puts an info line's icons on the art-pixel grid at a fractional fit, DPR %d",
+    "keeps the divider on the layout grid and the icons on the art grid at fractional fit, DPR %d",
     (dpr) => {
       const doc = new FakeDocument();
-      const scale = domScale(dpr, { height: 659, width: 393, x: 0, y: 0 });
+      const scale = domScale(dpr, { height: 895, width: 575, x: 0, y: 0 });
       const { element, layer } = fakeLayer(doc, scale);
       const plate = { height: 80, width: 300, x: 30, y: 300 };
       const icon = (key: string, x: number) => ({
@@ -507,11 +507,14 @@ describe("an HTML zone celebration", () => {
               items: [{ ...text("+40% lane change", 110), gap: 0 }, icon("icon-agility", 230)],
             },
           ],
-          rule: undefined,
+          rule: { dots: 90, fromX: 46, inset: 16, step: 3, y: 327 },
           texts: [],
         },
       });
       const [dialog] = layerViews(element);
+      const rule = dialog?.all().find((node) => node.className === "adw-rule");
+      expect(rule?.style.top).toBe(`${gridY(scale, 327)}px`);
+      expect(rule?.style.height).toBe(`${artPixel(scale)}px`);
       const icons = (dialog?.all() ?? []).filter((node) => node.className === "adw-art");
       expect(icons).toHaveLength(2);
       const pixel = artPixel(scale);

@@ -1,21 +1,17 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
-import {
-  type FontMetrics,
-  inkRowsFromCapTop,
-  inkRowsOfLines,
-} from "@andornaut/game-kit/runtime/text/bitmapFont";
-import type { FittedText } from "@andornaut/game-kit/runtime/text/textFit";
+import { type FontMetrics, inkRowsFromCapTop } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 
 import { ROAD_SPRITE_SIZE } from "../assets/index.ts";
-import { BUTTON_SIZE, CELEBRATIONS, LABEL_HELP_GAP, SCREEN_CONFIG } from "../data/index.ts";
+import { BUTTON_SIZE, CELEBRATIONS, SCREEN_CONFIG } from "../data/index.ts";
 import { SCREEN_LAYOUT, WIDE_BUTTON } from "../layout/index.ts";
 import {
-  iconBesideLabel,
+  type InkRows,
   MODAL,
   modalActionWidth,
   modalFamilyWidth,
   modalRect,
+  separatorBetween,
   TEXT_SCALE,
   TEXT_STYLE,
   textOnLines,
@@ -109,12 +105,11 @@ export const CELEBRATION_LAYOUT = {
     greeting: {
       lines: CELEBRATION.newWalker.greetingLines,
       maxWidth: BUBBLE_ROOM,
-      top: BUBBLE_TOP + MODAL.pad,
+      top: BUBBLE_TOP + CELEBRATION.newWalker.contentPadY,
     },
     // The agility line over the perk line, a line of the body font at 2x apart, their tops at y,
     // each centred within maxWidth: an icon on its word's capitals (iconBesideLabel), iconGap,
-    // its word; itemGap between the rest. The first line's icon tops leave LABEL_HELP_GAP clear
-    // rows under the body font's lowest ink on the greeting's last line.
+    // its word; itemGap between the rest.
     info: {
       iconGap: CELEBRATION.newWalker.info.iconGap,
       itemGap: CELEBRATION.newWalker.info.itemGap,
@@ -171,50 +166,48 @@ export function greetingLineTops(body: FontMetrics, scale: number, lines: number
   return Array.from({ length: lines }, (_, i) => top + i * body.lineHeight * scale);
 }
 
-// The new walker's rows for a greeting set as fitted and infoLines info lines: the rule and the
-// info lines rise by the greeting rows fitted leaves unused, and the bubble's bottom and the
-// button rise by those and by a line of the body font at 2x for each info line left out, so the
-// bubble ends under its last line. The button follows its label's ink when given.
+// Place the divider against the greeting ink and the actual first info row's ink or icon.
 export function newWalkerRows(
   body: FontMetrics,
-  infoLines: number,
-  fitted: FittedText,
-  actionInk?: number,
+  content: {
+    readonly actionInk: number;
+    readonly burstMinY: number;
+    readonly greetingBottom: number;
+    readonly info: readonly InkRows[];
+  },
 ) {
-  const { bubble, button, greeting, rule } = CELEBRATION_LAYOUT.newWalker;
-  const greetingBottom =
-    greeting.top + (body.capTop + inkRowsOfLines(body, fitted.lines.length)) * fitted.style.scale;
-  // An info icon's top under its line's top, on the line's capitals.
-  const iconDrop = iconBesideLabel({
-    capHeight: body.capHeight * TEXT_SCALE,
-    capTop: body.capTop * TEXT_SCALE,
-    inkLeft: 0,
-  }).y;
-  const firstInfo = greetingBottom + LABEL_HELP_GAP - iconDrop;
-  const ruleY = firstInfo - MODAL.rowGap - 1;
-  const rowInk = inkRowsFromCapTop(body) * TEXT_SCALE;
-  const infoBottom =
-    infoLines === 0 ? ruleY + 1 : firstInfo + (infoLines - 1) * (rowInk + MODAL.rowGap) + rowInk;
-  const height = infoBottom + MODAL.pad - bubble.y;
-  const actionWidth = actionInk === undefined ? button.width : modalActionWidth(actionInk);
+  const { bubble, burst, button, greeting, rule, tail } = CELEBRATION_LAYOUT.newWalker;
+  const fromX = bubble.x + MODAL.pad;
+  const width = bubble.width - 2 * MODAL.pad;
+  const { line, next } = separatorBetween({ width, x: fromX }, content.greetingBottom);
+  const firstInfo = next - (content.info[0]?.top ?? 0);
+  const pitch = inkRowsFromCapTop(body) * TEXT_SCALE + MODAL.rowGap;
+  const info = content.info.map((ink, i) => ({
+    bottom: firstInfo + i * pitch + ink.bottom,
+    y: firstInfo + i * pitch,
+  }));
+  const height =
+    Math.max(line.y + line.height, ...info.map((row) => row.bottom)) +
+    CELEBRATION.newWalker.contentPadY -
+    bubble.y;
+  const naturalButtonY = bubble.y + height + MODAL.gap;
+  // Keep the composition anchored to the walker while protecting the full Continue target.
+  const lift = Math.max(0, naturalButtonY + button.height - DIM.y - DIM.height);
+  const actionWidth = modalActionWidth(content.actionInk);
   return {
-    bubble: { ...bubble, height },
+    ...headline(NEW_WALKER_FEET - lift),
+    bubble: { ...bubble, height, y: bubble.y - lift },
+    burst: { ...burst, y: Math.max(burst.y, content.burstMinY) },
     button: {
       ...button,
       width: actionWidth,
       x: Math.round((SCREEN_WIDTH - actionWidth) / 2),
-      y: bubble.y + height + MODAL.gap,
+      y: naturalButtonY - lift,
     },
-    info: Array.from({ length: infoLines }, (_, i) => ({
-      iconY: firstInfo + i * (rowInk + MODAL.rowGap) + iconDrop,
-      y: firstInfo + i * (rowInk + MODAL.rowGap),
-    })),
-    rule: {
-      ...rule,
-      fromX: bubble.x + MODAL.pad,
-      toX: bubble.x + bubble.width - MODAL.pad - 1,
-      y: ruleY,
-    },
+    greeting: { ...greeting, top: greeting.top - lift },
+    info: info.map(({ y }) => ({ y: y - lift })),
+    rule: { ...rule, fromX, toX: fromX + width - 1, y: line.y - lift },
+    tail: { ...tail, y: tail.y - lift },
   };
 }
 

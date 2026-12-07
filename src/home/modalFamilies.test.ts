@@ -6,8 +6,8 @@ import { gameData } from "../data/index.ts";
 import { BODY_PITCH } from "../data/layout.ts";
 import { SCREEN_CONFIG } from "../data/screen.ts";
 import {
+  CELEBRATION_LAYOUT,
   GREETING_FIT,
-  newWalkerRows,
   ordinaryBadgeModalLayout,
   ZONE_EARNINGS_FIT,
   zoneDoneRows,
@@ -284,11 +284,7 @@ it("selects Large new badges and a Medium new walker's bubble and earnings plate
   expect(badges.width).toBe(328);
   expect(badges.x).toBe(CELEBRATION_PANEL.x);
   expect(badges.x).toBe(MODAL.margin);
-  const greeting = { lines: ["", ""], style: GREETING_FIT.style };
-  for (const panel of [
-    newWalkerRows(fonts.body, 2, greeting, 100).bubble,
-    zoneDoneRows(fonts.body, 100).plate,
-  ]) {
+  for (const panel of [CELEBRATION_LAYOUT.newWalker.bubble, zoneDoneRows(fonts.body, 100).plate]) {
     expect(panel.width).toBe(264);
     expect(panel.x).toBe((SCREEN_CONFIG.width - 264) / 2);
   }

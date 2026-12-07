@@ -1,97 +1,171 @@
 import { readFileSync } from "node:fs";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
+import { opaqueRect } from "@andornaut/art-kit/build/rgbaImage";
+import { opaqueBoundsOfRgba } from "@andornaut/game-kit/runtime/opaqueBounds";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { fitsRoom, fittingText, type TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 import { describe, expect, it } from "vitest";
 
-import { gameData } from "../data/index.ts";
+import { CELEBRATIONS, gameData } from "../data/index.ts";
 import type { WalkerId } from "../data/types.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { bodyRunWidth } from "../testing/bodyFont.ts";
-import { fontFileMetrics, inkWidth } from "../testing/fontInk.ts";
+import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
 import { inside } from "../testing/rects.ts";
 import { BUTTON_SIZE } from "../ui/buttonGeometry.ts";
+import { bodyLineInk } from "../ui/dom/pixelLine.ts";
+import { lineInk } from "../ui/lineInk.ts";
 import { MODAL } from "../ui/modal/layout.ts";
+import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { plainMarks } from "../ui/pixelFont.ts";
+import { SEPARATOR } from "../ui/separator.ts";
 import { TEXT_SCALE } from "../ui/textFit.ts";
 import {
   CELEBRATION_LAYOUT as LAYOUT,
   GREETING_FIT,
-  greetingLineTops,
-  infoItems,
-  laidInfoLine,
-  newWalkerRows,
   ordinaryBadgeModalLayout,
 } from "./celebrationLayout.ts";
+import { type CelebrationMeasure, zoneCelebrationView } from "./celebrationView.ts";
 import { celebrationText } from "./zoneCelebration.ts";
 
-// Each walker's bubble, laid out from their greeting and info lines as the scene lays it out.
+// Exercise each authored greeting and info group through the same view as the scene.
 describe("a new walker's bubble", () => {
-  const body = fontFileMetrics("font-body");
+  const body = gameFont("font-body");
   const width = (style: TextFitStyle, line: string) => inkWidth("font-body", style, line);
-  const { newWalker } = LAYOUT;
-  const iconSize = (key: string) => decodePng(readFileSync(`public/art/images/${key}.png`));
+  const images = new Map<string, ReturnType<typeof decodePng>>();
+  const image = (key: string) => {
+    const cached = images.get(key);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const art = decodePng(readFileSync(`public/art/images/${key}.png`));
+    images.set(key, art);
+    return art;
+  };
+  const measure: CelebrationMeasure = {
+    art: image,
+    artInk: (key) => {
+      const { data, height, width } = image(key);
+      return opaqueBoundsOfRgba(width, height, data);
+    },
+    body: fontFileMetrics("font-body"),
+    bodyInk: (line) => bodyLineInk(body, line),
+    bodyWidth: (lines) =>
+      Math.max(0, ...lines.map((line) => bodyRunWidth({ scale: TEXT_SCALE }, line))),
+    fitGreeting: (line) =>
+      fittingText(GREETING_FIT.style, width, GREETING_FIT.room, plainMarks(line)),
+    hasTag: () => false,
+    inkWidth: (font, line) =>
+      inkWidth(
+        `font-${font}`,
+        { scale: TEXT_SCALE },
+        font === "title" ? plainMarks(line).toUpperCase() : plainMarks(line),
+      ),
+    subtitleInk: (line) => lineInk(gameFont("font-display"), plainMarks(line).toUpperCase(), 1),
+    title: fontFileMetrics("font-title"),
+    titleInk: (line) => modalTitleInk(gameFont("font-title"), line),
+    wrapBody: (_room, line) => [line],
+    wrapNote: (_room, line) => [line],
+  };
   const bubbleOf = (walker: WalkerId) => {
-    const shown = celebrationText(gameData, { kind: "newWalker", walker });
-    if (shown.kind !== "newWalker") {
+    const text = celebrationText(gameData, { kind: "newWalker", walker });
+    if (text.kind !== "newWalker") {
       throw new Error("a new walker's text");
     }
-    const greeting = plainMarks(shown.greeting);
-    const fitted = fittingText(GREETING_FIT.style, width, GREETING_FIT.room, greeting);
-    return {
-      fitted,
-      greeting,
-      info: shown.info,
-      rows: newWalkerRows(body, shown.info.length, fitted),
-    };
+    return { text, view: zoneCelebrationView(measure, undefined, text) };
   };
   const walkers = keysOf(gameData.walkers);
+  const textInk = (text: { capTop: number; lines: readonly string[] }) => {
+    const ink = measure.bodyInk(text.lines[0]!);
+    return { bottom: text.capTop + ink.bottom, top: text.capTop + ink.top };
+  };
+  const itemInk = (item: ReturnType<typeof bubbleOf>["view"]["rows"][number]["items"][number]) =>
+    "art" in item
+      ? {
+          bottom: item.art.y + measure.artInk(item.art.key)!.bottom,
+          top: item.art.y + measure.artInk(item.art.key)!.top,
+        }
+      : textInk(item.text);
 
-  // The greeting fits the bubble's lines, none left out, its last line's lowest ink over the
-  // dotted rule, and the rule over the first info line's capitals.
-  it.each(walkers)("holds %s's greeting between the bubble's top and the rule", (walker) => {
-    const { fitted, greeting, rows } = bubbleOf(walker);
-    const { lines, style } = fitted;
-    const last = greetingLineTops(body, style.scale, lines.length).at(-1) ?? 0;
-    expect(fitsRoom(width, GREETING_FIT.room, fitted)).toBe(true);
-    expect(lines.join(" ")).toBe(greeting.split(/\s+/).join(" "));
-    expect(last + body.inkBottom * style.scale).toBeLessThan(rows.rule.y);
-    expect(rows.info[0]?.y ?? 0).toBeGreaterThan(rows.rule.y);
+  it.each(walkers)("clears the actual greeting and info ink around %s's dots", (walker) => {
+    const { text, view } = bubbleOf(walker);
+    const lines = view.texts.flatMap(({ lines }) => lines);
+    expect(fitsRoom(width, GREETING_FIT.room, measure.fitGreeting(text.greeting))).toBe(true);
+    expect(lines.join(" ")).toBe(plainMarks(text.greeting));
+    const rule = view.rule!;
+    const before = Math.max(...view.texts.map((text) => textInk(text).bottom));
+    const after = Math.min(...view.rows[0]!.items.map((item) => itemInk(item).top));
+    expect(rule.y - before).toBe(SEPARATOR.clear);
+    expect(after - rule.y - SEPARATOR.height).toBe(SEPARATOR.clear);
+    expect(rule.fromX).toBe(64);
+    expect(rule.inset).toBe(16);
+    expect(rule.step).toBe(3);
+    expect(rule.fromX + (rule.dots - 1) * rule.step).toBe(295);
   });
 
-  // Each info line, as Phaser measures its words and the icon's width, inside the room within
-  // the bubble's rim, and its lowest ink 4 rows over the bubble's bottom; the button under the
-  // bubble, inside the dimmed area, so clear of the dog row under it.
+  function walkerTop(walker: WalkerId, feetY: number): number {
+    const { spriteKey } = gameData.walkers[walker];
+    const path = `public/art/sprites/${spriteKey}`;
+    const sheet = JSON.parse(readFileSync(`${path}.json`, "utf8")) as {
+      frames: Record<string, { frame: { h: number; w: number; x: number; y: number } }>;
+      meta: { frameTags: { from: number; name: string; to: number }[] };
+    };
+    // Mr. B's phone replaces his cheer. Check all frames, including the highest point in a hop.
+    const tag = sheet.meta.frameTags.find(
+      ({ name }) => name === (walker === "mrB" ? "phone" : "cheer"),
+    )!;
+    const art = decodePng(readFileSync(`${path}.png`));
+    const tops = Object.values(sheet.frames)
+      .slice(tag.from, tag.to + 1)
+      .map(({ frame }) => {
+        const ink = opaqueRect({ height: frame.h, width: frame.w, x: frame.x, y: frame.y }, art)!;
+        return feetY - (frame.h + frame.y - ink.y) * LAYOUT.walkerScale;
+      });
+    return Math.min(...tops);
+  }
+
   it.each(walkers)(
-    "sets each of %s's info lines inside the bubble, the button under it",
+    "keeps %s's actors below the headline and Continue above the dog row",
     (walker) => {
-      const { info, rows } = bubbleOf(walker);
-      const bottom = rows.bubble.y + rows.bubble.height - 4;
-      expect(rows.info).toHaveLength(info.length);
-      info.forEach((parts, i) => {
-        const items = infoItems(parts);
-        const { width: lineWidth } = laidInfoLine(
-          (item) =>
-            item.kind === "icon"
-              ? iconSize(item.icon).width
-              : bodyRunWidth({ scale: TEXT_SCALE }, item.text),
-          items,
-        );
-        const row = rows.info[i] ?? { iconY: 0, y: 0 };
-        const lowest = Math.max(
-          row.y + body.inkBottom * TEXT_SCALE,
+      const { text, view } = bubbleOf(walker);
+      const subtitle = lineInk(
+        gameFont("font-display"),
+        plainMarks(text.subtitle).toUpperCase(),
+        1,
+      );
+      const subtitleBottom = LAYOUT.subtitleInkTop + subtitle.bottom - subtitle.top;
+      expect(walkerTop(walker, view.actors.feetY)).toBeGreaterThanOrEqual(subtitleBottom);
+      expect(
+        view.actors.burst.y + measure.artInk("ui-celebrate-burst")!.top,
+      ).toBeGreaterThanOrEqual(subtitleBottom + MODAL.gap);
+      const { rect } = view.frame;
+      const lowest = Math.max(
+        ...view.rows.flatMap(({ items }) => items.map((item) => itemInk(item).bottom)),
+      );
+      expect(lowest).toBeLessThanOrEqual(rect.y + rect.height - CELEBRATIONS.newWalker.contentPadY);
+      for (const { items } of view.rows) {
+        const right = Math.max(
           ...items.map((item) =>
-            item.kind === "icon" ? row.iconY + iconSize(item.icon).height : 0,
+            "art" in item
+              ? item.art.x + item.art.size.width
+              : item.text.x + measure.bodyWidth(item.text.lines),
           ),
         );
-        expect(lineWidth).toBeLessThanOrEqual(newWalker.info.maxWidth);
-        expect(LAYOUT.centreX - lineWidth / 2).toBeGreaterThanOrEqual(rows.bubble.x);
-        expect(lowest).toBeLessThanOrEqual(bottom);
-      });
-      expect(rows.button.y).toBeGreaterThan(rows.bubble.y + rows.bubble.height);
-      expect(inside(rows.button, LAYOUT.dim)).toBe(true);
-      expect(rows.button.y + rows.button.height).toBeLessThanOrEqual(SCREEN_LAYOUT.dogRow.y);
+        expect(right).toBeLessThanOrEqual(rect.x + rect.width - MODAL.pad);
+      }
+      expect(rect.y - view.actors.feetY).toBe(MODAL.gap);
+      const baseline = LAYOUT.newWalker;
+      expect(view.actors.burst.x).toBe(baseline.burst.x);
+      expect(view.actors.burst.y).toBeGreaterThanOrEqual(baseline.burst.y);
+      expect(baseline.feetY - view.actors.feetY).toBeLessThanOrEqual(2);
+      expect(view.art[0]!.y - rect.y).toBe(baseline.tail.y - baseline.bubble.y);
+      expect(view.button.rect.y - (rect.y + rect.height)).toBe(MODAL.gap);
+      expect(view.button.rect.height).toBe(BUTTON_SIZE.wide.height);
+      expect(inside(view.button.hit, LAYOUT.dim)).toBe(true);
+      expect(view.button.hit.y + view.button.hit.height).toBeLessThanOrEqual(
+        SCREEN_LAYOUT.dogRow.y,
+      );
     },
   );
 });
