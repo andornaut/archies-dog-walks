@@ -38,7 +38,6 @@ import { createInstallNudge, type InstallNudge } from "./installNudge.ts";
 import { requireNewer } from "./launch.ts";
 
 export { browserSoundFormat } from "../audio/dom/index.ts";
-export { AUDIO_UNLOCK_EVENTS, unlockAudioOnFirstGesture } from "./audioUnlock.ts";
 export { PHONE_EVENTS } from "./events.ts";
 export {
   acceptUpdate,
@@ -50,6 +49,10 @@ export {
   updateAccepting,
   updateOffered,
 } from "./launch.ts";
+export {
+  AUDIO_UNLOCK_EVENTS,
+  unlockAudioOnFirstGesture,
+} from "@andornaut/game-kit/runtime/web/pwa/dom/audioUnlock";
 export type { InstallOutcome } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
 export {
   type InstallState,
