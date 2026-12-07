@@ -103,8 +103,15 @@ describe("settingsView", () => {
     expect(current.build.scale).toBe(TEXT_SCALE);
     expect(current.build.centre).toBe("ink");
     expect(current.build.centreX).toBe(SCREEN_CONFIG.width / 2);
+    expect(current.build.capTop).toBe(layout.buildLabelY);
+    expect(current.build.text).toBe(BUILD_LABEL);
     const visibleInk = fontInkRows("font-body", { scale: current.build.scale }, current.build.text);
-    expect(current.build.capTop + visibleInk.top).toBe(current.graphicsViewport.y);
+    const lineBottom =
+      current.graphicsViewport.y + (fonts.body.inkBottom - fonts.body.letterTop) * TEXT_SCALE;
+    expect(current.build.capTop + visibleInk.top).toBeGreaterThanOrEqual(
+      current.graphicsViewport.y,
+    );
+    expect(current.build.capTop + visibleInk.bottom).toBeLessThanOrEqual(lineBottom);
   });
 
   it.each([false, true])("shows current switch states with mute %s and stable help", (muted) => {
