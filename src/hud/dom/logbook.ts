@@ -77,6 +77,7 @@ export function showLogbook(layer: UiLayer, input: DomLogbookInput): DomLogbook 
       content: { icon: content, kind: "icon", name: label },
       getAction: () =>
         shown.accepts() ? { activate: () => input.navigation.activate(target) } : null,
+      pressFeedback: "owned",
       skin: "authored",
     });
     const stopFeedback = bindPanelFeedback(button, {

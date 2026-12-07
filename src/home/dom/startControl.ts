@@ -71,6 +71,7 @@ export function createStartControl(
           : { kind: "unavailable", reason: input.unavailable },
     }),
     onUnavailable: input.activate,
+    pressFeedback: "manual",
   });
   const { element, face } = button;
   element.style.pointerEvents = "auto";

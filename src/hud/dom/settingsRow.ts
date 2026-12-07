@@ -164,7 +164,9 @@ function switchPart(
     element,
     place(scale: DomScale, placed: PlacedFormRow) {
       const row = view();
-      element.toggleAttribute("data-ui-pressed", row.pressed);
+      if (element.getAttribute("data-ui-press-feedback") !== "owned") {
+        element.toggleAttribute("data-ui-pressed", row.pressed);
+      }
       let face = placed.switch;
       if (face !== undefined) {
         const y = deviceY(scale, row.headerY);

@@ -311,6 +311,8 @@ export class FakeDocument extends FakeTarget {
   readonly body = this.createElement("body");
   hidden = false;
   readonly defaultView = Object.assign(new FakeTarget(), {
+    Element: FakeElement,
+    HTMLButtonElement: FakeElement,
     HTMLElement: FakeElement,
     MutationObserver: class {
       observe(): void {}

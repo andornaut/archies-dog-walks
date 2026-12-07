@@ -20,7 +20,12 @@ export function bindPanelFeedback(
   input: Pick<PanelPress, "accepts" | "burst">,
 ): () => void {
   const control = view.element;
-  const lift = () => view.setPressed(false);
+  const shared = control.getAttribute("data-ui-press-feedback") === "owned";
+  const lift = () => {
+    if (!shared) {
+      view.setPressed(false);
+    }
+  };
   const down = (event: PointerEvent) => {
     if (!input.accepts()) {
       return;
@@ -28,11 +33,13 @@ export function bindPanelFeedback(
     if (control.hasPointerCapture(event.pointerId)) {
       control.releasePointerCapture(event.pointerId);
     }
-    view.setPressed(true);
+    if (!shared) {
+      view.setPressed(true);
+    }
     input.burst(event);
   };
   const enter = (event: PointerEvent) => {
-    if (event.buttons !== 0 && input.accepts()) {
+    if (!shared && event.buttons !== 0 && input.accepts()) {
       view.setPressed(true);
     }
   };
@@ -55,6 +62,7 @@ export function createPanelButton(
   input: {
     readonly fonts: Readonly<Record<"body" | "title", BitmapFont>>;
     readonly press: PanelPress;
+    readonly pressFeedback?: "manual";
   },
   button: PanelButton,
 ): {
@@ -96,6 +104,7 @@ export function createPanelButton(
         input.press.press();
       }
     },
+    pressFeedback: input.pressFeedback ?? (button.pressed === true ? "manual" : "owned"),
   });
   const { element, face } = view;
   control.element = element;

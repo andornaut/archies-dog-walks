@@ -175,6 +175,7 @@ function backToTitlePart(
     {
       fonts,
       press: { accepts: input.accepts, burst: input.burst, press: input.home },
+      pressFeedback: "manual",
     },
     { ...button, label: button.text.text, primary: true },
   );
@@ -281,6 +282,7 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
         name: input.badges[index]?.name ?? "",
       },
       getAction: () => (accepts() ? { activate: () => input.openBadge(index) } : null),
+      pressFeedback: "owned",
       skin: "authored",
     });
     const { element, face } = control;

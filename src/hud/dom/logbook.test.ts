@@ -259,7 +259,10 @@ it("keeps standard tab controls stable and dispatches each native click once whi
       (node) => node.style.backgroundColor === `#${PALETTE.navy.toString(16).padStart(6, "0")}`,
     )!;
   expect(badge.contains(background)).toBe(false);
-  badge.fire("pointerdown", pointer(badge, 3, "pointerdown"));
+  const badgeDown = pointer(badge, 3, "pointerdown");
+  doc.fire("pointerdown", badgeDown);
+  root.fire("pointerdown", badgeDown);
+  badge.fire("pointerdown", badgeDown);
   expect(badge.hasAttribute("data-ui-pressed")).toBe(true);
   expect(
     badge
@@ -267,7 +270,9 @@ it("keeps standard tab controls stable and dispatches each native click once whi
       .filter((node) => node.className.includes("adw-text"))
       .map((node) => node.style.color),
   ).toEqual(colours);
+  doc.fire("pointerup", pointer(badge, 3, "pointerup"));
   badge.fire("pointerup", pointer(badge, 3, "pointerup"));
+  expect(badge.hasAttribute("data-ui-pressed")).toBe(false);
   activate.mockClear();
   badge.fire("click", { detail: 0 });
   expect(activate).toHaveBeenCalledExactlyOnceWith({ badge: 0 });

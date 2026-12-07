@@ -48,6 +48,7 @@ import {
   ZoneCelebrationScene,
 } from "./scenes/index.ts";
 import {
+  bindGameForegroundInput,
   followModalUnderlay,
   type LoadingBar,
   mountFpsCounter,
@@ -226,5 +227,12 @@ function bootGame(context: GameStartup): Game {
 // already activated.
 export function startGame(context: GameStartup): void {
   setupPhoneApp();
-  bootGame(context);
+  const stopForeground = bindGameForegroundInput(document);
+  try {
+    const game = bootGame(context);
+    game.events.once(Core.Events.DESTROY, stopForeground);
+  } catch (error) {
+    stopForeground();
+    throw error;
+  }
 }

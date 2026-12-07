@@ -81,6 +81,7 @@ export function createShopScreenParts(doc: Document, input: ShopScreenInput) {
             }
           : null,
       getState: () => ({ toggled: row.state === "selected" }),
+      pressFeedback: "owned",
       skin: "authored",
     });
     const stopFeedback = bindPanelFeedback(control, { accepts, burst: () => undefined });

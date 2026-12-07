@@ -188,7 +188,9 @@ export function guardNativeInput(guard: NativeInputGuard, root: HTMLElement): ()
           handledClick = true;
           guard.cancel?.();
         },
+        foregroundGuard: { gate: guard.gate },
         guard: { gate: holdGate },
+        subscribe: guard.subscribe,
         unit: guard.holdUnit ?? (() => 1),
       },
       root,

@@ -178,17 +178,32 @@ describe("the HTML pause menu", () => {
   });
 
   it("keeps a press that lands on it from Phaser, and shows a button pressed while held", () => {
-    const { buttons, dialog } = menu();
+    const { buttons, dialog, doc, shown } = menu();
     for (const type of ["mousedown", "touchstart"]) {
       const stopPropagation = vi.fn();
       dialog.fire(type, { stopPropagation });
       expect(stopPropagation, type).toHaveBeenCalledOnce();
     }
     const button = buttons[0];
-    button?.fire("pointerdown", { clientX: 100, clientY: 300, pointerId: 1 });
+    const contact = {
+      button: 0,
+      buttons: 1,
+      clientX: 100,
+      clientY: 300,
+      isPrimary: true,
+      pointerId: 1,
+      target: button,
+      timeStamp: performance.now(),
+      type: "pointerdown",
+    };
+    doc.fire("pointerdown", contact);
+    dialog.fire("pointerdown", contact);
+    button?.fire("pointerdown", contact);
     expect(button?.getAttribute("data-ui-pressed")).toBe("");
-    button?.fire("pointerleave");
+    doc.fire("pointermove", { ...contact, clientX: 400, type: "pointermove" });
     expect(button?.getAttribute("data-ui-pressed")).toBeNull();
+    doc.fire("pointercancel", { ...contact, type: "pointercancel" });
+    shown.destroy();
   });
 });
 

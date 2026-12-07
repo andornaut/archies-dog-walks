@@ -3,14 +3,15 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { gameData } from "../../data/index.ts";
 import { FakeDocument } from "../../testing/fakeDom.ts";
-import { bindGameAction, bindGameActionHolds } from "./actionBinding.ts";
+import { bindGameAction, bindGameActionHolds, bindGameForegroundInput } from "./actionBinding.ts";
 import { createGameButton } from "./gameButton.ts";
 import { guardNativeInput } from "./modalLifecycle.ts";
+import { bindPanelFeedback } from "./panelButton.ts";
 
 const duration = gameData.tuning.seconds.holdSeconds * 1000;
 afterEach(() => vi.useRealTimers());
 
-function fixture(override = false, unavailable: boolean | "pointer" = false) {
+function fixture(override = false, unavailable: boolean | "pointer" = false, foreground = false) {
   vi.useFakeTimers();
   const doc = new FakeDocument();
   Object.assign(doc.defaultView, {
@@ -18,6 +19,9 @@ function fixture(override = false, unavailable: boolean | "pointer" = false) {
     performance: { now: () => Date.now() },
     setTimeout: globalThis.setTimeout,
   });
+  const stopForeground = foreground
+    ? bindGameForegroundInput(doc as unknown as Document)
+    : () => undefined;
   const root = doc.createElement("div");
   doc.body.append(root);
   const gate = createModalInputGate();
@@ -51,7 +55,7 @@ function fixture(override = false, unavailable: boolean | "pointer" = false) {
           root as unknown as HTMLElement,
         )
       : bindGameActionHolds(
-          { cancelPress, guard: { gate }, unit: () => 2 },
+          { cancelPress, guard: { gate }, subscribe: gate.subscribe, unit: () => 2 },
           root as unknown as HTMLElement,
         );
   const pointer = (type: string) => ({
@@ -89,6 +93,7 @@ function fixture(override = false, unavailable: boolean | "pointer" = false) {
     pointer,
     refuse,
     root,
+    stopForeground,
     view,
   };
 }
@@ -316,4 +321,203 @@ it("rejects a release invalidated by modal coverage before accepting a fresh key
   current.click();
   expect(current.activate).toHaveBeenCalledOnce();
   stop();
+});
+
+it("lets the admitted Kit lease alone paint standard pointer presses and clears on drag/cancel", () => {
+  const current = fixture();
+  const stop = current.bind();
+  const burst = vi.fn();
+  const feedback = bindPanelFeedback(current.view, { accepts: () => true, burst });
+  expect(current.button.getAttribute("data-ui-press-feedback")).toBe("owned");
+  current.button.fire("pointerdown", current.pointer("pointerdown"));
+  expect(burst).toHaveBeenCalledOnce();
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
+  current.root.fire("pointerdown", current.pointer("pointerdown"));
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(true);
+  current.doc.fire("pointermove", { ...current.pointer("pointermove"), clientX: 100 });
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
+  current.doc.fire("pointercancel", current.pointer("pointercancel"));
+  expect(current.activate).not.toHaveBeenCalled();
+  feedback();
+  stop();
+  current.view.dispose();
+});
+
+it.each(["Enter", "Space"])(
+  "uses Kit native %s feedback without moving browser activation",
+  (code) => {
+    const current = fixture(false, false, true);
+    const stop = current.bind();
+    current.button.focus();
+    const send = (type: string, repeat = false) => {
+      const event = {
+        code,
+        composedPath: () => [current.button],
+        isComposing: false,
+        key: code === "Space" ? " " : "Enter",
+        preventDefault: vi.fn(),
+        repeat,
+        stopImmediatePropagation: vi.fn(),
+        target: current.button,
+        timeStamp: Date.now(),
+        type,
+      };
+      current.doc.defaultView.fire(type, event);
+      return event;
+    };
+    const down = send("keydown");
+    expect(down.preventDefault).not.toHaveBeenCalled();
+    expect(current.button.hasAttribute("data-ui-pressed")).toBe(true);
+    expect(current.activate).not.toHaveBeenCalled();
+    if (code === "Enter") {
+      current.click();
+    }
+    const repeat = send("keydown", true);
+    expect(repeat.preventDefault).toHaveBeenCalledOnce();
+    send("keyup");
+    expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
+    if (code === "Space") {
+      current.click();
+    }
+    expect(current.activate).toHaveBeenCalledOnce();
+    stop();
+    current.view.dispose();
+    current.stopForeground();
+  },
+);
+
+it("releases native key paint when its modal owner changes and leaves directions on the existing route", () => {
+  const current = fixture(false, false, true);
+  const stop = current.bind();
+  current.button.focus();
+  const event = (code: string, key: string) => ({
+    code,
+    composedPath: () => [current.button],
+    key,
+    preventDefault: vi.fn(),
+    repeat: false,
+    stopImmediatePropagation: vi.fn(),
+    target: current.button,
+    timeStamp: Date.now(),
+    type: "keydown",
+  });
+  const arrow = event("ArrowDown", "ArrowDown");
+  current.doc.defaultView.fire("keydown", arrow);
+  expect(arrow.preventDefault).not.toHaveBeenCalled();
+  expect(arrow.stopImmediatePropagation).not.toHaveBeenCalled();
+  const mismatched = event("KeyE", "a");
+  current.doc.defaultView.fire("keydown", mismatched);
+  expect(mismatched.preventDefault).not.toHaveBeenCalled();
+  expect(mismatched.stopImmediatePropagation).not.toHaveBeenCalled();
+  const unbound = event("", "Enter");
+  current.doc.defaultView.fire("keydown", unbound);
+  expect(unbound.preventDefault).not.toHaveBeenCalled();
+  current.doc.defaultView.fire("keydown", event("Space", " "));
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(true);
+  const modal = current.gate.open();
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
+  const up = { ...event("Space", " "), type: "keyup" };
+  current.doc.defaultView.fire("keyup", up);
+  expect(up.preventDefault).toHaveBeenCalledOnce();
+  expect(current.activate).not.toHaveBeenCalled();
+  modal.close();
+  stop();
+  current.view.dispose();
+  current.stopForeground();
+});
+
+it.each(["KeyE", "KeyF"])(
+  "lets the Kit own one admitted %s alias without a second click",
+  (code) => {
+    const current = fixture(false, false, true);
+    const stop = current.bind();
+    current.button.focus();
+    const event = {
+      code,
+      composedPath: () => [current.button],
+      key: code.slice(3).toLowerCase(),
+      preventDefault: vi.fn(),
+      repeat: false,
+      stopImmediatePropagation: vi.fn(),
+      target: current.button,
+      timeStamp: Date.now(),
+      type: "keydown",
+    };
+    current.doc.defaultView.fire("keydown", event);
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(current.activate).toHaveBeenCalledOnce();
+    current.doc.defaultView.fire("keydown", { ...event, repeat: true });
+    expect(current.activate).toHaveBeenCalledOnce();
+    current.doc.defaultView.fire("keyup", { ...event, type: "keyup" });
+    stop();
+    current.view.dispose();
+    current.stopForeground();
+  },
+);
+
+it("retains the Kit's key ownership across a gap between mounted roots", () => {
+  const current = fixture(false, false, true);
+  const stop = current.bind();
+  current.button.focus();
+  const event = {
+    code: "Space",
+    composedPath: () => [current.button],
+    key: " ",
+    preventDefault: vi.fn(),
+    repeat: false,
+    stopImmediatePropagation: vi.fn(),
+    target: current.button,
+    timeStamp: Date.now(),
+    type: "keydown",
+  };
+  current.doc.defaultView.fire("keydown", event);
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(true);
+  stop();
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
+  const next = current.bind();
+  const up = { ...event, preventDefault: vi.fn(), type: "keyup" };
+  current.doc.defaultView.fire("keyup", up);
+  expect(up.preventDefault).toHaveBeenCalledOnce();
+  expect(current.activate).not.toHaveBeenCalled();
+  next();
+  current.view.dispose();
+  current.stopForeground();
+});
+
+it("routes shared keyboard paint through the focused control's nearest ready root", () => {
+  const current = fixture(false, false, true);
+  const stop = current.bind();
+  const sibling = current.doc.createElement("div");
+  current.doc.body.append(sibling);
+  const other = createGameButton(current.doc as unknown as Document, {
+    content: { kind: "text", label: gameData.menuText.pause.settings },
+    getAction: () => ({ activate: vi.fn() }),
+  });
+  sibling.append(other.element as unknown as ReturnType<FakeDocument["createElement"]>);
+  const stopSibling = bindGameActionHolds(
+    { cancelPress: vi.fn(), guard: { gate: current.gate }, unit: () => 1 },
+    sibling as unknown as HTMLElement,
+  );
+  current.button.focus();
+  const event = {
+    code: "Space",
+    composedPath: () => [current.button],
+    key: " ",
+    preventDefault: vi.fn(),
+    repeat: false,
+    stopImmediatePropagation: vi.fn(),
+    target: current.button,
+    timeStamp: Date.now(),
+    type: "keydown",
+  };
+  current.doc.defaultView.fire("keydown", event);
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(true);
+  expect(other.element.hasAttribute("data-ui-pressed")).toBe(false);
+  current.doc.defaultView.fire("keyup", { ...event, type: "keyup" });
+  expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
+  stopSibling();
+  other.dispose();
+  stop();
+  current.view.dispose();
+  current.stopForeground();
 });

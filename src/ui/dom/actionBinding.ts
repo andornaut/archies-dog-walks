@@ -1,4 +1,8 @@
 import {
+  bindForegroundInput,
+  type ForegroundInputBinding,
+} from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
+import {
   bindHoldActions,
   type HoldActionBinding,
 } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
@@ -33,12 +37,114 @@ export interface GameAction {
 
 const actions = new WeakMap<HTMLElement, GameAction>();
 // A kit control the root dispatches holds to: a standard button or a form row.
-type HoldControl = Pick<ButtonView, "element" | "holdAction">;
+type HoldControl = Pick<ButtonView, "element" | "foregroundAction" | "holdAction">;
 
 const buttons = new WeakMap<HTMLElement, HoldControl>();
 // Kit controls whose scene reads their pointer presses, taps and holds, through its own gesture.
 const scenePointers = new WeakSet<HTMLElement>();
 const roots = new WeakMap<HTMLElement, { readonly accepts: () => boolean }>();
+
+// The Kit reads key while Archie binds physical code; mismatches keep the existing adapter.
+function kitConfirmMatches(event: KeyboardEvent): boolean {
+  if (!isForegroundConfirmKey(event.code)) {
+    return false;
+  }
+  const expected =
+    event.code === "Space"
+      ? " "
+      : isConfirmKey(event.code)
+        ? "enter"
+        : event.code.slice(3).toLowerCase();
+  return (event.key === "Spacebar" ? " " : event.key.toLowerCase()) === expected;
+}
+
+// One Kit router owns admitted confirmations; scene directions and close routes remain caller-owned.
+const foregrounds = new WeakMap<Document, ForegroundInputBinding>();
+
+// Main installs this before scene input and retains it across native surface transitions.
+export function bindGameForegroundInput(doc: Document): () => void {
+  if (foregrounds.has(doc)) {
+    throw new Error("A document must have one foreground router");
+  }
+  const router = bindForegroundInput({}, doc);
+  foregrounds.set(doc, router);
+  return () => {
+    if (foregrounds.get(doc) === router) {
+      foregrounds.delete(doc);
+      router.dispose();
+    }
+  };
+}
+
+function nearestInputRoot(element: HTMLElement | null): HTMLElement | undefined {
+  for (let at = element; at !== null; at = at.parentElement) {
+    if (roots.has(at)) {
+      return at;
+    }
+  }
+  return undefined;
+}
+
+function bindButtonForeground(
+  context: {
+    readonly accepts: () => boolean;
+    readonly guard: PressGuard;
+    readonly subscribe?: (listener: () => void) => () => void;
+  },
+  root: HTMLElement,
+): () => void {
+  const doc = root.ownerDocument;
+  const router = foregrounds.get(doc);
+  // Isolated callers without the game startup retain the existing native adapter.
+  if (router === undefined) {
+    return () => undefined;
+  }
+  const resolve = (target: EventTarget) => {
+    let at = target as HTMLElement | null;
+    while (at !== null && root.contains(at)) {
+      if (at !== root && roots.has(at)) {
+        return null;
+      }
+      const view = buttons.get(at);
+      if (view !== undefined) {
+        if (
+          scenePointers.has(at) ||
+          at.getAttribute("data-ui-press-feedback") !== "owned" ||
+          !gameButtonAccepts(at)
+        ) {
+          return null;
+        }
+        return view.foregroundAction();
+      }
+      if (at === root) {
+        break;
+      }
+      at = at.parentElement;
+    }
+    return null;
+  };
+  const unregister = router.register({
+    active: () =>
+      root.isConnected &&
+      nearestInputRoot(doc.activeElement as HTMLElement | null) === root &&
+      context.accepts(),
+    guard: context.guard,
+    preserveKey: (event) =>
+      !kitConfirmMatches(event) ||
+      !nativeButtonKeyAllowed(event) ||
+      event.target !== doc.activeElement ||
+      event.target === null ||
+      resolve(event.target)?.beginPressFeedback === undefined,
+    ready: context.accepts,
+    resolve,
+    root,
+  });
+  const stopChanges = context.subscribe?.(() => router.refresh());
+  return () => {
+    stopChanges?.();
+    unregister();
+  };
+}
 
 function executableButton(element: HTMLElement): boolean {
   return !element.matches(":disabled") && element.getAttribute("aria-disabled") !== "true";
@@ -233,7 +339,9 @@ export function bindGameActionHolds(
     // Native activation may follow the end of an admitted pointer contact.
     readonly acceptsClick?: () => boolean;
     readonly cancelPress: () => void;
+    readonly foregroundGuard?: PressGuard;
     readonly guard: PressGuard;
+    readonly subscribe?: (listener: () => void) => () => void;
     readonly unit: () => number;
   },
   root: HTMLElement,
@@ -244,6 +352,14 @@ export function bindGameActionHolds(
   }
   const owner = { accepts: () => context.acceptsClick?.() ?? context.guard.gate.accepts() };
   roots.set(root, owner);
+  const stopForeground = bindButtonForeground(
+    {
+      accepts: owner.accepts,
+      guard: context.foregroundGuard ?? context.guard,
+      ...(context.subscribe === undefined ? {} : { subscribe: context.subscribe }),
+    },
+    root,
+  );
   const install = () =>
     bindHoldActions(
       {
@@ -340,6 +456,7 @@ export function bindGameActionHolds(
   doc.addEventListener("visibilitychange", visibility);
   return () => {
     alive = false;
+    stopForeground();
     doc.removeEventListener("visibilitychange", visibility);
     dispose();
     if (roots.get(root) === owner) {
