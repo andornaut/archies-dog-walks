@@ -7,7 +7,7 @@ import { HELP_LAYOUT } from "../../help/helpLayout.ts";
 import { helpView } from "../../help/helpView.ts";
 import { MENU_TEXT_FIELDS } from "../../home/menuText.ts";
 import { bodyTextWidth } from "../../testing/bodyFont.ts";
-import { FakeDocument, type FakeElement, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
+import { FakeDocument, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
 import { gameFont } from "../../testing/fontInk.ts";
 import type { NativeGesture } from "../../ui/dom/modalLifecycle.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
@@ -57,10 +57,6 @@ function helpScreen(
   return { close, dialog, doc, nodes: dialog?.all() ?? [], presses, shown };
 }
 
-// A control's accessible name: its label, or its text for a kit text button.
-const controlName = (node: FakeElement) =>
-  node.getAttribute("aria-label") ?? node.querySelector(".ui-control-label")?.textContent ?? null;
-
 describe("the HTML help screen", () => {
   it("exposes native page controls with the authored dialog name and keyboard focus", async () => {
     const { dialog, doc, nodes, presses, shown } = helpScreen(0, undefined);
@@ -99,25 +95,19 @@ describe("the HTML help screen", () => {
     expect(previous?.hasAttribute("data-ui-refusal-red")).toBe(false);
   });
 
-  it.each([
-    ["previous", 0, []],
-    ["previous", 1, [gameData.menuText.help.previous]],
-    ["next", 0, [gameData.menuText.help.next]],
-    ["close", 0, []],
-  ] as const)("shows %s pressed on page %d only where it is available", (pressed, page, shown) => {
-    const { nodes } = helpScreen(page, pressed);
-    expect(
-      nodes
-        .filter((node) => node.tagName === "button" && node.attributes.has("data-ui-pressed"))
-        .map(controlName),
-    ).toEqual(shown);
-    expect(nodes.some((node) => node.className === "adw-close")).toBe(false);
-    const previous = nodes.find(
-      (node) => node.tagName === "button" && controlName(node) === gameData.menuText.help.previous,
-    )!;
-    expect(previous).toBeDefined();
-    expect(previous.getAttribute("aria-disabled") === "true").toBe(page === 0);
-  });
+  it.each([0, 1])(
+    "gives page %d's pager one owned painter with the boundary still unavailable",
+    (page) => {
+      const { nodes } = helpScreen(page, undefined);
+      const controls = nodes.filter((node) => node.tagName === "button").slice(0, 2);
+      expect(controls.map((node) => node.getAttribute("data-ui-press-feedback"))).toEqual([
+        "owned",
+        "owned",
+      ]);
+      expect(controls.some((node) => node.hasAttribute("data-ui-pressed"))).toBe(false);
+      expect(controls[0]!.getAttribute("aria-disabled") === "true").toBe(page === 0);
+    },
+  );
 
   it.each([0, gameData.help.length - 1])(
     "announces page %d's count in words, shown as dots",

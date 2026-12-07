@@ -41,10 +41,14 @@ import {
 // the page template (showPage). The canvas keeps the page's backing, the picture's frame and the
 // live illustration beneath this logical layout.
 
-export type DomHelpInput = Pick<
-  DomQuestionPanelInput,
-  "fonts" | "gesture" | "presses" | "toGame"
-> & {
+// Starts an optional Kit-owned cue; the admitted scene gesture retains its cleanup.
+export type HelpPressFeedback = () => (() => void) | undefined;
+
+export type DomHelpInput = Pick<DomQuestionPanelInput, "fonts" | "presses" | "toGame"> & {
+  readonly gesture?: Omit<NonNullable<DomQuestionPanelInput["gesture"]>, "down" | "move"> & {
+    readonly down?: (event: PointerEvent, feedback?: HelpPressFeedback) => void;
+    readonly move?: (event: PointerEvent, feedback?: HelpPressFeedback) => void;
+  };
   // What Back does.
   readonly footerPress: () => void;
   // Whether a refusal plays without its shake.
@@ -106,7 +110,11 @@ function pagerPart(
     readonly accepts: () => boolean;
     readonly burst: (event: PointerEvent) => void;
   },
-): DomPart & { dispose(): void; refuse(direction: -1 | 1): void } {
+): DomPart & {
+  dispose(): void;
+  feedback(target: EventTarget | null): HelpPressFeedback | undefined;
+  refuse(direction: -1 | 1): void;
+} {
   const { view } = input;
   const [previous, next] = view.buttons as readonly [HelpButton, HelpButton];
   const pager = createPager(doc, {
@@ -124,6 +132,7 @@ function pagerPart(
       }),
     dots: true,
     labels: { next: next.label, previous: previous.label },
+    pressFeedback: "owned",
     refusal: { reducedMotion: input.reducedMotion, refuse },
     rule: holdRule(gameData.tuning, TILE_SLOP_PX),
     // Next is always available: on the last page it is the completion action.
@@ -153,11 +162,10 @@ function pagerPart(
     label.setAttribute("aria-hidden", "true");
     content.append(label);
     control.face.append(content);
-    if (button.pressed) {
-      control.setPressed(true);
-    }
     const stop = bindPanelFeedback(control, page);
     return {
+      element: control.element,
+      feedback: () => control.foregroundAction()?.beginPressFeedback?.(),
       place: (scale: DomScale) => {
         placeBox(scale, { x: 0, y: 0 }, control.element, button.hit);
         placeFrame(scale, button.hit, control.face, button.rect);
@@ -180,6 +188,8 @@ function pagerPart(
       pager.dispose();
     },
     element: pager.element,
+    feedback: (target) =>
+      buttons.find(({ element }) => element.contains(target as Node | null))?.feedback,
     place: (scale) => {
       buttons.forEach((button) => button.place(scale));
       const count = gridRect(scale, view.count);
@@ -350,12 +360,12 @@ export function showHelpScreen(layer: UiLayer, input: DomHelpInput): DomQuestion
             if (scrollingBody) {
               input.gesture?.cancel?.();
             } else {
-              input.gesture?.down?.(event);
+              input.gesture?.down?.(event, pager.feedback(event.target));
             }
           },
           move: (event: PointerEvent) => {
             if (!scrollingBody) {
-              input.gesture?.move?.(event);
+              input.gesture?.move?.(event, pager.feedback(event.target));
             }
           },
           up: (event: PointerEvent, cancelled: boolean) => {

@@ -5,7 +5,7 @@ export { showCheats } from "./cheats.ts";
 export { type NativeChoiceCards, showChoiceCards } from "./choiceCards.ts";
 export { showDetailCard } from "./detailCard.ts";
 export { type DomEndScreen, type DomEndScreenInput, showEndScreen } from "./endScreen.ts";
-export { type DomHelpInput, showHelpScreen } from "./helpScreen.ts";
+export { type DomHelpInput, type HelpPressFeedback, showHelpScreen } from "./helpScreen.ts";
 export { coverHelpUnderlay } from "./helpUnderlay.ts";
 export { createHudCards, type HudCards } from "./hudCards.ts";
 export { createHudChrome } from "./hudChrome.ts";

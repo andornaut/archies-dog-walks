@@ -14,7 +14,7 @@ import {
   type HelpMeasure,
   helpView,
 } from "../help/index.ts";
-import { coverHelpUnderlay } from "../hud/dom/index.ts";
+import { coverHelpUnderlay, type HelpPressFeedback } from "../hud/dom/index.ts";
 import { isMuteKey, sceneKeyAllowed } from "../input/index.ts";
 import type { DomQuestionPanel } from "../ui/dom/index.ts";
 import { PALETTE } from "../ui/index.ts";
@@ -74,7 +74,14 @@ export class HelpScene extends Scene {
   private picturePage: number | undefined;
   private actions: HelpActionBounds | undefined;
   private pressStart:
-    { point: Point; accepts: () => boolean; actions: HelpActionBounds } | undefined;
+    | {
+        point: Point;
+        accepts: () => boolean;
+        actions: HelpActionBounds;
+        feedback: HelpPressFeedback | undefined;
+        endFeedback: (() => void) | undefined;
+      }
+    | undefined;
   private resumeKey: SceneKey | undefined;
 
   constructor() {
@@ -93,10 +100,13 @@ export class HelpScene extends Scene {
     this.html = undefined;
     this.page = 0;
     this.picturePage = undefined;
-    this.pressStart = undefined;
+    this.cancelPagePress();
     this.actions = undefined;
     this.resumeKey = data.resume;
-    this.events.once(Scenes.Events.SHUTDOWN, () => this.scene.stop(SCENE_KEYS.helpPicture));
+    this.events.once(Scenes.Events.SHUTDOWN, () => {
+      this.cancelPagePress();
+      this.scene.stop(SCENE_KEYS.helpPicture);
+    });
     this.draw();
     onSettingsChanged(this, () => this.draw());
 
@@ -156,15 +166,39 @@ export class HelpScene extends Scene {
     }
   }
 
-  private beginPagePress(point: Point): void {
+  private cancelPagePress(): void {
+    const start = this.pressStart;
+    this.pressStart = undefined;
+    start?.endFeedback?.();
+  }
+
+  private updatePressFeedback(feedback: HelpPressFeedback | undefined): void {
+    const start = this.pressStart;
+    if (start === undefined || start.feedback === feedback) {
+      return;
+    }
+    start.endFeedback?.();
+    start.feedback = feedback;
+    start.endFeedback = start.accepts() ? feedback?.() : undefined;
+  }
+
+  private beginPagePress(point: Point, feedback?: HelpPressFeedback): void {
+    this.cancelPagePress();
     if (this.html?.accepts() && this.actions !== undefined) {
-      this.pressStart = { accepts: this.html.capture(), actions: this.actions, point };
+      this.pressStart = {
+        accepts: this.html.capture(),
+        actions: this.actions,
+        endFeedback: undefined,
+        feedback: undefined,
+        point,
+      };
+      this.updatePressFeedback(feedback);
     }
   }
 
   private endPagePress(point: Point, cancelled: boolean): boolean {
     const start = this.pressStart;
-    this.pressStart = undefined;
+    this.cancelPagePress();
     if (start === undefined) {
       return false;
     }
@@ -195,6 +229,7 @@ export class HelpScene extends Scene {
 
   // Closes help, resuming the scene under it.
   close(): void {
+    this.cancelPagePress();
     closeOverlay(this.resumeKey, this);
     void updateProfile(this, closeHelp);
     this.game.events.emit(HELP_CLOSED_EVENT);
@@ -204,6 +239,7 @@ export class HelpScene extends Scene {
   // dark page, the picture's frame and the world picture stay on canvas beneath native controls
   // and copy.
   private draw(): void {
+    this.cancelPagePress();
     clearScene(this);
     const view = helpView(gameData, helpMeasure(this), this.page, undefined);
     this.page = view.page;
@@ -226,19 +262,22 @@ export class HelpScene extends Scene {
       {
         footerPress: () => this.close(),
         gesture: {
-          cancel: () => {
-            this.pressStart = undefined;
-          },
-          down: (event) => {
+          cancel: () => this.cancelPagePress(),
+          down: (event, feedback) => {
             const at = point(event);
             if (at !== undefined) {
-              this.beginPagePress(at);
+              this.beginPagePress(at, feedback);
               this.html?.burst(at);
             }
           },
+          move: (_event, feedback) => this.updatePressFeedback(feedback),
           up: (event, cancelled) => {
             const at = point(event);
-            return at === undefined ? false : this.endPagePress(at, cancelled);
+            if (at === undefined) {
+              this.cancelPagePress();
+              return false;
+            }
+            return this.endPagePress(at, cancelled);
           },
         },
         presses: [() => this.act({ kind: "previous" }), () => this.act({ kind: "advance" })],
