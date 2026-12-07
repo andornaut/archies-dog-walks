@@ -309,11 +309,12 @@ it("scrolls all owner art, names and quotes together while results chrome and Ba
   );
   expect(spoken).not.toContain(view.results.names.map((line) => line.text).join(" "));
   expect((viewport as unknown as HTMLElement).tabIndex).toBe(0);
-  expect(view.results.ownerRows.contentHeight - view.results.ownerRows.viewport.height).toBe(45);
+  const overflow = view.results.ownerRows.contentHeight - view.results.ownerRows.viewport.height;
+  expect(overflow).toBe(60);
   const button = nodes.find((node) => node.classList.contains("adw-go"))!;
   expect(viewport.contains(button)).toBe(false);
   const fixedTop = button.style.top;
-  (viewport as unknown as HTMLElement).scrollTop = 45 * scale.unit * scale.dpr;
+  (viewport as unknown as HTMLElement).scrollTop = overflow * scale.unit * scale.dpr;
   for (const name of view.results.names) {
     const label = nodes.find((node) => node.textContent === shownText("body", name.text))!;
     expect(viewport.contains(label)).toBe(true);

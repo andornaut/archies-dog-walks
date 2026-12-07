@@ -16,6 +16,7 @@ import {
   type PanelButton,
   panelButton,
   type PanelText,
+  SEPARATOR,
   TEXT_SCALE,
   textOnLines,
 } from "../ui/index.ts";
@@ -367,7 +368,7 @@ export function endScreenView(
       ownerNames: closing.map((quip) => data.dogs[quip.dog].owner.name),
       ownerRows: { ...placement.ownerRows, art: ownerArt, texts: ownerTexts },
       panel: { ...panel, height: placement.panel.height },
-      rule: { height: 1, width: rule.width, x: rule.x, y: quipsTop - rule.above },
+      rule: { height: SEPARATOR.height, width: rule.width, x: rule.x, y: quipsTop - rule.above },
       texts,
       title: {
         capTop: END_LAYOUT.titleY,

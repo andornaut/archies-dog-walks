@@ -3,7 +3,7 @@ import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { dogFaceKey } from "../assets/index.ts";
 import type { GameData } from "../data/index.ts";
 import type { SaveDocument } from "../save/index.ts";
-import { PALETTE, stackRows, TEXT_SCALE } from "../ui/index.ts";
+import { PALETTE, separatorBetween, stackRows, TEXT_SCALE } from "../ui/index.ts";
 import {
   BADGE_STRIP,
   BADGE_TEXT_COLOURS,
@@ -206,12 +206,12 @@ function dogsTab(
   let bottom = top;
   dogs.forEach((dog, i) => {
     if (i > 0) {
-      separators.push({
-        height: 1,
-        width: right - LEFT + 2 * DOGS.ruleDx,
-        x: LEFT - DOGS.ruleDx,
-        y: top - DOGS.ruleAbove,
-      });
+      const { line, next } = separatorBetween(
+        { width: right - LEFT + 2 * DOGS.ruleDx, x: LEFT - DOGS.ruleDx },
+        bottom,
+      );
+      separators.push(line);
+      top = next;
     }
     const named = row(right, top, DOGS.rowsY);
     const face = dogFaceKey(data, dog.dog);
@@ -234,7 +234,6 @@ function dogsTab(
     );
     rows.push(named, ...stats.rows);
     bottom = stats.bottom;
-    top = bottom + DOGS.gap;
   });
   return { bottom: bottom + STATS_LAYOUT.scroll.padBottom, rows, separators };
 }

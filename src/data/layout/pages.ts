@@ -89,7 +89,6 @@ export const LOGBOOK_PAGE = {
     nameDx: FACE_SIZE + PAGE.rowTextGap,
     nameY: 12,
     rowsY: 38,
-    ruleAbove: 6,
     ruleDx: 2,
   },
   // The pitch between label and value rows.

@@ -18,6 +18,7 @@ import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { PAGE_LAYOUT, stackRows } from "../ui/pageLayout.ts";
 import { plainMarks } from "../ui/pixelFont.ts";
 import { scrollbarRects } from "../ui/scrollbar.ts";
+import { SEPARATOR } from "../ui/separator.ts";
 import { TEXT_SCALE } from "../ui/textFit.ts";
 import { cents } from "../units.ts";
 import { BADGE_STRIP, badgeWall, earnedText, wallCell } from "./badgesView.ts";
@@ -210,7 +211,8 @@ describe("each tab's rows", () => {
         expect(
           rows.some(
             (row, i) =>
-              bottom(row) <= rule.y && (rows[i + 1]?.rect.y ?? -1) >= rule.y + rule.height,
+              rule.y - bottom(row) === SEPARATOR.clear &&
+              rows[i + 1]?.rect.y === rule.y + rule.height + SEPARATOR.clear,
           ),
         ).toBe(true);
       }
@@ -248,7 +250,9 @@ describe("the Dogs tab's blocks", () => {
     const nameInk = headings[0]!.capTop + inkRowsFromCapTop(TITLE) * TEXT_SCALE;
     expect(dogs.faceSize).toBeLessThanOrEqual(dogs.nameDx);
     expect(Math.max(top + dogs.faceSize, nameInk)).toBeLessThan(top + dogs.rowsY);
-    expect(lastRowInk).toBeLessThan(next - dogs.ruleAbove);
+    const rule = actualTab("dogs").content.separators[0]!;
+    expect(rule.y - lastRowInk).toBeGreaterThanOrEqual(SEPARATOR.clear);
+    expect(next - rule.y - rule.height).toBe(SEPARATOR.clear);
   });
 });
 

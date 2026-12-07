@@ -1,8 +1,9 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { type FontMetrics, inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { dividerBandSize } from "@andornaut/game-kit/runtime/ui/controlPresentation";
 
 import { END_SCREEN } from "../data/index.ts";
-import { helpCapDy, TEXT_SCALE } from "../ui/index.ts";
+import { helpCapDy, SEPARATOR, TEXT_SCALE } from "../ui/index.ts";
 import { badgeStripMinHeight, badgeStripRows } from "./badgesView.ts";
 import { HOME_LAYOUT } from "./homeLayout.ts";
 
@@ -53,7 +54,7 @@ export const END_LAYOUT = {
       centreX: END.quips.well.x + END.quips.well.size / 2,
     },
     nameY: END.quips.nameY,
-    rule: END.quips.rule,
+    rule: { ...END.quips.rule, above: SEPARATOR.clear + SEPARATOR.height },
     tail: END.quips.tail,
     textX: END.quips.textX,
     well: END.quips.well,
@@ -292,9 +293,9 @@ export function quipTextY(fonts: QuipFonts, row: QuipText): number {
 
 // The breakdown ends a pitch under its last line's top; the side column ends under its total's
 // band.
-// The owners' rows start QUIPS_GAP under whichever ends lower, the tan rule 8px over them, and
-// the panel ends PANEL_FOOT under the last row.
-const QUIPS_GAP = END.quipsGap;
+// The divider band follows whichever summary column ends lower. The panel ends PANEL_FOOT
+// under the last owner row.
+const DIVIDER_BAND = dividerBandSize(SEPARATOR.height);
 const PANEL_FOOT = END.panelFoot;
 
 interface EndPanelLayout {
@@ -311,7 +312,7 @@ export function endPanelLayout(
 ): EndPanelLayout {
   const { breakdown, quips } = END_LAYOUT;
   const listBottom = breakdown.top + breakdownLines * breakdown.pitch;
-  let top = Math.max(listBottom, sideBottom()) + QUIPS_GAP;
+  let top = Math.max(listBottom, sideBottom()) + DIVIDER_BAND;
   const shown = quipRows.length === 0 ? [{ fired: false, lines: 1, nameBottom: 0 }] : quipRows;
   const rows = shown.map((quip) => {
     const row = { bubble: quipBubbleHeight(fonts, quip), height: quipRowHeight(fonts, quip), top };
@@ -375,6 +376,14 @@ export function endPanelFits(badgeRows: number, panel: typeof PANEL): boolean {
   return panel.y + panel.height <= (badgeRows > 0 ? strip.y : strip.y + strip.height);
 }
 
+// Keep the established content density. The bounded viewport absorbs any additional divider room.
+function previewFits(badgeRows: number, panel: Rect): boolean {
+  return endPanelFits(badgeRows, {
+    ...panel,
+    height: panel.height - (DIVIDER_BAND - END.results.dividerBudget),
+  });
+}
+
 // The rows count badges take on the end screen (badgeStripRows), or one when the panel, every
 // owner's row on one line, would not end above more.
 export function endBadgeRows(
@@ -386,7 +395,7 @@ export function endBadgeRows(
   const rows = badgeStripRows(count);
   const oneLine = owners.map((owner) => ({ ...owner, lines: 1 }));
   const { panel } = endPanelLayout(fonts, breakdownLines, oneLine);
-  return rows <= 1 || endPanelFits(rows, panel) ? rows : 1;
+  return rows <= 1 || previewFits(rows, panel) ? rows : 1;
 }
 
 // The lines each owner's row gets: the lines it wants, from the top row down, while the panel
@@ -401,6 +410,6 @@ export function grantedQuipLines(
     const above = granted.map((lines, j) => ({ ...wanted[j]!, lines }));
     const rest = wanted.slice(i + 1).map((owner) => ({ ...owner, lines: 1 }));
     const tried = endPanelLayout(fonts, breakdownLines, [...above, row, ...rest]);
-    return [...granted, endPanelFits(badgeRows, tried.panel) ? row.lines : 1];
+    return [...granted, previewFits(badgeRows, tried.panel) ? row.lines : 1];
   }, []);
 }

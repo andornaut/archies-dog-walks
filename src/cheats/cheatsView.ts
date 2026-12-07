@@ -349,7 +349,7 @@ function placeRows(
         stackTop +
         Math.max(...columnRows.map(({ buttons }) => buttons.length)) * (height + stackGap);
     } else if (row.kind === "divider") {
-      // The one separator: the stacked gap under the row above it (y - stackGap).
+      // Replace the preceding ordinary row gap with the divider band.
       const { line, next } = separatorBetween(area, y - stackGap);
       placed.push(rowView(measure, row, line));
       y = next;

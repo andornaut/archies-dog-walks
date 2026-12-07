@@ -56,15 +56,13 @@ export const STATS_LAYOUT = {
   },
   // The Dogs tab: a block per dog from top, each its 32x32 face at the rows' left, the name in
   // the title font nameDx right of the face's left with its capitals nameY under the block's
-  // top, then a row per DOG_STATS from rowsY, and gap under the last before the next block.
-  // A 1px tan rule runs ruleAbove over each block after the first, ruleDx past the rows' ends.
+  // top, then a row per DOG_STATS from rowsY. The content divider between blocks extends ruleDx
+  // past both ends of the rows.
   dogs: {
     faceSize: STATS.dogs.faceSize,
-    gap: BLOCK_GAP,
     nameDx: STATS.dogs.nameDx,
     nameY: STATS.dogs.nameY,
     rowsY: STATS.dogs.rowsY,
-    ruleAbove: STATS.dogs.ruleAbove,
     ruleDx: STATS.dogs.ruleDx,
     top: TOP,
   },

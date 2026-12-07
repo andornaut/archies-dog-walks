@@ -13,6 +13,7 @@ import { MIN_TAP_SIZE } from "../layout/screenLayout.ts";
 import { signedShortDollarText } from "../presentation/currency.ts";
 import { defined } from "../testing/defined.ts";
 import { fontFileMetrics, fontInkRows, inkWidth, placedInk } from "../testing/fontInk.ts";
+import { SEPARATOR } from "../ui/separator.ts";
 import { TEXT_SCALE, TEXT_STYLE, textOnLines } from "../ui/textFit.ts";
 import { cents } from "../units.ts";
 import {
@@ -131,7 +132,7 @@ describe("the side column's total band", () => {
     const { outline } = placed();
     const { rows } = endPanelLayout(FONTS, 3, quipRows(1, false, []));
     const rule = (rows[0]?.top ?? 0) - quips.rule.above;
-    expect(rule - (outline.y + outline.height)).toBeGreaterThanOrEqual(2);
+    expect(rule - (outline.y + outline.height)).toBeGreaterThanOrEqual(SEPARATOR.clear);
   });
 });
 
@@ -149,10 +150,11 @@ describe("endPanelLayout", () => {
       // The breakdown's last line's ink and the side column's total stay over the rule.
       const listInk = breakdown.top + (lines - 1) * breakdown.pitch + inkRowsFromCapTop(BODY) * 2;
       const above = Math.max(listInk, side.totalY + side.totalHeight);
-      const rule = (placed[0]?.top ?? 0) - 8;
+      const top = placed[0]?.top ?? 0;
+      const rule = top - quips.rule.above;
       const last = placed.at(-1);
-      expect(rule).toBeGreaterThan(above);
-      expect(rule - above).toBeLessThanOrEqual(8);
+      expect(rule - above).toBeGreaterThanOrEqual(SEPARATOR.clear);
+      expect(top - rule - SEPARATOR.height).toBe(SEPARATOR.clear);
       expect(panel.y + panel.height).toBe((last?.top ?? 0) + (last?.height ?? 0) + 8);
       const fitted = endResultsPlacement(1, natural);
       expect(endPanelFits(1, { ...fitted.panel, y: panel.y })).toBe(true);

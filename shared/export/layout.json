@@ -1461,9 +1461,9 @@
         },
         "nameY": 37,
         "rule": {
-          "above": 8,
           "width": 288,
-          "x": 36
+          "x": 36,
+          "above": 13
         },
         "tail": {
           "x": 279,
@@ -1478,6 +1478,7 @@
       },
       "results": {
         "buttonGap": 3,
+        "dividerBudget": 10,
         "heroGap": 16
       },
       "returnHome": {
@@ -2741,11 +2742,9 @@
       },
       "dogs": {
         "faceSize": 32,
-        "gap": 12,
         "nameDx": 40,
         "nameY": 12,
         "rowsY": 38,
-        "ruleAbove": 6,
         "ruleDx": 2,
         "top": 153
       },

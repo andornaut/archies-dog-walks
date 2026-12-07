@@ -18,6 +18,7 @@ import { plainMarks } from "../../ui/pixelFont.ts";
 import { SEPARATOR } from "../../ui/separator.ts";
 import { cents } from "../../units.ts";
 import { textPart } from "../dom/detailText.ts";
+import { overlayRegion } from "../homeBar.ts";
 import { cardTextRooms, HOME_LAYOUT } from "../homeLayout.ts";
 import { slotRows } from "../shop.ts";
 import { dogDetail, gearDetail, walkerDetail } from "./detail.ts";
@@ -140,10 +141,11 @@ it("shows only the price below an affordable card with Cancel and primary Buy", 
 });
 
 it("fits all authored dog details at full font size with separate price and saving rows", () => {
+  const area = overlayRegion("walk");
   const prompt = gameData.homeText.detail.saveUp;
   for (const dog of Object.keys(gameData.dogs) as (keyof typeof gameData.dogs)[]) {
     const info = dogDetail(gameData, newPlayerSave.owned, cents(1_000_000), dog);
-    const view = detailCardView(gameData, measure, SCREEN_LAYOUT.screen, {
+    const view = detailCardView(gameData, measure, area, {
       card: info,
       kind: "dog",
       picture,
@@ -152,8 +154,9 @@ it("fits all authored dog details at full font size with separate price and savi
         { kind: "status", text: prompt },
       ],
     });
-    expect(view.card.panel.height, dog).toBeLessThanOrEqual(
-      SCREEN_LAYOUT.screen.height - 2 * MODAL.margin,
+    expect(view.card.panel.y, dog).toBeGreaterThanOrEqual(area.y + MODAL.margin);
+    expect(view.card.panel.y + view.card.panel.height, dog).toBeLessThanOrEqual(
+      area.y + area.height - MODAL.margin,
     );
     expect(view.card.footer!.rect.y, dog).toBeGreaterThanOrEqual(
       Math.max(...view.texts.map(bottom)) + MODAL.gap,

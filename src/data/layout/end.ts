@@ -31,8 +31,8 @@ export const END_SCREEN = {
     name: { linePitch: 20, room: 42, wideGap: 2 },
     // The name's first capitals' top.
     nameY: 37,
-    // The rule over the first row: its rows above, width and left edge.
-    rule: { above: 8, width: 288, x: 36 },
+    // The rule over the first row: its width and left edge.
+    rule: { width: 288, x: 36 },
     // The tail's top-left.
     tail: { x: 279, y: 15 },
     // The text's right end in from the bubble's right.
@@ -42,10 +42,12 @@ export const END_SCREEN = {
     // The well's side and top-left.
     well: { size: 34, x: 290, y: 0 },
   },
-  // The owners' rows' top under the breakdown or the side column.
-  quipsGap: 10,
-  // The rows between the results and the return button, and under the returning group's feet.
-  results: { buttonGap: 3, heroGap: 16 },
+  results: {
+    buttonGap: 3,
+    // Quote and badge density budget. The scrollable panel reserves the full divider band.
+    dividerBudget: 10,
+    heroGap: 16,
+  },
   // The return home: where feet end up, in pack order, and art: the lawn, path and step.
   returnHome: {
     dogs: [
