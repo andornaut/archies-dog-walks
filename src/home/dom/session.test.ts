@@ -43,7 +43,6 @@ function fixture() {
   const screen = { active: true };
   const context = {
     accepts: () => screen.active,
-    activate: vi.fn(),
     cancel: vi.fn(),
     down: vi.fn(),
     focused: vi.fn(),
@@ -292,7 +291,6 @@ describe("native home visit", () => {
     expect(button.getAttribute("aria-description")).toBe(sectionDogs);
     click(0);
     expect(refuse).toHaveBeenCalledTimes(2);
-    expect(f.context.activate).not.toHaveBeenCalled();
     f.session.dispose();
   });
 
@@ -358,7 +356,6 @@ describe("native home visit", () => {
       expect(synthetic.stopImmediatePropagation).toHaveBeenCalled();
       expect(f.context.up).not.toHaveBeenCalled();
       expect(activate).not.toHaveBeenCalled();
-      expect(f.context.activate).not.toHaveBeenCalled();
       f.session.dispose();
     } finally {
       vi.useRealTimers();

@@ -1060,7 +1060,6 @@ export class StartScene extends Scene {
     this.nativeHome ??= createNativeHomeSession(layer, {
       accepts: () =>
         this.nativeReady && this.sys.isActive() && this.input.enabled && this.overlay === undefined,
-      activate,
       cancel: () => {
         this.hold = undefined;
         this.pressedTarget = undefined;

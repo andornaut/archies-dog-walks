@@ -5,6 +5,7 @@ import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
 import {
+  createGameButton,
   createTextLine,
   type DomArtSource,
   fillPart,
@@ -130,27 +131,43 @@ export function createNativeHomeView(
   // Only the Pet shop's control overlaps others, and it takes no taps.
   const controls = new Map<string, HTMLButtonElement>();
   const speech = createHomeSpeech(doc, source, fonts, context.pillColours, snapshot.speech);
-  const speechControl = doc.createElement(snapshot.bubbleInteractive ? "button" : "div");
-  if (snapshot.bubbleInteractive) {
-    (speechControl as HTMLButtonElement).type = "button";
+  const speechName = snapshot.speech.lines.map(spokenText).join(" ");
+  const speechButton = snapshot.bubbleInteractive ? interactiveSpeech() : undefined;
+  function interactiveSpeech() {
+    const spoken = doc.createElement("span");
+    spoken.className = "visually-hidden";
+    spoken.textContent = speechName;
+    speech.element.setAttribute("aria-hidden", "true");
+    return createGameButton(doc, {
+      admitNativeClick: (event) => event.detail === 0,
+      appearance: { className: "adw-button adw-start-speech" },
+      content: { children: [speech.element, spoken], kind: "compound" },
+      getAction: () => ({ activate: () => context.activate("bubble") }),
+      skin: "authored",
+    });
   }
-  speechControl.className = "adw-button adw-reset-button";
-  speechControl.style.position = "absolute";
-  speechControl.style.pointerEvents = snapshot.bubbleInteractive ? "auto" : "none";
-  speechControl.setAttribute("aria-label", snapshot.speech.lines.map(spokenText).join(" "));
-  speechControl.append(speech.element);
+  const speechControl = speechButton?.element ?? doc.createElement("div");
+  if (speechButton === undefined) {
+    speechControl.className = "adw-button adw-reset-button";
+    speechControl.setAttribute("aria-label", speechName);
+    speechControl.append(speech.element);
+  } else {
+    controls.set("bubble", speechButton.element);
+  }
+  speechControl.style.pointerEvents = speechButton === undefined ? "none" : "auto";
   element.append(speechControl);
-  if (snapshot.bubbleInteractive) {
-    controls.set("bubble", speechControl as HTMLButtonElement);
-  }
   // The Pet shop is drawn in the yard, which shows its focus and takes its taps, so its control
   // is an invisible keyboard stop over its press area.
-  const shopControl = doc.createElement("button");
-  shopControl.type = "button";
-  shopControl.className = "adw-button adw-reset-button";
-  shopControl.style.position = "absolute";
+  const shopButton = createGameButton(doc, {
+    admitNativeClick: (event) => event.detail === 0,
+    appearance: { className: "adw-button" },
+    content: { kind: "icon", name: snapshot.shopName },
+    getAction: () => ({ activate: () => context.activate("petShop") }),
+    skin: "authored",
+  });
+  const shopControl = shopButton.element;
+  shopControl.style.opacity = "0";
   shopControl.style.pointerEvents = "none";
-  shopControl.setAttribute("aria-label", snapshot.shopName);
   element.append(shopControl);
   controls.set("petShop", shopControl);
   const slot =
@@ -217,6 +234,8 @@ export function createNativeHomeView(
   return {
     controls,
     dispose: () => {
+      speechButton?.dispose();
+      shopButton.dispose();
       start.dispose();
       slot?.dispose();
       selections.forEach((selection) => selection.dispose());

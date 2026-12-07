@@ -16,6 +16,7 @@ import { documentTabOrder, inReadingOrder } from "../../testing/focusOrder.ts";
 import { gameFont } from "../../testing/fontInk.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
 import { newPlayerSave } from "../../testing/saves.ts";
+import { spokenText } from "../../ui/dom/index.ts";
 import { domScale } from "../../ui/domScale.ts";
 import {
   dogFace,
@@ -34,7 +35,16 @@ import {
 } from "./targets.ts";
 
 // The Start screen's native view on a first visit, with the dog slot sign and a bubble to tap.
-function startView(doc: FakeDocument) {
+function startView(
+  doc: FakeDocument,
+  {
+    activate,
+    bubbleInteractive = true,
+  }: {
+    readonly activate: (id: string) => void;
+    readonly bubbleInteractive?: boolean;
+  } = { activate: vi.fn() },
+) {
   const fonts = { body: gameFont("font-body"), title: gameFont("font-title") };
   const save = newPlayerSave;
   const loadout = save.lastLoadout;
@@ -74,10 +84,10 @@ function startView(doc: FakeDocument) {
       loadSheet: async (path) => ownArtFrames(path),
     },
     fonts,
-    { activate: vi.fn(), hold: vi.fn(), pillColours: () => undefined },
+    { activate, hold: vi.fn(), pillColours: () => undefined },
     {
       bonus: null,
-      bubbleInteractive: true,
+      bubbleInteractive,
       focus: undefined,
       gearBadge: undefined,
       sections: homeSections(gameData, save.owned, { loadout, walker: save.walker }),
@@ -130,19 +140,25 @@ it("activates the Pet shop's invisible Tab stop as a tap on the shop, and leaves
   const activate = vi.fn();
   const session = createNativeHomeSession(layer, {
     accepts: () => true,
-    activate,
     cancel: vi.fn(),
     down: vi.fn(),
     move: vi.fn(),
     painted: vi.fn(),
     up: vi.fn(),
   });
-  const { view } = startView(doc);
+  const { view } = startView(doc, { activate });
   session.replace(view);
   await vi.waitFor(() => expect(session.accepts()).toBe(true));
   const control = view.controls.get("petShop") as unknown as FakeElement;
+  expect(control.style.opacity).toBe("0");
   expect(control.style.pointerEvents).toBe("none");
   expect(control.getAttribute("aria-label")).toBe(gameData.homeText.shop.title);
+  control.fire("click", { detail: 1 });
+  expect(activate).not.toHaveBeenCalled();
+  const overlay = layer.input.open();
+  control.fire("click", { detail: 0 });
+  expect(activate).not.toHaveBeenCalled();
+  overlay.close();
   control.fire("click", { detail: 0, stopPropagation: () => undefined, timeStamp: 1 });
   expect(activate.mock.calls).toEqual([["petShop"]]);
   const yard = { bubbleHits: [], exit: false, naming: () => false, signShown: () => false };
@@ -150,4 +166,85 @@ it("activates the Pet shop's invisible Tab stop as a tap on the shop, and leaves
   const tap = homeTargetAt(yard, shop.x + shop.width / 2, shop.y + shop.height / 2);
   expect(nativeTarget("petShop")).toEqual(tap);
   session.dispose();
+});
+
+it("names the interactive speech button and leaves static speech out of Tab order", () => {
+  const doc = new FakeDocument();
+  const { speech, view } = startView(doc);
+  const control = view.controls.get("bubble") as unknown as FakeElement;
+  const decoration = view.speech.element as unknown as FakeElement;
+  const name = control
+    .all()
+    .find((node) => node.className === "visually-hidden" && !decoration.contains(node));
+  expect(name?.textContent).toBe(speech.lines.map(spokenText).join(" "));
+  expect(decoration.getAttribute("aria-hidden")).toBe("true");
+  view.dispose();
+
+  const passive = startView(doc, { activate: vi.fn(), bubbleInteractive: false }).view;
+  expect(passive.controls.has("bubble")).toBe(false);
+  expect(passive.speech.element.parentElement?.tagName).toBe("div");
+  expect(passive.speech.element.parentElement?.style.pointerEvents).toBe("none");
+  passive.dispose();
+});
+
+it("dispatches a speech tap through the scene release and a hold through the Kit action once", async () => {
+  const doc = new FakeDocument();
+  const { layer } = fakeLayer(doc, domScale(1, { height: 560, width: 360, x: 0, y: 0 }));
+  const activate = vi.fn();
+  const up = vi.fn((_event: PointerEvent, cancelled: boolean) => {
+    if (!cancelled) {
+      activate("bubble");
+    }
+    return true;
+  });
+  const session = createNativeHomeSession(layer, {
+    accepts: () => true,
+    cancel: vi.fn(),
+    down: vi.fn(),
+    move: vi.fn(),
+    painted: vi.fn(),
+    up,
+  });
+  const { view } = startView(doc, { activate });
+  session.replace(view);
+  await vi.waitFor(() => expect(session.accepts()).toBe(true));
+  vi.useFakeTimers();
+  try {
+    Object.assign(doc.defaultView, {
+      clearTimeout,
+      performance: { now: () => Date.now() },
+      setTimeout,
+    });
+    const root = session.element as unknown as FakeElement;
+    const target = view.controls.get("bubble") as unknown as FakeElement;
+    const pointer = (type: string) => ({
+      button: 0,
+      clientX: 24,
+      clientY: 24,
+      detail: 1,
+      isPrimary: true,
+      pointerId: 1,
+      stopImmediatePropagation: vi.fn(),
+      target,
+      type,
+    });
+    for (const holds of [false, true]) {
+      activate.mockClear();
+      up.mockClear();
+      root.fire("pointerdown", pointer("pointerdown"));
+      if (holds) {
+        vi.advanceTimersByTime(gameData.tuning.seconds.holdSeconds * 1000);
+        expect(activate.mock.calls).toEqual([["bubble"]]);
+      }
+      doc.fire("pointerup", pointer("pointerup"));
+      const click = pointer("click");
+      root.fire("click", click);
+      expect(click.stopImmediatePropagation).toHaveBeenCalled();
+      expect(up).toHaveBeenCalledTimes(holds ? 0 : 1);
+      expect(activate.mock.calls).toEqual([["bubble"]]);
+    }
+  } finally {
+    session.dispose();
+    vi.useRealTimers();
+  }
 });

@@ -1,6 +1,5 @@
 import { isConfirmKey } from "../../input/index.ts";
 import {
-  bindGameAction,
   followModalUnderlay,
   guardNativeInput,
   revealPaint,
@@ -16,7 +15,6 @@ export function createNativeHomeSession(
     readonly move: (event: PointerEvent) => void;
     readonly up: (event: PointerEvent, cancelled: boolean) => boolean | void;
     readonly cancel: () => void;
-    readonly activate: (id: string) => void;
     readonly painted: () => void;
     readonly focused?: (id: string) => void;
     readonly scaled?: () => void;
@@ -33,7 +31,6 @@ export function createNativeHomeSession(
   let revision = 0;
   let shown = true;
   let view: NativeHomeView | undefined;
-  let removeActions: (() => void)[] = [];
   let paint: ReturnType<typeof revealPaint> | undefined;
   // The control focused as the screen paused under an overlay, kept through the redraws while it
   // is paused until a paint that takes input focuses it again.
@@ -102,8 +99,6 @@ export function createNativeHomeSession(
       stopInput();
       stopUnderlay();
       stopScale();
-      removeActions.forEach((remove) => remove());
-      removeActions = [];
       view?.dispose();
       element.removeEventListener("keydown", key);
       element.removeEventListener("focusin", focused);
@@ -123,29 +118,8 @@ export function createNativeHomeSession(
       paint?.destroy();
       const previousFocus = doc.activeElement;
       const focused = restoreFocus ?? held ?? focusedControl();
-      removeActions.forEach((remove) => remove());
-      removeActions = [];
       view?.dispose();
       view = next;
-      for (const [id, control] of next.controls) {
-        if (
-          control === next.start?.element ||
-          control === next.slot?.element ||
-          next.selections.has(id)
-        ) {
-          continue;
-        }
-        removeActions.push(
-          bindGameAction(
-            {
-              activate: () => context.activate(id),
-              available: accepts,
-              pointer: "release",
-            },
-            control,
-          ),
-        );
-      }
       content.replaceChildren(next.element);
       stopUnderlay.refresh();
       const reveal = layer.reveal(
