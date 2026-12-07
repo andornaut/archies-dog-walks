@@ -2,6 +2,7 @@ import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
 import { ICON_LABEL_GAP, MIN_PRESS } from "../../data/index.ts";
 import {
+  SETTINGS_FIELD_CLEARANCE,
   SETTINGS_ICON_INK,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
@@ -17,7 +18,6 @@ import {
   fontPixel,
   gridY,
   lineInk,
-  SEPARATOR,
   wholeArtPixels,
 } from "../../ui/index.ts";
 
@@ -97,7 +97,7 @@ export function placeSettingsFields(
   });
   const flow = settingsFieldFlow(
     {
-      clearance: deviceY(scale, SEPARATOR.clear),
+      clearance: deviceY(scale, SETTINGS_FIELD_CLEARANCE),
       height: gridY(scale, view.rowsViewport.y + view.rowsViewport.height) - top,
       // Whole logical target boundaries must still leave at least MIN_PRESS after rounding.
       minimumTarget: Math.ceil((MIN_PRESS + 1) * unit),

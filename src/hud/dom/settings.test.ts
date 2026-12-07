@@ -6,6 +6,7 @@ import { gameData, ROWS_PAGE, SETTINGS_CARD } from "../../data/index.ts";
 import { overlayRegion } from "../../home/homeBar.ts";
 import {
   installStepsLayout,
+  SETTINGS_FIELD_CLEARANCE,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
   settingsLayout,
@@ -386,6 +387,8 @@ it("orders Copy, Install and Back and blocks the footer under install steps", as
 });
 
 it.each([
+  [360, 1],
+  [393, 3],
   [575, 1],
   [390, 2.625],
 ])("anchors switch states and volume art at width %i and DPR %f", (width, dpr) => {
@@ -512,6 +515,7 @@ it.each([
     ];
   });
   expect(new Set(clearances).size).toBe(1);
+  expect(clearances[0]).toBe(deviceY(scale, SETTINGS_FIELD_CLEARANCE));
   expect(view().rowsContentHeight).toBeLessThanOrEqual(view().rowsViewport.height);
   shown.destroy();
 });

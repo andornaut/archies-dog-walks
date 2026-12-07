@@ -28,7 +28,6 @@ import { modalTitleLayout } from "../ui/modal/layout.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { cardTitleRow } from "../ui/modal/titleRow.ts";
 import { PAGE_LAYOUT } from "../ui/pageLayout.ts";
-import { SEPARATOR } from "../ui/separator.ts";
 import { overlayRegion } from "./homeBar.ts";
 import { MENU_TEXT_FIELDS } from "./menuText.ts";
 import {
@@ -36,6 +35,7 @@ import {
   INSTALL_STEPS_FIT,
   installStepsLayout,
   SETTINGS_BUILD_LABEL,
+  SETTINGS_FIELD_CLEARANCE,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
   settingsLayout,
@@ -281,7 +281,7 @@ describe("the Settings page", () => {
       rows[i + 1]!.paint.top - line.y - line.height,
     ]);
     expect(new Set(gaps).size).toBe(1);
-    expect(gaps[0]).toBe(SEPARATOR.clear);
+    expect(gaps[0]).toBe(SETTINGS_FIELD_CLEARANCE);
     rows.slice(1).forEach(({ rect }, i) => {
       const before = rows[i]!.rect;
       expect(rect.y).toBeGreaterThanOrEqual(before.y + before.height);

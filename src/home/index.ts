@@ -120,6 +120,7 @@ export {
   INSTALL_STEPS_FIT,
   type InstallStepsLayout,
   installStepsLayout,
+  SETTINGS_FIELD_CLEARANCE,
   SETTINGS_ROW,
   SETTINGS_SLIDER,
   SETTINGS_SWITCH_GAP,

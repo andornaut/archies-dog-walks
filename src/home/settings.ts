@@ -179,7 +179,7 @@ export function settingsNoteFit() {
 // Both form pages use the same compact switch and state stack.
 export const SETTINGS_SWITCH_GAP = 6;
 // Compact field groups use one shared separator band, with no outer or per-field top gap.
-const SETTINGS_FIELD_CLEARANCE = SEPARATOR.clear;
+export const SETTINGS_FIELD_CLEARANCE = 10;
 
 // Switch rows share the content column and fixed right value edge. State ink and the
 // painted switch end independently at that edge, SETTINGS_SWITCH_GAP apart vertically; rows have a
