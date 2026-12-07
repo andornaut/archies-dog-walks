@@ -1,3 +1,4 @@
+import { createDecodedImageCache } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 import { cutFrame } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { domArtPath } from "../../assets/index.ts";
@@ -8,22 +9,17 @@ import { type DomSheetJson, sheetFrame } from "./sheetFrames.ts";
 // the stylesheet's art (DOM_STYLE_ART), a fill CSS repeats and a control's per-state frames. Each
 // cut lasts for the page; a failed one is cut again on the next request.
 
-const images = new Map<string, Promise<HTMLImageElement>>();
+const imageCaches = new WeakMap<Document, ReturnType<typeof createDecodedImageCache>>();
 const cuts = new Map<string, Promise<string>>();
 
-// The image at url, decoded once per page; a failed decode is tried again next time.
+// Share decoded images across cuts within the document that owns them.
 function decodedImage(doc: Document, url: string): Promise<HTMLImageElement> {
-  let image = images.get(url);
-  if (image === undefined) {
-    const element = doc.createElement("img");
-    element.src = url;
-    image = Promise.resolve()
-      .then(() => element.decode())
-      .then(() => element);
-    image.catch(() => images.delete(url));
-    images.set(url, image);
+  let decode = imageCaches.get(doc);
+  if (decode === undefined) {
+    decode = createDecodedImageCache(doc);
+    imageCaches.set(doc, decode);
   }
-  return image;
+  return decode(url);
 }
 
 // The URL of a key's sheet's JSON, without the fragment that names the key.
