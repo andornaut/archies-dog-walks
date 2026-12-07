@@ -1,5 +1,9 @@
+import { edgeBoxesOverlap as overlaps } from "@andornaut/game-kit/runtime/rect";
+
 import { screenXAt } from "../layout/index.ts";
 import type { RoadItem } from "./roadItems.ts";
+
+export { overlaps };
 
 // A box in road pixels: x across the road from its left edge, y down the screen.
 export interface Box {
@@ -36,11 +40,6 @@ export interface PackBoxes<Dog extends string = string> {
   readonly dogs: readonly DogBox<Dog>[];
   readonly outline: Box;
   readonly walker: ScaledBox;
-}
-
-// Boxes that share any area overlap; boxes that only meet at an edge do not.
-export function overlaps(a: Box, b: Box): boolean {
-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
 // A solid item's hit box as drawn, and the road columns of the lanes it stands in, left to right.
