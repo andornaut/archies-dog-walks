@@ -40,8 +40,10 @@ import {
   panelTitle,
   ROWS_PAGE_LAYOUT,
   selectLook,
+  SEPARATOR,
   separatorBetween,
   TEXT_SCALE,
+  titleLabelInk,
 } from "../ui/index.ts";
 import type { Cents } from "../units.ts";
 import { BANK_GRANTS, type NextWalk, type OwnGrant, startZones } from "./cheats.ts";
@@ -302,6 +304,24 @@ function rowButtons(
   });
 }
 
+function firstPaintOffset(measure: PanelMeasure, row: CheatRow): number {
+  const headings =
+    row.kind === "heading"
+      ? [row.text]
+      : row.kind === "columns"
+        ? row.groups.map(({ label }) => label)
+        : [];
+  const rect = { height: HEADING_HEIGHT, width: 0, x: 0, y: 0 };
+  return headings.length === 0
+    ? 0
+    : Math.min(
+        ...headings.map(
+          (text) =>
+            rowText(measure, PALETTE.plum, rect, text).capTop + titleLabelInk(measure, [text]).top,
+        ),
+      );
+}
+
 function placeRows(
   measure: PanelMeasure,
   area: Pick<Rect, "width" | "x" | "y">,
@@ -349,10 +369,22 @@ function placeRows(
         stackTop +
         Math.max(...columnRows.map(({ buttons }) => buttons.length)) * (height + stackGap);
     } else if (row.kind === "divider") {
-      // Replace the preceding ordinary row gap with the divider band.
-      const { line, next } = separatorBetween(area, y - stackGap);
+      const previous = placed.at(-1)!;
+      const rowBottom = y - stackGap;
+      const previousPaintBottom =
+        previous.kind === "switch"
+          ? Math.max(
+              ...previous.texts.map(({ capTop, text }) => {
+                const ink = titleLabelInk(measure, [text]);
+                return capTop + ink.top + ink.rows;
+              }),
+            )
+          : rowBottom;
+      // Keep the rule clear of the switch's full row when its focus or refusal fill is visible.
+      const above = Math.max(previousPaintBottom, rowBottom - SEPARATOR.clear);
+      const { line, next } = separatorBetween(area, above);
       placed.push(rowView(measure, row, line));
-      y = next;
+      y = next - firstPaintOffset(measure, rows[i + 1]!);
     } else {
       const view = rowView(measure, row, rect);
       placed.push(view);
@@ -486,7 +518,7 @@ function rowView(measure: PanelMeasure, row: CheatLine, rect: Rect): CheatRowVie
           },
           {
             ...line,
-            capTop: control.y + control.height + SETTINGS_SWITCH_GAP,
+            capTop: labelY + control.height + SETTINGS_SWITCH_GAP,
             centre: "left",
             centreX: control.x + control.width - measure.inkWidth("title", row.value),
             text: row.value,

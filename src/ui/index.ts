@@ -40,7 +40,7 @@ export {
   tileState,
 } from "./interaction.ts";
 export { helpCapDy } from "./labelHelpGap.ts";
-export { type LineInk, lineInk } from "./lineInk.ts";
+export { type InkRows, type LineInk, lineInk, textBlockInk } from "./lineInk.ts";
 export { DISMISS_FOOTER_SPACE, dismissFooter } from "./modal/dismissFooter.ts";
 export { modalActionWidth, modalFamilyWidth, modalRect, modalTitleLayout } from "./modal/layout.ts";
 export { modalTitleInk } from "./modal/titleRole.ts";

@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { gameData } from "../data/index.ts";
 import { ownerNameWrap } from "../presentation/ownerName.ts";
 import { fontFileMetrics, fontInk, fontInkRows, gameFont, inkWidth } from "../testing/fontInk.ts";
+import { bodyLineInk } from "../ui/dom/pixelLine.ts";
 import { MODAL } from "../ui/modal/layout.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { ACTION_LABEL_SCALE, TEXT_SCALE } from "../ui/textFit.ts";
@@ -12,6 +13,7 @@ import { type EndMeasure, endScreenView } from "./endScreenView.ts";
 const measure: EndMeasure = {
   art: () => undefined,
   body: fontFileMetrics("font-body"),
+  bodyInk: (line) => bodyLineInk(gameFont("font-body"), line),
   bodyWidth: (lines) =>
     Math.max(0, ...lines.map((text) => inkWidth("font-body", { scale: TEXT_SCALE }, text))),
   fitQuip: (_style, text) => ({ lines: [text], scale: TEXT_SCALE }),

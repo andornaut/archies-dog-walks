@@ -8,6 +8,7 @@ import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
 import { barTitleRoom } from "../ui/barTitle.ts";
 import { closeControl } from "../ui/closeControl.ts";
+import { bodyLineInk } from "../ui/dom/pixelLine.ts";
 import { MODAL, modalTitleLayout } from "../ui/modal/layout.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { cardTitleRow } from "../ui/modal/titleRow.ts";
@@ -16,7 +17,7 @@ import { modalCardView, panelTitle } from "../ui/modal/view.ts";
 import { navigationMenuWidth } from "../ui/navigationMenu.ts";
 import { MODAL_TITLE_SCALE } from "../ui/textFit.ts";
 import { BADGE_STRIP, celebrationTitle, stripUnderClose } from "./badgesView.ts";
-import { detailCardView, type DetailMeasure } from "./details/detailCardView.ts";
+import { detailCardView, type DetailInkMeasure } from "./details/detailCardView.ts";
 import { overlayRegion } from "./homeBar.ts";
 import { updateModalLayout } from "./homeLayout.ts";
 import { installStepsLayout } from "./settings.ts";
@@ -102,9 +103,10 @@ it.each([gameData.homeText.update.title, gameData.homeText.update.failure])(
   },
 );
 
-const detailMeasure: DetailMeasure = {
+const detailMeasure: DetailInkMeasure = {
   ...measure,
   art: () => ({ height: 32, width: 32 }),
+  bodyInk: (line) => bodyLineInk(gameFont("font-body"), line),
   bodyWidth: (lines) => Math.max(0, ...lines.map((line) => measure.inkWidth("body", line))),
   hasTag: () => false,
   wrapBody: measure.wrapNote,

@@ -22,14 +22,17 @@ import {
   gridRect,
   gridX,
   gridY,
+  type InkRows,
   inkWithPills,
   laidPills,
+  lineInk,
   PALETTE,
   PILL_CLOSE,
   PILL_SPACE,
   pillIndex,
   pillRows,
   plainMarks,
+  TEXT_SCALE,
   wholeArtPixels,
 } from "../index.ts";
 import { WEB_FONTS } from "./uiLayer.ts";
@@ -415,6 +418,18 @@ export function namePillBoxes(
       index: pill.index,
     };
   });
+}
+
+// The body font's visible rows at logical size, including the backing of inline pills.
+export function bodyLineInk(bitmap: BitmapFont, text: string): InkRows {
+  const shown = shownText("body", text);
+  const ink = lineInk(bitmap, shown);
+  const origin = { x: 0, y: -capRows(bitmap, "body") * TEXT_SCALE };
+  const pills = namePillBoxes(bitmap, TEXT_SCALE, origin, shown);
+  return {
+    bottom: Math.max(ink.bottom, ...pills.map(({ box }) => box.top + box.height)),
+    top: Math.min(ink.top, ...pills.map(({ box }) => box.top)),
+  };
 }
 
 // The text a screen reader reads for a line with pills: their characters left out, a pill's

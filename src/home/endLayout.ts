@@ -304,14 +304,15 @@ interface EndPanelLayout {
   rows: { bubble: number; height: number; top: number }[];
 }
 
-// The panel and the owners' rows, each row's closing line on the lines it is given.
+// The measured earnings ink sets the visible divider. The pitch end remains the quote/badge budget.
 export function endPanelLayout(
   fonts: QuipFonts,
   breakdownLines: number,
   quipRows: readonly QuipRow[],
+  earningsInkBottom?: number,
 ): EndPanelLayout {
   const { breakdown, quips } = END_LAYOUT;
-  const listBottom = breakdown.top + breakdownLines * breakdown.pitch;
+  const listBottom = earningsInkBottom ?? breakdown.top + breakdownLines * breakdown.pitch;
   let top = Math.max(listBottom, sideBottom()) + DIVIDER_BAND;
   const shown = quipRows.length === 0 ? [{ fired: false, lines: 1, nameBottom: 0 }] : quipRows;
   const rows = shown.map((quip) => {

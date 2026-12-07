@@ -12,6 +12,7 @@ import {
   cardTitleRow,
   closeControl,
   dismissFooter,
+  type InkRows,
   MODAL,
   modalActionWidth,
   modalCardView,
@@ -23,15 +24,12 @@ import {
   type QuestionPanelView,
   separatorBetween,
   TEXT_SCALE,
+  textBlockInk,
+  titleLabelInk,
 } from "../../ui/index.ts";
 import { HOME_LAYOUT } from "../homeGeometry.ts";
 import { type DetailCard, type DetailPart, detailParts, type DetailPicture } from "./detail.ts";
-import {
-  cardTextRooms,
-  detailCardLayout,
-  detailOwner,
-  detailOwnerHeight,
-} from "./detailCardLayout.ts";
+import { cardTextRooms, detailCardLayout, detailOwner } from "./detailCardLayout.ts";
 
 // A detail card view for native held-item and walk explanation panels.
 // Every rectangle and text origin is in logical game pixels.
@@ -51,6 +49,10 @@ export interface DetailMeasure extends PanelMeasure {
   readonly bodyWidth: (lines: readonly string[]) => number;
   readonly hasTag: (key: string, tag: string) => boolean;
   readonly wrapBody: (width: number, text: string) => string[];
+}
+
+export interface DetailInkMeasure extends DetailMeasure {
+  readonly bodyInk: (line: string) => InkRows;
 }
 
 // Art on the card, its top-left at x and y, each art pixel scale game pixels: an image, or one
@@ -155,11 +157,10 @@ function addOwner(
   measure: DetailMeasure,
   data: Pick<GameData, "dogs">,
   at: { x: number; y: number },
-  ownerRoom: number,
+  lines: { name: readonly string[]; role: readonly string[] },
   owner: Owner,
 ): void {
-  const name = measure.wrapBody(ownerRoom, owner.name);
-  const role = measure.wrapBody(ownerRoom, owner.role);
+  const { name, role } = lines;
   const spot = detailOwner(measure.body, at, role.length, name.length);
   content.framed.push({
     border: PALETTE.ink,
@@ -218,7 +219,7 @@ export interface DetailViewInput {
 // row, centred status lines and either purchase actions or a centred Close footer.
 export function detailCardView(
   data: Pick<GameData, "debuffs" | "dogs" | "shopGear" | "upgrades" | "walkerPerks">,
-  measure: DetailMeasure,
+  measure: DetailInkMeasure,
   dim: Rect,
   detail: DetailViewInput,
 ): DetailCardView {
@@ -232,6 +233,8 @@ export function detailCardView(
   // chance: …", in its pill.
   const valueOf = (part: DetailPart) =>
     part.tone === "line" ? withNamePills(data, part.text) : part.text;
+  const bodyInk = (lines: readonly string[]) =>
+    textBlockInk(measure.bodyInk, measure.body.lineHeight * TEXT_SCALE, lines);
   const measureFamily = (family: "large" | "medium") => {
     const width = modalFamilyWidth(dim.width - 2 * MODAL.margin, family);
     const rooms = cardTextRooms(width);
@@ -239,45 +242,74 @@ export function detailCardView(
     const linesIn = (room: number, text: string) => {
       const lines = measure.wrapBody(room, text);
       bodyFits &&= measure.bodyWidth(lines) <= room;
-      return lines.length;
+      return lines;
     };
-    const counts = (rows: readonly DetailPart[], room: number) =>
-      rows.map((row) => linesIn(room, valueOf(row)));
-    const descriptionRows = counts(description, rooms.beside);
+    const beside = besideParts.map((row) => linesIn(rooms.beside, valueOf(row)));
     const upper = detailCardLayout(measure.body, {
       below: [],
-      beside: [...counts(identity, rooms.beside), ...descriptionRows],
+      beside: beside.map((lines) => lines.length),
     });
     let bottom = upper.height - CARD.pad;
-    let owner: { x: number; y: number; room: number } | undefined;
+    const infoBottom = Math.max(
+      upper.wellY + CARD.well.size,
+      ...beside.map((lines, i) => upper.beside[i]! + bodyInk(lines).bottom),
+    );
+    let owner:
+      | {
+          lines: { name: readonly string[]; role: readonly string[] };
+          x: number;
+          y: number;
+        }
+      | undefined;
     const separators: Rect[] = [];
     if (card.owner !== undefined) {
       const photo = detailOwner(measure.body, { x: 0, y: 0 }, 1).photo;
       const x = CARD.well.x + CARD.well.size - photo.width;
       const room = width - CARD.pad - (x + photo.width + CARD.owner.gap);
-      const nameLines = linesIn(room, card.owner.name);
-      const roleLines = linesIn(room, card.owner.role);
-      const { line, next } = separatorBetween({ width: rooms.full, x: CARD.pad }, bottom);
+      const lines = { name: linesIn(room, card.owner.name), role: linesIn(room, card.owner.role) };
+      const spot = detailOwner(measure.body, { x, y: 0 }, lines.role.length, lines.name.length);
+      const nameInk = bodyInk(lines.name);
+      const roleInk = bodyInk(lines.role);
+      const top = Math.min(spot.photo.y, spot.name.y + nameInk.top, spot.role.y + roleInk.top);
+      const { line, next } = separatorBetween({ width: rooms.full, x: CARD.pad }, infoBottom);
       separators.push(line);
-      owner = { room, x, y: next };
-      bottom = owner.y + detailOwnerHeight(measure.body, roleLines, nameLines);
+      owner = { lines, x, y: next - top };
+      bottom =
+        owner.y +
+        Math.max(
+          spot.photo.y + spot.photo.height,
+          spot.name.y + nameInk.bottom,
+          spot.role.y + roleInk.bottom,
+        );
     }
-    if (statusLines.some((row) => row.kind === "price")) {
-      const { line, next } = separatorBetween({ width: rooms.full, x: CARD.pad }, bottom);
+    const hasPrice = statusLines.some((row) => row.kind === "price");
+    if (hasPrice) {
+      const { line, next } = separatorBetween(
+        { width: rooms.full, x: CARD.pad },
+        owner === undefined ? infoBottom : bottom,
+      );
       separators.push(line);
       bottom = next;
     } else {
       bottom += MODAL.pad;
     }
-    const statuses = statusLines.flatMap((row) => {
+    const statuses = statusLines.flatMap((row, i) => {
       const font = row.kind === "price" ? "title" : "body";
       const lines = wrapWords((line) => measure.inkWidth(font, line), rooms.full, row.text);
       if (lines.length === 0) {
         return [];
       }
       bodyFits &&= lines.every((line) => measure.inkWidth(font, line) <= rooms.full);
-      const y = bottom;
-      bottom += inkRowsOfLines(measure[font], lines.length) * TEXT_SCALE + MODAL.pad;
+      const atRule = i === 0 && hasPrice;
+      const titleInk = font === "title" ? titleLabelInk(measure, lines) : undefined;
+      const ink =
+        titleInk === undefined
+          ? bodyInk(lines)
+          : { bottom: titleInk.top + titleInk.rows, top: titleInk.top };
+      const y = bottom - (atRule ? ink.top : 0);
+      bottom =
+        (atRule ? y + ink.bottom : y + inkRowsOfLines(measure[font], lines.length) * TEXT_SCALE) +
+        MODAL.pad;
       return [{ font, kind: row.kind, lines, y } as const];
     });
     if (statuses.length > 0) {
@@ -307,6 +339,7 @@ export function detailCardView(
       (stacked ? BUTTON_SIZE.compact.height + BUTTON_SIZE.stackGap : 0);
     const layout = {
       ...upper,
+      besideLines: beside,
       footerHeight,
       height: bottom + CARD.pad,
       owner,
@@ -347,7 +380,7 @@ export function detailCardView(
   const large = measureFamily("large")!;
   const selected =
     medium?.fits && medium.heading.lines.length <= large.heading.lines.length ? medium : large;
-  const { heading, layout, rooms, width } = selected;
+  const { heading, layout, width } = selected;
   const { well } = CARD;
   const wellRect = { height: well.size, width: well.size, x: well.x, y: layout.wellY };
   const content: Content = { art: [], framed: [], right: -Infinity, texts: [] };
@@ -401,19 +434,16 @@ export function detailCardView(
   } as const;
   // Each row at the top the card's layout gives it, its text wrapped on the font within its
   // room at 2x.
-  const rows = (parts: readonly DetailPart[], x: number, room: number, tops: readonly number[]) =>
-    parts.forEach((row, i) => {
-      const y = tops[i] ?? 0;
-      addText(content, measure, {
-        capTop: y,
-        colour: colours[row.tone],
-        lines: measure.wrapBody(room, valueOf(row)),
-        x,
-      });
+  besideParts.forEach((row, i) => {
+    addText(content, measure, {
+      capTop: layout.beside[i]!,
+      colour: colours[row.tone],
+      lines: layout.besideLines[i]!,
+      x: CARD.besideX,
     });
-  rows(besideParts, CARD.besideX, rooms.beside, layout.beside);
+  });
   if (card.owner !== undefined && layout.owner !== undefined) {
-    addOwner(content, measure, data, layout.owner, layout.owner.room, card.owner);
+    addOwner(content, measure, data, layout.owner, layout.owner.lines, card.owner);
   }
   for (const row of layout.statuses) {
     const isCurrency = row.kind === "price" && row.lines.some((line) => line.includes("$"));

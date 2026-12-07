@@ -11,7 +11,7 @@ import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom
 import { controlName, inReadingOrder, tabOrder } from "../../testing/focusOrder.ts";
 import { fontInk, fontInkRows, gameFont } from "../../testing/fontInk.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
-import { shownText } from "../../ui/dom/pixelLine.ts";
+import { bodyLineInk, shownText } from "../../ui/dom/pixelLine.ts";
 import { SETTINGS_STYLE } from "../../ui/dom/settingsStyle.ts";
 import { artPixel, domScale, exactDeviceY, frameRect, gridRect } from "../../ui/domScale.ts";
 import { modalTitleInk } from "../../ui/modal/titleRole.ts";
@@ -28,6 +28,7 @@ const ART = { [QUIP_TAIL_KEY]: { height: 8, width: 10 } } as Record<
 const MEASURE = {
   art: (key: string) => ART[key],
   body: fontMetrics(fonts.body),
+  bodyInk: (line: string) => bodyLineInk(fonts.body, line),
   bodyWidth: () => 40,
   fitQuip: (_style: unknown, text: string) => ({ lines: [text], scale: 2 }),
   hasTag: () => false,
@@ -309,8 +310,14 @@ it("scrolls all owner art, names and quotes together while results chrome and Ba
   );
   expect(spoken).not.toContain(view.results.names.map((line) => line.text).join(" "));
   expect((viewport as unknown as HTMLElement).tabIndex).toBe(0);
+  const list = view.results.texts.slice(0, 10);
+  const inkBottom = Math.max(
+    ...list.map((text) => text.capTop + MEASURE.bodyInk(text.lines[0]!).bottom),
+  );
+  expect(view.results.rule.y - inkBottom).toBe(12);
+  expect(view.results.bubbles[0]!.y - view.results.rule.y - view.results.rule.height).toBe(12);
   const overflow = view.results.ownerRows.contentHeight - view.results.ownerRows.viewport.height;
-  expect(overflow).toBe(60);
+  expect(overflow).toBe(55);
   const button = nodes.find((node) => node.classList.contains("adw-go"))!;
   expect(viewport.contains(button)).toBe(false);
   const fixedTop = button.style.top;

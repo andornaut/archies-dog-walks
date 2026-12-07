@@ -1,9 +1,10 @@
 import type { Scene } from "phaser";
 
 import { firstTag } from "../assets/phaser/index.ts";
-import { type DetailMeasure, type EndMeasure, QUIP_TEXT_ROOM } from "../home/index.ts";
+import { type DetailInkMeasure, type EndMeasure, QUIP_TEXT_ROOM } from "../home/index.ts";
 import { type CelebrationMeasure, GREETING_FIT, NOTE_PLATE } from "../hud/index.ts";
 import { ownerNameWrap } from "../presentation/index.ts";
+import { bodyLineInk } from "../ui/dom/index.ts";
 import {
   modalTitleInk,
   modalTitleLayout,
@@ -63,7 +64,7 @@ const DETAIL_TEXT = { colour: PALETTE.plum, scale: TEXT_SCALE } as const;
 
 // A detail card's text and art measured on what scene has loaded: a label's width as the canvas
 // bounds it, and art's size by its default frame, which an image and a sheet's frames share.
-export function canvasDetailMeasure(scene: Scene): DetailMeasure {
+export function canvasDetailMeasure(scene: Scene): DetailInkMeasure {
   return {
     ...canvasPanelMeasure(scene),
     art: (key) => {
@@ -73,6 +74,7 @@ export function canvasDetailMeasure(scene: Scene): DetailMeasure {
       const frame = scene.textures.getFrame(key);
       return { height: frame.realHeight, width: frame.realWidth };
     },
+    bodyInk: (line) => bodyLineInk(pixelBitmapFont(scene, "body")!, line),
     bodyWidth: (lines) =>
       withProbe(scene, DETAIL_TEXT, (probe) => {
         setPixelText(probe, lines.join("\n"));

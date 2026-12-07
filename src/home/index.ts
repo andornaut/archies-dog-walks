@@ -31,6 +31,7 @@ export {
   type DetailArtSize,
   type DetailCardView,
   detailCardView,
+  type DetailInkMeasure,
   type DetailMeasure,
   type DetailText,
 } from "./details/detailCardView.ts";

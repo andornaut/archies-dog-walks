@@ -8,13 +8,14 @@ import { gameData } from "../data/index.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../save/settings.ts";
 import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
+import { bodyLineInk } from "../ui/dom/pixelLine.ts";
 import { MODAL, modalActionWidth } from "../ui/modal/layout.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import type { PanelButton } from "../ui/modal/types.ts";
 import { PAGE_LAYOUT } from "../ui/pageLayout.ts";
 import { badgeCardView } from "./badgeCardView.ts";
 import { badgeWall } from "./badgesView.ts";
-import { detailCardView, type DetailMeasure } from "./details/detailCardView.ts";
+import { detailCardView, type DetailInkMeasure } from "./details/detailCardView.ts";
 import { overlayRegion } from "./homeBar.ts";
 import { installStepsLayout, settingsLayout } from "./settings.ts";
 import { SETTING_ROWS, type SettingsMeasure, settingsView } from "./settingsView.ts";
@@ -25,9 +26,10 @@ import { STATS_LAYOUT } from "./statsLayout.ts";
 const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
 const wrap = (room: number, text: string) =>
   wrapWords((line) => inkWidth("font-body", { scale: 2 }, line), room, text);
-const measure: DetailMeasure & SettingsMeasure = {
+const measure: DetailInkMeasure & SettingsMeasure = {
   ...fonts,
   art: () => undefined,
+  bodyInk: (line) => bodyLineInk(gameFont("font-body"), line),
   bodyWidth: (lines) =>
     Math.max(0, ...lines.map((line) => inkWidth("font-body", { scale: 2 }, line))),
   fitBody: (_lines, room, text) => wrap(room, text),

@@ -24,7 +24,7 @@ import { celebrationTitle } from "./badgesView.ts";
 import type {
   DetailArt,
   DetailFramed,
-  DetailMeasure,
+  DetailInkMeasure,
   DetailText,
 } from "./details/detailCardView.ts";
 import {
@@ -49,7 +49,7 @@ import { MENU_TEXT_FIELDS } from "./menuText.ts";
 // What the view measures with beyond a detail card's: a label's width as Phaser bounds it and its
 // ink's first and last columns from its left edge, in a font at a scale, and a closing line fitted
 // onto up to lines lines in the bubble's room.
-export interface EndMeasure extends DetailMeasure {
+export interface EndMeasure extends DetailInkMeasure {
   readonly fitQuip: (style: TextFitStyle, text: string) => { lines: string[]; scale: number };
   readonly ownerName: (room: number, name: string) => readonly OwnerNameLine[];
   readonly span: (
@@ -172,6 +172,17 @@ export function endScreenView(
   const { closing, earned, lines, walk } = input;
   const fonts = { body: measure.body, title: measure.title };
   const words = data.menuText.end;
+  const texts: DetailText[] = [];
+  // Each amount in the short form from a thousand dollars, its label clear of it.
+  lines.forEach((earning, i) => {
+    const y = BREAKDOWN.top + i * BREAKDOWN.pitch;
+    const amount = signedShortDollarText(earning.amount);
+    texts.push(
+      line(BREAKDOWN.amountRight, y, amount, amountColour(earning.amount), { align: "right" }),
+      line(BREAKDOWN.label, y, earning.label, PALETTE.plum),
+    );
+  });
+
   // The badges wrap onto a second row while the panel, every closing line on one line, has room
   // above it; a closing line wraps onto a second line while the panel has room for it.
   const ownerNames = closing.map((quip) =>
@@ -191,20 +202,13 @@ export function endScreenView(
     const text = { fired: owner.fired, lines: itemAt(quipLines, i) };
     return { ...text, nameBottom: quipNameBottom(fonts, text, ownerNames[i]!) };
   });
-  const layout = endPanelLayout(fonts, lines.length, quipRows);
+  const earningsInkBottom = Math.max(
+    BREAKDOWN.top,
+    ...texts.map((text) => text.capTop + measure.bodyInk(text.lines[0]!).bottom),
+  );
+  const layout = endPanelLayout(fonts, lines.length, quipRows, earningsInkBottom);
   const { panel, rows } = layout;
   const placement = endResultsPlacement(badgeRows, layout);
-
-  const texts: DetailText[] = [];
-  // Each amount in the short form from a thousand dollars, its label clear of it.
-  lines.forEach((earning, i) => {
-    const y = BREAKDOWN.top + i * BREAKDOWN.pitch;
-    const amount = signedShortDollarText(earning.amount);
-    texts.push(
-      line(BREAKDOWN.amountRight, y, amount, amountColour(earning.amount), { align: "right" }),
-      line(BREAKDOWN.label, y, earning.label, PALETTE.plum),
-    );
-  });
 
   // The route: a pip a zone, the zones walked of the walk's, then the walk's total under them in
   // the body font beside TOTAL in the title font, their capitals ending on one row, on its band.

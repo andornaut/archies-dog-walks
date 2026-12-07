@@ -8,11 +8,32 @@ import { TEXT_SCALE } from "./textFit.ts";
 
 // A line's visible ink at a scale: its left and right columns from the pen's start, and its top
 // and bottom rows from the font's first capital, each 0 for a line with no ink.
-export interface LineInk {
+export interface InkRows {
   readonly bottom: number;
+  readonly top: number;
+}
+
+export interface LineInk extends InkRows {
   readonly left: number;
   readonly right: number;
-  readonly top: number;
+}
+
+// Visible rows of a wrapped block, relative to the first line's capitals.
+export function textBlockInk(
+  inkOf: (line: string) => InkRows,
+  pitch: number,
+  lines: readonly string[],
+): InkRows {
+  let top = Infinity;
+  let bottom = -Infinity;
+  lines.forEach((line, index) => {
+    const ink = inkOf(line);
+    if (ink.top < ink.bottom) {
+      top = Math.min(top, index * pitch + ink.top);
+      bottom = Math.max(bottom, index * pitch + ink.bottom);
+    }
+  });
+  return top === Infinity ? { bottom: 0, top: 0 } : { bottom, top };
 }
 
 // The ink of text as font draws it in one line at scale.

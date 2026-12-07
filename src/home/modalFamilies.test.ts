@@ -18,6 +18,7 @@ import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
 import { newPlayerSave, veteranSave } from "../testing/saves.ts";
 import { barTitleRoom } from "../ui/barTitle.ts";
 import { closeControl } from "../ui/closeControl.ts";
+import { bodyLineInk } from "../ui/dom/pixelLine.ts";
 import { MODAL, modalFamilyWidth } from "../ui/modal/layout.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { cardTitleRow } from "../ui/modal/titleRow.ts";
@@ -27,7 +28,7 @@ import { plainMarks } from "../ui/pixelFont.ts";
 import { cents } from "../units.ts";
 import { CELEBRATION_PANEL } from "./badgesView.ts";
 import { dogDetail, gearDetail, walkerDetail } from "./details/detail.ts";
-import { detailCardView, type DetailMeasure } from "./details/detailCardView.ts";
+import { detailCardView, type DetailInkMeasure } from "./details/detailCardView.ts";
 import { overlayRegion } from "./homeBar.ts";
 import { updateModalLayout } from "./homeLayout.ts";
 import { logbookView } from "./logbookView.ts";
@@ -45,9 +46,10 @@ import { STATS_LAYOUT } from "./statsLayout.ts";
 const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
 const wrap = (room: number, text: string) =>
   wrapWords((line) => inkWidth("font-body", { scale: 2 }, plainMarks(line)), room, text);
-const measure: DetailMeasure = {
+const measure: DetailInkMeasure = {
   ...fonts,
   art: () => undefined,
+  bodyInk: (line) => bodyLineInk(gameFont("font-body"), line),
   bodyWidth: (lines) =>
     Math.max(0, ...lines.map((line) => inkWidth("font-body", { scale: 2 }, plainMarks(line)))),
   hasTag: () => false,

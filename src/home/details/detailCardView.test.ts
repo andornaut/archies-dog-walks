@@ -10,7 +10,9 @@ import { FakeDocument, type FakeElement } from "../../testing/fakeDom.ts";
 import { fontFileMetrics, fontInk, gameFont, inkWidth } from "../../testing/fontInk.ts";
 import { testState } from "../../testing/runState.ts";
 import { newPlayerSave } from "../../testing/saves.ts";
+import { bodyLineInk } from "../../ui/dom/pixelLine.ts";
 import { artPixel, domScale, fontPixel, gridRect } from "../../ui/domScale.ts";
+import { lineInk, textBlockInk } from "../../ui/lineInk.ts";
 import { MODAL, modalFamilyWidth } from "../../ui/modal/layout.ts";
 import { modalTitleInk } from "../../ui/modal/titleRole.ts";
 import { PALETTE } from "../../ui/palette.ts";
@@ -22,15 +24,16 @@ import { overlayRegion } from "../homeBar.ts";
 import { cardTextRooms, HOME_LAYOUT } from "../homeLayout.ts";
 import { slotRows } from "../shop.ts";
 import { dogDetail, gearDetail, walkerDetail } from "./detail.ts";
-import { detailCardView, type DetailMeasure, type DetailText } from "./detailCardView.ts";
+import { detailCardView, type DetailInkMeasure, type DetailText } from "./detailCardView.ts";
 
 const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
 const widthOf = (font: "body" | "title", text: string) =>
   inkWidth(`font-${font}`, { scale: 2 }, plainMarks(text));
 const wrap = (room: number, text: string) => wrapWords((line) => widthOf("body", line), room, text);
-const measure: DetailMeasure = {
+const measure: DetailInkMeasure = {
   ...fonts,
   art: () => undefined,
+  bodyInk: (line) => bodyLineInk(gameFont("font-body"), line),
   bodyWidth: (lines) => Math.max(0, ...lines.map((line) => widthOf("body", line))),
   hasTag: () => false,
   inkWidth: widthOf,
@@ -40,6 +43,18 @@ const measure: DetailMeasure = {
 };
 const bottom = (text: DetailText) =>
   text.capTop + inkRowsOfLines(fonts[text.font ?? "body"], text.lines.length) * (text.scale ?? 2);
+function paintedRows(text: DetailText) {
+  const role = text.font ?? "body";
+  const ink = textBlockInk(
+    role === "body"
+      ? measure.bodyInk
+      : (line) => lineInk(gameFont("font-title"), plainMarks(line).toUpperCase()),
+    fonts[role].lineHeight * 2,
+    text.lines,
+  );
+  return { bottom: text.capTop + ink.bottom, top: text.capTop + ink.top };
+}
+
 const card = dogDetail(gameData, newPlayerSave.owned, cents(1_000_000), "sequoia");
 const picture = { key: "missing-test-portrait", scale: 1 };
 
@@ -55,19 +70,23 @@ it("places the owner below the portrait row, photo aligned to the dog-art column
     [card.subtitle, ...card.lines].includes(text.lines.join(" ")),
   );
   expect(photo!.rect.y).toBeGreaterThan(
-    Math.max(well!.rect.y + well!.rect.height, ...details.map(bottom)),
+    Math.max(well!.rect.y + well!.rect.height, ...details.map((text) => paintedRows(text).bottom)),
   );
   const owner = view.texts.filter((text) =>
     [card.owner!.name, card.owner!.role].includes(text.lines.join(" ")),
   );
   expect(owner.every((text) => text.x > photo!.rect.x + photo!.rect.width)).toBe(true);
   const divider = view.separators![0]!;
-  expect(divider.y - Math.max(well!.rect.y + well!.rect.height, ...details.map(bottom))).toBe(
-    SEPARATOR.clear,
-  );
-  expect(Math.min(photo!.rect.y, ...owner.map((text) => text.capTop)) - divider.y - 1).toBe(
-    SEPARATOR.clear,
-  );
+  expect(
+    divider.y -
+      Math.max(
+        well!.rect.y + well!.rect.height,
+        ...details.map((text) => paintedRows(text).bottom),
+      ),
+  ).toBe(SEPARATOR.clear);
+  expect(
+    Math.min(photo!.rect.y, ...owner.map((text) => paintedRows(text).top)) - divider.y - 1,
+  ).toBe(SEPARATOR.clear);
   expect(view.separators).toHaveLength(1);
 });
 
@@ -95,8 +114,18 @@ it.each([false, true])(
     expect(price.spans).toBeUndefined();
     expect(price.colour).toBe(locked ? PALETTE.darkRed : PALETTE.plum);
     expect(saving.colour).toBe(locked ? PALETTE.darkRed : PALETTE.forest);
-    expect(saving.capTop - bottom(price)).toBe(MODAL.pad);
-    expect(price.capTop - (view.separators!.at(-1)!.y + 1)).toBe(SEPARATOR.clear);
+    expect(saving.capTop - paintedRows(price).bottom).toBe(MODAL.pad);
+    const rule = view.separators!.at(-1)!;
+    const photo = view.framed.at(-1)!.rect;
+    const owner = view.texts.filter((text) =>
+      [card.owner!.name, card.owner!.role].includes(text.lines.join(" ")),
+    );
+    const ownerBottom = Math.max(
+      photo.y + photo.height,
+      ...owner.map((text) => paintedRows(text).bottom),
+    );
+    expect(rule.y - ownerBottom).toBe(SEPARATOR.clear);
+    expect(paintedRows(price).top - rule.y - rule.height).toBe(SEPARATOR.clear);
     expect(view.card.footer!.rect.y - bottom(saving)).toBe(MODAL.gap);
   },
 );
@@ -266,10 +295,11 @@ it.each(["gear", "dogSlot"] as const)(
     const well = view.framed[0]!.rect;
     const details = view.texts.filter((text) => text.lines.join(" ") === slot.line);
     const price = view.texts.find((text) => text.font === "title")!;
-    expect(divider.y - Math.max(well.y + well.height, ...details.map(bottom))).toBe(
-      SEPARATOR.clear,
-    );
-    expect(price.capTop - divider.y - divider.height).toBe(SEPARATOR.clear);
+    expect(
+      divider.y -
+        Math.max(well.y + well.height, ...details.map((text) => paintedRows(text).bottom)),
+    ).toBe(SEPARATOR.clear);
+    expect(paintedRows(price).top - divider.y - divider.height).toBe(SEPARATOR.clear);
     expect(view.card.panel.height).toBeLessThanOrEqual(
       SCREEN_LAYOUT.screen.height - 2 * MODAL.margin,
     );

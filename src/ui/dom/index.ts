@@ -62,6 +62,7 @@ export {
 } from "./parts.ts";
 export {
   backedTextPlaces,
+  bodyLineInk,
   boundsAdvance,
   capRows,
   createTextLine,
