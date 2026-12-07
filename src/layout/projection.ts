@@ -1,3 +1,4 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
 import { DEPTH_STEPS } from "../assets/index.ts";
@@ -80,7 +81,7 @@ export function scaleAt(projection: Pick<Camera, "focal">, distance: number): nu
 
 export function screenYAt(projection: Camera, distance: number): number {
   const { footY, horizonY } = projection;
-  return horizonY + (footY - horizonY) * scaleAt(projection, distance);
+  return lerp(horizonY, footY, scaleAt(projection, distance));
 }
 
 // The inverse of screenYAt.
@@ -111,7 +112,7 @@ export function screenXAt(
   scale: number,
   x: number,
 ): number {
-  return projection.centreX + (x - projection.centreX) * scale;
+  return lerp(projection.centreX, x, scale);
 }
 
 // The inverse of screenXAt: the road x drawn at screenX on a row of this scale.

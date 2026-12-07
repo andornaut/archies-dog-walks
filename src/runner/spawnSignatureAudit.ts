@@ -1,3 +1,5 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { MoverVisibilityProof } from "./moverSpots.ts";
 import {
   signatureFinishClearance,
@@ -103,8 +105,8 @@ export function signatureProof(
       if (first >= last) {
         return [];
       }
-      const start = sweep.start + (sweep.end - sweep.start) * first,
-        end = sweep.start + (sweep.end - sweep.start) * last;
+      const start = lerp(sweep.start, sweep.end, first);
+      const end = lerp(sweep.start, sweep.end, last);
       return [
         {
           ...sweep,

@@ -1,3 +1,5 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { SignatureProfile } from "../data/index.ts";
 import { delayOf } from "./moverDraws.ts";
 import { blockCells, drawnHitLength, laneSpan, rowsCovering } from "./moverExtents.ts";
@@ -29,8 +31,8 @@ function sweepOnRoad(
   if (first >= last) {
     return [];
   }
-  const start = sweep.start + (sweep.end - sweep.start) * first;
-  const end = sweep.start + (sweep.end - sweep.start) * last;
+  const start = lerp(sweep.start, sweep.end, first);
+  const end = lerp(sweep.start, sweep.end, last);
   return [
     {
       component: sweep.component,
