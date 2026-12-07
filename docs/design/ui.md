@@ -151,3 +151,4 @@ Reference: [Screens and UI](../../src/README.md#screens-and-ui), [Assets](../../
 | adw-0311 | Align form controls on a fixed right edge                             | [adw-0311.md](../work/adw-0311.md) |
 | adw-0312 | Increase Settings divider clearance                                   | [adw-0312.md](../work/adw-0312.md) |
 | adw-0313 | Bring Settings descriptions closer to their labels                    | [adw-0313.md](../work/adw-0313.md) |
+| adw-0314 | Adopt the shared Game Kit form spacing                                | [adw-0314.md](../work/adw-0314.md) |
