@@ -97,6 +97,7 @@ export const SETTING_ROWS: readonly SettingsRow[] = [
     key: "fpsCounter",
     kind: "switch",
     label: "fpsCounter",
+    note: "fpsCounterNote",
     states: DISPLAY_STATES,
   },
 ];

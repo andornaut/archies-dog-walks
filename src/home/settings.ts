@@ -324,9 +324,7 @@ export function settingsLayout(
       ...(shape.kind === "switch" && shape.noteLines > 0
         ? {
             note: {
-              bottom:
-                (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE +
-                inkRowsOfLines(fonts.body, shape.noteLines) * TEXT_SCALE,
+              bottom: inkRowsOfLines(fonts.body, shape.noteLines) * TEXT_SCALE,
               gap: SETTINGS_NOTE_GAP,
               labelBottom: titleHeight,
               top: (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE,

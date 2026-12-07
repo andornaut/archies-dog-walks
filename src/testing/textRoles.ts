@@ -39,6 +39,7 @@ import {
   SETTINGS_BUILD_LABEL,
   settingsNoteFit,
 } from "../home/settings.ts";
+import { SETTING_ROWS } from "../home/settingsView.ts";
 import { dogRows, gearRows, type ShopRow, slotRows } from "../home/shop.ts";
 import { SHOP_LAYOUT, SHOP_MESSAGE_FIT, shopRowTextRoom } from "../home/shopLayout.ts";
 import { optionMarks } from "../hud/buffMarks.ts";
@@ -726,17 +727,21 @@ export function textRoleCases(): TextRoleCase[] {
     ),
     ...endRoles(),
     ...shopRoles(),
-    ...plainRole(
-      "settings switch note",
-      "font-body",
-      settingsNoteFit(
-        Math.max(
-          ...[settings.on, settings.off].map((word) =>
-            inkWidth("font-title", TEXT_STYLE, shownIn("font-title", word)),
-          ),
-        ),
-      ),
-      [settings.motionNote, settings.soundNote],
+    ...SETTING_ROWS.flatMap((row) =>
+      row.kind === "switch" && row.note !== undefined
+        ? plainRole(
+            "settings switch note",
+            "font-body",
+            settingsNoteFit(
+              Math.max(
+                ...[row.states.on, row.states.off].map((key) =>
+                  inkWidth("font-title", TEXT_STYLE, shownIn("font-title", settings[key])),
+                ),
+              ),
+            ),
+            [settings[row.note]],
+          )
+        : [],
     ),
     ...plainRole(
       "settings build label",

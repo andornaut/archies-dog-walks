@@ -403,13 +403,17 @@ it("orders Copy, Install and Back and blocks the footer under install steps", as
 });
 
 it.each([
-  [360, 1],
-  [393, 3],
-  [575, 1],
-  [390, 2.625],
-])("anchors switch states and volume art at width %i and DPR %f", (width, dpr) => {
+  [360, 1, false],
+  [360, 1, true],
+  [393, 3, false],
+  [393, 3, true],
+  [575, 1, false],
+  [575, 1, true],
+  [390, 2.625, false],
+  [390, 2.625, true],
+] as const)("aligns Settings fields at %i/DPR%f (Install %s)", (width, dpr, install) => {
   for (const alternate of [false, true]) {
-    const { element, scale, shown, view: makeView } = fixture(false, width, dpr);
+    const { element, scale, shown, view: makeView } = fixture(install, width, dpr);
     const view = () =>
       makeView(false, "ios", {
         ...DEFAULT_SETTINGS,
@@ -563,6 +567,13 @@ it.each([
               deviceY(scale, ICON_LABEL_GAP),
           ).toBeLessThanOrEqual(stateLeft);
         });
+        if (current.key === "fpsCounter") {
+          expect(note.lines).toHaveLength(width === 390 && dpr === 2.625 ? 1 : 2);
+          expect(row.getAttribute("aria-describedby")).toBeTruthy();
+          expect(
+            row.all().find((node) => node.classList.contains("ui-form-row-note"))!.textContent,
+          ).toBe(gameData.menuText.settings.fpsCounterNote);
+        }
         if (current.key === "muted") {
           expect(note.lines).toHaveLength(1);
         }

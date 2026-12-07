@@ -102,6 +102,7 @@ export const MENU_TEXT = {
   settings: {
     effects: "Sound effects",
     fpsCounter: "FPS counter",
+    fpsCounterNote: "Shows FPS in the bottom right.",
     // The FPS counter's state below its switch, worded for a display control.
     hidden: "Hidden",
     install: "Install",

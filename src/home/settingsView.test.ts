@@ -114,12 +114,13 @@ describe("settingsView", () => {
       const fpsCounter = !reducedMotion;
       const current = view({ settings: { ...DEFAULT_SETTINGS, fpsCounter, muted, reducedMotion } });
       expect(current.rows.find(({ key }) => key === "fpsCounter")).toMatchObject({
-        description: "",
+        description: gameData.menuText.settings.fpsCounterNote,
         icon: { key: "icon-fps-counter-panel", tag: "idle" },
         key: "fpsCounter",
         switch: { on: fpsCounter },
         texts: [
           { lines: [gameData.menuText.settings.fpsCounter] },
+          { lines: [gameData.menuText.settings.fpsCounterNote] },
           {
             lines: [
               fpsCounter ? gameData.menuText.settings.shown : gameData.menuText.settings.hidden,

@@ -88,7 +88,12 @@ const SHIPPED_ROWS: readonly ShippedRow[] = [
   { kind: "slider", label: words.music },
   { kind: "slider", label: words.effects },
   { kind: "switch", label: words.motion, note: words.motionNote, states: [words.on, words.off] },
-  { kind: "switch", label: words.fpsCounter, states: [words.shown, words.hidden] },
+  {
+    kind: "switch",
+    label: words.fpsCounter,
+    note: words.fpsCounterNote,
+    states: [words.shown, words.hidden],
+  },
 ];
 const notedRows = SHIPPED_ROWS.filter((row) => row.kind === "switch").filter(
   (row) => row.note !== undefined,

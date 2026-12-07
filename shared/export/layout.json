@@ -2531,11 +2531,11 @@
           "labelY": 274,
           "noteY": 294,
           "paint": {
-            "bottom": 326,
+            "bottom": 328,
             "top": 274
           },
           "rect": {
-            "height": 77,
+            "height": 79,
             "width": 330,
             "x": 8,
             "y": 261
@@ -2546,25 +2546,25 @@
             "height": 16,
             "width": 32,
             "x": 298,
-            "y": 351
+            "y": 353
           },
-          "iconY": 346,
+          "iconY": 348,
           "knobY": null,
-          "labelY": 351,
-          "noteY": null,
+          "labelY": 353,
+          "noteY": 373,
           "paint": {
-            "bottom": 385,
-            "top": 351
+            "bottom": 407,
+            "top": 353
           },
           "rect": {
-            "height": 48,
+            "height": 67,
             "width": 330,
             "x": 8,
-            "y": 338
+            "y": 340
           }
         }
       ],
-      "rowsContentHeight": 299,
+      "rowsContentHeight": 320,
       "rowsViewport": {
         "height": 325,
         "width": 330,
@@ -2594,7 +2594,7 @@
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 338
+          "y": 340
         }
       ],
       "track": {
