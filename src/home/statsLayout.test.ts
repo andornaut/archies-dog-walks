@@ -22,7 +22,7 @@ import { TEXT_SCALE } from "../ui/textFit.ts";
 import { cents } from "../units.ts";
 import { BADGE_STRIP, badgeWall, earnedText, wallCell } from "./badgesView.ts";
 import { type LogbookMeasure, logbookView, summaryLines } from "./logbookView.ts";
-import { MENU_TEXT_FIELDS } from "./menuText.ts";
+import { STATS_TEXT_FIELDS } from "./menuText.ts";
 import {
   badgesBottom,
   detailPanelHeight,
@@ -87,7 +87,7 @@ describe("the open badge", () => {
       const room = card - 2 * detailText.x;
       expect(inkWidth("font-title", title, badge.name.toUpperCase())).toBeLessThanOrEqual(room);
       const goal = wrapWords(width, textRoom, badge.goal);
-      const text = fillLine(MENU_TEXT_FIELDS.stats, words, "badgeLine", { line: badge.badgeLine });
+      const text = fillLine(STATS_TEXT_FIELDS, words, "badgeLine", { line: badge.badgeLine });
       const line = wrapWords(width, textRoom, text);
       expect(Math.max(...[...goal, ...line].map(width))).toBeLessThanOrEqual(textRoom);
       const fonts = { body: BODY, title: TITLE };

@@ -16,7 +16,7 @@ import {
 } from "../ui/index.ts";
 import { BADGE_STRIP, BADGE_TEXT_COLOURS, type BadgeView } from "./badgesView.ts";
 import type { DetailArt, DetailMeasure, DetailText } from "./details/detailCardView.ts";
-import { MENU_TEXT_FIELDS } from "./menuText.ts";
+import { STATS_TEXT_FIELDS } from "./menuText.ts";
 import type { PageFill } from "./shopPageView.ts";
 import { detailPanelHeight, detailTextTops, STATS_LAYOUT } from "./statsLayout.ts";
 
@@ -76,9 +76,7 @@ export function badgeCardView(
     measure.wrapBody(width - STATS_LAYOUT.detailText.x - STATS_LAYOUT.detailText.textRight, text);
   const goal = wrap(badge.goal);
   const status = `${badge.earned ? words.badgeEarned : words.badgeLocked} (${words.badgeDifficulty[badge.tier]})`;
-  const line = wrap(
-    fillLine(MENU_TEXT_FIELDS.stats, words, "badgeLine", { line: badge.badgeLine }),
-  );
+  const line = wrap(fillLine(STATS_TEXT_FIELDS, words, "badgeLine", { line: badge.badgeLine }));
   const fonts = { body: measure.body, title: measure.title };
   const panel = modalRect(dim, undefined, {
     height: detailPanelHeight(fonts, goal.length, line.length) + DISMISS_FOOTER_SPACE,

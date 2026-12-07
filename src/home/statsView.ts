@@ -11,7 +11,7 @@ import {
   statsPage,
   ZERO_DOG_STATS,
 } from "../save/index.ts";
-import { MENU_TEXT_FIELDS } from "./menuText.ts";
+import { STATS_TEXT_FIELDS } from "./menuText.ts";
 
 interface DogStatsRow extends DogStats {
   readonly dog: DogId;
@@ -73,7 +73,7 @@ export function walkSummaries(
   const timesFired =
     page.mostFiredBy === null
       ? count
-      : fillLine(MENU_TEXT_FIELDS.stats, text, "timesFiredBy", {
+      : fillLine(STATS_TEXT_FIELDS, text, "timesFiredBy", {
           count,
           owner: data.dogs[page.mostFiredBy].owner.name,
         });

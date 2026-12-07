@@ -19,7 +19,7 @@ import { type AchievementData, conditionTarget, isMoneyCondition } from "../rule
 import { achievementJudge, type SaveDocument } from "../save/index.ts";
 import { closeControl, GREYED, MODAL, modalFamilyWidth, TEXT_SCALE } from "../ui/index.ts";
 import { dollarsToCents } from "../units.ts";
-import { MENU_TEXT_FIELDS } from "./menuText.ts";
+import { MENU_TEXT_FIELDS, STATS_TEXT_FIELDS } from "./menuText.ts";
 
 export const BADGE_CHEER = {
   duration: 180,
@@ -106,7 +106,7 @@ export function earnedText(
   data: Pick<GameData, "menuText">,
   badges: readonly Pick<BadgeView, "earned">[],
 ): string {
-  return fillLine(MENU_TEXT_FIELDS.stats, data.menuText.stats, "earnedCount", {
+  return fillLine(STATS_TEXT_FIELDS, data.menuText.stats, "earnedCount", {
     earned: String(badges.filter(({ earned }) => earned).length),
     total: String(badges.length),
   });
@@ -136,7 +136,7 @@ export function badgeProgress(
   const condition = achievement?.conditions[0];
   return progress === undefined || condition === undefined
     ? undefined
-    : fillLine(MENU_TEXT_FIELDS.stats, data.menuText.stats, "badgeProgress", {
+    : fillLine(STATS_TEXT_FIELDS, data.menuText.stats, "badgeProgress", {
         have: badgeAmountText(condition, progress.have),
         need: badgeAmountText(condition, progress.need),
       });
