@@ -44,18 +44,22 @@ const buttons = new WeakMap<HTMLElement, HoldControl>();
 const scenePointers = new WeakSet<HTMLElement>();
 const roots = new WeakMap<HTMLElement, { readonly accepts: () => boolean }>();
 
-// The Kit reads key while Archie binds physical code; mismatches keep the existing adapter.
-function kitConfirmMatches(event: KeyboardEvent): boolean {
-  if (!isForegroundConfirmKey(event.code)) {
-    return false;
+const isForegroundAlias = (code: string) => isForegroundConfirmKey(code) && !isConfirmKey(code);
+
+// The shared classifier owns physical aliases. Keep the browser's native confirmations and
+// the game's navigation routes on their existing keys even when code and key disagree.
+function usesForegroundConfirm({ code, key }: KeyboardEvent): boolean {
+  switch (key.toLowerCase()) {
+    case "enter":
+      return code === "Enter" || code === "NumpadEnter";
+    case " ":
+    case "spacebar":
+      return code === "Space";
+    default:
+      return (
+        isForegroundAlias(code) && key !== "Escape" && key !== "Tab" && !key.startsWith("Arrow")
+      );
   }
-  const expected =
-    event.code === "Space"
-      ? " "
-      : isConfirmKey(event.code)
-        ? "enter"
-        : event.code.slice(3).toLowerCase();
-  return (event.key === "Spacebar" ? " " : event.key.toLowerCase()) === expected;
 }
 
 // One Kit router owns admitted confirmations; scene directions and close routes remain caller-owned.
@@ -66,7 +70,10 @@ export function bindGameForegroundInput(doc: Document): () => void {
   if (foregrounds.has(doc)) {
     throw new Error("A document must have one foreground router");
   }
-  const router = bindForegroundInput({}, doc);
+  const router = bindForegroundInput(
+    { classifySemanticKey: ({ code }) => (isForegroundAlias(code) ? "press" : undefined) },
+    doc,
+  );
   foregrounds.set(doc, router);
   return () => {
     if (foregrounds.get(doc) === router) {
@@ -130,13 +137,14 @@ function bindButtonForeground(
       context.accepts(),
     guard: context.guard,
     preserveKey: (event) =>
-      !kitConfirmMatches(event) ||
+      !usesForegroundConfirm(event) ||
       !nativeButtonKeyAllowed(event) ||
       event.target !== doc.activeElement ||
       event.target === null ||
       resolve(event.target)?.beginPressFeedback === undefined,
     ready: context.accepts,
     resolve,
+    resolveKey: resolve,
     root,
   });
   const stopChanges = context.subscribe?.(() => router.refresh());

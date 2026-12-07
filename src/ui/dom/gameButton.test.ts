@@ -405,10 +405,11 @@ it("releases native key paint when its modal owner changes and leaves directions
   current.doc.defaultView.fire("keydown", arrow);
   expect(arrow.preventDefault).not.toHaveBeenCalled();
   expect(arrow.stopImmediatePropagation).not.toHaveBeenCalled();
-  const mismatched = event("KeyE", "a");
-  current.doc.defaultView.fire("keydown", mismatched);
-  expect(mismatched.preventDefault).not.toHaveBeenCalled();
-  expect(mismatched.stopImmediatePropagation).not.toHaveBeenCalled();
+  const mappedArrow = event("KeyE", "ArrowDown");
+  current.doc.defaultView.fire("keydown", mappedArrow);
+  expect(mappedArrow.preventDefault).not.toHaveBeenCalled();
+  expect(mappedArrow.stopImmediatePropagation).not.toHaveBeenCalled();
+  expect(current.activate).not.toHaveBeenCalled();
   const unbound = event("", "Enter");
   current.doc.defaultView.fire("keydown", unbound);
   expect(unbound.preventDefault).not.toHaveBeenCalled();
@@ -426,18 +427,24 @@ it("releases native key paint when its modal owner changes and leaves directions
   current.stopForeground();
 });
 
-it.each(["KeyE", "KeyF"])(
-  "lets the Kit own one admitted %s alias without a second click",
-  (code) => {
+it.each([
+  ["KeyE", "e", false],
+  ["KeyF", "f", false],
+  ["KeyE", "É", true],
+  ["KeyF", "а", true],
+])(
+  "lets the Kit own one admitted %s alias producing %s (Shift %s) without a second click",
+  (code, key, shiftKey) => {
     const current = fixture(false, false, true);
     const stop = current.bind();
     current.button.focus();
     const event = {
       code,
       composedPath: () => [current.button],
-      key: code.slice(3).toLowerCase(),
+      key,
       preventDefault: vi.fn(),
       repeat: false,
+      shiftKey,
       stopImmediatePropagation: vi.fn(),
       target: current.button,
       timeStamp: Date.now(),
@@ -446,9 +453,11 @@ it.each(["KeyE", "KeyF"])(
     current.doc.defaultView.fire("keydown", event);
     expect(event.preventDefault).toHaveBeenCalledOnce();
     expect(current.activate).toHaveBeenCalledOnce();
-    current.doc.defaultView.fire("keydown", { ...event, repeat: true });
+    expect(current.button.hasAttribute("data-ui-pressed")).toBe(true);
+    current.doc.defaultView.fire("keydown", { ...event, key: "a", repeat: true, shiftKey: false });
     expect(current.activate).toHaveBeenCalledOnce();
     current.doc.defaultView.fire("keyup", { ...event, type: "keyup" });
+    expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
     stop();
     current.view.dispose();
     current.stopForeground();
