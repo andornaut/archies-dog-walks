@@ -33,6 +33,10 @@ function settingsOf(fpsCounter: boolean) {
 
 function mounted(fpsCounter: boolean) {
   const doc = new FakeDocument();
+  Object.assign(doc.defaultView, {
+    clearInterval: globalThis.clearInterval,
+    setInterval: globalThis.setInterval,
+  });
   const settings = settingsOf(fpsCounter);
   let fps = 59.6;
   const dispose = mountFpsCounter(
@@ -53,6 +57,7 @@ function mounted(fpsCounter: boolean) {
 it("stays hidden with no timer while the setting is off", () => {
   const { view } = mounted(false);
   expect(view.className).toBe("adw-fps-counter");
+  expect(view.getAttribute("aria-hidden")).toBe("true");
   expect(view.hidden).toBe(true);
   expect(vi.getTimerCount()).toBe(0);
 });
@@ -83,5 +88,19 @@ it("removes the counter, its timer and its listener on dispose", () => {
   expect(vi.getTimerCount()).toBe(0);
   settings.set(false);
   settings.set(true);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("keeps one sampling timer across repeated visible settings events", () => {
+  const { dispose, setRate, settings, view } = mounted(true);
+  setRate(30.2);
+  vi.advanceTimersByTime(FPS_COUNTER_INTERVAL_MS / 2);
+  settings.set(true);
+  settings.set(true);
+  expect(vi.getTimerCount()).toBe(1);
+  expect(view.textContent).toBe("60 FPS");
+  vi.advanceTimersByTime(FPS_COUNTER_INTERVAL_MS / 2);
+  expect(view.textContent).toBe("30 FPS");
+  dispose();
   expect(vi.getTimerCount()).toBe(0);
 });

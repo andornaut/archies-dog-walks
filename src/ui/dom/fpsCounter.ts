@@ -1,5 +1,7 @@
 import "./fpsCounter.css";
 
+import { bindFpsReadout } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
+
 // How often the readout refreshes while shown.
 export const FPS_COUNTER_INTERVAL_MS = 250;
 
@@ -23,32 +25,21 @@ export function mountFpsCounter(context: FpsCounterContext, parent: HTMLElement)
   const view = parent.ownerDocument.createElement("div");
   view.className = "adw-fps-counter";
   view.setAttribute("aria-hidden", "true");
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const draw = () => {
-    view.textContent = `${Math.round(rate())} FPS`;
-  };
-  const stopTimer = () => {
-    if (timer !== undefined) {
-      clearInterval(timer);
-      timer = undefined;
-    }
-  };
-  const show = () => {
-    const on = settings.current.fpsCounter;
-    view.hidden = !on;
-    if (!on) {
-      stopTimer();
-      return;
-    }
-    draw();
-    timer ??= setInterval(draw, FPS_COUNTER_INTERVAL_MS);
-  };
+  const readout = bindFpsReadout(
+    {
+      format: (fps) => `${fps} FPS`,
+      intervalMs: FPS_COUNTER_INTERVAL_MS,
+      sample: rate,
+    },
+    view,
+  );
+  const show = () => readout.setVisible(settings.current.fpsCounter);
   const stopListening = settings.onChange(show);
   parent.append(view);
   show();
   return () => {
     stopListening();
-    stopTimer();
+    readout.dispose();
     view.remove();
   };
 }
