@@ -1,3 +1,5 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { StopLanes } from "../data/index.ts";
 import type { LaneDirection } from "../layout/index.ts";
 import { DART_VERGE_LANES, dartOutcome } from "./dartOutcomes.ts";
@@ -181,7 +183,7 @@ function crossPlacementsAt(
     ? reaction * (1 + tilt)
     : Math.max(reaction * (1 + tilt), reaction + tilt * Math.min(reaction, crossingScroll(along)));
   const lowest = Math.max(motion.startRoadShare[0], reacting / sightLength);
-  const highest = Math.min(cueOnRoad, Math.max(motion.startRoadShare[1], lowest));
+  const highest = clamp(motion.startRoadShare[1], cueOnRoad, lowest);
   if (highest < lowest) {
     return [];
   }

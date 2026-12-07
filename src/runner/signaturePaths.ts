@@ -4,6 +4,7 @@ import {
   type Point,
   progressAt,
 } from "@andornaut/game-kit/runtime/motion";
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { MoveCount, SignatureProfile } from "../data/index.ts";
 
@@ -141,8 +142,8 @@ function signatureHistoryPlace(path: SignaturePath, progress: number): Point {
     if (position < leg.at + leg.length) {
       const progress = progressAt(leg.at, leg.length, position);
       return {
-        x: leg.from.x + (leg.to.x - leg.from.x) * easeProgress(leg.easing, progress),
-        y: leg.from.y + (leg.to.y - leg.from.y) * progress,
+        x: lerp(leg.from.x, leg.to.x, easeProgress(leg.easing, progress)),
+        y: lerp(leg.from.y, leg.to.y, progress),
       };
     }
   }
@@ -246,8 +247,8 @@ export function signatureTravelSweeps(
     if (startShare >= endShare) {
       return [];
     }
-    const start = sweep.start + (sweep.end - sweep.start) * startShare;
-    const finish = sweep.start + (sweep.end - sweep.start) * endShare;
+    const start = lerp(sweep.start, sweep.end, startShare);
+    const finish = lerp(sweep.start, sweep.end, endShare);
     return [
       {
         component: sweep.component,

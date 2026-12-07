@@ -6,7 +6,7 @@
 // nearer, from the juncture to the road's far edge, so a tall prop does not blink in whole
 // over the cross street.
 
-import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, clamp01 } from "@andornaut/game-kit/runtime/numbers";
 
 // A drawn sprite: its frame's top row on screen, its frame height in its own pixels and its
 // scale.
@@ -19,7 +19,7 @@ interface DrawnRows {
 // How many of the frame's rows, from its top, lie above the juncture: 0 to height.
 export function rowsAboveJuncture(juncture: number, drawn: DrawnRows): number {
   const hidden = Math.ceil((juncture - drawn.top) / drawn.scale - 1e-9);
-  return Math.min(drawn.height, Math.max(0, hidden));
+  return clamp(0, drawn.height, hidden);
 }
 
 // How many of the frame's rows, from its top, to hide for a sprite whose ground is on screen

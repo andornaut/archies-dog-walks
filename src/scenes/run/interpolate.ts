@@ -1,4 +1,4 @@
-import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { pixels } from "@andornaut/game-kit/runtime/units";
 
 import type { GameData } from "../../data/index.ts";
@@ -20,10 +20,6 @@ import {
 // How far toward the next step a frame is: its banked time over a step, within 0 to 1.
 export function stepAlpha(bankedMs: number, stepMs: number): number {
   return clamp01(bankedMs / stepMs);
-}
-
-function lerp(alpha: number, from: number, to: number): number {
-  return from + (to - from) * alpha;
 }
 
 // The walk with its pack's lane control as of the frame's time: the lane moves queued for the
@@ -61,11 +57,11 @@ function blendItem(alpha: number, previous: WalkItem | undefined, current: WalkI
   if (previous === undefined) {
     return current;
   }
-  const y = lerp(alpha, previous.y, current.y);
+  const y = lerp(previous.y, current.y, alpha);
   if (current.mover === undefined || previous.mover?.path !== current.mover.path) {
     return { ...current, y };
   }
-  const since = lerp(alpha, previous.mover.since, current.mover.since);
+  const since = lerp(previous.mover.since, current.mover.since, alpha);
   return { ...current, mover: { ...current.mover, since }, y };
 }
 
@@ -85,7 +81,7 @@ export function blendWalk(alpha: number, previous: Walk, current: Walk): Walk {
     },
     run: {
       ...run,
-      zoneDistance: pixels(lerp(alpha, previous.run.zoneDistance, run.zoneDistance)),
+      zoneDistance: pixels(lerp(previous.run.zoneDistance, run.zoneDistance, alpha)),
     },
   };
 }

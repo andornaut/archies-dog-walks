@@ -1,4 +1,5 @@
 import { progressAt, segmentAt } from "@andornaut/game-kit/runtime/motion";
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { MovementKind } from "../data/index.ts";
 import type { LaneDirection } from "../layout/index.ts";
@@ -372,7 +373,7 @@ export function moverPlace(laneCount: number, path: MoverPath, since: number): M
     return { lanePosition, solid: true, travel };
   }
   const start = crossStart(laneCount, path.direction, crossSpan(path));
-  const crossing = Math.min(Math.max(0, moved), crossingScroll(path));
+  const crossing = clamp(0, crossingScroll(path), moved);
   return {
     lanePosition: start + path.direction * crossedLanes(path, crossing),
     solid: moved >= 0,

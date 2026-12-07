@@ -1,3 +1,4 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import type { Random } from "@andornaut/game-kit/runtime/random";
 
 import type { MoveCount } from "../data/index.ts";
@@ -75,7 +76,7 @@ export function moveLength(
 
 // The value a draw from 0 up to 1 picks in a range, from its low end to its high end.
 export function rangeAt(range: readonly [number, number], draw: number): number {
-  return range[0] + (range[1] - range[0]) * draw;
+  return lerp(range[0], range[1], draw);
 }
 
 // The step count a draw from 0 up to 1 picks: one of the lengths of the sequences within the

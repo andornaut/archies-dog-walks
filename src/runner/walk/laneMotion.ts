@@ -1,4 +1,5 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import { type LaneDirection, moveLane } from "../../layout/index.ts";
 
@@ -56,6 +57,5 @@ export function laneMotionX(laneXs: readonly number[], motion: LaneMotion): numb
     return itemAt(laneXs, motion.lane);
   }
   const progress = Math.min(1, motion.elapsed / motion.duration);
-  const fromX = itemAt(laneXs, motion.from);
-  return fromX + (itemAt(laneXs, motion.to) - fromX) * progress;
+  return lerp(itemAt(laneXs, motion.from), itemAt(laneXs, motion.to), progress);
 }

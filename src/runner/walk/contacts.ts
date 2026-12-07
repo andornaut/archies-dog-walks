@@ -1,4 +1,5 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { DogId } from "../../data/ids.ts";
 import type { GameData } from "../../data/index.ts";
@@ -16,10 +17,10 @@ function blendPack(
 ): PackBoxes<DogId> {
   const blend = <Part extends Box>(a: Part, b: Part): Part => ({
     ...b,
-    bottom: a.bottom + (b.bottom - a.bottom) * alpha,
-    left: a.left + (b.left - a.left) * alpha,
-    right: a.right + (b.right - a.right) * alpha,
-    top: a.top + (b.top - a.top) * alpha,
+    bottom: lerp(a.bottom, b.bottom, alpha),
+    left: lerp(a.left, b.left, alpha),
+    right: lerp(a.right, b.right, alpha),
+    top: lerp(a.top, b.top, alpha),
   });
   return {
     ...after,

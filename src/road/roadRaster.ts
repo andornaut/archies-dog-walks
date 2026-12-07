@@ -1,3 +1,4 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
 import type { ZoneId } from "../data/ids.ts";
@@ -149,9 +150,9 @@ export function roadRaster(
     });
   }
   return {
-    approachRows: Math.min(view.height, Math.max(0, projection.farY - view.y)),
+    approachRows: clamp(0, view.height, projection.farY - view.y),
     centreX,
-    junctionRows: Math.min(view.height, Math.max(0, approachY - view.y)),
+    junctionRows: clamp(0, view.height, approachY - view.y),
     marks: new Map(),
     patches: new Map(),
     rows,
