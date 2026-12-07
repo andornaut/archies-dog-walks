@@ -21,11 +21,6 @@ export function bindPanelFeedback(
 ): () => void {
   const control = view.element;
   const shared = control.getAttribute("data-ui-press-feedback") === "owned";
-  const lift = () => {
-    if (!shared) {
-      view.setPressed(false);
-    }
-  };
   const down = (event: PointerEvent) => {
     if (!input.accepts()) {
       return;
@@ -38,18 +33,24 @@ export function bindPanelFeedback(
     }
     input.burst(event);
   };
+  control.addEventListener("pointerdown", down);
+  const stopDown = () => control.removeEventListener("pointerdown", down);
+  if (shared) {
+    return stopDown;
+  }
+
+  const lift = () => view.setPressed(false);
   const enter = (event: PointerEvent) => {
-    if (!shared && event.buttons !== 0 && input.accepts()) {
+    if (event.buttons !== 0 && input.accepts()) {
       view.setPressed(true);
     }
   };
-  control.addEventListener("pointerdown", down);
   control.addEventListener("pointerenter", enter);
   for (const type of ["pointerleave", "pointerup", "pointercancel"]) {
     control.addEventListener(type, lift);
   }
   return () => {
-    control.removeEventListener("pointerdown", down);
+    stopDown();
     control.removeEventListener("pointerenter", enter);
     for (const type of ["pointerleave", "pointerup", "pointercancel"]) {
       control.removeEventListener(type, lift);
