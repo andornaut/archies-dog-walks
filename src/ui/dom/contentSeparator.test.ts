@@ -8,6 +8,10 @@ import { createContentSeparator, placeContentSeparator } from "./contentSeparato
 it("keeps content rules one art pixel thick without changing their snapped anchors or widths", () => {
   const doc = new FakeDocument();
   const element = createContentSeparator(doc as unknown as Document);
+  expect(element.getAttribute("aria-hidden")).toBe("true");
+  expect(element.style.getPropertyValue("--ui-page-divider-colour")).toBe(
+    `#${PALETTE.tan.toString(16).padStart(6, "0")}`,
+  );
   const origin = { x: 24, y: 80 };
   const rect = { height: 1, width: 264, x: 40, y: 137 };
   for (const [dpr, width] of [
@@ -20,10 +24,8 @@ it("keeps content rules one art pixel thick without changing their snapped ancho
       const box = (projection === "art" ? frameRect : gridRect)(scale, rect);
       placeContentSeparator(scale, { origin, projection }, element, rect);
       expect(element.style).toMatchObject({
-        backgroundColor: `#${PALETTE.tan.toString(16).padStart(6, "0")}`,
         height: `${artPixel(scale)}px`,
         left: `${box.left - gridX(scale, origin.x)}px`,
-        pointerEvents: "none",
         top: `${box.top - gridY(scale, origin.y)}px`,
         width: `${box.width}px`,
       });

@@ -1,27 +1,29 @@
+import "@andornaut/game-kit/runtime/web/ui/dom/controlPresentation.css";
+
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
+import {
+  createPageDivider,
+  setPageDivider,
+} from "@andornaut/game-kit/runtime/web/ui/dom/controlPresentation";
 
 import {
   artPixel,
-  cssHex,
   type DomScale,
   frameRect,
   gridRect,
   gridX,
   gridY,
   PALETTE,
+  SEPARATOR,
 } from "../index.ts";
 import { setBox } from "./pixelLine.ts";
 
-// Content rules share one art-pixel stroke without changing their logical anchors or widths.
+// Measured content already reserves the clearance. Snap the shared stroke to the art pixels.
 export function createContentSeparator(doc: Document): HTMLElement {
-  const element = doc.createElement("span");
-  element.className = "adw-framed adw-separator";
+  const element = createPageDivider(doc);
+  element.classList.add("adw-framed", "adw-separator");
   element.setAttribute("aria-hidden", "true");
-  Object.assign(element.style, {
-    backgroundColor: cssHex(PALETTE.tan),
-    pointerEvents: "none",
-    position: "absolute",
-  });
+  setPageDivider({ colour: PALETTE.tan, thickness: SEPARATOR.height }, element);
   return element;
 }
 

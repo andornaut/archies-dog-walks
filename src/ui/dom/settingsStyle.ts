@@ -60,7 +60,6 @@ export const SETTINGS_STYLE = `
 .adw-row:not([role=slider],[aria-disabled="true"],.adw-standard-button)[data-ui-pressed] .adw-text{
   color:var(--ui-colour-button-pressed-text)!important}
 .adw-row.ui-form-row:is(:focus-visible,[data-ui-pressed])>[aria-hidden="true"]{opacity:1}
-.adw-separator{background:var(--adw-tan)}
 @media (forced-colors:active){
   .adw-separator{forced-color-adjust:none;background-color:CanvasText!important}
 }
