@@ -121,6 +121,7 @@ export {
   type InstallStepsLayout,
   installStepsLayout,
   SETTINGS_FIELD_CLEARANCE,
+  SETTINGS_NOTE_GAP,
   SETTINGS_ROW,
   SETTINGS_SLIDER,
   SETTINGS_SWITCH_GAP,

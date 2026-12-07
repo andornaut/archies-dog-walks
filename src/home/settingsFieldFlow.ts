@@ -2,7 +2,12 @@
 export interface SettingsFieldInk {
   readonly headerBottom: number;
   readonly icon?: { readonly top: number; readonly bottom: number };
-  readonly note?: { readonly top: number; readonly bottom: number };
+  readonly note?: {
+    readonly top: number;
+    readonly bottom: number;
+    readonly labelBottom: number;
+    readonly gap: number;
+  };
   readonly slider?: { readonly gap: number; readonly height: number };
 }
 
@@ -36,7 +41,9 @@ export function settingsFieldFlow(
         ? undefined
         : Math.max(field.headerBottom, field.icon?.bottom ?? 0) + field.slider.gap;
     const note =
-      field.note === undefined ? undefined : field.headerBottom - field.note.top + context.stroke;
+      field.note === undefined
+        ? undefined
+        : field.note.labelBottom + field.note.gap - field.note.top;
     const bottom = Math.max(
       field.headerBottom,
       field.icon?.bottom ?? 0,

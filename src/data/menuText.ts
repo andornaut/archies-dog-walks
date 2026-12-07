@@ -142,7 +142,7 @@ export const MENU_TEXT = {
     on: "On",
     shown: "Shown",
     sound: "Sound",
-    soundNote: "Controls music and sound effects",
+    soundNote: "Controls music and effects",
     title: "Settings",
     volume: "{percent}%",
   },

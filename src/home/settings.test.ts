@@ -36,6 +36,7 @@ import {
   installStepsLayout,
   SETTINGS_BUILD_LABEL,
   SETTINGS_FIELD_CLEARANCE,
+  SETTINGS_NOTE_GAP,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
   settingsLayout,
@@ -92,7 +93,10 @@ const notedRows = SHIPPED_ROWS.filter((row) => row.kind === "switch").filter(
   (row) => row.note !== undefined,
 );
 const fittedNotes = notedRows.map((row) => {
-  const { room, style } = settingsNoteFit();
+  const widestState = Math.max(
+    ...row.states.map((word) => inkWidth("font-title", { scale: 2 }, word.toUpperCase())),
+  );
+  const { room, style } = settingsNoteFit(widestState);
   return fittingText(style, (at, line) => inkWidth("font-body", at, line), room, row.note ?? "");
 });
 const shapes: SettingsRowShape[] = SHIPPED_ROWS.map((row, i) =>
@@ -179,16 +183,9 @@ function rowParts(i: number): [string, Rect][] {
     const ink = labelInk("font-title", word, 0, control.y + control.height + SETTINGS_SWITCH_GAP);
     return [`state ${word}`, { ...ink, x: control.x + control.width - ink.width }];
   });
-  // A note line's rows run from its capitals to the font's lowest ink, descenders included.
-  const noteInk = (line: string, n: number): Rect => {
-    const columns = placedInk("font-body", TWO_X, line);
-    return {
-      height: (bodyFont.inkBottom - bodyFont.capTop) * 2,
-      width: columns.right - columns.left,
-      x: rect.x + SETTINGS_ROW.note.dx + columns.left,
-      y: noteY + n * bodyFont.lineHeight * 2,
-    };
-  };
+  const noteInk = (line: string, n: number): Rect =>
+    labelInk("font-body", line, rect.x + SETTINGS_ROW.note.dx, noteY + n * bodyFont.lineHeight * 2);
+
   return [
     ...parts,
     ...states,
@@ -250,7 +247,8 @@ describe("the Settings page", () => {
     expect(control.y).toBe(rows[i]!.labelY);
     if (SHIPPED_ROWS[i]?.kind === "switch" && SHIPPED_ROWS[i]?.note !== undefined) {
       const note = parts.get("note line 1")!;
-      expect(state.y + state.height).toBeLessThan(note.y);
+      const label = parts.get("label")!;
+      expect(note.y - label.y - label.height).toBe(SETTINGS_NOTE_GAP);
     }
     expect(inside(state, rows[i]!.rect)).toBe(true);
     const stackLeft = row.x + row.width - SETTINGS_ROW.pad - Math.max(control.width, state.width);

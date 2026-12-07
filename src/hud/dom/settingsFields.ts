@@ -1,9 +1,11 @@
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 
 import { ICON_LABEL_GAP, MIN_PRESS } from "../../data/index.ts";
 import {
   SETTINGS_FIELD_CLEARANCE,
   SETTINGS_ICON_INK,
+  SETTINGS_NOTE_GAP,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
   settingsFieldFlow,
@@ -12,10 +14,12 @@ import {
 import { shownText } from "../../ui/dom/index.ts";
 import {
   artPixel,
+  deviceX,
   deviceY,
   type DomScale,
   exactDeviceY,
   fontPixel,
+  gridX,
   gridY,
   lineInk,
   wholeArtPixels,
@@ -51,7 +55,36 @@ export function placeSettingsFields(
       top: Math.min(...lines.map((line) => line.top)),
     };
   };
-  const measured = view.rows.map((row) => {
+  const rows = view.rows.map((row) => {
+    const note = row.texts.find((text) => text.font === "body");
+    if (note === undefined || row.switch === undefined) {
+      return row;
+    }
+    const pixel = fontPixel(scale, note.scale);
+    const statePixel = fontPixel(scale, row.texts[0]!.scale);
+    const stateWidth = Math.max(
+      ...row.switch.words.map((word) => {
+        const ink = lineInk(fonts.title, shownText("title", word), statePixel);
+        return ink.right - ink.left;
+      }),
+    );
+    const room =
+      gridX(scale, row.rect.x + row.rect.width - SETTINGS_ROW.pad) -
+      deviceX(scale, note.x) -
+      stateWidth -
+      deviceX(scale, ICON_LABEL_GAP);
+    const lines = fittingText(
+      { lines: SETTINGS_ROW.note.lines, scale: pixel },
+      (_style, line) => {
+        const ink = lineInk(fonts.body, shownText("body", line), pixel);
+        return ink.right - ink.left;
+      },
+      room,
+      row.description,
+    ).lines;
+    return { ...row, texts: row.texts.map((text) => (text === note ? { ...text, lines } : text)) };
+  });
+  const measured = rows.map((row) => {
     const label = textInk(row.texts[0]!);
     const opaque = row.icon === undefined ? undefined : SETTINGS_ICON_INK[row.icon.key];
     const alpha =
@@ -80,7 +113,15 @@ export function placeSettingsFields(
             ? SETTINGS_ROW.switch.height * artPixel(scale) + gap + stateInk.bottom - stateInk.top
             : Math.max(label.bottom - label.top, stateInk.bottom - stateInk.top),
         ...(icon === undefined ? {} : { icon }),
-        ...(note === undefined ? {} : { note: textInk(note) }),
+        ...(note === undefined
+          ? {}
+          : {
+              note: {
+                ...textInk(note),
+                gap: deviceY(scale, SETTINGS_NOTE_GAP),
+                labelBottom: label.bottom - label.top,
+              },
+            }),
         ...(row.kind === "slider"
           ? {
               slider: {
@@ -107,7 +148,7 @@ export function placeSettingsFields(
   );
   return {
     ...view,
-    rows: view.rows.map((row, i) => {
+    rows: rows.map((row, i) => {
       const at = flow.rows[i]!;
       const measure = measured[i]!;
       const y = view.rowsViewport.y + Math.round(at.hitTop / unit);

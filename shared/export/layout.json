@@ -2473,13 +2473,13 @@
           "iconY": 85,
           "knobY": null,
           "labelY": 92,
-          "noteY": 127,
+          "noteY": 114,
           "paint": {
-            "bottom": 139,
+            "bottom": 126,
             "top": 87
           },
           "rect": {
-            "height": 62,
+            "height": 51,
             "width": 330,
             "x": 8,
             "y": 87
@@ -2487,36 +2487,36 @@
         },
         {
           "control": null,
-          "iconY": 157,
-          "knobY": 184,
-          "labelY": 165,
+          "iconY": 148,
+          "knobY": 175,
+          "labelY": 156,
           "noteY": null,
           "paint": {
-            "bottom": 200,
-            "top": 160
+            "bottom": 191,
+            "top": 151
           },
           "rect": {
-            "height": 61,
+            "height": 65,
             "width": 330,
             "x": 8,
-            "y": 149
+            "y": 138
           }
         },
         {
           "control": null,
-          "iconY": 218,
-          "knobY": 243,
-          "labelY": 225,
+          "iconY": 213,
+          "knobY": 238,
+          "labelY": 220,
           "noteY": null,
           "paint": {
-            "bottom": 259,
-            "top": 221
+            "bottom": 254,
+            "top": 216
           },
           "rect": {
-            "height": 59,
+            "height": 63,
             "width": 330,
             "x": 8,
-            "y": 210
+            "y": 203
           }
         },
         {
@@ -2524,21 +2524,21 @@
             "height": 16,
             "width": 32,
             "x": 298,
-            "y": 282
+            "y": 281
           },
-          "iconY": 275,
+          "iconY": 274,
           "knobY": null,
-          "labelY": 282,
-          "noteY": 317,
+          "labelY": 281,
+          "noteY": 303,
           "paint": {
-            "bottom": 349,
-            "top": 280
+            "bottom": 335,
+            "top": 279
           },
           "rect": {
-            "height": 90,
+            "height": 81,
             "width": 330,
             "x": 8,
-            "y": 269
+            "y": 266
           }
         },
         {
@@ -2546,25 +2546,25 @@
             "height": 16,
             "width": 32,
             "x": 298,
-            "y": 373
+            "y": 363
           },
-          "iconY": 365,
+          "iconY": 355,
           "knobY": null,
-          "labelY": 373,
+          "labelY": 363,
           "noteY": null,
           "paint": {
-            "bottom": 405,
-            "top": 370
+            "bottom": 395,
+            "top": 360
           },
           "rect": {
             "height": 48,
             "width": 330,
             "x": 8,
-            "y": 359
+            "y": 347
           }
         }
       ],
-      "rowsContentHeight": 320,
+      "rowsContentHeight": 308,
       "rowsViewport": {
         "height": 325,
         "width": 330,
@@ -2576,25 +2576,25 @@
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 149
+          "y": 138
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 210
+          "y": 203
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 269
+          "y": 266
         },
         {
           "height": 1,
           "width": 330,
           "x": 8,
-          "y": 359
+          "y": 347
         }
       ],
       "track": {

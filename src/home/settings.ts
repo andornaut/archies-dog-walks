@@ -10,6 +10,7 @@ import {
 
 import {
   ICON_LABEL_GAP,
+  LABEL_HELP_GAP,
   MIN_PRESS,
   SCREEN_CONFIG,
   SETTINGS_CARD,
@@ -166,12 +167,11 @@ export function settingsFooterFaces(
   return { back, ...(leading === undefined ? {} : { install: leading }) };
 }
 
-// Noted rows keep the value stack above the description, so every note can use the
-// same full content column as the label and slider track.
-export function settingsNoteFit() {
+// Help starts under its label and reserves both switch states so toggling never reflows it.
+export function settingsNoteFit(stateInk: number) {
   const { note, pad, width } = SETTINGS_ROW;
   return {
-    room: width - pad - note.dx,
+    room: width - pad - note.dx - stateInk - ICON_LABEL_GAP,
     style: textOnLines(note.lines),
   };
 }
@@ -179,7 +179,8 @@ export function settingsNoteFit() {
 // Both form pages use the same compact switch and state stack.
 export const SETTINGS_SWITCH_GAP = 6;
 // Compact field groups use one shared separator band, with no outer or per-field top gap.
-export const SETTINGS_FIELD_CLEARANCE = 10;
+export const SETTINGS_FIELD_CLEARANCE = 12;
+export const SETTINGS_NOTE_GAP = LABEL_HELP_GAP;
 
 // Switch rows share the content column and fixed right value edge. State ink and the
 // painted switch end independently at that edge, SETTINGS_SWITCH_GAP apart vertically; rows have a
@@ -258,8 +259,8 @@ export function switchRowContent(
     shape.noteLines === 0
       ? null
       : row.y +
-        switchStackHeight(fonts.title) +
-        SEPARATOR.height +
+        fonts.title.capHeight * TEXT_SCALE +
+        SETTINGS_NOTE_GAP +
         (fonts.body.capTop - fonts.body.letterTop) * TEXT_SCALE;
   return { control, labelY: row.y, noteY };
 }
@@ -329,6 +330,8 @@ export function settingsLayout(
               bottom:
                 (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE +
                 inkRowsOfLines(fonts.body, shape.noteLines) * TEXT_SCALE,
+              gap: SETTINGS_NOTE_GAP,
+              labelBottom: titleHeight,
               top: (fonts.body.letterTop - fonts.body.capTop) * TEXT_SCALE,
             },
           }

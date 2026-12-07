@@ -140,16 +140,19 @@ export interface SettingsMeasure extends PanelMeasure {
 }
 
 // Fit the same help lines for row height and drawing in the shared content column.
-// The value stack clears the note vertically, so toggling never reflows its description.
+// Reserve both state words beside the help so toggling never reflows its description.
 export function settingsNoteLines(
-  measure: Pick<SettingsMeasure, "fitBody">,
+  measure: Pick<SettingsMeasure, "fitBody" | "inkWidth">,
   words: MenuText["settings"],
   row: Extract<SettingsRow, { kind: "switch" }>,
 ): string[] {
   if (row.note === undefined) {
     return [];
   }
-  const { room, style } = settingsNoteFit();
+  const stateInk = Math.max(
+    ...[row.states.on, row.states.off].map((key) => measure.inkWidth("title", words[key])),
+  );
+  const { room, style } = settingsNoteFit(stateInk);
   return measure.fitBody(style.lines ?? 1, room, words[row.note]);
 }
 
@@ -192,7 +195,11 @@ export interface SettingsRowView {
   readonly texts: readonly SettingsText[];
   readonly rect: Rect;
   // A switch row's switch, whether it is on and its state word.
-  readonly switch?: { readonly on: boolean; readonly word: string };
+  readonly switch?: {
+    readonly on: boolean;
+    readonly word: string;
+    readonly words: readonly string[];
+  };
   // A slider row's volume in steps of VOLUME_STEPS and in percent, and whether it is disabled,
   // the sound being muted.
   readonly slider?: {
@@ -314,7 +321,7 @@ function controlRow(
   const word = words[on ? row.states.on : row.states.off];
   return {
     ...view,
-    switch: { on, word },
+    switch: { on, word, words: [words[row.states.on], words[row.states.off]] },
     texts: [
       ...view.texts,
       {

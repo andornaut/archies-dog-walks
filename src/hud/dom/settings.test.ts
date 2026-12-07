@@ -2,17 +2,23 @@ import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/insta
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../../buildLabel.ts";
-import { gameData, ROWS_PAGE, SETTINGS_CARD } from "../../data/index.ts";
+import { gameData, ICON_LABEL_GAP, ROWS_PAGE, SETTINGS_CARD } from "../../data/index.ts";
 import { overlayRegion } from "../../home/homeBar.ts";
 import {
   installStepsLayout,
   SETTINGS_FIELD_CLEARANCE,
+  SETTINGS_NOTE_GAP,
   SETTINGS_ROW,
   SETTINGS_SWITCH_GAP,
   settingsLayout,
 } from "../../home/settings.ts";
 import { SETTINGS_ICON_INK } from "../../home/settingsFieldFlow.ts";
-import { SETTING_ROWS, type SettingsMeasure, settingsView } from "../../home/settingsView.ts";
+import {
+  SETTING_ROWS,
+  type SettingsMeasure,
+  settingsNoteLines,
+  settingsView,
+} from "../../home/settingsView.ts";
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../../save/settings.ts";
 import { FakeDocument, type FakeElement, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
@@ -25,7 +31,15 @@ import {
 } from "../../testing/fontInk.ts";
 import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
-import { artPixel, deviceY, domScale, gridRect, gridX, gridY } from "../../ui/domScale.ts";
+import {
+  artPixel,
+  deviceY,
+  domScale,
+  fontPixel,
+  gridRect,
+  gridX,
+  gridY,
+} from "../../ui/domScale.ts";
 import { lineInk } from "../../ui/lineInk.ts";
 import { modalTitleInk } from "../../ui/modal/titleRole.ts";
 import { type DomSettingsInput, showSettings } from "./settings.ts";
@@ -43,7 +57,10 @@ function fixture(install = false, width = 360, dpr = 1) {
     ...fonts,
     fitBody: (lines, room, text) => fitInFont("font-body", { lines, scale: 2 }, room, text).lines,
     ink: (_font, scale, text) => ({ left: scale, right: text.length * 6 * scale }),
-    inkWidth: (_font, text) => text.length * 12,
+    inkWidth: (_font, text) => {
+      const ink = fontInk("font-title", { scale: 2 }, text.toUpperCase());
+      return ink.right - ink.left;
+    },
     titleInk: (line: string) => modalTitleInk(gameFont("font-title"), line),
     wrapNote: (_width, text) => [text],
   };
@@ -55,10 +72,7 @@ function fixture(install = false, width = 360, dpr = 1) {
         : {
             icon: row.icon,
             kind: row.kind,
-            noteLines:
-              row.note === undefined
-                ? 0
-                : measure.fitBody(2, 288, gameData.menuText.settings[row.note]).length,
+            noteLines: settingsNoteLines(measure, gameData.menuText.settings, row).length,
           },
     ),
   );
@@ -392,132 +406,180 @@ it.each([
   [575, 1],
   [390, 2.625],
 ])("anchors switch states and volume art at width %i and DPR %f", (width, dpr) => {
-  const { element, scale, shown, view } = fixture(false, width, dpr);
-  const switches = element.all().filter((part) => part.getAttribute("role") === "switch");
-  const views = view().rows.filter(({ kind }) => kind === "switch");
-  const pixels = (part: FakeElement, name: string) =>
-    Number.parseFloat(part.style.getPropertyValue(name));
-  expect(switches).toHaveLength(views.length);
-  switches.forEach((row, i) => {
-    // These are the dimensions, end margin and stack top consumed by the projected switch CSS.
-    const { rect, switch: toggle } = views[i]!;
-    expect(row.hasAttribute("data-ui-form-press-dip")).toBe(false);
-    const word = shownText("title", toggle!.word);
-    const block = row.children.find(
-      (part) => part.classList.contains("adw-lines") && part.children[0]?.textContent === word,
-    )!;
-    const span = block.children[0]!;
-    const switchNode = row.children
-      .flatMap((child) => child.all())
-      .find((part) => part.classList.contains("ui-switch"))!;
-    const right = gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) - gridX(scale, rect.x);
-    const switchRight =
-      gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) -
-      gridX(scale, rect.x) -
-      pixels(row, "--ui-form-switch-end") +
-      Number.parseFloat(switchNode.style.left!);
-    const value = row.children.find((part) => part.classList.contains("ui-form-row-value"))!;
-    const shift = Number.parseFloat(value.style.top ?? "0");
-    const switchBottom =
-      pixels(row, "--ui-form-value-offset") + shift + pixels(row, "--ui-switch-height");
-    const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
-    const ink = fontInk("font-title", { scale: 1 }, word);
-    const capTop =
-      Number.parseFloat(span.style.top!) + capRows(gameFont("font-title"), "title") * fontPixel;
-    const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;
-    expect(inkRight).toBe(right);
-    expect(switchRight).toBe(right);
-    expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
-  });
-  const sliders = element.all().filter((part) => part.getAttribute("role") === "slider");
-  const sliderViews = view().rows.filter(({ kind }) => kind === "slider");
-  sliders.forEach((row, i) => {
-    const { rect } = sliderViews[i]!;
-    const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
-    const track = row.all().find((part) => part.classList.contains("ui-slider-track"))!;
-    const knobInkBottom =
-      pixels(row, "--ui-slider-line") +
-      pixels(row, "--ui-slider-gap") +
-      pixels(row, "--ui-slider-track-top") +
-      pixels(row, "--ui-slider-thumb-top") +
-      pixels(row, "--ui-slider-thumb-height") +
-      Number.parseFloat(track.style.translate!.split(" ")[1]!);
-    const valueWord = shownText("title", sliderViews[i]!.texts[1]!.lines[0]!);
-    const valueSpan = row
-      .all()
-      .find((node) => node.textContent === valueWord && node.style.fontSize !== undefined)!;
-    const valuePixel = Number.parseFloat(valueSpan.style.fontSize!) / WEB_FONT_EM;
-    const valueInk = fontInk("font-title", { scale: valuePixel }, valueWord);
-    expect(Number.parseFloat(valueSpan.style.left!) + valueInk.right).toBe(
-      gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) - gridX(scale, rect.x),
-    );
-    const placedRow = sliderViews[i]!;
-    expect(knobInkBottom).toBe(
-      deviceY(scale, placedRow.knobY!) + 16 * artPixel(scale) - gridY(scale, rect.y),
-    );
-    expect(Number.isFinite(Number.parseFloat(icon.style.top!))).toBe(true);
-  });
-  const painted = view().rows.map((current, i) => {
-    const row = element
-      .all()
-      .filter((node) => ["switch", "slider"].includes(node.getAttribute("role") ?? ""))[i]!;
-    const origin = gridY(scale, current.rect.y);
-    const intervals: { top: number; bottom: number }[] = [];
-    const blocks = row.children.filter((node) => node.classList.contains("adw-lines"));
-    current.texts.forEach((text, n) =>
-      blocks[n]!.children.forEach((span) => {
-        const font = gameFont(`font-${text.font}`);
-        const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
-        const ink = lineInk(font, span.textContent ?? "", pixel);
-        const cap = origin + Number.parseFloat(span.style.top!) + capRows(font, text.font) * pixel;
-        intervals.push({ bottom: cap + ink.bottom, top: cap + ink.top });
-      }),
-    );
-    const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
-    const opaque = SETTINGS_ICON_INK[current.icon!.key]!;
-    const iconTop =
-      origin + pixels(row, "--ui-form-icon-offset") + Number.parseFloat(icon.style.top!);
-    const size = Number.parseFloat(icon.style.height!);
-    intervals.push({
-      bottom: iconTop + Math.round((opaque.bottom * size) / 16),
-      top: iconTop + Math.round((opaque.top * size) / 16),
-    });
-    const labelTop = intervals[0]!.top;
-    if (current.kind === "switch") {
+  for (const alternate of [false, true]) {
+    const { element, scale, shown, view: makeView } = fixture(false, width, dpr);
+    const view = () =>
+      makeView(false, "ios", {
+        ...DEFAULT_SETTINGS,
+        fpsCounter: alternate,
+        muted: alternate,
+        reducedMotion: alternate,
+      });
+    shown.update(view(), null);
+    const switches = element.all().filter((part) => part.getAttribute("role") === "switch");
+    const views = view().rows.filter(({ kind }) => kind === "switch");
+    const pixels = (part: FakeElement, name: string) =>
+      Number.parseFloat(part.style.getPropertyValue(name));
+    expect(switches).toHaveLength(views.length);
+    switches.forEach((row, i) => {
+      // These are the dimensions, end margin and stack top consumed by the projected switch CSS.
+      const { rect, switch: toggle } = views[i]!;
+      expect(row.hasAttribute("data-ui-form-press-dip")).toBe(false);
+      const word = shownText("title", toggle!.word);
+      const block = row.children.find(
+        (part) => part.classList.contains("adw-lines") && part.children[0]?.textContent === word,
+      )!;
+      const span = block.children[0]!;
+      const switchNode = row.children
+        .flatMap((child) => child.all())
+        .find((part) => part.classList.contains("ui-switch"))!;
+      const right = gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) - gridX(scale, rect.x);
+      const switchRight =
+        gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) -
+        gridX(scale, rect.x) -
+        pixels(row, "--ui-form-switch-end") +
+        Number.parseFloat(switchNode.style.left!);
       const value = row.children.find((part) => part.classList.contains("ui-form-row-value"))!;
-      const top =
-        origin + pixels(row, "--ui-form-value-offset") + Number.parseFloat(value.style.top ?? "0");
-      expect(top).toBe(labelTop);
-      intervals.push({ bottom: top + pixels(row, "--ui-switch-height"), top });
-    } else {
+      const shift = Number.parseFloat(value.style.top ?? "0");
+      const switchBottom =
+        pixels(row, "--ui-form-value-offset") + shift + pixels(row, "--ui-switch-height");
+      const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
+      const ink = fontInk("font-title", { scale: 1 }, word);
+      const capTop =
+        Number.parseFloat(span.style.top!) + capRows(gameFont("font-title"), "title") * fontPixel;
+      const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;
+      expect(inkRight).toBe(right);
+      expect(switchRight).toBe(right);
+      expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
+    });
+    const sliders = element.all().filter((part) => part.getAttribute("role") === "slider");
+    const sliderViews = view().rows.filter(({ kind }) => kind === "slider");
+    sliders.forEach((row, i) => {
+      const { rect } = sliderViews[i]!;
+      const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
       const track = row.all().find((part) => part.classList.contains("ui-slider-track"))!;
-      const top =
-        origin +
+      const knobInkBottom =
         pixels(row, "--ui-slider-line") +
         pixels(row, "--ui-slider-gap") +
         pixels(row, "--ui-slider-track-top") +
         pixels(row, "--ui-slider-thumb-top") +
+        pixels(row, "--ui-slider-thumb-height") +
         Number.parseFloat(track.style.translate!.split(" ")[1]!);
-      intervals.push({ bottom: top + pixels(row, "--ui-slider-thumb-height"), top });
-      expect(intervals[1]!.top).toBe(labelTop);
-    }
-    return {
-      bottom: Math.max(...intervals.map((box) => box.bottom)),
-      top: Math.min(...intervals.map((box) => box.top)),
-    };
-  });
-  const rules = element.all().filter((node) => node.classList.contains("adw-separator"));
-  const clearances = rules.flatMap((rule, i) => {
-    const top = gridY(scale, view().rowsViewport.y) + Number.parseFloat(rule.style.top!);
-    return [
-      top - painted[i]!.bottom,
-      painted[i + 1]!.top - top - Number.parseFloat(rule.style.height!),
-    ];
-  });
-  expect(new Set(clearances).size).toBe(1);
-  expect(clearances[0]).toBe(deviceY(scale, SETTINGS_FIELD_CLEARANCE));
-  expect(view().rowsContentHeight).toBeLessThanOrEqual(view().rowsViewport.height);
-  shown.destroy();
+      const valueWord = shownText("title", sliderViews[i]!.texts[1]!.lines[0]!);
+      const valueSpan = row
+        .all()
+        .find((node) => node.textContent === valueWord && node.style.fontSize !== undefined)!;
+      const valuePixel = Number.parseFloat(valueSpan.style.fontSize!) / WEB_FONT_EM;
+      const valueInk = fontInk("font-title", { scale: valuePixel }, valueWord);
+      expect(Number.parseFloat(valueSpan.style.left!) + valueInk.right).toBe(
+        gridX(scale, rect.x + rect.width - SETTINGS_ROW.pad) - gridX(scale, rect.x),
+      );
+      const placedRow = sliderViews[i]!;
+      expect(knobInkBottom).toBe(
+        deviceY(scale, placedRow.knobY!) + 16 * artPixel(scale) - gridY(scale, rect.y),
+      );
+      expect(Number.isFinite(Number.parseFloat(icon.style.top!))).toBe(true);
+    });
+    const painted = view().rows.map((current, i) => {
+      const row = element
+        .all()
+        .filter((node) => ["switch", "slider"].includes(node.getAttribute("role") ?? ""))[i]!;
+      const origin = gridY(scale, current.rect.y);
+      const intervals: { top: number; bottom: number }[] = [];
+      const blocks = row.children.filter((node) => node.classList.contains("adw-lines"));
+      current.texts.forEach((text, n) =>
+        blocks[n]!.children.forEach((span) => {
+          const font = gameFont(`font-${text.font}`);
+          const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
+          const ink = lineInk(font, span.textContent ?? "", pixel);
+          const cap =
+            origin + Number.parseFloat(span.style.top!) + capRows(font, text.font) * pixel;
+          intervals.push({ bottom: cap + ink.bottom, top: cap + ink.top });
+        }),
+      );
+      const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
+      const opaque = SETTINGS_ICON_INK[current.icon!.key]!;
+      const iconTop =
+        origin + pixels(row, "--ui-form-icon-offset") + Number.parseFloat(icon.style.top!);
+      const size = Number.parseFloat(icon.style.height!);
+      intervals.push({
+        bottom: iconTop + Math.round((opaque.bottom * size) / 16),
+        top: iconTop + Math.round((opaque.top * size) / 16),
+      });
+      const labelTop = intervals[0]!.top;
+      const noteIndex = current.texts.findIndex((text) => text.font === "body");
+      if (noteIndex >= 0) {
+        const note = current.texts[noteIndex]!;
+        const span = blocks[noteIndex]!.children[0]!;
+        const font = gameFont("font-body");
+        const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
+        const noteInk = lineInk(font, span.textContent ?? "", pixel);
+        const noteTop =
+          origin + Number.parseFloat(span.style.top!) + capRows(font, "body") * pixel + noteInk.top;
+        expect(noteTop - intervals[0]!.bottom).toBe(deviceY(scale, SETTINGS_NOTE_GAP));
+        const stateLeft =
+          gridX(scale, current.rect.x + current.rect.width - SETTINGS_ROW.pad) -
+          Math.max(
+            ...current.switch!.words.map((word) => {
+              const ink = lineInk(
+                gameFont("font-title"),
+                shownText("title", word),
+                fontPixel(scale, 2),
+              );
+              return ink.right - ink.left;
+            }),
+          );
+        blocks[noteIndex]!.children.forEach((line) => {
+          const ink = lineInk(font, line.textContent ?? "", pixel);
+          expect(
+            gridX(scale, current.rect.x) +
+              Number.parseFloat(line.style.left!) +
+              ink.right +
+              deviceY(scale, ICON_LABEL_GAP),
+          ).toBeLessThanOrEqual(stateLeft);
+        });
+        if (current.key === "muted") {
+          expect(note.lines).toHaveLength(1);
+        }
+      }
+      if (current.kind === "switch") {
+        const value = row.children.find((part) => part.classList.contains("ui-form-row-value"))!;
+        const top =
+          origin +
+          pixels(row, "--ui-form-value-offset") +
+          Number.parseFloat(value.style.top ?? "0");
+        expect(top).toBe(labelTop);
+        intervals.push({ bottom: top + pixels(row, "--ui-switch-height"), top });
+      } else {
+        const track = row.all().find((part) => part.classList.contains("ui-slider-track"))!;
+        const top =
+          origin +
+          pixels(row, "--ui-slider-line") +
+          pixels(row, "--ui-slider-gap") +
+          pixels(row, "--ui-slider-track-top") +
+          pixels(row, "--ui-slider-thumb-top") +
+          Number.parseFloat(track.style.translate!.split(" ")[1]!);
+        intervals.push({ bottom: top + pixels(row, "--ui-slider-thumb-height"), top });
+        expect(intervals[1]!.top).toBe(labelTop);
+      }
+      return {
+        bottom: Math.max(...intervals.map((box) => box.bottom)),
+        top: Math.min(...intervals.map((box) => box.top)),
+      };
+    });
+    const rules = element.all().filter((node) => node.classList.contains("adw-separator"));
+    const clearances = rules.flatMap((rule, i) => {
+      const top = gridY(scale, view().rowsViewport.y) + Number.parseFloat(rule.style.top!);
+      return [
+        top - painted[i]!.bottom,
+        painted[i + 1]!.top - top - Number.parseFloat(rule.style.height!),
+      ];
+    });
+    expect(new Set(clearances).size).toBe(1);
+    expect(clearances[0]).toBe(deviceY(scale, SETTINGS_FIELD_CLEARANCE));
+    expect(view().rowsContentHeight).toBeLessThanOrEqual(view().rowsViewport.height);
+    shown.destroy();
+  }
 });
 
 it.each([
