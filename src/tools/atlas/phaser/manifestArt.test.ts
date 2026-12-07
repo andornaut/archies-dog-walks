@@ -247,6 +247,7 @@ describe("smoothDepthArt", () => {
     sprites: [
       "newspaper-box",
       "newspaper-box@94",
+      "newspaper-box@75",
       "newspaper-box@50",
       "dog-kilo",
       "dog-kilo@50",
@@ -255,33 +256,38 @@ describe("smoothDepthArt", () => {
     ].map(sprite),
   };
 
-  // A build's pages: road holds newspaper box, its steps and dog-kilo@50, and other the rest, except
-  // ui-heart, loaded from its own files.
+  // Mix shared atlas pages with individually loaded sprites and one absent road sprite.
   function loadedScene() {
-    const road = { scaleMode: NEAREST };
-    const other = { scaleMode: NEAREST };
-    const sources: Record<string, { scaleMode: number }> = {
+    const gl = { LINEAR: 0x2601, NEAREST: 0x2600, isContextLost: () => false };
+    const makeSource = () => ({
+      glTexture: { magFilter: gl.NEAREST, minFilter: gl.NEAREST, webGLTexture: {} },
+      renderer: { gl },
+      scaleMode: NEAREST,
+      setFilter(mode: number) {
+        const filter = mode === LINEAR ? gl.LINEAR : gl.NEAREST;
+        this.scaleMode = mode;
+        this.glTexture.minFilter = filter;
+        this.glTexture.magFilter = filter;
+      },
+    });
+    const road = makeSource();
+    const other = makeSource();
+    const looseRoad = makeSource();
+    const sources: Record<string, ReturnType<typeof makeSource>> = {
       "dog-kilo": other,
-      "dog-kilo@50": road,
+      "dog-kilo@50": looseRoad,
       "fx-tap": other,
       "newspaper-box": road,
       "newspaper-box@50": road,
       "newspaper-box@94": road,
       "screen-home": other,
-      "ui-heart": { scaleMode: NEAREST },
+      "ui-heart": makeSource(),
     };
-    let uploads = 0;
     const stub = sceneStub(vi.fn);
     for (const [key, source] of Object.entries(sources)) {
-      stub.textures.list[key] = {
-        setFilter(mode: number) {
-          uploads += 1;
-          source.scaleMode = mode;
-        },
-        source: [source],
-      } as unknown as Textures.Texture;
+      stub.textures.list[key] = { source: [source] } as unknown as Textures.Texture;
     }
-    return { scene: stub as unknown as Scene, sources, uploads: () => uploads };
+    return { looseRoad, other, road, scene: stub as unknown as Scene, sources };
   }
 
   it.each([
@@ -295,10 +301,15 @@ describe("smoothDepthArt", () => {
     expect(sources[key]?.scaleMode).toBe(mode);
   });
 
-  it("filters a shared page once, however many of its keys load", () => {
-    const { scene, uploads } = loadedScene();
+  it("filters each loaded road source once and leaves the other atlas page alone", () => {
+    const { looseRoad, other, road, scene } = loadedScene();
+    const roadUploads = vi.spyOn(road, "setFilter");
+    const looseRoadUploads = vi.spyOn(looseRoad, "setFilter");
+    const otherUploads = vi.spyOn(other, "setFilter");
     smoothDepthArt(scene, manifest);
     smoothDepthArt(scene, manifest);
-    expect(uploads()).toBe(1);
+    expect(roadUploads).toHaveBeenCalledExactlyOnceWith(LINEAR);
+    expect(looseRoadUploads).toHaveBeenCalledExactlyOnceWith(LINEAR);
+    expect(otherUploads).not.toHaveBeenCalled();
   });
 });

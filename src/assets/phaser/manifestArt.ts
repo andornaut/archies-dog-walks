@@ -1,4 +1,5 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { setTextureFilters } from "@andornaut/game-kit/runtime/view/phaser/textureFilter";
 import type { Scene, Textures } from "phaser";
 
 import { artUrl } from "../files/index.ts";
@@ -192,26 +193,19 @@ function addAtlasTexture(scene: Scene, atlased: AtlasTexture): void {
   }
 }
 
-// Phaser's Textures.FilterMode.LINEAR, named here so this module imports Phaser's types only.
-const LINEAR_FILTER = 0 as Textures.FilterMode.LINEAR;
-
-// Filters each loaded texture that filtersLinear names linearly, so road art drawn between its
-// depth steps shrinks smoothly rather than dropping whole rows and columns of pixels. An
-// atlased key shares its page's source, which holds only such art, so the first key filters the
-// page and the rest find it done; the dev server's keys each have their own. Every other
-// texture keeps the nearest filtering pixelArt gives it.
+// Smooth road art drawn between depth steps. Loaded atlas keys share their page's filter, and
+// keys outside the linear group keep their existing filters.
 export function smoothDepthArt(scene: Scene, { images, sprites }: AssetManifest): void {
+  const { textures } = scene;
   const keys = [...images, ...sprites].map(({ key }) => key).filter(usesPhaserArt);
   const stepped = steppedBases(keys);
+  const filters = new Map<string, "linear">();
   for (const key of keys) {
-    if (!filtersLinear(stepped, key) || !scene.textures.exists(key)) {
-      continue;
-    }
-    const texture = scene.textures.get(key);
-    if (texture.source.some(({ scaleMode }) => scaleMode !== LINEAR_FILTER)) {
-      texture.setFilter(LINEAR_FILTER);
+    if (filtersLinear(stepped, key) && textures.exists(key)) {
+      filters.set(key, "linear");
     }
   }
+  setTextureFilters({ skipUnchanged: true, textures }, filters);
 }
 
 // Adds a texture for each atlased key whose page has loaded and that has none yet.
