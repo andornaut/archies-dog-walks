@@ -114,15 +114,16 @@ export function settingsGraphics(
       top: `${placed.copyTarget.top}px`,
       width: `${width}px`,
     });
-    // The focus ring rings the link's ink and underline, not its taller press area.
-    const inkTop = placed.copy.top + ink.copy.top - placed.copyTarget.top;
+    // The focus ring rings the link's ink and underline, an art pixel clear of them on every
+    // side, not its taller press area.
+    const clear = artPixel(scale);
     setFocusRingBox(
       { height: placed.copyTarget.height, width },
       {
-        height: ink.copy.bottom - ink.copy.top + underline,
-        left: placed.copy.left + ink.copy.left - left,
-        top: inkTop,
-        width: ink.copy.width,
+        height: ink.copy.bottom - ink.copy.top + underline + 2 * clear,
+        left: placed.copy.left + ink.copy.left - left - clear,
+        top: placed.copy.top + ink.copy.top - placed.copyTarget.top - clear,
+        width: ink.copy.width + 2 * clear,
       },
       copy,
     );
