@@ -8,6 +8,7 @@ import { END_LAYOUT } from "../../home/endLayout.ts";
 import { endScreenView, QUIP_TAIL_KEY } from "../../home/endScreenView.ts";
 import { ownerNameWrap } from "../../presentation/ownerName.ts";
 import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom.ts";
+import { fakeKeyboard } from "../../testing/fakeKeyboard.ts";
 import { controlName, inReadingOrder, tabOrder } from "../../testing/focusOrder.ts";
 import { fontInk, fontInkRows, gameFont } from "../../testing/fontInk.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
@@ -68,6 +69,7 @@ function endScreen(
   badges: readonly BadgeView[] = [],
 ) {
   const doc = new FakeDocument();
+  fakeKeyboard(doc);
   const scale = domScale(3, { height: (width * 560) / 360, width, x: 0, y: 0 });
   const { element, layer } = fakeLayer(doc, scale);
   const frames: (() => void)[] = [];

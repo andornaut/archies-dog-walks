@@ -1,10 +1,11 @@
 import type { Point } from "@andornaut/game-kit/runtime/rect";
-import { foregroundDirection, stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
+import { foregroundKeyAction } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { cssImageUrls } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
-import { isConfirmKey, nativeButtonKeyAllowed, sceneKeyAllowed } from "../../input/index.ts";
+import { isConfirmKey, nativeButtonKeyAllowed } from "../../input/index.ts";
 import { artPixel, deviceX, deviceY, type DomScale, gridTransform } from "../index.ts";
+import { registerGameDialog } from "./actionBinding.ts";
 import { setBox } from "./pixelLine.ts";
 import type { UiLayer } from "./uiLayer.ts";
 
@@ -48,9 +49,11 @@ function burstHost(layer: UiLayer, scale: DomScale): HTMLElement {
   return host;
 }
 
-// Enter and Space press the focused button natively, and the scene under never hears them; Tab and
-// Shift+Tab move the focus among the visible focusables in order, round from the last to the
-// first, and from the dialog itself enter at the first or the last.
+// The dialog's keys on the Kit foreground router, over the page surfaces while it owns the
+// keyboard: the arrows, W/A/S/D and H/J/K/L move the focus among the visible focusables in order,
+// round from the last to the first, Tab and Shift+Tab do so too and stay in the dialog, and
+// Escape clicks its dismiss control. Enter and Space press the focused button natively, and the
+// scene under never hears them. Keys while the focus is in another root stay with that root.
 export function bindDialogKeys(
   input: {
     readonly accepts: () => boolean;
@@ -70,66 +73,45 @@ export function bindDialogKeys(
         control.closest?.("[hidden]") == null &&
         (control.tagName.toLowerCase() !== "button" || control.tabIndex >= 0),
     );
-  // The existing input scope owns Escape even before its first paint, but cannot act yet.
-  const escape = (event: KeyboardEvent) => {
-    if (
-      event.code !== "Escape" ||
-      !sceneKeyAllowed(event) ||
-      !(input.ownsKeyboard?.() ?? accepts())
-    ) {
-      return;
-    }
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (!accepts() || event.repeat) {
-      return;
-    }
-    const control = input.dismissControl?.();
-    if (
-      control?.isConnected &&
-      !control.hidden &&
-      control.closest?.("[hidden]") == null &&
-      control.tabIndex >= 0 &&
-      !(control as HTMLButtonElement).disabled &&
-      control.getAttribute("aria-disabled") !== "true"
-    ) {
-      control.click();
-    }
+  const elsewhere = () => {
+    const focused = doc.activeElement;
+    return focused !== null && focused !== doc.body && !dialog.contains(focused);
   };
-  doc.addEventListener("keydown", escape, true);
-  // Directional focus is admitted before a slider can take its vertical arrows.
-  dialog.addEventListener(
-    "keydown",
-    (event) => {
-      if (!accepts() || !sceneKeyAllowed(event)) {
-        return;
-      }
-      const direction = foregroundDirection(event.code);
-      if (direction === undefined || input.directionKeys === false) {
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      if (
-        target?.getAttribute?.("role") === "slider" &&
-        (direction === "left" || direction === "right")
-      ) {
-        return;
-      }
-      const controls = visible().filter((control) => control.getAttribute("role") !== "region");
-      if (controls.length === 0) {
-        return;
-      }
-      const backwards = direction === "up" || direction === "left";
-      const next = stepFocus(
-        controls,
-        doc.activeElement as HTMLElement,
-        backwards ? "previous" : "next",
-      );
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      next!.focus();
+  const dismissControl = () => {
+    const control = input.dismissControl?.();
+    return control?.isConnected === true ? control : undefined;
+  };
+  const unregister = registerGameDialog(
+    {
+      active: () => input.ownsKeyboard?.() ?? accepts(),
+      dismiss: () => {
+        const control = dismissControl();
+        return control === undefined
+          ? null
+          : { activate: () => control.click(), available: accepts, element: control };
+      },
+      // A dismiss control outside the dialog, such as a page's Back, still belongs to it.
+      get live() {
+        const control = dismissControl();
+        return control === undefined || dialog.contains(control) ? [] : [control];
+      },
+      preserveKey: (event) => {
+        if (event.key === "Escape") {
+          return false;
+        }
+        const step = foregroundKeyAction(event.key, event.shiftKey);
+        return (
+          elsewhere() ||
+          (input.directionKeys === false &&
+            event.key !== "Tab" &&
+            (step === "next" || step === "previous"))
+        );
+      },
+      ready: accepts,
+      tabTargets: visible,
+      targets: () => visible().filter((control) => control.getAttribute("role") !== "region"),
     },
-    { capture: true },
+    dialog,
   );
   // Preserve the complete native confirmation. In particular, Space clicks on keyup.
   const nativeConfirm = (event: KeyboardEvent) => {
@@ -151,20 +133,7 @@ export function bindDialogKeys(
   for (const type of ["keydown", "keypress", "keyup"] as const) {
     dialog.addEventListener(type, nativeConfirm);
   }
-  dialog.addEventListener("keydown", (event) => {
-    if (!accepts() || event.code !== "Tab" || !sceneKeyAllowed(event)) {
-      return;
-    }
-    // From the dialog itself, Tab enters at the first button and Shift+Tab at the close control.
-    const next = stepFocus(
-      visible(),
-      doc.activeElement as HTMLElement,
-      event.shiftKey ? "previous" : "next",
-    );
-    event.preventDefault();
-    (next ?? dialog).focus();
-  });
-  return () => doc.removeEventListener("keydown", escape, true);
+  return unregister;
 }
 
 // The art URLs every element in root draws as a background image, so its reveal waits for them.

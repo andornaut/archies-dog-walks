@@ -1,13 +1,16 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
 import type { FakeDocument, FakeElement } from "./fakeDom.ts";
+import { keyboardOf } from "./fakeKeyboard.ts";
 
 // The controls Tab visits from a dialog's own focus, once round, as its key handler moves focus.
+// doc needs fakeKeyboard installed before the dialog binds its keys.
 export function tabOrder(doc: FakeDocument, dialog: FakeElement): FakeElement[] {
+  const { key } = keyboardOf(doc);
   dialog.focus();
   const visited: FakeElement[] = [];
   for (;;) {
-    dialog.fire("keydown", { code: "Tab", preventDefault: () => undefined, shiftKey: false });
+    key(dialog, "Tab");
     const next = doc.activeElement;
     if (next === null || next === dialog || visited.includes(next)) {
       return visited;

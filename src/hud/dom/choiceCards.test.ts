@@ -11,6 +11,7 @@ import { cardFor, MAX_CARD_OPTIONS } from "../../rules/cardViews.ts";
 import { formatDollars } from "../../rules/effectText.ts";
 import { read } from "../../rules/units.ts";
 import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom.ts";
+import { fakeKeyboard, keyboardOf } from "../../testing/fakeKeyboard.ts";
 import { gameFont } from "../../testing/fontInk.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
 import type { NativeGesture } from "../../ui/dom/modalLifecycle.ts";
@@ -67,6 +68,7 @@ async function mount(
     performance: { now: () => Date.now() },
     setTimeout: globalThis.setTimeout,
   });
+  fakeKeyboard(doc);
   const { element, layer } = fakeLayer(
     doc,
     domScale(1, { ...SCREEN_LAYOUT.screen, width: canvasWidth }),
@@ -209,19 +211,8 @@ it("starts on the first displayed option, cycles focus, and leaves confirmation 
       selector === ":focus-visible" ? doc.activeElement === option : matches(selector),
     );
   }
-  const key = (code: string, repeat = false, target = doc.activeElement) => {
-    const event = {
-      code,
-      preventDefault: vi.fn(),
-      repeat,
-      stopImmediatePropagation: vi.fn(),
-      stopPropagation: vi.fn(),
-      target,
-    };
-    const owner = code === "Escape" ? doc : dialog;
-    owner.fire("keydown", event);
-    return event;
-  };
+  const key = (code: string, repeat = false, target = doc.activeElement ?? dialog) =>
+    keyboardOf(doc).key(dialog, code, { repeat, target });
   expect(doc.activeElement).toBe(dialog);
   accepts.mockReturnValue(false);
   key("ArrowLeft");

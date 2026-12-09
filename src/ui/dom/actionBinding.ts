@@ -1,6 +1,8 @@
 import {
   bindForegroundInput,
+  type ForegroundAction,
   type ForegroundInputBinding,
+  type ForegroundSurface,
 } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
 import {
   bindHoldActions,
@@ -44,7 +46,12 @@ type HoldControl = Pick<ButtonView, "element" | "foregroundAction" | "holdAction
 const buttons = new WeakMap<HTMLElement, HoldControl>();
 // Kit controls whose scene reads their pointer presses, taps and holds, through its own gesture.
 const scenePointers = new WeakSet<HTMLElement>();
-const roots = new WeakMap<HTMLElement, { readonly accepts: () => boolean }>();
+interface InputRoot {
+  readonly accepts: () => boolean;
+  readonly foregroundGuard: PressGuard;
+}
+
+const roots = new WeakMap<HTMLElement, InputRoot>();
 
 const isForegroundAlias = (code: string) => isForegroundConfirmKey(code) && !isConfirmKey(code);
 
@@ -94,6 +101,40 @@ function nearestInputRoot(element: HTMLElement | null): HTMLElement | undefined 
   return undefined;
 }
 
+// The foreground action of the owned-feedback Kit control at target under its nearest input root.
+function resolveButton(target: EventTarget): ForegroundAction | null {
+  for (let at = target as HTMLElement | null; at !== null; at = at.parentElement) {
+    const view = buttons.get(at);
+    if (view !== undefined) {
+      return scenePointers.has(at) ||
+        at.getAttribute("data-ui-press-feedback") !== "owned" ||
+        !gameButtonAccepts(at)
+        ? null
+        : view.foregroundAction();
+    }
+    if (roots.has(at)) {
+      return null;
+    }
+  }
+  return null;
+}
+
+// The router leaves every key but an admitted confirmation of a focused owned-feedback control
+// to the control's native handling and the existing routes.
+function preservesKey(
+  resolve: (target: EventTarget) => ForegroundAction | null,
+  event: KeyboardEvent,
+): boolean {
+  const { target } = event;
+  return (
+    !usesForegroundConfirm(event) ||
+    !nativeButtonKeyAllowed(event) ||
+    target !== (target as Node | null)?.ownerDocument?.activeElement ||
+    target === null ||
+    resolve(target)?.beginPressFeedback === undefined
+  );
+}
+
 function bindButtonForeground(
   context: {
     readonly accepts: () => boolean;
@@ -138,12 +179,7 @@ function bindButtonForeground(
       nearestInputRoot(doc.activeElement as HTMLElement | null) === root &&
       context.accepts(),
     guard: context.guard,
-    preserveKey: (event) =>
-      !usesForegroundConfirm(event) ||
-      !nativeButtonKeyAllowed(event) ||
-      event.target !== doc.activeElement ||
-      event.target === null ||
-      resolve(event.target)?.beginPressFeedback === undefined,
+    preserveKey: (event) => preservesKey(resolve, event),
     ready: context.accepts,
     resolve,
     resolveKey: resolve,
@@ -154,6 +190,41 @@ function bindButtonForeground(
     stopChanges?.();
     unregister();
   };
+}
+
+// A dialog outside any input root admits its keys through its own readiness alone.
+const OPEN_GUARD: PressGuard = { gate: { accepts: () => true, capture: () => () => true } };
+
+// A dialog's keys on the Kit router, over the page surfaces: its focus moves, Tab trap and Escape,
+// and the confirmations of the owned-feedback controls under its input roots. The dialog's input
+// root, read at each key, supplies the press guard.
+export function registerGameDialog(
+  surface: Pick<
+    ForegroundSurface,
+    "active" | "dismiss" | "live" | "preserveKey" | "ready" | "tabTargets" | "targets"
+  >,
+  dialog: HTMLElement,
+): () => void {
+  const router = foregrounds.get(dialog.ownerDocument);
+  // Isolated callers without the game startup have no router.
+  if (router === undefined) {
+    return () => undefined;
+  }
+  return router.register({
+    ...surface,
+    get guard(): PressGuard {
+      const root = nearestInputRoot(dialog);
+      return root === undefined ? OPEN_GUARD : roots.get(root)!.foregroundGuard;
+    },
+    layer: "modal",
+    // Confirmations keep the page surfaces' rule; the dialog's own keys stay with the router.
+    preserveKey: (event) =>
+      surface.preserveKey?.(event) === true ||
+      (usesForegroundConfirm(event) && preservesKey(resolveButton, event)),
+    resolve: resolveButton,
+    resolveKey: resolveButton,
+    root: dialog,
+  });
 }
 
 function executableButton(element: HTMLElement): boolean {
@@ -360,12 +431,15 @@ export function bindGameActionHolds(
   if (roots.has(root)) {
     throw new Error("An input root must have one action dispatcher");
   }
-  const owner = { accepts: () => context.acceptsClick?.() ?? context.guard.gate.accepts() };
+  const owner: InputRoot = {
+    accepts: () => context.acceptsClick?.() ?? context.guard.gate.accepts(),
+    foregroundGuard: context.foregroundGuard ?? context.guard,
+  };
   roots.set(root, owner);
   const stopForeground = bindButtonForeground(
     {
       accepts: owner.accepts,
-      guard: context.foregroundGuard ?? context.guard,
+      guard: owner.foregroundGuard,
       ...(context.subscribe === undefined ? {} : { subscribe: context.subscribe }),
     },
     root,

@@ -8,6 +8,7 @@ import { helpView } from "../../help/helpView.ts";
 import { MENU_TEXT_FIELDS } from "../../home/menuText.ts";
 import { bodyTextWidth } from "../../testing/bodyFont.ts";
 import { FakeDocument, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
+import { fakeKeyboard } from "../../testing/fakeKeyboard.ts";
 import { gameFont } from "../../testing/fontInk.ts";
 import type { NativeGesture } from "../../ui/dom/modalLifecycle.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
@@ -32,6 +33,7 @@ function helpScreen(
   gesture?: NativeGesture,
 ) {
   const doc = new FakeDocument();
+  const { key } = fakeKeyboard(doc);
   const { element, layer } = fakeLayer(doc, domScale(2, { height: 560, width: 360, x: 0, y: 0 }));
   const presses = [vi.fn(), vi.fn()];
   const close = vi.fn();
@@ -54,20 +56,20 @@ function helpScreen(
     ),
   });
   const [dialog] = layerViews(element);
-  return { close, dialog, doc, nodes: dialog?.all() ?? [], presses, shown };
+  return { close, dialog, doc, key, nodes: dialog?.all() ?? [], presses, shown };
 }
 
 describe("the HTML help screen", () => {
   it("exposes native page controls with the authored dialog name and keyboard focus", async () => {
-    const { dialog, doc, nodes, presses, shown } = helpScreen(0, undefined);
+    const { dialog, doc, key, nodes, presses, shown } = helpScreen(0, undefined);
     await vi.waitFor(() => expect(shown.accepts()).toBe(true));
     expect(dialog?.className).not.toContain("adw-passive");
     expect(dialog?.getAttribute("aria-label")).toBe(gameData.menuText.help.heading);
     const controls = nodes.filter((node) => node.tagName === "button");
     expect(controls).toHaveLength(3);
-    dialog?.fire("keydown", { code: "Tab", preventDefault: () => undefined, shiftKey: false });
+    key(dialog!, "Tab");
     expect(doc.activeElement?.className).toContain("adw-help-body");
-    dialog?.fire("keydown", { code: "Tab", preventDefault: () => undefined, shiftKey: false });
+    key(dialog!, "Tab");
     expect(doc.activeElement).toBe(controls[1]);
     expect(controls[0]!.tabIndex).toBe(-1);
     expect(controls[0]!.getAttribute("aria-describedby")).toBeNull();

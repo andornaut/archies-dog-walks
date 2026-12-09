@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { gameData } from "../../data/index.ts";
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { FakeDocument, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
+import { fakeKeyboard, keyboardOf } from "../../testing/fakeKeyboard.ts";
 import { controlName, inReadingOrder, tabOrder } from "../../testing/focusOrder.ts";
 import { gameFont } from "../../testing/fontInk.ts";
 import { artPixel, domScale, gridRect, gridY } from "../../ui/domScale.ts";
@@ -35,8 +36,12 @@ const MEASURE: PanelMeasure = {
   wrapNote: (_width, text) => [text],
 };
 
-function menuContext() {
+// keyboard installs the game's foreground router, for tests that send keys as the browser does.
+function menuContext(keyboard = false) {
   const doc = new FakeDocument();
+  if (keyboard) {
+    fakeKeyboard(doc);
+  }
   return { doc, ...fakeLayer(doc, domScale(2, { height: 560, width: 360, x: 0, y: 0 })) };
 }
 
@@ -159,10 +164,9 @@ describe("the HTML pause menu", () => {
   });
 
   it("focuses itself, so no button shows a ring until Tab, then keeps Tab among its controls", () => {
-    const { buttons, dialog, doc, shown } = menu();
+    const { buttons, dialog, doc, shown } = menu(menuContext(true));
     expect(doc.activeElement).toBe(dialog);
-    const tab = (shiftKey: boolean) =>
-      dialog.fire("keydown", { code: "Tab", preventDefault: () => undefined, shiftKey });
+    const tab = (shiftKey: boolean) => keyboardOf(doc).key(dialog, "Tab", { shiftKey });
     tab(false);
     expect(doc.activeElement).toBe(buttons[0]);
     tab(true);
@@ -174,7 +178,7 @@ describe("the HTML pause menu", () => {
     shown.setShown(true);
     expect(doc.activeElement).toBe(dialog);
     dialog.blur();
-    tab(true);
+    keyboardOf(doc).key(dialog, "Tab", { shiftKey: true, target: doc.body });
     expect(doc.activeElement).toBe(buttons.at(-1));
   });
 
@@ -225,7 +229,7 @@ it.each([
 ] as const)(
   "%s takes Tab through its buttons as placed, then the close control",
   (title, labels, primary) => {
-    const { doc, element, layer } = menuContext();
+    const { doc, element, layer } = menuContext(true);
     const view = questionPanelView(MEASURE, SCREEN_LAYOUT.walkView, {
       labels,
       note: [],
@@ -373,8 +377,14 @@ describe("an HTML detail card that takes no presses", () => {
 describe("an HTML panel's part controls", () => {
   it("come first in Tab's order and tell the scene where focus moves, which it can move", () => {
     const doc = new FakeDocument();
+    const { key } = fakeKeyboard(doc);
     const { element, layer } = fakeLayer(doc, domScale(2, { height: 560, width: 360, x: 0, y: 0 }));
     const rows = [doc.createElement("div"), doc.createElement("div")];
+    const part = doc.createElement("div");
+    for (const row of rows) {
+      row.tabIndex = 0;
+    }
+    part.append(...rows);
     const focused: (number | undefined)[] = [];
     const shown = showQuestionPanel(layer, {
       close: vi.fn(),
@@ -385,7 +395,7 @@ describe("an HTML panel's part controls", () => {
       parts: [
         {
           controls: rows as unknown as HTMLElement[],
-          element: doc.createElement("div") as unknown as HTMLElement,
+          element: part as unknown as HTMLElement,
           place: () => undefined,
         },
       ],
@@ -394,9 +404,7 @@ describe("an HTML panel's part controls", () => {
       view: modalCardView(MEASURE, { height: 120, width: 280, x: 40, y: 200 }, "Settings", []),
     });
     const [dialog] = layerViews(element);
-    const tab = () =>
-      dialog?.fire("keydown", { code: "Tab", preventDefault: () => undefined, shiftKey: false });
-    tab();
+    key(dialog!, "Tab");
     expect(doc.activeElement).toBe(rows[0]);
     // Enter on a part's control goes through to the scene, which presses what its focus is on.
     const stopPropagation = vi.fn();
@@ -576,7 +584,7 @@ it("dismisses a native detail region only while its modal owns input", () => {
 });
 
 it("keeps a base page with custom native controls interactive without a modal scope", () => {
-  const { doc, element, layer } = menuContext();
+  const { doc, element, layer } = menuContext(true);
   const button = doc.createElement("button");
   const shown = showQuestionPanel(layer, {
     close: null,
@@ -597,29 +605,15 @@ it("keeps a base page with custom native controls interactive without a modal sc
   });
   expect(layerViews(element)[0]?.className).not.toContain("adw-passive");
   expect(layer.input.accepts()).toBe(true);
-  const key = {
-    code: "Enter",
-    preventDefault: vi.fn(),
-    repeat: false,
-    stopPropagation: vi.fn(),
-    target: button,
-    type: "keydown",
-  };
-  layerViews(element)[0]?.fire("keydown", key);
+  const dialog = layerViews(element)[0]!;
+  const { key: send } = keyboardOf(doc);
+  const key = send(dialog, "Enter", { target: button });
   expect(key.stopPropagation).toHaveBeenCalledOnce();
   expect(key.preventDefault).not.toHaveBeenCalled();
-  const repeat = { ...key, preventDefault: vi.fn(), repeat: true, stopPropagation: vi.fn() };
-  layerViews(element)[0]?.fire("keydown", repeat);
+  const repeat = send(dialog, "Enter", { repeat: true, target: button });
   expect(repeat.preventDefault).toHaveBeenCalledOnce();
   expect(repeat.stopPropagation).toHaveBeenCalledOnce();
-  const arrow = {
-    ...repeat,
-    code: "ArrowRight",
-    preventDefault: vi.fn(),
-    stopImmediatePropagation: vi.fn(),
-    stopPropagation: vi.fn(),
-  };
-  layerViews(element)[0]?.fire("keydown", arrow);
+  const arrow = send(dialog, "ArrowRight", { target: button });
   expect(arrow.preventDefault).toHaveBeenCalledOnce();
   expect(arrow.stopImmediatePropagation).toHaveBeenCalledOnce();
   expect(doc.activeElement).toBe(button);
@@ -1114,18 +1108,14 @@ it("uses the top modal's X action once for a letterbox backdrop tap", async () =
   lower.shown.destroy();
 });
 
-it("routes Escape to the actual visible X and removes its document listener on disposal", () => {
-  const { buttons, doc, shown } = menu();
+it("routes Escape to the actual visible X until disposal", () => {
+  const { buttons, dialog, doc, shown } = menu(menuContext(true));
   const click = vi.fn();
   Object.assign(buttons.at(-1)!, { click });
-  const escape = () => ({
-    code: "Escape",
-    preventDefault: vi.fn(),
-    stopImmediatePropagation: vi.fn(),
-  });
-  doc.fire("keydown", escape());
+  const escape = () => keyboardOf(doc).key(dialog, "Escape");
+  escape();
   expect(click).toHaveBeenCalledOnce();
   shown.destroy();
-  doc.fire("keydown", escape());
+  escape();
   expect(click).toHaveBeenCalledOnce();
 });

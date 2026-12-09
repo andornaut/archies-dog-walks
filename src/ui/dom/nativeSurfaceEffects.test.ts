@@ -1,16 +1,17 @@
 import { expect, it, vi } from "vitest";
 
-import { FakeDocument } from "../../testing/fakeDom.ts";
+import { FakeDocument, type FakeElement } from "../../testing/fakeDom.ts";
+import { fakeKeyboard } from "../../testing/fakeKeyboard.ts";
 import { bindDialogKeys } from "./nativeSurfaceEffects.ts";
 
 function fixture(
   options: {
     directionKeys?: false;
     dismissControl?: () => HTMLElement | undefined;
-    ownsKeyboard?: () => boolean;
   } = {},
 ) {
   const doc = new FakeDocument();
+  const { key, stop: stopRouter } = fakeKeyboard(doc);
   const dialog = doc.createElement("div");
   const controls = Array.from({ length: 3 }, () => doc.createElement("button"));
   dialog.append(...controls);
@@ -24,110 +25,99 @@ function fixture(
     },
     dialog as unknown as HTMLElement,
   );
-  const key = (code: string, extra = {}, type = "keydown") => {
-    const event = {
-      code,
-      defaultPrevented: false,
-      preventDefault() {
-        this.defaultPrevented = true;
-      },
-      stopImmediatePropagation: vi.fn(),
-      stopPropagation: vi.fn(),
-      target: doc.activeElement ?? dialog,
-      type,
-      ...extra,
-    };
-    doc.fire(type, event);
-    if (!event.defaultPrevented) {
-      dialog.fire(type, event);
-    }
-    return event;
+  return {
+    active,
+    controls,
+    dialog,
+    dispose,
+    doc,
+    key: (code: string, extra = {}, type = "keydown") => key(dialog, code, extra, type),
+    stopRouter,
   };
-  return { active, controls, dialog, dispose, doc, key };
 }
 
-it("uses every direction family to reach native actions and footer once", () => {
+const DOWN = "ArrowDown";
+const ENTER = "Enter";
+const ESCAPE = "Escape";
+const TAB = "Tab";
+
+it.each([
+  ["arrows", [[DOWN], ["ArrowUp"]]],
+  ["W/S", [["KeyS"], ["KeyW"]]],
+  ["J/K", [["KeyJ"], ["KeyK"]]],
+  ["D/A", [["KeyD"], ["KeyA"]]],
+  ["L/H", [["KeyL"], ["KeyH"]]],
+  ["Tab", [[TAB], [TAB, true]]],
+] as const)("moves the focus round the visible controls with %s", (_, [next, previous]) => {
   const { controls, doc, key } = fixture();
-  for (const code of ["ArrowDown", "KeyS", "KeyJ"]) {
-    const event = key(code);
-    expect(doc.activeElement).toBe(controls[["ArrowDown", "KeyS", "KeyJ"].indexOf(code)]);
-    expect(event.defaultPrevented).toBe(true);
-    expect(event.stopImmediatePropagation).toHaveBeenCalledOnce();
-  }
-  key("KeyK");
-  expect(doc.activeElement).toBe(controls[1]);
-  key("KeyA");
+  const step = ([code, shiftKey]: readonly [string, boolean?]) =>
+    key(code, { shiftKey: shiftKey === true });
+  const event = step(next);
   expect(doc.activeElement).toBe(controls[0]);
-  key("KeyD");
-  expect(doc.activeElement).toBe(controls[1]);
+  expect(event.defaultPrevented).toBe(true);
+  expect(event.stopImmediatePropagation).toHaveBeenCalled();
+  step(next);
+  step(next);
+  expect(doc.activeElement).toBe(controls[2]);
+  step(next);
+  expect(doc.activeElement).toBe(controls[0]);
+  step(previous);
+  expect(doc.activeElement).toBe(controls[2]);
+  controls[1]!.hidden = true;
+  step(previous);
+  expect(doc.activeElement).toBe(controls[0]);
 });
 
-it("yields owned, editing and composition keys and preserves native confirmation", () => {
-  const { active, controls, doc, key } = fixture();
+it("leaves native confirmation, slider steps, a composed surface's directions and other roots' keys", () => {
+  const { active, controls, dialog, doc, key } = fixture({ directionKeys: false });
   controls[0]!.focus();
-  for (const extra of [
-    { defaultPrevented: true },
-    { isComposing: true },
-    { ctrlKey: true },
-    { target: doc.createElement("textarea") },
-  ]) {
-    key("KeyS", extra);
-    expect(doc.activeElement).toBe(controls[0]);
-  }
-  expect(key("Enter").defaultPrevented).toBe(false);
-  expect(key("NumpadEnter", { repeat: true }).defaultPrevented).toBe(true);
   for (const phase of ["keydown", "keypress", "keyup"]) {
-    const space = key("Space", {}, phase);
-    expect(space.stopPropagation).toHaveBeenCalledOnce();
-    expect(space.defaultPrevented).toBe(false);
+    const enter = key(ENTER, {}, phase);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(enter.stopPropagation).toHaveBeenCalledOnce();
   }
-  active.accepts = false;
-  key("ArrowDown");
+  expect(key(DOWN).defaultPrevented).toBe(false);
   expect(doc.activeElement).toBe(controls[0]);
-});
-
-it("keeps slider horizontal aliases for the value owner while vertical arrows leave the row", () => {
-  const { controls, doc, key } = fixture();
-  controls[0]!.setAttribute("role", "slider");
-  controls[0]!.focus();
+  key(TAB);
+  expect(doc.activeElement).toBe(controls[1]);
+  controls[1]!.setAttribute("role", "slider");
   expect(key("ArrowRight").defaultPrevented).toBe(false);
   expect(key("KeyD").defaultPrevented).toBe(false);
+  const outside = doc.createElement("button");
+  doc.body.append(outside);
+  outside.focus();
+  expect(key(TAB).defaultPrevented).toBe(false);
+  expect(doc.activeElement).toBe(outside);
+  dialog.append(outside);
+  active.accepts = false;
+  controls[0]!.focus();
+  expect(key(TAB).defaultPrevented).toBe(false);
   expect(doc.activeElement).toBe(controls[0]);
-  key("ArrowDown");
-  expect(doc.activeElement).toBe(controls[1]);
 });
 
-it("lets a composed surface own directions while preserving native confirmation and Tab", () => {
-  const { controls, doc, key } = fixture({ directionKeys: false });
-  expect(key("ArrowDown").defaultPrevented).toBe(false);
-  expect(doc.activeElement).not.toBe(controls[0]);
-  key("Tab");
-  expect(doc.activeElement).toBe(controls[0]);
-  expect(key("KeyS").defaultPrevented).toBe(false);
-  expect(key("Enter").defaultPrevented).toBe(false);
-  expect(key("Enter", { repeat: true }).defaultPrevented).toBe(true);
-});
-
-it("dismisses the explicit visible control once on Escape and contains repeats or no-X surfaces", () => {
-  let dismissal: HTMLElement | undefined;
-  const { controls, key } = fixture({ dismissControl: () => dismissal });
+it("clicks the visible dismiss control once on Escape and contains repeats or no-X surfaces", () => {
+  let dismissal: FakeElement | undefined;
+  const { controls, key } = fixture({
+    dismissControl: () => dismissal as unknown as HTMLElement | undefined,
+  });
   const click = vi.fn();
   Object.assign(controls[2]!, { click });
-  dismissal = controls[2] as unknown as HTMLElement;
-  expect(key("Escape").defaultPrevented).toBe(true);
+  dismissal = controls[2];
+  expect(key(ESCAPE).defaultPrevented).toBe(true);
   expect(click).toHaveBeenCalledOnce();
-  key("Escape", { repeat: true });
+  key(ESCAPE, { repeat: true });
   expect(click).toHaveBeenCalledOnce();
   controls[2]!.hidden = true;
-  expect(key("Escape").defaultPrevented).toBe(true);
+  expect(key(ESCAPE).defaultPrevented).toBe(true);
   expect(click).toHaveBeenCalledOnce();
   dismissal = undefined;
-  expect(key("Escape").defaultPrevented).toBe(true);
+  expect(key(ESCAPE).defaultPrevented).toBe(true);
   expect(click).toHaveBeenCalledOnce();
 });
 
 it("contains Escape while pending, throughout teardown and on repeat without reaching a lower surface", () => {
   const doc = new FakeDocument();
+  const { key, stop: stopRouter } = fakeKeyboard(doc);
   const top = doc.createElement("div");
   const lower = doc.createElement("div");
   const x = doc.createElement("button");
@@ -161,17 +151,7 @@ it("contains Escape while pending, throughout teardown and on repeat without rea
     lower as unknown as HTMLElement,
   );
   const escape = (repeat = false) => {
-    const event = {
-      code: "Escape",
-      defaultPrevented: false,
-      preventDefault() {
-        this.defaultPrevented = true;
-      },
-      repeat,
-      stopImmediatePropagation: vi.fn(),
-    };
-    doc.fire("keydown", event);
-    expect(event.defaultPrevented).toBe(true);
+    expect(key(top, ESCAPE, { repeat }).defaultPrevented).toBe(true);
   };
   escape();
   expect(close).not.toHaveBeenCalled();
@@ -188,5 +168,7 @@ it("contains Escape while pending, throughout teardown and on repeat without rea
   expect(dismiss).toHaveBeenCalledOnce();
   stopTop();
   stopLower();
-  expect(doc.listeners.get("keydown")).toHaveLength(0);
+  state.owner = "none";
+  expect(key(top, ESCAPE).defaultPrevented).toBe(false);
+  stopRouter();
 });
