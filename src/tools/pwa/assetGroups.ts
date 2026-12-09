@@ -2,6 +2,7 @@ import {
   bundleDependencies,
   type BundleFile,
   rootRelativeUrls,
+  staticBundleDependencies,
 } from "@andornaut/game-kit/build/precacheList";
 
 // The build's update groups, by URL: each listed file's group, named for what it holds so that
@@ -34,7 +35,7 @@ export function updateGroup(url: string): string {
 }
 
 type OutputFile =
-  | (BundleFile & { type: "chunk"; code: string; imports: readonly string[]; isEntry: boolean })
+  | (BundleFile & { type: "chunk"; isEntry: boolean })
   | (BundleFile & { type: "asset"; source: string | Uint8Array });
 
 // Root-relative url(...) references in a stylesheet.
@@ -49,20 +50,13 @@ export function gameOnlyFiles(bundle: Readonly<Record<string, OutputFile>>): Set
   const decoder = new TextDecoder();
   const linked = new Set<string>();
   const entries: string[] = [];
-  const staticBundle: Record<string, BundleFile> = {};
   for (const [fileName, file] of Object.entries(bundle)) {
     if (file.type === "chunk") {
-      staticBundle[fileName] = {
-        imports: file.imports,
-        type: file.type,
-        ...(file.viteMetadata === undefined ? {} : { viteMetadata: file.viteMetadata }),
-      };
       if (file.isEntry) {
         entries.push(fileName);
       }
       continue;
     }
-    staticBundle[fileName] = { type: file.type };
     const text = typeof file.source === "string" ? file.source : decoder.decode(file.source);
     if (fileName.endsWith(".html")) {
       entries.push(fileName);
@@ -76,7 +70,7 @@ export function gameOnlyFiles(bundle: Readonly<Record<string, OutputFile>>): Set
     }
   }
   const roots = [...entries, ...linked];
-  const direct = new Set(bundleDependencies(staticBundle, roots));
+  const direct = new Set(staticBundleDependencies(bundle, roots));
   const lazy = bundleDependencies(bundle, roots).filter((fileName) => !direct.has(fileName));
   const art = Object.keys(bundle).filter(
     (fileName) => fileName.startsWith("assets/art/") && !direct.has(fileName),
