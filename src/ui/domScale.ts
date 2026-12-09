@@ -1,4 +1,5 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { artPixel, deviceGrid, type DeviceScale } from "@andornaut/game-kit/runtime/ui/nineSlice";
 import { renderScale } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import { SCREEN_CONFIG } from "../data/index.ts";
@@ -9,15 +10,12 @@ import { scrollbarArt, type ScrollbarRects } from "./scrollbar.ts";
 // (unit CSS px), and every rect and number in src/data/layout.ts means the same over the canvas as
 // in it. An HTML screen lays out in whole device pixels: its root is sized in device pixels and
 // scaled by 1/dpr onto the page's device grid (gridTransform), since a browser lays CSS lengths
-// out in 1/64 px steps, which no fraction of a pixel at a DPR such as 3 lands on.
-export interface DomScale {
-  // Device pixels per CSS pixel.
-  readonly dpr: number;
-  // The layer's top-left corner on the page, in CSS px.
-  readonly origin: { readonly x: number; readonly y: number };
-  // CSS px per game pixel.
-  readonly unit: number;
-}
+// out in 1/64 px steps, which no fraction of a pixel at a DPR such as 3 lands on. A scale holds
+// device pixels per CSS pixel (dpr), the layer's top-left corner on the page in CSS px (origin)
+// and CSS px per game pixel (unit); one art pixel takes artPixel device pixels.
+export type DomScale = DeviceScale;
+
+export { artPixel };
 
 // A rect in whole device pixels from an HTML screen's root.
 export interface DeviceRect {
@@ -72,15 +70,16 @@ export function deviceRect(scale: DomScale, rect: Rect): DeviceRect {
   };
 }
 
-// A game column and row on the screen's art-pixel grid: its exact device place rounded to whole
-// art pixels from the root's corner. Every part's corner is placed on it, so parts that share an
-// edge in game pixels share it in HTML and a part sits whole art pixels from its holder's corner.
+// A game column and row on the screen's art-pixel grid (deviceGrid): its exact device place
+// rounded to whole art pixels from the root's corner. Every part's corner is placed on it, so
+// parts that share an edge in game pixels share it in HTML and a part sits whole art pixels from
+// its holder's corner.
 export function gridX(scale: DomScale, x: number): number {
-  return wholeArtPixels(scale, exactDeviceX(scale, x));
+  return deviceGrid(scale).x(x);
 }
 
 export function gridY(scale: DomScale, y: number): number {
-  return wholeArtPixels(scale, exactDeviceY(scale, y));
+  return deviceGrid(scale).y(y);
 }
 
 // A filled or framed rect on the grid: each edge snapped on its own, at least an art pixel wide
@@ -115,12 +114,6 @@ export function frameRect(scale: DomScale, rect: Rect): DeviceRect {
 export function wholeArtPixels(scale: DomScale, length: number): number {
   const pixel = artPixel(scale);
   return Math.round(length / pixel) * pixel;
-}
-
-// The device pixels one art pixel takes: the fit rounded down to whole device pixels, at least
-// one, so every pixel of a frame, a rim or an icon is the same size.
-export function artPixel(scale: DomScale): number {
-  return Math.max(1, Math.floor(scale.unit * scale.dpr + 1e-9));
 }
 
 // The lengths a screen's stylesheet reads as --adw-slice-<n>: n art pixels in device pixels, for
