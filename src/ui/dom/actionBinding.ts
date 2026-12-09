@@ -9,6 +9,7 @@ import {
 import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import type { ButtonView } from "@andornaut/game-kit/runtime/web/ui/dom/button";
 import type { PressGuard } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
+import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
 import { gameData } from "../../data/index.ts";
 import {
@@ -195,7 +196,7 @@ function bindActionAlternates(
     }
     event.preventDefault();
     event.stopPropagation();
-    element.focus({ preventScroll: true });
+    focusTarget(element);
     element.click();
   };
   element.addEventListener("keydown", keydown);
