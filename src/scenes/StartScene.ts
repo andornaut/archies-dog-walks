@@ -5,6 +5,7 @@ import {
   type GridFocus,
   stepGridFocus,
 } from "@andornaut/game-kit/runtime/ui/focusKeys";
+import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Core, type GameObjects, Scene, Scenes, type Time } from "phaser";
 
 import { walkerPortraitKey } from "../assets/index.ts";
@@ -542,9 +543,19 @@ export class StartScene extends Scene {
         this.focus,
       );
       this.action = this.focusAction(this.focused());
-      this.nativeHome?.element.focus();
       const target = this.focused();
       this.detailFocus = target === undefined ? undefined : targetId(target);
+      // The control itself takes the focus, with Game Kit's focus ring, and the redraw focuses its
+      // successor; the top bar's buttons take it once the bar shows.
+      const control =
+        this.detailFocus === undefined
+          ? undefined
+          : this.nativeView?.controls.get(this.detailFocus);
+      if (control === undefined) {
+        this.nativeHome?.element.focus();
+      } else {
+        focusTarget(control);
+      }
       this.render();
       if (target?.kind === "menu" || target?.kind === "mute" || target?.kind === "exit") {
         const section = this.topSection;
@@ -557,7 +568,10 @@ export class StartScene extends Scene {
             this.focused()?.kind === id
           ) {
             const index = [...section.buttons.keys()].indexOf(id);
-            section.element.querySelectorAll<HTMLButtonElement>("button")[index]?.focus();
+            const button = section.element.querySelectorAll<HTMLButtonElement>("button")[index];
+            if (button !== undefined) {
+              focusTarget(button);
+            }
           }
         });
       }
@@ -1109,7 +1123,6 @@ export class StartScene extends Scene {
       },
       {
         bubbleInteractive: this.joined.length > 0 && save.walker !== null,
-        focused: this.focused(),
         loadout: this.loadout,
         reduced: currentSettings(this).reducedMotion,
         save,

@@ -57,7 +57,6 @@ interface NativeHomeActions {
 
 interface NativeHomeState {
   readonly bubbleInteractive: boolean;
-  readonly focused: Target | undefined;
   readonly loadout: HomeLoadout;
   readonly reduced: boolean;
   readonly save: SaveDocument;
@@ -68,7 +67,7 @@ export function createStartHomeView(
   scene: Scene,
   { fonts, layer }: NonNullable<ReturnType<typeof htmlPanelPlace>>,
   { activate, fallbackSpeech, hold, startUnavailable }: NativeHomeActions,
-  { bubbleInteractive, focused, loadout, reduced, save, sections }: NativeHomeState,
+  { bubbleInteractive, loadout, reduced, save, sections }: NativeHomeState,
 ) {
   const selection = <Id>(
     ids: readonly Id[],
@@ -141,7 +140,6 @@ export function createStartHomeView(
     {
       bonus: packBonusLine(gameData, loadout),
       bubbleInteractive,
-      focus: focused === undefined ? undefined : targetId(focused),
       gearBadge:
         gearKey === undefined || gearRect === undefined || gear === null
           ? undefined

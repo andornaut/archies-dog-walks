@@ -206,7 +206,6 @@ it("restores a held item's retained row only when the native page accepts input"
   await settle();
   f.screen.focusRow("row");
   expect(f.doc.activeElement?.getAttribute("aria-label")).toBe(gameData.dogs.kilo.name);
-  expect(f.doc.activeElement?.getAttribute("data-picker-focus")).toBe("face");
   f.doc.body.focus();
   f.screen.setInert(true);
   f.screen.focusRow("row");
@@ -481,7 +480,7 @@ it("keeps the row and first pointer alive across focus and scroll painting", asy
   root.fire("pointerdown", pointer(row, 1, "pointerdown"));
   screen.update(view);
   screen.place({
-    rows: new Map([["row", { focused: true, x: 2 }]]),
+    rows: new Map([["row", { x: 2 }]]),
     scroll: { max: 120, settled: false, y: 8 },
   });
   root.fire("pointerdown", pointer(row, 2, "pointerdown"));
@@ -494,8 +493,6 @@ it("keeps the row and first pointer alive across focus and scroll painting", asy
   expect(down).toHaveBeenCalledOnce();
   expect(up).toHaveBeenCalledOnce();
   expect(up).toHaveBeenCalledWith({ x: 40, y: 190 }, false);
-  expect(row.hasAttribute("data-picker-focused")).toBe(true);
-  expect(row.getAttribute("data-picker-focus")).toBe("face");
   screen.destroy();
 });
 

@@ -61,7 +61,6 @@ export interface ShopScreenMotion {
     string,
     {
       readonly x: number;
-      readonly focused: boolean;
       // Whether the row's refusal is in a red phase (refusalRed).
       readonly refusing?: boolean;
     }
@@ -160,7 +159,6 @@ export function showShopScreen(
       const state = motion?.rows.get(id);
       row.tile.element.toggleAttribute(REFUSAL_RED, state?.refusing === true);
       row.tile.place(scrolling.scale, {
-        focused: state?.focused ?? false,
         markY: 0,
         x: state?.x ?? 0,
       });

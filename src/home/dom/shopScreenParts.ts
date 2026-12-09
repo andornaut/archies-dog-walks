@@ -87,7 +87,6 @@ export function createShopScreenParts(doc: Document, input: ShopScreenInput) {
     const stopFeedback = bindPanelFeedback(control, { accepts, burst: () => undefined });
     const tile = createSelectionTile(doc, input.source, input.fonts.title, {
       control,
-      focus: "face",
       hit: row.rect,
       mark: "none",
       rect: row.rect,

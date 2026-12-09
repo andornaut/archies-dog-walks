@@ -102,7 +102,6 @@ export function createNativeHomeView(
           readonly fallback: GearPictureFallback;
         }
       | undefined;
-    readonly focus: string | undefined;
     readonly start: {
       readonly label: string;
       readonly loading: string;
@@ -125,7 +124,6 @@ export function createNativeHomeView(
   element.append(divider.element);
   const sections = createHomeSections(doc, source, fonts.title, snapshot);
   element.append(sections.element);
-  const focused = snapshot.focus;
   // Controls in reading order, which is their focus order: the yard's speech bubble, the Pet shop
   // right of it and the dog slot sign hung from the shop, then the tiles row by row, then Start.
   // Only the Pet shop's control overlaps others, and it takes no taps.
@@ -178,7 +176,7 @@ export function createNativeHomeView(
           source,
           fonts.body,
           () => context.activate("slotSign"),
-          { crop: snapshot.slot.crop, focused: focused === "slotSign" },
+          { crop: snapshot.slot.crop },
           snapshot.slot.sign,
         );
   if (slot !== undefined) {
@@ -194,7 +192,6 @@ export function createNativeHomeView(
         fonts,
         {
           activate: () => context.activate(tile.id),
-          focused: tile.id === focused,
           hold: () => context.hold(tile.id),
         },
         tile,
@@ -208,7 +205,6 @@ export function createNativeHomeView(
   const start = createStartControl(doc, fonts.title, {
     ...snapshot.start,
     activate: () => context.activate("start"),
-    focused: focused === "start",
   });
   element.append(start.element);
   controls.set("start", start.element);

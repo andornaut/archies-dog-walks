@@ -262,7 +262,6 @@ export class ShopScene extends Scene {
           return [
             row.id,
             {
-              focused: this.focusId === row.id,
               refusing: refused(row.id),
               x: shakeOffset(reduced, this.time.now, this.shakes.get(row.id)),
             },
@@ -378,11 +377,13 @@ export class ShopScene extends Scene {
     this.placeNative();
   }
 
-  // The framed row, with its frame, brought into view.
+  // The focused row, with its frame, brought into view and given the focus as a screen's default
+  // control is, so keyboard focus shows Game Kit's focus ring on it.
   private showFocus(): void {
     const focused = this.placed.find(({ row }) => row.id === this.focusId);
     if (focused !== undefined) {
       this.moveList(scrollToShow(LIST, selectOuter(focused.rect), this.scroll));
+      this.native?.focusRow(focused.row.id);
     }
   }
 

@@ -63,7 +63,6 @@ export function createHomeSelection(
   context: {
     readonly activate: () => void;
     readonly hold: () => void;
-    readonly focused?: boolean;
   },
   view: HomeSelectionView,
 ): NativeHomeSelection {
@@ -75,10 +74,8 @@ export function createHomeSelection(
     getState: () => ({ toggled: view.tile.kind === "picked" }),
     skin: "authored",
   });
-  control.element.toggleAttribute("data-picker-focused", context.focused === true);
   const tile = createSelectionTile(doc, source, fonts.title, {
     control,
-    focus: "face",
     hit: view.hit,
     mark: view.tile.kind === "picked" ? (source.hasArt("ui-check") ? "art" : "fallback") : "none",
     markOffset: START_PICKER_MARK,

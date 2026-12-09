@@ -9,7 +9,6 @@ import {
   fillPart,
   framedPart,
   placeBackedText,
-  placeBox,
   setBox,
   sheetArt,
   type SheetFrame,
@@ -33,7 +32,7 @@ export function createSlotSign(
   },
   body: BitmapFont,
   activate: () => void,
-  { crop, focused }: { readonly crop: Rect; readonly focused?: boolean },
+  { crop }: { readonly crop: Rect },
   sign: NonNullable<ReturnType<typeof slotSign>>,
 ): {
   readonly element: HTMLButtonElement;
@@ -62,7 +61,6 @@ export function createSlotSign(
   element.style.position = "absolute";
   element.style.pointerEvents = "auto";
   element.style.overflow = "visible";
-  element.toggleAttribute("data-picker-focused", focused === true);
   Object.assign(face.style, { inset: "0", pointerEvents: "none", position: "absolute" });
   const art = source.hasArt(layout.key) ? sheetArt(doc, source, layout.key) : undefined;
   const fallback =
@@ -79,9 +77,6 @@ export function createSlotSign(
   fallback?.element.firstElementChild?.classList.add("adw-slot-sign-fill");
   const origin = layout.hit;
   const at = slotSignText(fontMetrics(body));
-  const focusFace = doc.createElement("span");
-  focusFace.className = "adw-framed adw-slot-sign-focus";
-  paint.append(focusFace);
   const lines = sign.lines.map(
     (text, i) =>
       ({
@@ -171,7 +166,6 @@ export function createSlotSign(
       });
       const pressDrop = art !== undefined && motion.pressed ? layout.pressDrop : 0;
       const cream = { ...at.cream, y: at.cream.y + pressDrop };
-      placeBox(scale, origin, focusFace, cream);
       // The stylesheet draws the pressed face's fill and lines from Game Kit's press slots.
       button.setPressed(motion.pressed);
       placeBackedText(

@@ -88,7 +88,6 @@ function startView(
     {
       bonus: null,
       bubbleInteractive,
-      focus: undefined,
       gearBadge: undefined,
       sections: homeSections(gameData, save.owned, { loadout, walker: save.walker }),
       selections,

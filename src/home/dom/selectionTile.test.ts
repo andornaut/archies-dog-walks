@@ -35,7 +35,6 @@ describe("native selection tile", () => {
     });
     const tile = createSelectionTile(doc as unknown as Document, SOURCE, gameFont("font-title"), {
       control: host,
-      focus: "content",
       hit: HIT,
       mark: "none",
       rect: FACE,
@@ -77,7 +76,7 @@ describe("native selection tile", () => {
     });
     host.dispose();
   });
-  it("changes shop focus paint state without changing its target or adding perimeter layers", async () => {
+  it("paints a disabled shop row with one face and its grey fill at its target", async () => {
     const doc = new FakeDocument();
     const host = createGameButton(doc as unknown as Document, {
       content: { kind: "icon", name: gameData.shopGear.runningShoes.name },
@@ -87,22 +86,18 @@ describe("native selection tile", () => {
     });
     const tile = createSelectionTile(doc as unknown as Document, SOURCE, gameFont("font-title"), {
       control: host,
-      focus: "face",
       hit: HIT,
       mark: "none",
       rect: FACE,
       state: "disabled",
     });
     await tile.ready;
-    tile.place(SCALE, { focused: true, markY: 0, x: 0 });
-    expect(tile.element.hasAttribute("data-picker-focused")).toBe(true);
+    tile.place(SCALE, { markY: 0, x: 0 });
     const painted = descendants(tile.element as unknown as FakeElement);
     expect(painted.filter((node) => node.className.includes("adw-selection-face"))).toHaveLength(1);
     expect(tile.element.style.getPropertyValue("--adw-selection-fill")).toBe(
       hex(PALETTE.neutralGrey),
     );
-    tile.place(SCALE, { focused: false, markY: 0, x: 0 });
-    expect(tile.element.hasAttribute("data-picker-focused")).toBe(false);
     expect(tile.element.getAttribute("aria-pressed")).toBe("false");
     expect(tile.element.style.width).toBe("96px");
     host.dispose();
@@ -117,7 +112,6 @@ describe("native selection tile", () => {
     });
     const tile = createSelectionTile(doc as unknown as Document, source, gameFont("font-title"), {
       control: host,
-      focus: "content",
       hit: HIT,
       mark: "fallback",
       rect: FACE,

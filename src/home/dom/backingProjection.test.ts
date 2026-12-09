@@ -80,10 +80,9 @@ it("projects picker art into the available space with selected and locked treatm
           isSheet: (key) => key.startsWith("face-"),
         },
         fonts,
-        { activate: () => undefined, focused: true, hold: () => undefined },
+        { activate: () => undefined, hold: () => undefined },
         model,
       );
-      expect(tile.element.hasAttribute("data-picker-focused")).toBe(true);
       expect(tile.element.classList.contains("adw-start-selection")).toBe(true);
       expect(tile.element.querySelectorAll(".adw-selection-focus-fill")).toHaveLength(0);
       expect(tile.element.querySelectorAll(".adw-selection-focus-ink")).toHaveLength(
@@ -252,18 +251,13 @@ it("projects the slot sign frame without changing hit or pressed-tag geometry", 
         x: 0,
         y: HOME_LAYOUT.gate.y,
       },
-      focused: true,
     },
     sign,
   );
-  expect(view.element.hasAttribute("data-picker-focused")).toBe(true);
   await expect(view.ready).resolves.toContain("sprites/ui-slot-sign.png");
   const json = await source.loadSheet("sprites/ui-slot-sign.json");
   const frame = sheetFrame(json, "normal");
   const image = view.element.querySelectorAll(".adw-art")[0] as unknown as FakeElement;
-  const focusFace = view.element.querySelectorAll(
-    ".adw-slot-sign-focus",
-  )[0] as unknown as FakeElement;
   const labels = [...view.element.querySelectorAll(".adw-text")].map(
     (child) => child as unknown as FakeElement,
   );
@@ -293,12 +287,6 @@ it("projects the slot sign frame without changing hit or pressed-tag geometry", 
       const backing = gridRect(scale, {
         ...cream,
         y: cream.y + (pressed ? HOME_LAYOUT.slotSign.pressDrop : 0),
-      });
-      expect(focusFace.style).toMatchObject({
-        height: `${backing.height}px`,
-        left: `${backing.left - hit.left}px`,
-        top: `${backing.top - hit.top}px`,
-        width: `${backing.width}px`,
       });
       // The stylesheet draws the pressed face from the pressed attribute; the lines keep their own
       // colours.

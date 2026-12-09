@@ -30,7 +30,6 @@ export interface NativeTileFill {
   readonly rect: Rect;
 }
 export interface NativeTileMotion {
-  readonly focused?: boolean;
   readonly markY: number;
   readonly x: number;
 }
@@ -47,7 +46,6 @@ export function createSelectionTile(
   title: BitmapFont,
   view: {
     readonly control: ButtonView;
-    readonly focus: "content" | "face";
     readonly mark: "art" | "fallback" | "none";
     readonly markOffset?: Point;
     readonly variant?: "start";
@@ -59,7 +57,6 @@ export function createSelectionTile(
 ): NativeSelectionTile {
   const { element, face: host } = view.control;
   element.classList.add("adw-selection-tile");
-  element.setAttribute("data-picker-focus", view.focus);
   element.setAttribute("data-picker-state", view.state);
   element.toggleAttribute("data-picker-selectable", view.selectable ?? view.state !== "disabled");
   const look = selectLook(view.state);
@@ -128,9 +125,6 @@ export function createSelectionTile(
     content,
     element,
     place: (scale, motion) => {
-      if (motion.focused !== undefined) {
-        element.toggleAttribute("data-picker-focused", motion.focused);
-      }
       const key = [
         scale.unit,
         scale.dpr,
