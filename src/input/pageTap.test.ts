@@ -1,16 +1,16 @@
-import { clampInto, containsPoint, type Point, type Rect } from "@andornaut/game-kit/runtime/rect";
+import {
+  clampInto,
+  containsPoint,
+  type EdgeBox,
+  type Point,
+  type Rect,
+} from "@andornaut/game-kit/runtime/rect";
 import { type FrameTurn, pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
+import { type LayoutView, layoutViews, NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
 import { describe, expect, it } from "vitest";
 
 import { LANE_COUNT, SCREEN_CONFIG } from "../data/screen.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
-import {
-  BASE_VIEW,
-  type Insets,
-  REFERENCE_PHONE,
-  REFERENCE_PHONE_LANDSCAPE,
-  type View,
-} from "../testing/views.ts";
 import { type GestureContext, pointerDown, pointerMove } from "./gestures.ts";
 import { walkPagePoint } from "./pageTap.ts";
 
@@ -21,16 +21,17 @@ import { walkPagePoint } from "./pageTap.ts";
 // turned onto its side by turn (the kit's frameTurnPortraitGame.css), so a portrait frame as tall
 // as the viewport is wide, its --inset-* the device's insets moved round with it.
 
+const [BASE_VIEW, PHONE] = layoutViews("portrait", SCREEN_CONFIG);
 const PAGES = {
   "base view": { turn: 0, view: BASE_VIEW },
-  "reference phone": { turn: 0, view: REFERENCE_PHONE },
-  "reference phone turned -90": { turn: -90, view: REFERENCE_PHONE_LANDSCAPE },
-  "reference phone turned 90": { turn: 90, view: REFERENCE_PHONE_LANDSCAPE },
-} as const satisfies Record<string, { turn: FrameTurn; view: View }>;
+  "reference phone": { turn: 0, view: PHONE },
+  "reference phone turned -90": { turn: -90, view: NOTCHED_PHONE.landscape },
+  "reference phone turned 90": { turn: 90, view: NOTCHED_PHONE.landscape },
+} as const satisfies Record<string, { turn: FrameTurn; view: LayoutView }>;
 type Page = keyof typeof PAGES;
 
 // The device's insets on the turned frame's own edges, as frameTurnPortraitGame.css maps them.
-function frameInsets(turn: FrameTurn, { bottom, left, right, top }: Insets): Insets {
+function frameInsets(turn: FrameTurn, { bottom, left, right, top }: EdgeBox): EdgeBox {
   if (turn === -90) {
     return { bottom: right, left: bottom, right: top, top: left };
   }
@@ -51,9 +52,9 @@ interface PageBoxes {
 function toClient(page: Page, { x, y }: Point): Point {
   const { turn, view } = PAGES[page];
   if (turn === -90) {
-    return { x: y, y: view.viewport.height - x };
+    return { x: y, y: view.css.height - x };
   }
-  return turn === 90 ? { x: view.viewport.width - y, y: x } : { x, y };
+  return turn === 90 ? { x: view.css.width - y, y: x } : { x, y };
 }
 
 // The canvas's box on the page, as getBoundingClientRect gives it: the turned box's bounds.
@@ -76,8 +77,7 @@ function framePointInGame(page: Page, point: Point): Point {
 function pageBoxes(page: Page): PageBoxes {
   const { turn, view } = PAGES[page];
   const insets = frameInsets(turn, view.insets);
-  const { viewport } = view;
-  const frame = turn === 0 ? viewport : { height: viewport.width, width: viewport.height };
+  const frame = turn === 0 ? view.css : { height: view.css.width, width: view.css.height };
   const game = {
     height: frame.height - insets.top - insets.bottom,
     width: frame.width - insets.left - insets.right,

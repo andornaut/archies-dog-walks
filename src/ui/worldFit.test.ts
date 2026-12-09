@@ -5,19 +5,21 @@ import {
   topCentredViewport,
   viewPoint,
 } from "@andornaut/game-kit/runtime/view/renderScale";
+import { layoutViews } from "@andornaut/game-kit/test/layoutViews";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_CONFIG } from "../data/screen.ts";
-import { BASE_VIEW, REFERENCE_PHONE } from "../testing/views.ts";
 import { deviceX, domScale } from "./domScale.ts";
 import { shownWorldRect, worldViewBox } from "./worldFit.ts";
 
 // #game's box on each layout view: the frame less its safe-area insets (src/main.css).
-const GAME_BOXES = [BASE_VIEW, REFERENCE_PHONE].map(({ dpr, insets, viewport }) => ({
-  dpr,
-  height: viewport.height - insets.top - insets.bottom,
-  width: viewport.width - insets.left - insets.right,
-}));
+const GAME_BOXES = layoutViews("portrait", SCREEN_CONFIG).map(
+  ({ css, devicePixelRatio, insets }) => ({
+    dpr: devicePixelRatio,
+    height: css.height - insets.top - insets.bottom,
+    width: css.width - insets.left - insets.right,
+  }),
+);
 
 describe("the world's logical view inside a device-resolution canvas", () => {
   it.each(GAME_BOXES)(
