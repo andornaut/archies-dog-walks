@@ -5,6 +5,7 @@ import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 
 import { type DomPage, showPage } from "../../home/dom/index.ts";
 import { settingsFormRows } from "../../home/index.ts";
+import { listScroll, scrollToShow } from "../../input/index.ts";
 import {
   addTapBurst,
   createContentSeparator,
@@ -91,8 +92,9 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     const height =
       gridY(scale, current.rowsViewport.y + current.rowsViewport.height) -
       gridY(scale, current.rowsViewport.y);
-    const scroll = viewport.scrollTop || 0;
-    viewport.scrollTop = top < scroll ? top : bottom > scroll + height ? bottom - height : scroll;
+    // The browser clamps scrollTop to the body's own scroll range.
+    const scroll = listScroll(Number.POSITIVE_INFINITY, viewport.scrollTop || 0);
+    viewport.scrollTop = scrollToShow({ height, y: 0 }, { height: bottom - top, y: top }, scroll).y;
   };
   const list: DomPart = {
     controls: rows.map((row) => row.element),
