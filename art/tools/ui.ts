@@ -50,11 +50,12 @@
 // this file instead.
 import { mkdirSync, writeFileSync } from "node:fs";
 
+import { drawBitmapText, measureBitmapText } from "@andornaut/art-kit/build/bitmapFont";
 import { rgb } from "@andornaut/art-kit/build/colour";
 import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
-import { drawText, type Glyphs, textWidth, titleGlyphs as fontTitleGlyphs } from "./fonts.ts";
+import { type TextFont, titleFont as fontTitleFont } from "./fonts.ts";
 import {
   bitmap,
   build as buildSprites,
@@ -315,18 +316,28 @@ function hintTail(): Grid {
   return downTail(4);
 }
 
-let titleCache: Glyphs | undefined;
+let titleCache: TextFont | undefined;
 
-// font-title's glyphs (fonts.ts's titleGlyphs), rasterised once.
-function titleGlyphs(): Glyphs {
-  titleCache ??= fontTitleGlyphs();
+// font-title (fonts.ts's titleFont), rasterised once.
+function title(): TextFont {
+  titleCache ??= fontTitleFont();
   return titleCache;
 }
 
-// image with text baked in, in font-title and colour col, from column x, each glyph's yoffset below
-// row y.
+// font-title's text layout: one line, every character in the font.
+function titleLayout() {
+  return { font: title().font, lineSpacing: 0, missing: "reject" } as const;
+}
+
+// The pen's advance over text in font-title.
+function titleWidth(text: string): number {
+  return measureBitmapText(titleLayout(), text).lineAdvances[0]!;
+}
+
+// image with text baked in, in font-title and colour col, with the line's top-left at (x, y).
 function baked(image: RgbaImage, text: string, x: number, y: number, col: string): RgbaImage {
-  drawText({ glyphs: titleGlyphs(), rgba: [...rgb(hexOf(col)), 255] }, text, x, y, image);
+  const tint = rgb(hexOf(col));
+  drawBitmapText({ ...titleLayout(), at: { x, y }, atlas: title().atlas, tint }, text, image);
   return image;
 }
 
@@ -344,7 +355,7 @@ function newBest(): RgbaImage {
   g.rect(6, 16, 60, 1, "dred");
   const image = toImage(g.outlined());
   const text = "NEW BEST!";
-  const width = textWidth(titleGlyphs(), text);
+  const width = titleWidth(text);
   return baked(image, text, Math.floor((72 - width) / 2), 4, "white");
 }
 

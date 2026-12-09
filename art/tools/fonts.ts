@@ -59,16 +59,19 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
+import {
+  type BitmapFont,
+  drawBitmapText,
+  readBitmapFont,
+} from "@andornaut/art-kit/build/bitmapFont";
 import { rgb } from "@andornaut/art-kit/build/colour";
 import { rasteriseGlyphs } from "@andornaut/art-kit/build/fonts";
-import { buildBitmapFontFromGlyphs, type GlyphKerning } from "@andornaut/art-kit/build/glyphAtlas";
 import {
-  channel,
-  fill,
-  filledImage,
-  resizeNearest,
-  type Rgba,
-} from "@andornaut/art-kit/build/raster";
+  buildBitmapFontFromGlyphs,
+  type GlyphAtlas,
+  type GlyphKerning,
+} from "@andornaut/art-kit/build/glyphAtlas";
+import { fill, filledImage, resizeNearest, type Rgba } from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { LETTERS, word, wordSize } from "./fx.ts";
@@ -90,7 +93,7 @@ interface Glyph {
   yoffset: number;
 }
 
-export type Glyphs = ReadonlyMap<string, Glyph>;
+type Glyphs = ReadonlyMap<string, Glyph>;
 
 // The TrueType fonts by key: face, file and pixel size.
 const FONTS: ReadonlyMap<string, readonly [face: string, path: string, size: number]> = new Map([
@@ -544,89 +547,73 @@ function glyphs(
   return { ascent, descent: font.descent, glyphs: out };
 }
 
-// font-title's glyphs, for text baked into UI art.
-export function titleGlyphs(): Map<string, Glyph> {
-  const [, path, size] = FONTS.get("font-title")!;
-  return glyphs(path, size).glyphs;
-}
-
-// The pen's advance over text.
-export function textWidth(gl: Glyphs, text: string): number {
-  return [...text].reduce((sum, ch) => sum + glyph(gl, ch).xadvance, 0);
-}
-
-function glyph(gl: Glyphs, ch: string): Glyph {
-  const g = gl.get(ch);
-  if (!g) {
-    throw new RangeError(`No glyph for ${ch}`);
-  }
-  return g;
-}
-
-// text's glyphs filled with rgba into image through their ink, from pen column x, each glyph's yoffset
-// below row y; returns the pen's column after the text.
-export function drawText(
-  { glyphs: gl, rgba }: { glyphs: Glyphs; rgba: Rgba },
-  text: string,
-  x: number,
-  y: number,
-  image: RgbaImage,
-): number {
-  let pen = x;
-  for (const ch of text) {
-    const g = glyph(gl, ch);
-    if (g.image) {
-      fill(
-        {
-          mask: channel(3, g.image),
-          rect: {
-            height: g.image.height,
-            width: g.image.width,
-            x: pen + g.xoffset,
-            y: y + g.yoffset,
-          },
-        },
-        rgba,
-        image,
-      );
-    }
-    pen += g.xadvance;
-  }
-  return pen;
-}
-
 // ---------- writing ----------
 
-function writeFont(
-  {
-    base,
-    face,
-    kerns = [],
-    lineHeight,
-    size,
-  }: {
-    base: number;
-    face: string;
-    kerns?: readonly (readonly [string, string, number])[];
-    lineHeight: number;
-    size: number;
-  },
+interface FontMetrics {
+  base: number;
+  face: string;
+  kerns?: readonly (readonly [string, string, number])[];
+  lineHeight: number;
+  size: number;
+}
+
+// The BMFont key of gl: its atlas image and XML.
+function bitmapFont(
+  { base, face, kerns = [], lineHeight, size }: FontMetrics,
   key: string,
   gl: Glyphs,
-): void {
+): GlyphAtlas {
   const code = (ch: string): number => ch.codePointAt(0)!;
   const kernings: GlyphKerning[] = kerns.map(([a, b, amount]) => ({
     amount,
     first: code(a),
     second: code(b),
   }));
-  const font = buildBitmapFontFromGlyphs(
+  return buildBitmapFontFromGlyphs(
     { atlasWidth: ATLAS_W, base, face, kernings, key, lineHeight, padding: 1, size },
     gl,
   );
+}
+
+function writeFont(metrics: FontMetrics, key: string, gl: Glyphs): void {
+  const font = bitmapFont(metrics, key, gl);
   mkdirSync("public/art/fonts", { recursive: true });
   writeFileSync(`public/art/fonts/${key}.png`, savePng(font.image));
   writeFileSync(`public/art/fonts/${key}.fnt`, font.xml);
+}
+
+// The TrueType font at path and size as the game's glyphs, with its BMFont metrics.
+function trueTypeFont(
+  path: string,
+  size: number,
+): { glyphs: Map<string, Glyph>; metrics: Omit<FontMetrics, "face"> } {
+  const { ascent, descent, glyphs: gl } = glyphs(path, size);
+  const metrics = {
+    base: ascent + (BASE_DROP.get(path) ?? 0),
+    kerns: KERNS.get(path) ?? [],
+    lineHeight: ascent + descent + 1,
+    size,
+  };
+  return { glyphs: gl, metrics };
+}
+
+// A BMFont as the game loads it: its parsed XML and its atlas, for art's bitmapFont text.
+export interface TextFont {
+  atlas: RgbaImage;
+  font: BitmapFont;
+}
+
+// key's BMFont, one of FONTS, as the build writes it.
+function textFont(key: string): TextFont {
+  const [face, path, size] = FONTS.get(key)!;
+  const { glyphs: gl, metrics } = trueTypeFont(path, size);
+  const { image, xml } = bitmapFont({ ...metrics, face }, key, gl);
+  return { atlas: image, font: readBitmapFont(xml) };
+}
+
+// font-title, for text baked into UI art.
+export function titleFont(): TextFont {
+  return textFont("font-title");
 }
 
 // ---------- the web fonts ----------
@@ -649,13 +636,7 @@ function oflNotice(path: string): Pick<PixelFont, "copyright" | "licence"> {
 
 function build(): void {
   for (const [key, [face, path, size]] of FONTS) {
-    const { ascent, descent, glyphs: gl } = glyphs(path, size);
-    const metrics = {
-      base: ascent + (BASE_DROP.get(path) ?? 0),
-      kerns: KERNS.get(path) ?? [],
-      lineHeight: ascent + descent + 1,
-      size,
-    };
+    const { glyphs: gl, metrics } = trueTypeFont(path, size);
     writeFont({ ...metrics, face }, key, gl);
     const family = WEB_FAMILIES.get(key)!;
     writeFileSync(
@@ -704,11 +685,12 @@ function preview(out: string, scale = 3): void {
     26 + 14 * samples.length * FONTS.size + 20 * display.length * DISPLAY.size,
   );
   let y = 4;
-  for (const [, path, size] of FONTS.values()) {
-    const gl = glyphs(path, size).glyphs;
+  for (const key of FONTS.keys()) {
+    const { atlas, font } = textFont(key);
+    const missing = { absent: "reject", fallback: "?".codePointAt(0)! } as const;
     for (const s of samples) {
-      const text = [...s].map((ch) => (gl.has(ch) ? ch : "?")).join("");
-      drawText({ glyphs: gl, rgba: [234, 212, 170, 255] }, text, 4, y, sheet);
+      const options = { at: { x: 4, y }, atlas, font, lineSpacing: 0, missing };
+      drawBitmapText({ ...options, tint: [234, 212, 170] }, s, sheet);
       y += 12;
     }
     y += 6;
