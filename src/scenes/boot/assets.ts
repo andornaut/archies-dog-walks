@@ -1,12 +1,12 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { createSheetAnimations } from "@andornaut/game-kit/runtime/art/phaser/sheetAnimations";
 import type { LoadFailure } from "@andornaut/game-kit/runtime/load/phaser/watchLoader";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { GameObjects, type Scene, Scenes } from "phaser";
 
 import { artUrl } from "../../assets/files/index.ts";
 import {
-  animationSpecs,
-  type AsepriteSheet,
+  asepriteSheet,
   type AssetManifest,
   DOG_FRAME_SIDES,
   dogFaceKey,
@@ -187,12 +187,11 @@ export function registerBootSprite(scene: Scene, { anchor, key }: SpriteAsset): 
     return;
   }
   try {
-    const sheet = scene.cache.json.get(key) as AsepriteSheet;
-    for (const spec of animationSpecs(key, sheet)) {
-      const frames = spec.frames.map(({ duration, frame }) => ({ duration, frame, key }));
-      const duration = frames.reduce((sum, frame) => sum + frame.duration, 0);
-      scene.anims.create({ duration, frames, key: spec.key, repeat: -1 });
-    }
+    createSheetAnimations(
+      scene.anims,
+      { duration: "total", once: [], textureKey: key },
+      asepriteSheet(key, scene.cache.json.get(key)),
+    );
     measureSprite(scene, key, anchor);
   } catch (error) {
     console.warn(`Sprite ${key} has no usable animations.`, error);

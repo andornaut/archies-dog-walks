@@ -1,6 +1,6 @@
 // The public entry of src/assets/: modules outside it import only this file.
 export { type ArtFileMap, artFileUrl } from "./artUrl.ts";
-export { animationSpecs, type AsepriteSheet } from "./asepriteAnimations.ts";
+export { animationSpecs, asepriteSheet } from "./asepriteAnimations.ts";
 export {
   ATLAS_GROUPS,
   type AtlasGroup,

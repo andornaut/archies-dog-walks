@@ -2,6 +2,7 @@ import {
   type AnimationSpec,
   animationSpecs as sheetAnimations,
   ASEPRITE_DIRECTIONS,
+  type AsepriteSheet,
 } from "@andornaut/game-kit/runtime/art/aseprite";
 import * as v from "valibot";
 
@@ -39,23 +40,26 @@ const hashFrames = v.pipe(
   ),
 );
 
+// The parts of an Aseprite "hash" JSON export the kit's art/aseprite reads.
 const sheetSchema = record({
   frames: hashFrames,
   meta: record({ frameTags: v.optional(v.array(tagSchema, "must be an array")) }),
 });
 
-// The parts of an Aseprite "hash" JSON export the animation builder reads, validated: the kit's
-// art/aseprite builds the animations from them.
-export type AsepriteSheet = v.InferOutput<typeof sheetSchema>;
+// The export json of the texture textureKey, validated as the kit's art/aseprite reads it.
+// Throws, naming the texture, on json that is not an Aseprite hash export.
+export function asepriteSheet(textureKey: string, json: unknown): AsepriteSheet {
+  const sheet = parseOrThrow(`${textureKey} sheet`, sheetSchema, json);
+  return { frames: sheet.frames, meta: { frameTags: sheet.meta.frameTags ?? [] } };
+}
 
 // Each tag's animation in the export json of the texture textureKey, keyed by the kit's
 // animationKey. Throws, naming the texture, on json that is not an Aseprite hash export or a tag
 // that names a frame the export lacks.
 export function animationSpecs(textureKey: string, json: unknown): AnimationSpec[] {
-  const sheet = parseOrThrow(`${textureKey} sheet`, sheetSchema, json);
+  const sheet = asepriteSheet(textureKey, json);
   try {
-    const frameTags = sheet.meta.frameTags ?? [];
-    return sheetAnimations(textureKey, { frames: sheet.frames, meta: { frameTags } });
+    return sheetAnimations(textureKey, sheet);
   } catch (error) {
     throw new Error(`${textureKey}: ${(error as Error).message}`, { cause: error });
   }
