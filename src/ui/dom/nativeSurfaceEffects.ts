@@ -1,5 +1,6 @@
 import type { Point } from "@andornaut/game-kit/runtime/rect";
 import { stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
+import { cssImageUrls } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
 import {
@@ -172,19 +173,6 @@ export function bindDialogKeys(
 }
 
 // The art URLs every element in root draws as a background image, so its reveal waits for them.
-export function artUrls(root: HTMLElement): Set<string> {
-  const view = root.ownerDocument.defaultView;
-  const urls = new Set<string>();
-  const visit = (element: HTMLElement) => {
-    const background =
-      view?.getComputedStyle?.(element).backgroundImage ?? element.style.backgroundImage ?? "";
-    for (const match of background.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
-      urls.add(match[1]!);
-    }
-    for (const child of element.children) {
-      visit(child as HTMLElement);
-    }
-  };
-  visit(root);
-  return urls;
+export function artUrls(root: HTMLElement): string[] {
+  return cssImageUrls({}, root).map(({ url }) => url);
 }
