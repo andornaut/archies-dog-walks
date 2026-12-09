@@ -98,6 +98,7 @@ import {
   type Rgba,
 } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { type Random, seededRandom } from "@andornaut/game-kit/runtime/random";
 
 import * as bd from "./backdrops.ts";
 import { sign } from "./fonts.ts";
@@ -131,7 +132,6 @@ import {
   key,
   LOGO_H,
   LOGO_W,
-  rand,
   rect,
   rgba,
   scope,
@@ -197,7 +197,7 @@ export function planks(
   step: number,
   { seed = 1, vertical = false }: { seed?: number; vertical?: boolean } = {},
 ): void {
-  const r = rand(seed);
+  const r = seededRandom(seed);
   cv.fill(x, y, w, h, "dbrown");
   const [span, run] = vertical ? [w, h] : [h, w];
   for (let b = 0; b < span; b += step) {
@@ -862,7 +862,7 @@ function end(): Canvas {
     ],
     "mauve",
   );
-  const r = rand(17);
+  const r = seededRandom(17);
   for (const [x, w, h] of [
     [30, 14, 56],
     [96, 18, 70],
@@ -1053,7 +1053,7 @@ function afterDark(img: RgbaImage, steps = 2): RgbaImage {
 }
 
 // n single specks in lgrey and slate between rows top and bottom.
-function stars(cv: Canvas, r: () => number, top: number, bottom: number, n: number): void {
+function stars(cv: Canvas, r: Random, top: number, bottom: number, n: number): void {
   for (let i = 0; i < n; i++) {
     const x = Math.trunc(r() * W);
     const y = top + Math.trunc(r() * (bottom - top));
@@ -1073,7 +1073,7 @@ function towerBlock(
 ): void {
   cv.fill(x, top, w, YARD_FOOT - top, wall);
   cv.fill(x + 3, top - 3, w - 6, 3, wall);
-  const r = rand(seed);
+  const r = seededRandom(seed);
   for (let wy = top + 4; wy < SKY_FOOT; wy += 5) {
     for (let wx = x + 3; wx < x + w - 4; wx += 4) {
       if (r() < 0.22) {
@@ -1287,7 +1287,7 @@ function ttcStop(cv: Canvas, x: number, foot: number): void {
 
 function loading(): Canvas {
   const cv = new Canvas(W, H);
-  const r = rand(13);
+  const r = seededRandom(13);
   // the night sky in bands, navy down to a mauve glow over the city, stars and a crescent moon in the
   // navy band
   const rows = bd.bands(cv, 0, SKY_FOOT, NIGHT_SKY);

@@ -27,15 +27,6 @@ export const scope: DrawingScope = {
   Grid: (w = 32, h = 32) => new Grid(w, h),
 };
 
-// A small deterministic generator, so a rebuild draws the same specks.
-export function rand(seed: number): () => number {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
 // A canvas with a transparent background, for the logo and the pasted strips. A build saves it as
 // an RGBA PNG; a Canvas as an RGB one.
 export class Clear extends Canvas {
