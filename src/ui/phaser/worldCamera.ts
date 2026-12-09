@@ -1,9 +1,9 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
-import { readCameraFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { readCameraFit, topCentredViewport } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Cameras, Scene } from "phaser";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
-import { deviceFitOwned, worldViewport } from "../index.ts";
+import { deviceFitOwned } from "../index.ts";
 
 const views = new WeakMap<Cameras.Scene2D.Camera, Rect>();
 
@@ -25,7 +25,7 @@ export function fitWorldCamera(scene: Scene, camera: Cameras.Scene2D.Camera): vo
     return;
   }
   const fit = readCameraFit(SCREEN_CONFIG, scene.scale);
-  const viewport = worldViewport(fit);
+  const viewport = topCentredViewport(fit);
   const rect = views.get(camera) ?? { ...SCREEN_CONFIG, x: 0, y: 0 };
   camera
     .setViewport(

@@ -2,12 +2,13 @@ import {
   MAX_RENDER_SCALE,
   readCameraFit,
   renderScale,
+  topCentredViewport,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_CONFIG } from "../data/screen.ts";
 import { deviceX, domScale } from "./domScale.ts";
-import { logicalWorldPoint, shownWorldRect, worldViewBox, worldViewport } from "./worldFit.ts";
+import { logicalWorldPoint, shownWorldRect, worldViewBox } from "./worldFit.ts";
 
 describe("the world's logical view inside a device-resolution canvas", () => {
   it.each([
@@ -23,7 +24,7 @@ describe("the world's logical view inside a device-resolution canvas", () => {
         zoom: 1 / r,
       };
       const fit = readCameraFit(SCREEN_CONFIG, scale);
-      const viewport = worldViewport(fit);
+      const viewport = topCentredViewport(fit);
       const screen = { x: SCREEN_CONFIG.width / 2, y: 508 };
       const backing = {
         x: viewport.x + screen.x * fit.zoom,

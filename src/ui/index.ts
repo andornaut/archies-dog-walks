@@ -151,10 +151,8 @@ export {
 } from "./topSection.ts";
 export {
   deviceFitOwned,
-  logicalBackingBounds,
   logicalWorldPoint,
   ownDeviceFit,
   shownWorldRect,
   worldViewBox,
-  worldViewport,
 } from "./worldFit.ts";

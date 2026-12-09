@@ -3,6 +3,7 @@ import {
   type CameraFitScale,
   readCameraFit,
   type RenderFit,
+  topCentredViewport,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import { SCREEN_CONFIG } from "../data/index.ts";
@@ -19,35 +20,18 @@ export function deviceFitOwned(scale: object): boolean {
   return installed.has(scale);
 }
 
-// The logical screen stays top-aligned and horizontally centred in the native backing.
-export function worldViewport(fit: RenderFit): Rect {
-  return {
-    height: fit.view.height,
-    width: fit.view.width,
-    x: Math.floor((fit.backing.width - fit.view.width) / 2),
-    y: 0,
-  };
-}
-
+// A backing point in logical screen pixels: the screen stays top-aligned and horizontally
+// centred in the native backing (topCentredViewport).
 export function logicalWorldPoint(fit: RenderFit, point: Point): Point {
-  const view = worldViewport(fit);
+  const view = topCentredViewport(fit);
   return { x: (point.x - view.x) / fit.zoom, y: (point.y - view.y) / fit.zoom };
-}
-
-// The canvas letterbox belongs to the backing, outside the logical game viewport.
-export function logicalBackingBounds(fit: RenderFit): Rect {
-  return {
-    ...logicalWorldPoint(fit, { x: 0, y: 0 }),
-    height: fit.backing.height / fit.zoom,
-    width: fit.backing.width / fit.zoom,
-  };
 }
 
 // The HTML layer uses the camera's actual logical view, excluding the native canvas's bars.
 // box is the unturned canvas layout rect relative to the page body, supplied by the UI layer.
 export function worldViewBox(scale: CameraFitScale, box: Rect): Rect {
   const fit = readCameraFit(SCREEN_CONFIG, scale);
-  const view = worldViewport(fit);
+  const view = topCentredViewport(fit);
   return {
     height: (view.height * box.height) / fit.backing.height,
     width: (view.width * box.width) / fit.backing.width,
