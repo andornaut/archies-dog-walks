@@ -106,24 +106,6 @@ it.each([
   view.stop();
 });
 
-it("reads the live hold time when a press begins", () => {
-  const { tuning } = gameData;
-  const seconds = { ...tuning.seconds, holdSeconds: 2 * tuning.seconds.holdSeconds };
-  Object.assign(gameData, { tuning: { ...tuning, seconds } });
-  try {
-    const view = fixture();
-    view.down();
-    vi.advanceTimersByTime(duration);
-    expect(view.activate).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(duration);
-    expect(view.activate).toHaveBeenCalledOnce();
-    view.release();
-    view.stop();
-  } finally {
-    Object.assign(gameData, { tuning });
-  }
-});
-
 it("does not dispatch an old panel action after modal ownership or foreground is lost", () => {
   const view = fixture();
   view.down();

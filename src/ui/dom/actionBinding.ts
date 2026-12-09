@@ -431,6 +431,8 @@ export function bindGameActionHolds(
   if (roots.has(root)) {
     throw new Error("An input root must have one action dispatcher");
   }
+  // One hold duration per root, read when the root is bound.
+  const { holdMs } = holdRule(gameData.tuning, 0);
   const owner: InputRoot = {
     accepts: () => context.acceptsClick?.() ?? context.guard.gate.accepts(),
     foregroundGuard: context.foregroundGuard ?? context.guard,
@@ -481,7 +483,7 @@ export function bindGameActionHolds(
                 ...action,
                 activate: () => dispatch(action.activate),
                 ...(action.hold === undefined ? {} : { hold: () => dispatch(action.hold!) }),
-                rule: holdRule(gameData.tuning, TILE_SLOP_PX * context.unit()),
+                rule: { holdMs, slopPx: TILE_SLOP_PX * context.unit() },
               };
             }
             const action = actions.get(element);
@@ -515,7 +517,7 @@ export function bindGameActionHolds(
                 available: () => actionAvailable(action, control),
                 element,
                 ...(override === undefined ? {} : { hold: () => dispatch(override) }),
-                rule: holdRule(gameData.tuning, TILE_SLOP_PX * context.unit()),
+                rule: { holdMs, slopPx: TILE_SLOP_PX * context.unit() },
               };
             }
             if (element.tagName?.toLowerCase() === "button" || element === root) {
