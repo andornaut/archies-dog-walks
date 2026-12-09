@@ -15,6 +15,7 @@ import {
 import {
   createLaunch,
   createLaunchFailureState,
+  createReplayState,
   type LaunchFailureSnapshot,
   prepareBrowserLaunch,
   type RequiredUpdateState,
@@ -47,19 +48,18 @@ export const BOOT_READS_SHARE = 0.95;
 let launch: ReturnType<typeof createLaunch> | undefined;
 let booted = false;
 // Why this launch plays from the network, where the device could not install the game.
-let networkPlay: NetworkPlayNotice["reason"] | undefined;
-// The update a newer save requires, from the first report on; undefined while none is required.
-let required: RequiredUpdateState | undefined;
+const networkPlay = createReplayState<NetworkPlayNotice>();
+// The update a newer save requires, from the first report on; none while none is required. Each
+// report goes to the loading line (reportRequiredUpdate) and fires PHONE_EVENTS.requiredUpdate.
+const required = createReplayState<RequiredUpdateState>();
+required.subscribe((state) => {
+  reportRequiredUpdate(state);
+  dispatchPhoneEvent(window, PHONE_EVENTS.requiredUpdate);
+});
 // The staged update Update now offers, until the player dismisses it.
 let offer: UpdateOffer | undefined;
 let accepting: ProgressHandle | undefined;
 let acceptFailed = false;
-
-function reportRequired(state: RequiredUpdateState): void {
-  required = state;
-  reportRequiredUpdate(state);
-  dispatchPhoneEvent(window, PHONE_EVENTS.requiredUpdate);
-}
 
 function changedOffer(): void {
   dispatchPhoneEvent(window, PHONE_EVENTS.updateReady);
@@ -96,11 +96,9 @@ export function startLaunch(
   });
   const started = createLaunch(prepared.context, {
     onFailure: failures.reportFailure,
-    onNetworkPlay: ({ reason }) => {
-      networkPlay = reason;
-    },
+    onNetworkPlay: (notice) => networkPlay.report(notice),
     onProgress: reportLaunchProgress,
-    onRequireNewer: reportRequired,
+    onRequireNewer: (state) => required.report(state),
     onUpdateReady: (next) => {
       offer = next;
       acceptFailed = false;
@@ -145,7 +143,7 @@ function bootProgress(done: number, total: number): void {
 // Why this launch plays from the network rather than an installed build, or undefined when it
 // installed (or had no launch to install with).
 export function networkPlayReason(): NetworkPlayNotice["reason"] | undefined {
-  return networkPlay;
+  return networkPlay.current()?.reason;
 }
 
 // Whether boot has handed over to the first screen.
@@ -195,15 +193,15 @@ export function bootLoad(after: { begin(): ProgressHandle }): { begin(): Progres
 export function requireNewer(): void {
   if (launch !== undefined) {
     launch.requireNewer();
-  } else if (required === undefined) {
-    reportRequired("unavailable");
+  } else if (required.current() === undefined) {
+    required.report("unavailable");
   }
 }
 
 // The update a newer save requires, or undefined while none is. While one is, the save stays as
 // stored and Start and walks stay closed. PHONE_EVENTS.requiredUpdate fires on each change.
 export function requiredUpdate(): RequiredUpdateState | undefined {
-  return required;
+  return required.current();
 }
 
 // Whether Update now is offered: a staged update finished downloading this session and the
@@ -227,7 +225,7 @@ export function updateAcceptanceFailed(): boolean {
 // download. An obsolete accepted offer closes only its own prompt; other failures keep retry.
 export function acceptUpdate(save: () => Promise<void>): void {
   const current = offer;
-  if (current === undefined || accepting !== undefined || required !== undefined) {
+  if (current === undefined || accepting !== undefined || required.current() !== undefined) {
     return;
   }
   accepting = acceptedUpdateProgress.begin();

@@ -16,7 +16,7 @@ const kit = vi.hoisted(() => ({
   run: vi.fn(),
 }));
 
-// The launch is faked; its failure state is the kit's own.
+// The launch is faked; its failure and notice states are the kit's own.
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal) => ({
   createLaunch: (_context: unknown, options: LaunchOptions) => {
     kit.options = options;
@@ -28,6 +28,7 @@ vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal)
     };
   },
   createLaunchFailureState: (await importOriginal<KitLaunch>()).createLaunchFailureState,
+  createReplayState: (await importOriginal<KitLaunch>()).createReplayState,
   prepareBrowserLaunch: kit.prepare,
 }));
 
