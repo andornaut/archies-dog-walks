@@ -353,6 +353,9 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
   });
   const ownerContent = doc.createElement("div");
   ownerContent.className = "adw-framed";
+  // The rows end at their content height, which the layout takes from ink: a text line's box
+  // runs past its last ink row, and would otherwise make rows that fit overflow.
+  ownerContent.style.overflow = "hidden";
   ownerContent.append(...ownerParts.map(({ element }) => element));
   viewport.append(ownerContent);
   // Game Kit marks the rows while they overflow: the focus ring inside their edge.

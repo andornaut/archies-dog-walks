@@ -299,6 +299,8 @@ it("scrolls all owner art, names and quotes together while results chrome and Ba
   Object.assign(viewport, { clientHeight: 100, scrollHeight: 155 });
   viewport.ownerDocument.defaultView.fire("resize");
   const content = viewport.children[0]!;
+  // Clipped to the laid-out rows, so a text line's box past its ink adds no overflow.
+  expect(content.style.overflow).toBe("hidden");
   const ownerNames = [gameData.dogs.kilo, gameData.dogs.penny, gameData.dogs.sequoia].map(
     (dog) => dog.owner.name,
   );
