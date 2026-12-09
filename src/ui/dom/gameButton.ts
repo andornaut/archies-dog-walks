@@ -17,6 +17,11 @@ import {
   type FormRowOptions,
   type FormRowView,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import {
+  createNavigationButton,
+  type NavigationButtonOptions,
+  type NavigationButtonView,
+} from "@andornaut/game-kit/runtime/web/ui/dom/navigationControl";
 
 import { gameData } from "../../data/index.ts";
 import { holdRule, TILE_SLOP_PX } from "../../input/index.ts";
@@ -72,11 +77,14 @@ function registered<View extends Parameters<typeof registerGameButton>[0] & { di
   };
 }
 
-// The game supplies its skin and placement; the kit owns construction and native activation.
-export function createGameButton(document: Document, options: GameButtonOptions): ButtonView {
+// The game's skin, admission and registration around a Kit button that create builds.
+function gameButton<View extends ButtonView>(
+  create: (options: Omit<ButtonOptions, "content">) => View,
+  options: Omit<GameButtonOptions, "content">,
+): View {
   const { pressFeedback, skin, ...button } = options;
   const standard = skin !== "authored";
-  const view: ButtonView = createButton(document, {
+  const view: View = create({
     ...button,
     ...(pressFeedback === "owned" || (pressFeedback === undefined && standard)
       ? { pressFeedback: "owned" as const }
@@ -106,6 +114,21 @@ export function createGameButton(document: Document, options: GameButtonOptions)
     ...admitted(() => view, options),
   });
   return registered(view);
+}
+
+// The game supplies its skin and placement; the kit owns construction and native activation.
+export function createGameButton(document: Document, options: GameButtonOptions): ButtonView {
+  const { content, ...button } = options;
+  return gameButton((kit) => createButton(document, { ...kit, content }), button);
+}
+
+// The screen's entry control (Pause, Menu or Exit) as a game button with one look per mode.
+export function createGameNavigationButton(
+  document: Document,
+  options: Omit<GameButtonOptions, "content"> & Pick<NavigationButtonOptions, "looks" | "mode">,
+): NavigationButtonView {
+  const { looks, mode, ...button } = options;
+  return gameButton((kit) => createNavigationButton(document, { ...kit, looks, mode }), button);
 }
 
 // The Kit close control in the game's standard navigation skin: the skin, not closeButton.css,

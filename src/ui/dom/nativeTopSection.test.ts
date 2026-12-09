@@ -357,6 +357,13 @@ function glyphPaths(glyph: FakeElement) {
   return glyph.children.map((part) => part.getAttribute("d"));
 }
 
+// The glyph a button shows: a navigation button keeps every mode's glyph and hides the others.
+function shownGlyph(button: FakeElement) {
+  return button
+    .all()
+    .find((node) => node.tagName === "svg" && node.parentElement?.hasAttribute("hidden") !== true)!;
+}
+
 function expectedPaths(doc: FakeDocument, name: ControlGlyph) {
   return glyphPaths(createControlGlyph(doc as unknown as Document, name) as unknown as FakeElement);
 }
@@ -369,7 +376,7 @@ it("renders a decorative SVG Exit to the right of Menu through the shared contro
     labels.exit,
   ]);
   expect(buttons.map((button) => button.style.left)).toEqual(["224px", "270px", "314px"]);
-  const glyphs = buttons.map((button) => button.all().find((node) => node.tagName === "svg")!);
+  const glyphs = buttons.map(shownGlyph);
   const expected: ControlGlyph[] = ["sound-on", "menu", "exit"];
   expect(glyphs.map(glyphPaths)).toEqual(expected.map((glyph) => expectedPaths(doc, glyph)));
   for (const glyph of glyphs) {
@@ -403,7 +410,7 @@ it("renders a decorative SVG Exit to the right of Menu through the shared contro
 it("swaps the Sound and Pause glyphs in their existing buttons as state changes", () => {
   const { buttons, doc, view } = fixture(0, false, undefined, false, true);
   const [sound, pause] = buttons as [FakeElement, FakeElement];
-  const glyph = (button: FakeElement) => button.all().find((node) => node.tagName === "svg")!;
+  const glyph = shownGlyph;
   const soundOn = glyph(sound);
   const pauseGlyph = glyph(pause);
   expect(glyphPaths(soundOn)).toEqual(expectedPaths(doc, "sound-on"));

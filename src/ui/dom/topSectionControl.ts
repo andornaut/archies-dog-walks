@@ -4,6 +4,7 @@ import {
   type ControlGlyph,
   createControlGlyph,
 } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
+import type { NavigationMode } from "@andornaut/game-kit/runtime/web/ui/dom/navigationControl";
 
 import { BUTTON_SIZE } from "../../data/index.ts";
 import {
@@ -17,7 +18,7 @@ import {
 } from "../index.ts";
 import { containGameButtonClicks } from "./actionBinding.ts";
 import type { imageArt } from "./artElements.ts";
-import { createGameButton } from "./gameButton.ts";
+import { createGameButton, createGameNavigationButton } from "./gameButton.ts";
 import { placeBox, setBox } from "./pixelLine.ts";
 
 export interface NativeTopSectionPress {
@@ -57,18 +58,37 @@ export function createTopSectionControl(
 ) {
   const { image, inputBottom, label, menu, muted, origin, readScale, root } = context;
   const doc = root.ownerDocument;
-  const content = doc.createElement("span");
-  content.style.display = "contents";
   let startedAt: number | undefined;
   let clickAt: number | undefined;
   let via: NativeTopSectionPress["via"] = "keyboard";
-  const view = createGameButton(doc, {
+  const glyphIcon = (glyph: ControlGlyph) => {
+    const icon = createControlGlyph(doc, glyph);
+    // Its box follows the authored layout grid, whose snapped axes can differ by one pixel.
+    icon.setAttribute("preserveAspectRatio", "none");
+    return icon;
+  };
+  // Each glyph's box on the face, placed in whole layout pixels.
+  const glyphs: HTMLElement[] = [];
+  const glyphBox = (glyph: ControlGlyph) => {
+    const box = doc.createElement("span");
+    box.className = "adw-top-section-glyph";
+    box.append(glyphIcon(glyph));
+    glyphs.push(box);
+    return box;
+  };
+  const soundGlyph = (): ControlGlyph => (muted() ? "sound-off" : "sound-on");
+  // Pause shows Menu while the menu is its action; Menu and Exit have one look.
+  const entry = id === "mute" ? undefined : id;
+  const navigationMode = (): NavigationMode => (entry === "pause" && menu() ? "menu" : entry!);
+  // Sound swaps its one glyph; the navigation controls keep every mode's glyph and show one.
+  let drawnSound = id === "mute" ? soundGlyph() : undefined;
+  const sound = drawnSound === undefined ? undefined : glyphBox(drawnSound);
+  const settings = {
     appearance: {
       className: "adw-top-section-button",
       contentClassName: "adw-top-section-content",
       role: "navigation",
     },
-    content: { icon: content, kind: "icon", name: label(id) },
     getAction: () =>
       active()
         ? {
@@ -89,11 +109,31 @@ export function createTopSectionControl(
     // The Kit holds the pressed state while a pointer or Enter or Space press is down.
     pressFeedback: "owned",
     skin: "authored",
-  });
+  } as const;
+  const navigation =
+    entry === undefined
+      ? undefined
+      : createGameNavigationButton(doc, {
+          ...settings,
+          looks: Object.fromEntries(
+            (entry === "pause" ? (["menu", "pause"] as const) : [entry]).map((mode) => [
+              mode,
+              { glyph: glyphBox(mode), name: label(mode) },
+            ]),
+          ),
+          mode: navigationMode(),
+        });
+  const view =
+    navigation ??
+    createGameButton(doc, {
+      ...settings,
+      content: { icon: sound!, kind: "icon", name: label(id) },
+    });
   const button = view.element;
+  // The skin sits on the face under the glyph slot.
   const skin = doc.createElement("span");
   skin.className = "adw-top-section-skin";
-  content.append(skin);
+  view.face.prepend(skin);
   const faces = ["normal", "pressed"].map((tag) => {
     const art = image(`ui-icon-button-${tag}`);
     skin.append(art.element);
@@ -104,10 +144,6 @@ export function createTopSectionControl(
   const fill = doc.createElement("span");
   fill.className = "adw-framed adw-top-section-fill";
   skin.append(fill);
-  const glyphRoot = doc.createElement("span");
-  glyphRoot.className = "adw-top-section-glyph";
-  content.append(glyphRoot);
-  let drawnGlyph: ControlGlyph | undefined;
   const place = (scale: DomScale) => {
     const pressed = button.hasAttribute("data-ui-pressed");
     const bottom = inputBottom();
@@ -143,21 +179,13 @@ export function createTopSectionControl(
       x: face.x + TOP_BAR_FACE.fill.x,
       y: face.y + TOP_BAR_FACE.fill.y + (pressed ? BUTTON_SIZE.press : 0),
     });
-    const glyphRect = topBarGlyphRect(face, pressed);
-    const glyphBox = gridRect(scale, glyphRect);
-    setBox(glyphRoot, {
-      ...glyphBox,
-      left: glyphBox.left - gridX(scale, face.x),
-      top: glyphBox.top - gridY(scale, face.y),
-    });
-    const glyph =
-      id === "mute" ? (muted() ? "sound-off" : "sound-on") : id === "pause" && menu() ? "menu" : id;
-    if (glyph !== drawnGlyph) {
-      const icon = createControlGlyph(doc, glyph);
-      // This box follows the authored layout grid, whose snapped axes can differ by one pixel.
-      icon.setAttribute("preserveAspectRatio", "none");
-      glyphRoot.replaceChildren(icon);
-      drawnGlyph = glyph;
+    const glyphRect = gridRect(scale, topBarGlyphRect(face, pressed));
+    for (const glyph of glyphs) {
+      setBox(glyph, {
+        ...glyphRect,
+        left: glyphRect.left - gridX(scale, face.x),
+        top: glyphRect.top - gridY(scale, face.y),
+      });
     }
   };
   // The face, fill and glyph follow the Kit's pressed state, whichever press set it.
@@ -220,11 +248,12 @@ export function createTopSectionControl(
     }
   });
   const updateIcon = () => {
-    view.setContent({
-      icon: content,
-      kind: "icon",
-      name: label(id === "pause" && menu() ? "menu" : id),
-    });
+    if (navigation !== undefined) {
+      navigation.setMode(navigationMode());
+    } else if (soundGlyph() !== drawnSound) {
+      drawnSound = soundGlyph();
+      sound!.replaceChildren(glyphIcon(drawnSound));
+    }
     view.refresh();
     if (id === "mute") {
       button.setAttribute("aria-pressed", String(!muted()));
