@@ -5,7 +5,6 @@ export { actionLabelCapTop, raisedLabelCapTop } from "./buttonGeometry.ts";
 export { cardHeader, cardRowRects, type CardRowSpec } from "./cardRow.ts";
 export { centredInkOffsets } from "./centredInkBlock.ts";
 export { type CloseControl, closeControl, closeFace } from "./closeControl.ts";
-export { MODAL_BRIGHTNESS, MODAL_DARKNESS } from "./dimArt.ts";
 export { disabledArtKey, greyForDisabledTile, greysOnTile } from "./disabledArt.ts";
 export {
   artPixel,
