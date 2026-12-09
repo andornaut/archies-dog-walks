@@ -326,6 +326,8 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
     const at = focusables().indexOf(event.target as HTMLElement);
     input.onFocus?.(at === -1 ? undefined : at);
   });
+  // The dialog's key routing can ask before the lifecycle below exists; it owns no keys until then.
+  let ownsKeyboard = () => false;
   const stopKeys = bindDialogKeys(
     {
       accepts,
@@ -335,7 +337,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
           ? close
           : input.backControl,
       focusables,
-      ownsKeyboard: () => lifecycle.ownsKeyboard(),
+      ownsKeyboard: () => ownsKeyboard(),
     },
     dialog,
   );
@@ -436,6 +438,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
     },
     dialog,
   );
+  ownsKeyboard = () => lifecycle.ownsKeyboard();
   return {
     accepts,
     burst: (at) => addTapBurst(layer, at),

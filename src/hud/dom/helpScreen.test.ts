@@ -8,7 +8,7 @@ import { helpView } from "../../help/helpView.ts";
 import { MENU_TEXT_FIELDS } from "../../home/menuText.ts";
 import { bodyTextWidth } from "../../testing/bodyFont.ts";
 import { FakeDocument, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
-import { fakeKeyboard } from "../../testing/fakeKeyboard.ts";
+import { fakeKeyboard, keyboardOf } from "../../testing/fakeKeyboard.ts";
 import { gameFont } from "../../testing/fontInk.ts";
 import type { NativeGesture } from "../../ui/dom/modalLifecycle.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
@@ -31,9 +31,10 @@ function helpScreen(
   page: number,
   pressed: "close" | "next" | "previous" | undefined,
   gesture?: NativeGesture,
+  shared?: FakeDocument,
 ) {
-  const doc = new FakeDocument();
-  const { key } = fakeKeyboard(doc);
+  const doc = shared ?? new FakeDocument();
+  const { key } = shared === undefined ? fakeKeyboard(doc) : keyboardOf(doc);
   const { element, layer } = fakeLayer(doc, domScale(2, { height: 560, width: 360, x: 0, y: 0 }));
   const presses = [vi.fn(), vi.fn()];
   const close = vi.fn();
@@ -86,6 +87,17 @@ describe("the HTML help screen", () => {
     const page = nodes.find((node) => node.id === dialog?.getAttribute("aria-describedby"));
     const spoken = page?.all().filter((node) => node.className === "ui-visually-hidden");
     expect(spoken?.map(({ textContent }) => textContent)[0]).toBe(gameData.help[0]?.title);
+  });
+
+  it("opens over another page whose held Enter the router still owns", async () => {
+    const under = helpScreen(0, undefined);
+    await vi.waitFor(() => expect(under.shown.accepts()).toBe(true));
+    under.key(under.dialog!, "Tab");
+    under.key(under.dialog!, "Enter");
+    const over = helpScreen(1, undefined, undefined, under.doc);
+    expect(over.dialog?.hidden).toBe(false);
+    over.shown.destroy();
+    under.shown.destroy();
   });
 
   it("refuses Previous on the first page from a key with the panel buttons' cue", async () => {

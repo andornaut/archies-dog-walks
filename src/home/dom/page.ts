@@ -251,12 +251,14 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     const at = focusables().indexOf(event.target as HTMLElement);
     input.onFocus?.(at === -1 ? undefined : at);
   });
+  // The dialog's key routing can ask before the lifecycle below exists; it owns no keys until then.
+  let ownsKeyboard = () => false;
   const stopKeys = bindDialogKeys(
     {
       accepts: admits,
       dismissControl: () => back.element,
       focusables,
-      ownsKeyboard: () => (input.active?.() ?? true) && lifecycle.ownsKeyboard(),
+      ownsKeyboard: () => (input.active?.() ?? true) && ownsKeyboard(),
     },
     dialog,
   );
@@ -342,6 +344,7 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     },
     dialog,
   );
+  ownsKeyboard = () => lifecycle.ownsKeyboard();
   const stopUnderlay = followModalUnderlay(layer.input, root);
   return {
     accepts,

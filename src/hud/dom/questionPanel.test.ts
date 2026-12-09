@@ -163,6 +163,19 @@ describe("the HTML pause menu", () => {
     expect(presses[0]).toHaveBeenCalledOnce();
   });
 
+  it("opens over another dialog whose held Enter the router still owns", async () => {
+    const context = menuContext(true);
+    const under = menu(context);
+    await vi.waitFor(() => expect(under.shown.accepts()).toBe(true));
+    const { key } = keyboardOf(context.doc);
+    key(under.dialog, "Tab");
+    key(under.dialog, "Enter");
+    const over = menu(context);
+    expect(over.dialog.hidden).toBe(false);
+    over.shown.destroy();
+    under.shown.destroy();
+  });
+
   it("focuses itself, so no button shows a ring until Tab, then keeps Tab among its controls", () => {
     const { buttons, dialog, doc, shown } = menu(menuContext(true));
     expect(doc.activeElement).toBe(dialog);
