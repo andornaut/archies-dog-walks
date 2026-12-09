@@ -41,10 +41,6 @@ export type {
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 export type { RequiredUpdateState } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 
-// The share of boot's progress its loader's reads fill. The rest (registering the art, opening
-// the profile and drawing the first screen) completes when boot hands over (bootHandedOver).
-export const BOOT_READS_SHARE = 0.95;
-
 let launch: ReturnType<typeof createLaunch> | undefined;
 let booted = false;
 // Why this launch plays from the network, where the device could not install the game.
@@ -128,25 +124,13 @@ export function startLaunch(
     failure?.dispose();
     failure = undefined;
     if (result === "play") {
-      // Shows the launch's progress at once, carried across a first install's reload.
+      // Boot's reads count into the launch's value (bootLoad), which shows at once, carried
+      // across a first install's reload.
+      launchSink.bind((done, total) => started.bootProgress(done, total));
       started.bootProgress(0, 1);
     }
     return result;
   });
-}
-
-// Boot's progress through the launch's one value, done of total in any unit, until boot hands
-// over. Without a launch the boot's reads alone fill the line.
-function bootProgress(done: number, total: number): void {
-  if (booted) {
-    return;
-  }
-  booted = done >= total;
-  if (launch !== undefined) {
-    launch.bootProgress(done, total);
-  } else {
-    launchSink.report({ phase: booted ? "ready" : "booting", value: done / total });
-  }
 }
 
 // Why this launch plays from the network rather than an installed build, or undefined when it
@@ -168,31 +152,18 @@ export function requestGameUpdateCheck(): void {
   }
 }
 
-// Boot has drawn the first screen: the launch's line fills and fades.
+// Boot has drawn the first screen: the launch's line fills and fades, if boot's reads have not
+// already filled it.
 export function bootHandedOver(): void {
-  bootProgress(1, 1);
+  booted = true;
+  launch?.bootProgress(1, 1);
 }
 
-// The progress a loader watch reports while boot loads: its reads count toward the launch's
-// value (BOOT_READS_SHARE of boot) until boot hands over, and later waits, such as Start walk's,
-// show on after's line.
+// The progress a loader watch reports while boot loads: its reads fill the launch's value to 1
+// (the kit's launchProgressSink boot), or without a launch the launch's line directly, until boot
+// hands over, and later waits, such as Start walk's, show on after's line.
 export function bootLoad(after: { begin(): ProgressHandle }): { begin(): ProgressHandle } {
-  return {
-    begin() {
-      if (booted) {
-        return after.begin();
-      }
-      const reads: ProgressHandle = {
-        finish: () => bootProgress(BOOT_READS_SHARE, 1),
-        progress: (value) => {
-          if (value !== undefined) {
-            bootProgress(value * BOOT_READS_SHARE, 1);
-          }
-        },
-      };
-      return reads;
-    },
-  };
+  return { begin: () => (booted ? after.begin() : launchSink.boot.begin()) };
 }
 
 // A save or earned record from a newer version requires that version, whatever the player does:

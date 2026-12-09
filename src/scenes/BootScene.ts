@@ -64,11 +64,10 @@ const FRAME_BUDGET_MS = 8;
 const always = () => true;
 
 // Loads the manifests and fixed loading artwork, then every art file and sound behind the loading
-// screen, and processes sprites and metrics in frame-sized batches. Its reads count into the
-// launch's one progress value (bootLoad), which fills when the first screen shows
-// (bootHandedOver). Required native UI and font failures keep entry blocked behind the existing
-// loading error and explicit Retry. Optional world assets keep their placeholders and automatic
-// retry rounds.
+// screen, and processes sprites and metrics in frame-sized batches. Its reads fill the launch's
+// one progress value (bootLoad) before the first screen shows (bootHandedOver). Required native
+// UI and font failures keep entry blocked behind the existing loading error and explicit Retry.
+// Optional world assets keep their placeholders and automatic retry rounds.
 export class BootScene extends Scene {
   private manifest: AssetManifest = { fonts: [], images: [], sounds: [], sprites: [] };
   private walker: GameObjects.Sprite | undefined;

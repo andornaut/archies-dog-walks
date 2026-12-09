@@ -415,17 +415,18 @@ describe("Update now", () => {
 });
 
 describe("bootLoad", () => {
-  it("counts boot's reads into the launch's value until boot hands over", async () => {
+  it("counts boot's reads as the launch's whole boot share until boot hands over", async () => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
     kit.bootProgress.mockClear();
     const after = { begin: vi.fn(() => ({ finish: vi.fn(), progress: vi.fn() })) };
     const reads = launch.bootLoad(after).begin();
     reads.progress(0.5);
     reads.progress(undefined);
+    reads.progress(1);
     reads.finish();
     expect(kit.bootProgress.mock.calls).toEqual([
-      [0.5 * launch.BOOT_READS_SHARE, 1],
-      [launch.BOOT_READS_SHARE, 1],
+      [0.5, 1],
+      [1, 1],
     ]);
     expect(launch.bootFinished()).toBe(false);
     launch.bootHandedOver();
