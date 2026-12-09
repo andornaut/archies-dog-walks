@@ -1,4 +1,5 @@
 import {
+  GAME_BASE_DIRECTIVES,
   pageRules,
   pathMatches,
   servedPath,
@@ -16,7 +17,7 @@ import { describe, expect, it } from "vitest";
 
 import { CACHE_POLICY } from "../pwa/cachePolicy.ts";
 import { hashedArtFileName } from "../tools/hashedArt.ts";
-import { BASE_DIRECTIVES, FILE_RULES, PAGE_RULES } from "./securityPolicy.ts";
+import { FILE_RULES, PAGE_RULES } from "./securityPolicy.ts";
 
 describe("FILE_RULES", () => {
   // The headers the file rules and the kit's transport rules set on a path, as
@@ -90,7 +91,7 @@ describe("PAGE_RULES", () => {
   it("permits website analytics while keeping playable connections same-origin", () => {
     const paths = ["/", "/play/"];
     const pages = new Map(paths.map((path) => [path, { scriptHashes: [], styleHashes: [] }]));
-    const rules = pageRules(BASE_DIRECTIVES, PAGE_RULES, pages);
+    const rules = pageRules(GAME_BASE_DIRECTIVES, PAGE_RULES, pages);
     for (const path of paths) {
       const rule = rules.find((each) => pathMatches(each.path, path));
       const policy = rule?.headers.find(([name]) => name === "Content-Security-Policy")?.[1] ?? "";
@@ -115,7 +116,7 @@ describe("PAGE_RULES", () => {
   // script adds is blocked, so the build must ship none.
   it.each(["/", "/play/"])("lets %s load styles from files and hashes alone", (path) => {
     const pages = new Map([[path, { scriptHashes: [], styleHashes: ["'sha256-AAAA'"] }]]);
-    const rule = pageRules(BASE_DIRECTIVES, PAGE_RULES, pages).find((each) =>
+    const rule = pageRules(GAME_BASE_DIRECTIVES, PAGE_RULES, pages).find((each) =>
       pathMatches(each.path, path),
     );
     const policy = rule?.headers.find(([name]) => name === "Content-Security-Policy")?.[1] ?? "";

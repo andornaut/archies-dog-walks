@@ -54,25 +54,6 @@ export const FILE_RULES = [
   },
 ] as const;
 
-// Every page's policy before its rule's sources and hashes are added. Phaser loads images
-// through blob: URLs and its default textures as data: URIs. Analytics sources belong only to
-// website pages; the playable game allows no external scripts or reporting endpoints.
-export const BASE_DIRECTIVES: Directives = {
-  "base-uri": ["'self'"],
-  "connect-src": ["'self'"],
-  "default-src": ["'self'"],
-  "font-src": ["'self'"],
-  "form-action": ["'self'"],
-  "frame-ancestors": ["'none'"],
-  "img-src": ["'self'", "data:", "blob:"],
-  "manifest-src": ["'self'"],
-  "media-src": ["'self'", "blob:"],
-  "object-src": ["'none'"],
-  "script-src": ["'self'"],
-  "style-src": ["'self'"],
-  "worker-src": ["'self'"],
-};
-
 const WEBSITE_ANALYTICS: Directives = {
   "connect-src": ["https://cloudflareinsights.com"],
   "script-src": ["https://static.cloudflareinsights.com"],
