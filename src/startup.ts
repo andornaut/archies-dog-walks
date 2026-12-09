@@ -42,6 +42,13 @@ const progress = createLayeredProgress(globalThis, LOADING_TIMING, {
   background: startup,
   foreground: launchProgress,
 });
+// Module startup's operation ends once the launch's run takes over, so the run's fade ends on
+// the layers beneath rather than on startup's travelling segment.
+launchProgress.subscribe(({ active }) => {
+  if (active) {
+    startupLoad.finish();
+  }
+});
 // The one page-lifetime loading bar (the kit's mountTopProgressBar), mounted outside the turned
 // body so it stays on the physical viewport's top. Only its width scales, to the viewport's.
 // Three CSS rows carry the fill colours with no border taking their rows. main.css stacks it.
