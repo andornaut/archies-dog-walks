@@ -1,4 +1,5 @@
 import { SECONDS_EPSILON } from "@andornaut/game-kit/runtime/clock/fixedStep";
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import { chance, type Random } from "@andornaut/game-kit/runtime/random";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 
@@ -126,7 +127,7 @@ export function stepDebuffMovement(
     const { interval } = profile;
     return interval.kind === "fixed"
       ? interval.seconds
-      : interval.min + (interval.max - interval.min) * random();
+      : lerp(interval.min, interval.max, random());
   };
   const current =
     clock?.debuff === profile.debuff

@@ -1,3 +1,4 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import { cellHashSum } from "@andornaut/game-kit/runtime/random";
 import * as v from "valibot";
 
@@ -443,9 +444,9 @@ export function roughPatches(block: number): RoughPatch[] {
   return Array.from({ length: PATCHES_PER_BLOCK }, (_, i) => {
     const side = noise(block, 3 * i) < 0.5 ? -1 : 1;
     return {
-      rx: 30 + 60 * noise(i, block + 7),
-      rz: 50 + (ROUGH_PATCH_REACH - 50) * noise(block + 11, i),
-      x: side * (ROAD_HALF + 30 + 730 * noise(block, 3 * i + 1)),
+      rx: lerp(30, 90, noise(i, block + 7)),
+      rz: lerp(50, ROUGH_PATCH_REACH, noise(block + 11, i)),
+      x: side * lerp(ROAD_HALF + 30, ROAD_HALF + 760, noise(block, 3 * i + 1)),
       z: (block + noise(block, 3 * i + 2)) * ROUGH_PATCH_BLOCK,
     };
   });
