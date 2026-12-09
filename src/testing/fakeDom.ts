@@ -417,6 +417,8 @@ export class FakeDocument extends FakeTarget {
   moves = 0;
   // Timers never fire: a test sees what a timer would undo still in place.
   readonly body = this.createElement("body");
+  // Where the Kit's root-free hold dispatcher listens; fake events never propagate to it.
+  readonly documentElement = this.createElement("html");
   hidden = false;
   readonly defaultView = Object.assign(new FakeTarget(), {
     Element: FakeElement,
