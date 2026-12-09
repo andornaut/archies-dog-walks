@@ -2,7 +2,11 @@ import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
-import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
+import {
+  INSTALL_STEPS_TEXT,
+  type InstallStepsGlyph,
+  installStepsGlyph,
+} from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 
 import type { MenuText } from "../data/index.ts";
 import { MENU_TEXT } from "../data/menuText.ts";
@@ -119,13 +123,18 @@ export const SETTING_ROWS: readonly SettingsRow[] = [
 ];
 export const INSTALL_ICON = "icon-install-panel";
 
-// The button the install steps start from, drawn before them: the three-dot menu of Chrome or
-// Firefox for Android, or Safari's Share. Other kinds draw none.
-export const STEPS_ICONS: Readonly<Partial<Record<InstallStepsKind, string>>> = {
-  chromiumAndroid: "icon-browser-menu",
-  firefoxAndroid: "icon-browser-menu",
-  ios: "icon-share",
+// The art for each glyph Game Kit's installStepsGlyph names for the control a kind's install
+// steps start from, drawn before them: the browser's menu or Safari's Share. The address bar's
+// install glyph has no art, so those steps draw none.
+export const STEPS_GLYPH_ICONS: Readonly<Partial<Record<InstallStepsGlyph, string>>> = {
+  menu: "icon-browser-menu",
+  share: "icon-share",
 };
+
+function stepsIcon(kind: InstallStepsKind): string | undefined {
+  const glyph = installStepsGlyph(kind);
+  return glyph === undefined ? undefined : STEPS_GLYPH_ICONS[glyph];
+}
 
 // The art the card draws: each row's icon sheet, the switch, the slider and its knob, and the
 // install steps' button glyphs.
@@ -135,7 +144,7 @@ export const SETTINGS_ART_KEYS: readonly string[] = [
   "ui-slider",
   "ui-slider-knob",
   "ui-switch",
-  ...new Set(Object.values(STEPS_ICONS)),
+  ...Object.values(STEPS_GLYPH_ICONS),
 ];
 
 const { label: LABEL, note: NOTE } = SETTINGS_ROW;
@@ -422,7 +431,7 @@ function stepsView(
     return undefined;
   }
   const text = INSTALL_STEPS_TEXT[steps.kind];
-  const icon = STEPS_ICONS[steps.kind];
+  const icon = stepsIcon(steps.kind);
   return {
     card: {
       ...modalCardView(measure, steps.card, text.title, []),

@@ -274,9 +274,18 @@ describe("settingsView", () => {
     ]);
   });
 
-  it("draws the install steps' glyph over the card", () => {
-    const steps = { ...installStepsLayout(overlayRegion("home"), 1), kind: "ios" } as const;
-    expect(view({ focus: 2, steps }).steps?.icon?.key).toBe("icon-share");
+  it.each([
+    ["chromiumAndroid", "icon-browser-menu"],
+    ["chromiumDesktop", undefined],
+    ["firefoxAndroid", "icon-browser-menu"],
+    ["firefoxDesktop", undefined],
+    ["ios", "icon-share"],
+    ["other", "icon-browser-menu"],
+    ["safariMac", "icon-browser-menu"],
+    ["samsungInternet", "icon-browser-menu"],
+  ] as const)("leads the %s install steps with the art %s", (kind, key) => {
+    const steps = { ...installStepsLayout(overlayRegion("home"), 1), kind };
+    expect(view({ focus: 2, steps }).steps?.icon?.key).toBe(key);
   });
 
   it("draws only art the HTML interface ships", () => {
