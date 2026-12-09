@@ -19,6 +19,7 @@ import {
   prepareBrowserLaunch,
   type RequiredUpdateState,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
+import { watchPageTeardown } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 
 import { browserSoundFormat } from "../audio/dom/index.ts";
 import { CACHE_POLICY, SERVICE_WORKER_URL } from "./cachePolicy.ts";
@@ -82,11 +83,7 @@ export function startLaunch(
   }
   const prepared = prepareBrowserLaunch({ onUnsupported, parent: document.body }, CACHE_POLICY);
   if (prepared.kind === "unsupported") {
-    window.addEventListener("pagehide", ({ persisted }) => {
-      if (!persisted) {
-        prepared.failure.dispose();
-      }
-    });
+    watchPageTeardown(window, () => prepared.failure.dispose());
     return Promise.resolve("unsupported" as const);
   }
   const failures = createLaunchFailureState();
