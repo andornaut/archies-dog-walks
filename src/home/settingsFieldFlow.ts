@@ -1,4 +1,8 @@
-import { formRowsGeometry, formRowTargets } from "@andornaut/game-kit/runtime/ui/formRow";
+import {
+  fitFormRowTargets,
+  formRowsGeometry,
+  type FormRowTargets,
+} from "@andornaut/game-kit/runtime/ui/formRow";
 
 // A field is measured from the shared visible label/control top. Icons may rise above it.
 export interface SettingsFieldInk {
@@ -60,12 +64,8 @@ export function settingsFieldFlow(
       note: note === undefined ? undefined : note - top,
     };
   });
-  const place = (clearance: number) => {
-    const band = 2 * clearance + context.stroke;
-    const targets = formRowTargets(
-      { gap: band, minimumTarget: context.minimumTarget },
-      groups.map((group) => group.height),
-    );
+  const place = (targets: FormRowTargets) => {
+    const band = targets.gap;
     let hitTop = 0;
     const rows = targets.rows.map((target, i) => {
       const group = groups[i]!;
@@ -120,20 +120,20 @@ export function settingsFieldFlow(
       targetsFit,
     };
   };
-  // Reduce every divider's clearance together when space is tight. Impossible copy keeps the
-  // page's established overflow path; neither paint nor targets are clipped or shrunk.
-  let fallback = place(context.clearance);
-  for (let clearance = context.clearance; clearance >= 0; clearance -= 1) {
-    const flow = place(clearance);
-    if (flow.targetsFit) {
-      fallback = flow;
-      if (flow.height <= context.height) {
-        return flow;
-      }
-    }
-  }
-  if (!fallback.targetsFit) {
-    fallback = place(Math.max(context.clearance, context.minimumTarget));
-  }
-  return fallback;
+  // Reduce every divider's clearance together, both sides of it, when space is tight. Where no
+  // clearance lets the targets fit, the gap is the larger of the preferred one and minimumTarget,
+  // and the page's established overflow path scrolls; neither paint nor targets are clipped or
+  // shrunk.
+  return place(
+    fitFormRowTargets(
+      {
+        minimum: context.stroke,
+        minimumTarget: context.minimumTarget,
+        preferred: 2 * context.clearance + context.stroke,
+        room: context.height,
+        step: 2,
+      },
+      groups.map((group) => group.height),
+    ),
+  );
 }
