@@ -1,5 +1,8 @@
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { mountGraphicsStatus } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
+import {
+  GRAPHICS_STATUS_CLASSES,
+  mountGraphicsStatus,
+} from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
 
 import { MIN_PRESS, SCREEN_CONFIG } from "../../data/index.ts";
 import {
@@ -43,6 +46,7 @@ export function settingsGraphics(
   let lastScale: Parameters<DomPart["place"]>[0] | undefined;
   const status = mountGraphicsStatus(
     {
+      build: version.build,
       createCopyAction: (action) => {
         const view = createGameButton(doc, {
           appearance: { className: "adw-settings-copy", role: "secondary" },
@@ -65,29 +69,20 @@ export function settingsGraphics(
     },
     element,
   );
-  const row = status.element.querySelector<HTMLElement>(".game-kit-graphics-row")!;
-  const summary = [...row.children].find(
-    (child) => child.getAttribute("role") === "status",
-  ) as HTMLElement;
-  row.prepend(version.build);
-  const manual = status.element.querySelector("textarea");
-  const feedback = status.element.children[1] as HTMLElement;
+  const { feedback, manual, summary } = status;
+  const row = status.element.querySelector<HTMLElement>(`.${GRAPHICS_STATUS_CLASSES.row}`)!;
   const restore = () => {
-    if (manual !== null) {
-      manual.hidden = true;
-    }
+    manual.hidden = true;
     feedback.textContent = "";
   };
-  manual?.addEventListener("blur", restore);
+  manual.addEventListener("blur", restore);
   const place = (scale: Parameters<DomPart["place"]>[0]) => {
     lastScale = scale;
     const rect = viewport();
     placeBox(scale, { x: 0, y: 0 }, element, rect);
     const box = gridRect(scale, rect);
     const pixel = fontPixel(scale, TEXT_SCALE);
-    if (manual !== null) {
-      manual.style.height = `${gridY(scale, MIN_PRESS)}px`;
-    }
+    manual.style.height = `${gridY(scale, MIN_PRESS)}px`;
     const ink = {
       build: graphicsTextInk(version.font, pixel, version.text().text),
       copy: graphicsTextInk(version.font, pixel, copyLabel?.textContent ?? ""),
@@ -159,15 +154,13 @@ export function settingsGraphics(
   }
   return {
     get controls() {
-      return [manual?.hidden === false ? manual : copyButton].filter(
-        (control) => control !== undefined,
-      );
+      return [manual.hidden ? copyButton : manual].filter((control) => control !== undefined);
     },
     dispose() {
       for (const event of events) {
         graphics.canvas.removeEventListener(event, refresh);
       }
-      manual?.removeEventListener("blur", restore);
+      manual.removeEventListener("blur", restore);
       status.dispose();
     },
     element,
