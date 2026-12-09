@@ -23,6 +23,10 @@ export const SETTINGS_STYLE = `
 .adw-settings-graphics .game-kit-graphics-copy{display:flex;align-items:flex-start;
   box-sizing:border-box;max-width:100%;white-space:pre;pointer-events:auto}
 .adw-settings-graphics .game-kit-graphics-status{position:relative;height:100%}
+/* Copy diagnostics rings its ink and underline, not its taller press area (setFocusRingBox). */
+.adw-settings-graphics .game-kit-graphics-status .game-kit-graphics-copy.adw-focus-ring-box:focus-visible::after{
+  inset:var(--adw-focus-ring-top) var(--adw-focus-ring-right) var(--adw-focus-ring-bottom)
+    var(--adw-focus-ring-left)}
 .adw-settings-graphics .game-kit-graphics-status:has(textarea:not([hidden])) .game-kit-graphics-row{visibility:hidden}
 .adw-settings-graphics .game-kit-graphics-status>[role=status]:not(:empty){
   display:block;position:absolute;left:0;top:0;width:100%}

@@ -10,6 +10,7 @@ import {
   type DomPart,
   type DomTextLine,
   placeBox,
+  setFocusRingBox,
   WEB_FONT_EM,
 } from "../../ui/dom/index.ts";
 import {
@@ -72,13 +73,14 @@ export function settingsGraphics(
     const foot =
       gridY(scale, SCREEN_CONFIG.height) -
       gridY(scale, PAGE_LAYOUT.back.y + PAGE_LAYOUT.back.height);
+    const underline = 2 * pixel;
     const placed = graphicsFooterPlacement(
       {
         bottom: box.height,
         foot,
         gap: deviceY(scale, ROWS_PAGE_LAYOUT.bodyFoot),
         target: gridY(scale, MIN_PRESS),
-        underline: 2 * pixel,
+        underline,
         width: box.width,
       },
       ink,
@@ -112,6 +114,18 @@ export function settingsGraphics(
       top: `${placed.copyTarget.top}px`,
       width: `${width}px`,
     });
+    // The focus ring rings the link's ink and underline, not its taller press area.
+    const inkTop = placed.copy.top + ink.copy.top - placed.copyTarget.top;
+    setFocusRingBox(
+      { height: placed.copyTarget.height, width },
+      {
+        height: ink.copy.bottom - ink.copy.top + underline,
+        left: placed.copy.left + ink.copy.left - left,
+        top: inkTop,
+        width: ink.copy.width,
+      },
+      copy,
+    );
   };
   const refresh = () => {
     status.refresh();
