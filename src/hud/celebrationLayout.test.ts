@@ -4,6 +4,7 @@ import { decodePng } from "@andornaut/art-kit/build/png";
 import { opaqueRect } from "@andornaut/art-kit/build/rgbaImage";
 import { opaqueBoundsOfRgba } from "@andornaut/game-kit/runtime/opaqueBounds";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
+import { rectContains } from "@andornaut/game-kit/runtime/rect";
 import { fitsRoom, fittingText, type TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +13,6 @@ import type { WalkerId } from "../data/types.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { bodyRunWidth } from "../testing/bodyFont.ts";
 import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { BUTTON_SIZE } from "../ui/buttonGeometry.ts";
 import { bodyLineInk } from "../ui/dom/pixelLine.ts";
 import { lineInk } from "../ui/lineInk.ts";
@@ -162,7 +162,7 @@ describe("a new walker's bubble", () => {
       expect(view.art[0]!.y - rect.y).toBe(baseline.tail.y - baseline.bubble.y);
       expect(view.button.rect.y - (rect.y + rect.height)).toBe(MODAL.gap);
       expect(view.button.rect.height).toBe(BUTTON_SIZE.wide.height);
-      expect(inside(view.button.hit, LAYOUT.dim)).toBe(true);
+      expect(rectContains(LAYOUT.dim, view.button.hit)).toBe(true);
       expect(view.button.hit.y + view.button.hit.height).toBeLessThanOrEqual(
         SCREEN_LAYOUT.dogRow.y,
       );
@@ -178,5 +178,5 @@ it("keeps an ordinary badge modal's existing body origin and reserves an interio
   expect(button.x + button.width / 2).toBe(panel.x + panel.width / 2);
   expect(panel.y + panel.height - button.y - button.height).toBe(MODAL.pad);
   expect(button.y - (panel.y + body.height - MODAL.pad)).toBe(MODAL.gap);
-  expect(inside(button, panel)).toBe(true);
+  expect(rectContains(panel, button)).toBe(true);
 });

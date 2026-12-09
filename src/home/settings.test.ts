@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
-import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { type Rect, rectContains } from "@andornaut/game-kit/runtime/rect";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import { FORM_ROW_ICON_TEXT_GAP } from "@andornaut/game-kit/runtime/ui/formRow";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
@@ -20,7 +20,6 @@ import {
   inkWidth,
   placedInk,
 } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { SETTINGS_EXPORT_ROWS } from "../tools/layoutExport.ts";
 import { barTitleRoom } from "../ui/barTitle.ts";
 import { closeFace } from "../ui/closeControl.ts";
@@ -220,7 +219,7 @@ describe("the Settings page", () => {
       rowParts(i).map(([part, ink]): [string, Rect, Rect] => [`row ${i + 1}'s ${part}`, ink, rect]),
     ),
   ])("keeps %s inside its frame", (_, inner, outer) => {
-    expect(inside(inner, outer)).toBe(true);
+    expect(rectContains(outer, inner)).toBe(true);
   });
 
   // Art's page geometry (art/layout.md#settings-and-cheats-pages).
@@ -260,7 +259,7 @@ describe("the Settings page", () => {
       const label = parts.get("label")!;
       expect(note.y - label.y - label.height).toBe(SETTINGS_NOTE_GAP);
     }
-    expect(inside(state, rows[i]!.rect)).toBe(true);
+    expect(rectContains(rows[i]!.rect, state)).toBe(true);
     const stackLeft = row.x + row.width - SETTINGS_ROW.pad - Math.max(control.width, state.width);
     for (const [name, ink] of parts) {
       if (name.startsWith("note")) {
@@ -389,7 +388,7 @@ describe.each<keyof typeof words.installSteps>(["firefoxDesktop", "safariMac"] a
       ["the steps", { height: stepsHeight, width: stepsInk, x: steps.x, y: steps.y }, card],
       ["the button glyph", glyph, card],
     ])("keeps %s inside its frame", (_, inner, outer) => {
-      expect(inside(inner, outer)).toBe(true);
+      expect(rectContains(outer, inner)).toBe(true);
     });
 
     it("wraps its full-size title and grows the header before the steps", () => {

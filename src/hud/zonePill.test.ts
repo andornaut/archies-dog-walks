@@ -1,10 +1,10 @@
 import { keysOf } from "@andornaut/game-kit/runtime/records";
+import { rectContains } from "@andornaut/game-kit/runtime/rect";
 import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { fontFileMetrics, fontInk, fontInkRows } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { TEXT_SCALE } from "../ui/textFit.ts";
 import { MESSAGE_STRIP, messageStripLayout } from "./messageStrip.ts";
 import { debuffBarRects, zoneProgressText } from "./walkHud.ts";
@@ -28,7 +28,7 @@ describe("zonePillLayout", () => {
   it.each(ZONES)("fits %j and %j inside the screen, centred, padded and apart", (_n, _c, ink) => {
     const { countRight, nameLeft, pill } = zonePillLayout(topBar, screen, 0, ink);
     const { pad, padY, textGap } = ZONE_PILL;
-    expect(inside(pill, screen)).toBe(true);
+    expect(rectContains(screen, pill)).toBe(true);
     const left = pill.x - screen.x;
     const right = screen.x + screen.width - (pill.x + pill.width);
     expect(right - left).toBeGreaterThanOrEqual(0);

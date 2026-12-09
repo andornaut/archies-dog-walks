@@ -1,3 +1,4 @@
+import { rectContains } from "@andornaut/game-kit/runtime/rect";
 import { fontMetrics, laidGlyphs } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { expect, it } from "vitest";
 
@@ -8,7 +9,6 @@ import { CARD_LAYOUT, cardEffectArea, cardRowIn } from "../presentation/cardLayo
 import { cardFor } from "../rules/cardViews.ts";
 import { MAX_CARD_OPTIONS } from "../rules/choices.ts";
 import { fontInkRows, gameFont, inkWidth } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { activeModifier, testState } from "../testing/runState.ts";
 import { blockPlace } from "../ui/dom/pixelLine.ts";
 import { artPixel, domScale, exactDeviceX, fontPixel } from "../ui/domScale.ts";
@@ -98,7 +98,7 @@ it("keeps the complete seven-row held loss and firing warning inside the walk vi
   const warning = surface.texts.find(({ font }) => font === "title")!;
   const body = surface.texts.find(({ font }) => font === "body")!;
   expect(surface.charms).toEqual([]);
-  expect(inside(surface.rect, walk)).toBe(true);
+  expect(rectContains(walk, surface.rect)).toBe(true);
   expect(body.lines).toHaveLength(7);
   expect(body.scale).toBe(2);
   const inkRows = (text: typeof body, font: typeof fonts.body) => {
@@ -161,7 +161,7 @@ it("fits every dog's forgiven or charged outcome at Body 2 with one title-only a
       expect(plate.charm).toMatchObject({ effect: null, item: { kind: "perk", perk }, name });
       expect(plate.labels.every(({ font }) => font === "body")).toBe(true);
       expect(plate.labels.map(({ text }) => text).join(" ")).toBe(name);
-      expect(inside(plate.rect, walk)).toBe(true);
+      expect(rectContains(walk, plate.rect)).toBe(true);
       expect(surface.marker !== undefined).toBe(affected.length > 1);
       const room = held ? CARD_LAYOUT.large.body.width : compactArea.width;
       const bottom = held

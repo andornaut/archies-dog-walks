@@ -1,4 +1,4 @@
-import { insetRect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import { insetRect, rectContains, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
@@ -6,7 +6,6 @@ import { MIN_PRESS } from "../data/layout.ts";
 import { SCREEN_CONFIG } from "../data/screen.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { barTitleRoom } from "../ui/barTitle.ts";
 import { BUTTON_SIZE } from "../ui/buttonGeometry.ts";
 import { closeControl } from "../ui/closeControl.ts";
@@ -50,7 +49,7 @@ it.each([
   ["walk", SCREEN_LAYOUT.walkView, undefined],
 ] as const)("centres a modal on the screen over the %s region, avoiding %j", (_, region, avoid) => {
   const placed = modalRect(region, avoid, body);
-  expect(inside(placed, insetRect(MODAL.margin, region))).toBe(true);
+  expect(rectContains(insetRect(MODAL.margin, region), placed)).toBe(true);
   expect(placed.y + placed.height / 2).toBe(SCREEN_CONFIG.height / 2);
   expect(placed).toMatchObject(body);
 });
@@ -69,7 +68,7 @@ it("clamps a tall full-size panel inside the protected walk region", () => {
   const bounds = insetRect(MODAL.margin, SCREEN_LAYOUT.walkView);
   const placed = modalRect(SCREEN_LAYOUT.walkView, undefined, { height: 400, width: 180 });
   expect(placed.height).toBe(400);
-  expect(inside(placed, bounds)).toBe(true);
+  expect(rectContains(bounds, placed)).toBe(true);
   expect(placed.y + placed.height).toBe(bounds.y + bounds.height);
 });
 
@@ -102,7 +101,7 @@ describe("update notice", () => {
     const placed = updateModalLayout(area, { ...sizes, titleExtraHeight: heading.extraHeight });
     const view = modalCardView(measure, placed.panel, title, []);
     expect(placed.panel.width).toBe(264);
-    expect(inside(placed.panel, insetRect(MODAL.margin, area))).toBe(true);
+    expect(rectContains(insetRect(MODAL.margin, area), placed.panel)).toBe(true);
     for (const line of view.title) {
       const ink = measure.titleInk(line.text);
       const width = inkWidth("font-title", { scale: line.scale }, line.text.toUpperCase());
@@ -112,14 +111,14 @@ describe("update notice", () => {
         x: line.centreX - width / 2,
         y: line.capTop + ink.top,
       };
-      expect(inside(rect, placed.panel)).toBe(true);
+      expect(rectContains(placed.panel, rect)).toBe(true);
       expect(rectsOverlap(rect, closeControl(placed.panel).hit)).toBe(false);
     }
     expect(
       Math.abs(placed.panel.y + placed.panel.height / 2 - SCREEN_CONFIG.height / 2),
     ).toBeLessThanOrEqual(0.5);
     for (const rect of [placed.cancel, placed.button]) {
-      expect(inside(rect, placed.panel)).toBe(true);
+      expect(rectContains(placed.panel, rect)).toBe(true);
       expect(rectsOverlap(rect, closeControl(placed.panel).hit)).toBe(false);
     }
     expect(placed.panel.y + placed.panel.height - placed.button.y - placed.button.height).toBe(
@@ -136,5 +135,5 @@ it("places update cancellation beside its primary action and stacks the whole gr
   expect(stacked.cancel.x).toBe(stacked.button.x);
   expect(stacked.cancel.width).toBe(stacked.button.width);
   expect(stacked.cancel.y + stacked.cancel.height + BUTTON_SIZE.stackGap).toBe(stacked.button.y);
-  expect(inside(stacked.button, stacked.panel)).toBe(true);
+  expect(rectContains(stacked.panel, stacked.button)).toBe(true);
 });

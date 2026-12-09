@@ -1,6 +1,12 @@
 import { wrapWords } from "@andornaut/game-kit/runtime/lines";
 import { modalWidth } from "@andornaut/game-kit/runtime/modalLayout";
-import { insetRect, type Rect, rectAboveIn, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import {
+  insetRect,
+  type Rect,
+  rectAboveIn,
+  rectContains,
+  rectsOverlap,
+} from "@andornaut/game-kit/runtime/rect";
 import type { FontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
 import { MODAL_WIDTHS, SCREEN_CONFIG } from "../../data/index.ts";
@@ -35,14 +41,7 @@ export function modalRect(
     { ...centred, x: avoid.x + avoid.width + MODAL.gap },
   ];
   return (
-    candidates.find(
-      (rect) =>
-        rect.x >= bounds.x &&
-        rect.y >= bounds.y &&
-        rect.x + rect.width <= bounds.x + bounds.width &&
-        rect.y + rect.height <= bounds.y + bounds.height &&
-        !rectsOverlap(rect, avoid),
-    ) ?? centred
+    candidates.find((rect) => rectContains(bounds, rect) && !rectsOverlap(rect, avoid)) ?? centred
   );
 }
 

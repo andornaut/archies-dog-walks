@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import { insetRect, type Rect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import { insetRect, type Rect, rectContains, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 import { describe, expect, it } from "vitest";
@@ -19,7 +19,6 @@ import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { MAX_CARD_OPTIONS } from "../rules/choices.ts";
 import { everyCardOption } from "../testing/everyCardOption.ts";
 import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { CARD_HEADER } from "../ui/cardRow.ts";
 import { pillIndex, pillRows } from "../ui/namePills.ts";
 import { plainMarks } from "../ui/pixelFont.ts";
@@ -109,7 +108,7 @@ describe("the card row's block", () => {
   it("puts End walk under the charms' rows, inside the walk view", () => {
     const cards = itemAt(itemAt(ROWS, 0), 0);
     expect(HEAD_HOME.y).toBe(bottom(cards) + CARD_CHARMS_HEIGHT + CARD_LAYOUT.forkHome.gap);
-    expect(inside(HEAD_HOME, WALK)).toBe(true);
+    expect(rectContains(WALK, HEAD_HOME)).toBe(true);
   });
 
   it("centres the enlarged card and its charms' rows in the walk view", () => {
@@ -168,7 +167,7 @@ describe("a card's charms", () => {
           .join(" "),
       ).toBe(charm.effect?.toUpperCase() ?? "");
       for (const [index, label] of labels.entries()) {
-        expect(inside(label.face, rect)).toBe(true);
+        expect(rectContains(rect, label.face)).toBe(true);
         if (index > 0) {
           expect(label.face.y - bottom(labels[index - 1]!.face)).toBe(CHARM.card.rowGap);
         }
@@ -215,7 +214,7 @@ describe("a card's charms", () => {
         expect(margin).toBeLessThanOrEqual(1);
         expect(ring.x).toBeGreaterThanOrEqual(card.x);
         expect(bottom(ring)).toBeLessThanOrEqual(reserved);
-        expect(inside(ring, WALK)).toBe(true);
+        expect(rectContains(WALK, ring)).toBe(true);
         for (const other of [...row, ...controls]) {
           expect(rectsOverlap(ring, other)).toBe(false);
         }

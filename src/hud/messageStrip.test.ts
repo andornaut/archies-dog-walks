@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { type Rect, rectContains } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsFromCapTop } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +12,6 @@ import { bodyRunWidth } from "../testing/bodyFont.ts";
 import { defined } from "../testing/defined.ts";
 import { everyStripLine } from "../testing/everyStripLine.ts";
 import { fontFileMetrics } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { plainMarks } from "../ui/pixelFont.ts";
 import {
   EMPTY_MESSAGE_STRIP,
@@ -263,11 +262,13 @@ describe("messageStripLayout", () => {
       x: strip.textX,
       y: top,
     });
-    expect(inside(strip.panel, backdrop)).toBe(true);
+    expect(rectContains(backdrop, strip.panel)).toBe(true);
     expect(strip.panel.y).toBeGreaterThan(topBar.y + topBar.height);
-    expect(inside({ ...strip.icon, height: 16, width: 16 }, messagePanel(BODY, 1))).toBe(true);
+    expect(rectContains(messagePanel(BODY, 1), { ...strip.icon, height: 16, width: 16 })).toBe(
+      true,
+    );
     strip.rowTops.forEach((top, row) => {
-      expect(inside(rowRect(top), messagePanel(BODY, row + 1)), `row ${row + 1}`).toBe(true);
+      expect(rectContains(messagePanel(BODY, row + 1), rowRect(top)), `row ${row + 1}`).toBe(true);
     });
   });
 });
@@ -279,8 +280,8 @@ describe("messageStripLayout under debuff bars", () => {
     const strip = messageStripLayout(BODY, bars);
     const last = debuffBarRects(topBar, bars).at(-1);
     expect(strip.panel.y).toBeGreaterThanOrEqual((last?.y ?? 0) + (last?.height ?? 0));
-    expect(inside(strip.panel, backdrop)).toBe(true);
-    expect(inside({ ...strip.icon, height: 16, width: 16 }, strip.panel)).toBe(true);
+    expect(rectContains(backdrop, strip.panel)).toBe(true);
+    expect(rectContains(strip.panel, { ...strip.icon, height: 16, width: 16 })).toBe(true);
     expect(strip.room).toBe(messageStripLayout(BODY).room);
   });
 });
@@ -329,13 +330,13 @@ describe("an owner's lead", () => {
       const panel = ownerLeadPanel(base, lead);
       const problems: [string, boolean][] = [
         ["frame not 1px around the face", lead.frame.width !== OWNER_LEAD.face + 2],
-        ["frame outside the panel", !inside(lead.frame, panel)],
+        ["frame outside the panel", !rectContains(panel, lead.frame)],
         ["text not an icon's gap past the lead", lead.textX !== right(lead.frame) + iconGap],
         [
           "text past the panel's right",
           lead.textX + lead.room > right(panel) - MESSAGE_STRIP.padRight,
         ],
-        ["panel outside the band", !inside(panel, SCREEN_LAYOUT.backdrop)],
+        ["panel outside the band", !rectContains(SCREEN_LAYOUT.backdrop, panel)],
       ];
       expect(problems.filter(([, hit]) => hit).map(([problem]) => problem)).toEqual([]);
     },
@@ -372,7 +373,7 @@ it.each([0, 1, 2])("keeps each authored notice inside the backdrop under %i bars
     const shown = plain(noticeTextWithNamePills(gameData, said));
     const rows = messageRows(width2x, room, "icon", shown);
     const { panel } = linePlace(BODY, bars, rows.length);
-    return inside(panel, SCREEN_LAYOUT.backdrop) ? [] : [said.text];
+    return rectContains(SCREEN_LAYOUT.backdrop, panel) ? [] : [said.text];
   });
   expect(problems).toEqual([]);
 });

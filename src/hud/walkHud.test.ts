@@ -3,7 +3,12 @@ import { readFileSync } from "node:fs";
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { opaqueRect } from "@andornaut/art-kit/build/rgbaImage";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import { type Point, type Rect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import {
+  type Point,
+  type Rect,
+  rectContains,
+  rectsOverlap,
+} from "@andornaut/game-kit/runtime/rect";
 import { pixels } from "@andornaut/game-kit/runtime/units";
 import { describe, expect, it } from "vitest";
 
@@ -22,7 +27,6 @@ import { modifiersOf } from "../rules/modifiers.ts";
 import { zoneLength } from "../runner/walkMotion.ts";
 import { fontInk, gameFont } from "../testing/fontInk.ts";
 import { LONE } from "../testing/packPlaces.ts";
-import { inside } from "../testing/rects.ts";
 import { BUTTON_SIZE } from "../ui/buttonGeometry.ts";
 import { TEXT_SCALE, TITLE_CAP_ROWS } from "../ui/textFit.ts";
 import { TOP_BAR_WELL } from "../ui/topBarTrim.ts";
@@ -88,7 +92,7 @@ function titleWidth(text: string): number {
 
 describe("the walk bar", () => {
   it("keeps its cash well, effect wells, holds and buttons' faces inside the bar on screen, none over another", () => {
-    expect(inside(topBar, LAYOUT.screen)).toBe(true);
+    expect(rectContains(LAYOUT.screen, topBar)).toBe(true);
     const hits = WALK_BAR_BUTTONS.map((id) => BAR.buttons[id].hit);
     const faces = WALK_BAR_BUTTONS.map((id) => ({
       ...BAR.buttons[id].face,
@@ -97,7 +101,7 @@ describe("the walk bar", () => {
     }));
     const parts = [WALK_BAR.cash.well, ...BAR.effectWells, ...BAR.effectHolds, ...faces];
     for (const hit of hits) {
-      expect(inside(hit, LAYOUT.screen)).toBe(true);
+      expect(rectContains(LAYOUT.screen, hit)).toBe(true);
     }
     for (const hold of BAR.effectHolds) {
       for (const hit of hits) {
@@ -105,7 +109,7 @@ describe("the walk bar", () => {
       }
     }
     for (const part of parts) {
-      expect(inside(part, topBar)).toBe(true);
+      expect(rectContains(topBar, part)).toBe(true);
     }
     for (const well of BAR.effectWells) {
       expect(rectsOverlap(well, WALK_BAR.cash.well)).toBe(false);
@@ -128,14 +132,14 @@ describe("the walk bar", () => {
     for (const well of BAR.effectWells) {
       const { icon, iconSize } = WALK_BAR.effects;
       const art = { height: iconSize, width: iconSize, x: well.x + icon, y: well.y + icon };
-      expect(inside(art, well)).toBe(true);
+      expect(rectContains(well, art)).toBe(true);
       const { size } = SPARE_TREAT_PIP;
-      expect(inside({ height: size, width: size, ...spareTreatPipAt(well) }, art)).toBe(true);
+      expect(rectContains(art, { height: size, width: size, ...spareTreatPipAt(well) })).toBe(true);
     }
     BAR.effectWells.forEach((well, i) => {
       const hold = BAR.effectHolds[i];
       expect(hold).toBeDefined();
-      expect(inside(well, hold ?? well)).toBe(true);
+      expect(rectContains(hold ?? well, well)).toBe(true);
       const next = BAR.effectHolds[i + 1];
       if (next !== undefined) {
         expect(next.x).toBe((hold?.x ?? 0) + (hold?.width ?? 0));
@@ -269,7 +273,7 @@ describe("the debuff bars", () => {
           x: topBar.x,
           y: topBar.y + topBar.height + i * DEBUFF_BAR.height,
         });
-        expect(inside(bar, LAYOUT.backdrop)).toBe(true);
+        expect(rectContains(LAYOUT.backdrop, bar)).toBe(true);
       });
     },
   );
@@ -368,7 +372,7 @@ describe("the dog cards", () => {
       expect({ height: slot.height, width: slot.width }).toEqual(DOG_CARD.size);
       expect(slot.x).toBe(i * DOG_CARD.size.width);
       expect(slot.y + slot.height).toBe(LAYOUT.zoneProgress.y);
-      expect(inside(slot, LAYOUT.dogRow)).toBe(true);
+      expect(rectContains(LAYOUT.dogRow, slot)).toBe(true);
     },
   );
 
@@ -421,7 +425,9 @@ describe("the dog cards", () => {
     (max) => {
       const hit = heartRects(max).filter(
         (heart) =>
-          rectsOverlap(heart, lead) || rectsOverlap(heart, ownerPhoto) || !inside(heart, card),
+          rectsOverlap(heart, lead) ||
+          rectsOverlap(heart, ownerPhoto) ||
+          !rectContains(card, heart),
       );
       expect(hit).toEqual([]);
     },
@@ -447,20 +453,20 @@ describe("the dog cards", () => {
   it("flashes a heart loss over every heart of the most an owner can have, clear of the owner's photo", () => {
     expect(flashArea).toBeDefined();
     const area = flashArea ?? card;
-    expect(heartRects(mostHearts).filter((heart) => !inside(heart, area))).toEqual([]);
+    expect(heartRects(mostHearts).filter((heart) => !rectContains(area, heart))).toEqual([]);
     expect(rectsOverlap(area, ownerPhoto)).toBe(false);
   });
 
   it("puts FIRED's plate and Empty's face inside the card", () => {
     const { firedPlate } = DOG_CARD;
-    expect(inside(firedPlate, card)).toBe(true);
-    expect(inside(dogCardEmptyFace(card), card)).toBe(true);
+    expect(rectContains(card, firedPlate)).toBe(true);
+    expect(rectContains(card, dogCardEmptyFace(card))).toBe(true);
   });
 
   it("keeps LEAD and the owner's photo inside the card, the photo right of the dog's", () => {
     const dogFace = frameSize(dogFaceKey(gameData, "kilo"));
-    expect(inside(lead, card)).toBe(true);
-    expect(inside(ownerPhoto, card)).toBe(true);
+    expect(rectContains(card, lead)).toBe(true);
+    expect(rectContains(card, ownerPhoto)).toBe(true);
     expect(ownerPhoto.x).toBeGreaterThan(DOG_CARD.dogFace.x + dogFace.width);
   });
 
@@ -474,7 +480,7 @@ describe("the dog cards", () => {
   it("puts FIRED's plate in the dog's photo, wide enough for FIRED, clear of the owner's", () => {
     const { dogFace, firedPlate } = DOG_CARD;
     const photo = { ...frameSize(dogFaceKey(gameData, "kilo")), ...dogFace };
-    expect(inside(firedPlate, photo)).toBe(true);
+    expect(rectContains(photo, firedPlate)).toBe(true);
     expect(rectsOverlap(firedPlate, ownerPhoto)).toBe(false);
     const fired = fontInk("font-title", { scale: 1 }, gameData.runText.fired);
     expect(fired.right - fired.left).toBeLessThanOrEqual(firedPlate.width);
@@ -492,7 +498,7 @@ describe("the dog cards", () => {
     expect(line.text).toBe(name);
     expect(nameRect.x + nameRect.width / 2).toBeCloseTo(DOG_CARD.owner.name.x);
     expect(nameRect.y).toBe(DOG_CARD.owner.name.inkTop);
-    expect(inside(nameRect, card)).toBe(true);
+    expect(rectContains(card, nameRect)).toBe(true);
     expect(rectsOverlap(nameRect, ownerPhoto)).toBe(false);
     expect(rectsOverlap(nameRect, lead)).toBe(false);
     expect(heartRects(mostHearts).some((heart) => rectsOverlap(nameRect, heart))).toBe(false);

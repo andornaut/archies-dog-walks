@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { wrapWords } from "@andornaut/game-kit/runtime/lines";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import { insetRect, type Rect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import { insetRect, type Rect, rectContains, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsFromCapTop, inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { describe, expect, it } from "vitest";
 
@@ -21,7 +21,6 @@ import { unlockPrice } from "../rules/shop.ts";
 import type { Owned } from "../save/schema.ts";
 import { bodyTextWidth } from "../testing/bodyFont.ts";
 import { fontFileMetrics, fontInk, fontInkRows, inkWidth } from "../testing/fontInk.ts";
-import { inside } from "../testing/rects.ts";
 import { BUTTON_SIZE } from "../ui/buttonGeometry.ts";
 import { closeControl } from "../ui/closeControl.ts";
 import { gridRects } from "../ui/grid.ts";
@@ -104,7 +103,7 @@ describe("home layout", () => {
     expect(SCREEN_CONFIG.height - startButton.y - startButton.height).toBe(
       HOME_SCREEN.startButton.foot,
     );
-    expect(inside(startButton, SCREEN_LAYOUT.screen)).toBe(true);
+    expect(rectContains(SCREEN_LAYOUT.screen, startButton)).toBe(true);
     // Start walk's loading label leaves a margin inside the button (its fit: ui/textRoles.test.ts).
     expect(HOME_LAYOUT.startLoading.room).toBeLessThan(startButton.width);
   });
@@ -168,14 +167,14 @@ describe("home layout", () => {
           x: tile.x + offset.x + dx,
           y: tile.y + offset.y + dy,
         });
-        expect(inside(tile, safe), id).toBe(true);
-        expect(inside({ ...tile, x: tile.x + REFUSE.shake }, safe), id).toBe(true);
+        expect(rectContains(safe, tile), id).toBe(true);
+        expect(rectContains(safe, { ...tile, x: tile.x + REFUSE.shake }), id).toBe(true);
         const overhang = [tick, ...badges].map((badge) =>
           at(badge, START_PICKER_MARK.x, START_PICKER_MARK.y),
         );
         for (const ink of overhang) {
           expect(
-            inside(ink, { ...section, height: fill.height + 1, y: fill.y }),
+            rectContains({ ...section, height: fill.height + 1, y: fill.y }, ink),
             `${id}: ${JSON.stringify(ink)}`,
           ).toBe(true);
         }
@@ -235,7 +234,7 @@ describe("the Pocket's tiles", () => {
     const fill = sectionFill(sections.pocket);
     expect(gear).toBeLessThanOrEqual(cells.columns);
     for (const tile of tiles) {
-      expect(inside(tile, fill)).toBe(true);
+      expect(rectContains(fill, tile)).toBe(true);
     }
   });
 
@@ -243,7 +242,7 @@ describe("the Pocket's tiles", () => {
     const tile = { ...tiles[0]!, x: 0, y: 0 };
     expect(ownedIcon.x + ownedIcon.width / 2).toBe(tile.width / 2);
     expect(unownedIcon.x + unownedIcon.width / 2).toBe(tile.width / 2);
-    expect(inside(ownedIcon, tile)).toBe(true);
+    expect(rectContains(tile, ownedIcon)).toBe(true);
     expect(unownedIcon.y + unownedIcon.height).toBe(tileStrip(tile, pocket.strip).y);
     expect(pocket.strip).toBe(18);
   });
@@ -498,8 +497,8 @@ it("keeps a dog's portrait and full name regions inside the face and apart", () 
   const { dogTile, dogTileInset, dogTiles } = HOME_LAYOUT;
   const tile = { ...HOME_SCREEN.dogTiles.face, x: 0, y: 0 };
   expect(dogTiles.cellHeight - 2 * dogTileInset.y).toBe(tile.height);
-  expect(inside(dogTile.face, tile)).toBe(true);
-  expect(inside(dogTile.name, tile)).toBe(true);
+  expect(rectContains(tile, dogTile.face)).toBe(true);
+  expect(rectContains(tile, dogTile.name)).toBe(true);
   expect(rectsOverlap(dogTile.face, dogTile.name)).toBe(false);
 });
 
@@ -654,7 +653,7 @@ describe("a detail card", () => {
       const texts = [nameRect, ...roleRects];
       const parts = [spot.photo, ...texts];
       expect(nameRect.width).toBeLessThanOrEqual(CARD_TEXT_ROOM.ownerName);
-      expect(parts.filter((part) => !inside(part, room))).toEqual([]);
+      expect(parts.filter((part) => !rectContains(room, part))).toEqual([]);
       expect(parts.filter((part) => others.some((other) => rectsOverlap(part, other)))).toEqual([]);
       expect(texts.filter((part) => rectsOverlap(part, spot.photo))).toEqual([]);
       expect(texts.flatMap((a, i) => texts.slice(i + 1).filter((b) => rectsOverlap(a, b)))).toEqual(
@@ -762,14 +761,14 @@ describe("the dog slot sign", () => {
   // Its cream inside its board, the board inside its art and a hit area at least MIN_PRESS a side
   // on the shop, and its outline inside the shop's, in the gate scene.
   it("nests its cream, board, hit area and outline in the art, the shop and the gate", () => {
-    expect(inside(cream, board)).toBe(true);
-    expect(inside(board, { ...frameSize(key), ...art })).toBe(true);
-    expect(inside(board, hit)).toBe(true);
+    expect(rectContains(board, cream)).toBe(true);
+    expect(rectContains({ ...frameSize(key), ...art }, board)).toBe(true);
+    expect(rectContains(hit, board)).toBe(true);
     expect(Math.min(hit.height, hit.width)).toBeGreaterThanOrEqual(MIN_PRESS);
-    expect(inside(hit, petShop)).toBe(true);
-    expect(inside(outline, insetRect(-AFFORD_OUTSET, petShop))).toBe(true);
+    expect(rectContains(petShop, hit)).toBe(true);
+    expect(rectContains(insetRect(-AFFORD_OUTSET, petShop), outline)).toBe(true);
     expect(
-      inside(outline, { height: gate.height, width: SCREEN_CONFIG.width, x: 0, y: gate.y }),
+      rectContains({ height: gate.height, width: SCREEN_CONFIG.width, x: 0, y: gate.y }, outline),
     ).toBe(true);
   });
 
@@ -817,7 +816,7 @@ describe("the update modal", () => {
 
   it("centres its actions inside its card, under the top bar, clear of its title and close control", () => {
     expect(
-      inside(panel, { height: SCREEN_CONFIG.height, width: SCREEN_CONFIG.width, x: 0, y: 0 }),
+      rectContains({ height: SCREEN_CONFIG.height, width: SCREEN_CONFIG.width, x: 0, y: 0 }, panel),
     ).toBe(true);
     expect(panel.y).toBeGreaterThan(HOME_LAYOUT.topBar.height);
     const left = Math.min(button.x, cancel.x);
@@ -825,7 +824,7 @@ describe("the update modal", () => {
     expect(left - panel.x).toBe(panel.x + panel.width - right);
     const close = closeControl(panel).hit;
     for (const action of [button, cancel]) {
-      expect(inside(action, panel)).toBe(true);
+      expect(rectContains(panel, action)).toBe(true);
       expect(rectsOverlap(action, close)).toBe(false);
       expect(action.y).toBeGreaterThan(cardTitleRow(panel).y + cardTitleRow(panel).height);
     }
@@ -833,7 +832,7 @@ describe("the update modal", () => {
 
   it("covers the button with a full tap target, its fixed-size label inside its face", () => {
     expect(hit.height).toBeGreaterThanOrEqual(MIN_TAP_SIZE);
-    expect(inside(button, hit)).toBe(true);
+    expect(rectContains(hit, button)).toBe(true);
     expect(capY).toBeGreaterThanOrEqual(button.y);
     expect(capY + TITLE.capHeight * TEXT_SCALE).toBeLessThanOrEqual(button.y + button.height);
   });

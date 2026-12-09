@@ -1,7 +1,7 @@
+import { rectContains } from "@andornaut/game-kit/runtime/rect";
 import { describe, expect, it } from "vitest";
 
 import { MIN_PRESS } from "../data/layout.ts";
-import { inside } from "../testing/rects.ts";
 import { closeControl, closeFace } from "./closeControl.ts";
 
 const card = { height: 120, width: 200, x: 24, y: 140 };
@@ -22,7 +22,7 @@ describe("closeControl", () => {
       x: card.x + card.width - side,
       y: card.y,
     });
-    expect(inside(closeFace(control), control.hit)).toBe(true);
-    expect(inside(control.hit, card)).toBe(true);
+    expect(rectContains(control.hit, closeFace(control))).toBe(true);
+    expect(rectContains(card, control.hit)).toBe(true);
   });
 });
