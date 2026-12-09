@@ -1,4 +1,5 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import type { GameObjects, Scene, Tweens } from "phaser";
 
@@ -26,7 +27,6 @@ import { type Figure, PackFigures } from "../../pack/phaser/index.ts";
 import { currentZone, read } from "../../rules/index.ts";
 import { laneMotionX, pullPose, type Pulls, type Walk } from "../../runner/index.ts";
 import { packDogs } from "../../state/index.ts";
-import { colourFromHex } from "../../ui/index.ts";
 import { playBarkWord } from "../comicWord.ts";
 import { type DogSignal, dogTop, iconArt, playPullFail, PullSignals } from "../pullSignals.ts";
 import { DEPTH, LANE_XS, LAYOUT, PROJECTION } from "./stage.ts";
@@ -291,7 +291,7 @@ export class PackView {
       standing.push({ dog, feet, placement, rank });
     }
     const leash = {
-      colour: colourFromHex(currentZone(gameData, walk.run).leashColour),
+      colour: hexColour(currentZone(gameData, walk.run).leashColour),
       taut: pulls.strain?.dog ?? null,
     };
     const drawn = this.figures.stand(DEPTH.sprite, shadow, leash, {

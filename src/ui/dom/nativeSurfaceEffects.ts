@@ -1,14 +1,9 @@
 import type { Point } from "@andornaut/game-kit/runtime/rect";
-import { stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
+import { foregroundDirection, stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { cssImageUrls } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
-import {
-  focusDirectionForKey,
-  isConfirmKey,
-  nativeButtonKeyAllowed,
-  sceneKeyAllowed,
-} from "../../input/index.ts";
+import { isConfirmKey, nativeButtonKeyAllowed, sceneKeyAllowed } from "../../input/index.ts";
 import { artPixel, deviceX, deviceY, type DomScale, gridTransform } from "../index.ts";
 import { setBox } from "./pixelLine.ts";
 import type { UiLayer } from "./uiLayer.ts";
@@ -109,7 +104,7 @@ export function bindDialogKeys(
       if (!accepts() || !sceneKeyAllowed(event)) {
         return;
       }
-      const direction = focusDirectionForKey(event.code);
+      const direction = foregroundDirection(event.code);
       if (direction === undefined || input.directionKeys === false) {
         return;
       }

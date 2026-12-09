@@ -3,7 +3,7 @@ import "./choiceCards.css";
 
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { type BitmapFont, fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
+import { foregroundDirection, stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import {
   type ButtonRefusal,
   type ButtonView,
@@ -13,7 +13,7 @@ import {
 import { cardGreyPath, DIFFICULTY_KEY } from "../../assets/index.ts";
 import { type GameData, SCREEN_CONFIG, SLICES, WALK_BAR_PARTS } from "../../data/index.ts";
 import { textPart } from "../../home/dom/index.ts";
-import { focusDirectionForKey, menuKeyActs, sceneKeyAllowed } from "../../input/index.ts";
+import { menuKeyActs, sceneKeyAllowed } from "../../input/index.ts";
 import { SCREEN_LAYOUT } from "../../layout/index.ts";
 import {
   CARD_LAYOUT,
@@ -588,7 +588,7 @@ export function showChoiceCards(
     }),
   });
   const moveFocus = (event: KeyboardEvent) => {
-    const direction = focusDirectionForKey(event.code);
+    const direction = foregroundDirection(event.code);
     if (direction === undefined || !sceneKeyAllowed(event)) {
       return;
     }

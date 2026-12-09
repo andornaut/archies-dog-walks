@@ -1,3 +1,4 @@
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { type Scene, type Textures, WEBGL } from "phaser";
@@ -16,7 +17,6 @@ import {
 } from "../../road/index.ts";
 import { previousZone } from "../../rules/index.ts";
 import type { Walk } from "../../runner/index.ts";
-import { colourFromHex } from "../../ui/index.ts";
 import { BumpOverscan } from "./bumpOverscan.ts";
 import { DEPTH, LAYOUT, PROJECTION } from "./stage.ts";
 
@@ -39,7 +39,7 @@ export class RoadArt {
       () => {
         const image = this.imagePixels(key);
         const fits = image?.width === STRIP.width && image.height === STRIP.height;
-        const strip = fits ? image : solidStrip(colourFromHex(zone.roadColour));
+        const strip = fits ? image : solidStrip(hexColour(zone.roadColour));
         return roadLook(zone.id as RoadLook["zone"], strip);
       },
       this.looks,

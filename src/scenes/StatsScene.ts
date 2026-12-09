@@ -1,5 +1,6 @@
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
 import { containsPoint, type Point } from "@andornaut/game-kit/runtime/rect";
+import { foregroundDirection } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { Core, Scene } from "phaser";
 
 import { domArtUrl } from "../assets/files/index.ts";
@@ -21,7 +22,6 @@ import {
 } from "../hud/dom/index.ts";
 import {
   dragScroll,
-  focusDirectionForKey,
   isConfirmKey,
   isDragging,
   isForegroundConfirmKey,
@@ -181,7 +181,7 @@ export class StatsScene extends Scene {
     if (this.detail !== undefined) {
       return false;
     }
-    const direction = focusDirectionForKey(code);
+    const direction = foregroundDirection(code);
     const paged = pageKeyScroll(VIEW.height - SCROLL.pageOverlap, code, this.scroll);
     if (paged !== undefined || direction === "up" || direction === "down") {
       this.scroll =

@@ -1,5 +1,10 @@
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
 import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
+import {
+  foregroundDirection,
+  type GridFocus,
+  stepGridFocus,
+} from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { Core, type GameObjects, Scene, Scenes, type Time } from "phaser";
 
 import { walkerPortraitKey } from "../assets/index.ts";
@@ -16,7 +21,6 @@ import {
   bubbleTurnLine,
   type DetailPicture,
   dogInfo,
-  type Focus,
   gearInfo,
   type HomeAction,
   homeBackAction,
@@ -25,7 +29,6 @@ import {
   type HomeSelectionView,
   hopOffset,
   itemModal,
-  moveFocus,
   newlyAffordable,
   overlayRegion,
   partingSpeech,
@@ -49,7 +52,6 @@ import {
 } from "../home/index.ts";
 import { nativeFrames, renderHomeBackdrop } from "../home/phaser/index.ts";
 import {
-  focusDirectionForKey,
   type HoldPress,
   holdRule,
   isConfirmKey,
@@ -166,7 +168,7 @@ export class StartScene extends Scene {
   private launch!: ReturnType<typeof createWalkLaunch>;
   // Whether keyboard Quit is offered by the current browser or installed window.
   private exit = true;
-  private focus: Focus | null = null;
+  private focus: GridFocus | null = null;
   private gateDogs: GateDog[] = [];
   // A press on a dog or gear tile that may become a hold.
   private hold: HoldPress | undefined;
@@ -332,7 +334,7 @@ export class StartScene extends Scene {
         return;
       }
       if (menuKeyActs(event.repeat, event.code)) {
-        if (focusDirectionForKey(event.code) !== undefined || isForegroundConfirmKey(event.code)) {
+        if (foregroundDirection(event.code) !== undefined || isForegroundConfirmKey(event.code)) {
           event.preventDefault();
         }
         this.onKey(event);
@@ -524,7 +526,7 @@ export class StartScene extends Scene {
       this.act({ kind: "menu" });
       return;
     }
-    const direction = focusDirectionForKey(code);
+    const direction = foregroundDirection(code);
     if (direction !== undefined) {
       const rows = this.keyboardRows();
       if (origin != null && this.topSection?.element.contains(origin as Node)) {
@@ -534,7 +536,7 @@ export class StartScene extends Scene {
           this.focus = { column, row: 0 };
         }
       }
-      this.focus = moveFocus(
+      this.focus = stepGridFocus(
         rows.map((row) => row.length),
         direction,
         this.focus,

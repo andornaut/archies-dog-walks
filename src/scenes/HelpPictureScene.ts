@@ -1,4 +1,5 @@
 import { animationKey } from "@andornaut/game-kit/runtime/art/aseprite";
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { Events, type GameObjects, Scene, Scenes } from "phaser";
 
@@ -17,7 +18,6 @@ import { changeLabels, NOTHING_PAUSED } from "../hud/index.ts";
 import { SCREEN_LAYOUT } from "../layout/index.ts";
 import { currentZone, read } from "../rules/index.ts";
 import { laneControlIn, laneMotionX, type Walk } from "../runner/index.ts";
-import { colourFromHex } from "../ui/index.ts";
 import type { CardSceneData } from "./CardScene.ts";
 import type { HudSceneData } from "./HudScene.ts";
 import type { HudWalk } from "./hudWalk.ts";
@@ -142,7 +142,7 @@ export class HelpPictureScene extends Scene {
   private drawWalk(walkerKey: string, picture: HelpPicture): PackDraw {
     const { walk } = picture;
     const zone = currentZone(gameData, walk.run);
-    const colour = colourFromHex(zone.roadShadowColour);
+    const colour = hexColour(zone.roadShadowColour);
     ensureRoadPlaceholders(this);
     new RoadView(this, this.roadArt, LAYOUT.rasterView, ROAD_TEXTURE).draw(walk, zone, 0);
     const itemShadows = new ShadowPool(this);

@@ -1,4 +1,5 @@
 import { containsPoint, type Point, type Rect } from "@andornaut/game-kit/runtime/rect";
+import { foregroundDirection } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { Scene } from "phaser";
 
 import { domArtUrl } from "../assets/files/index.ts";
@@ -35,7 +36,6 @@ import {
 } from "../home/index.ts";
 import {
   dragScroll,
-  focusDirectionForKey,
   isDragging,
   isForegroundConfirmKey,
   isPauseKey,
@@ -406,7 +406,7 @@ export class ShopScene extends Scene {
     if (this.detail !== undefined) {
       return;
     }
-    const direction = focusDirectionForKey(code);
+    const direction = foregroundDirection(code);
     if (direction === "left" || direction === "right") {
       const tab = shopTabForArrow(this.tab, direction);
       if (tab !== undefined && tab !== this.tab) {

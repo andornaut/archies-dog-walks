@@ -1,5 +1,10 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
+import {
+  foregroundDirection,
+  type GridFocus,
+  stepGridFocus,
+} from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { Scene, Scenes } from "phaser";
@@ -7,11 +12,9 @@ import { Scene, Scenes } from "phaser";
 import { BUILD_LABEL } from "../buildLabel.ts";
 import { gameData } from "../data/index.ts";
 import {
-  type Focus,
   INSTALL_STEPS_FIT,
   type InstallStepsLayout,
   installStepsLayout,
-  moveFocus,
   type OverlayRegion,
   overlayRegion,
   SETTING_ROWS,
@@ -31,7 +34,6 @@ import {
 } from "../home/index.ts";
 import { coverHelpUnderlay, type DomSettings } from "../hud/dom/index.ts";
 import {
-  focusDirectionForKey,
   isConfirmKey,
   isMuteKey,
   isPauseKey,
@@ -140,7 +142,7 @@ export interface SettingsData extends OverlayData {
 export class SettingsScene extends Scene {
   // The caller's safe region, where the install steps' card sits.
   private dim: Rect = SCREEN_LAYOUT.screen;
-  private focus: Focus | null = null;
+  private focus: GridFocus | null = null;
   // No rows until create measures their notes, so no font is read.
   private layout: SettingsLayout = settingsLayout(NO_FONTS, []);
   private pressed: Target | undefined;
@@ -264,10 +266,10 @@ export class SettingsScene extends Scene {
       return;
     }
     const focusedRow = this.focus === null ? undefined : this.rows[this.focus.row];
-    const direction = focusDirectionForKey(code);
+    const direction = foregroundDirection(code);
     if (direction !== undefined) {
       const count = this.rows.length + (this.html?.footerControlCount() ?? 1);
-      this.focus = moveFocus(
+      this.focus = stepGridFocus(
         Array.from({ length: count }, () => 1),
         direction,
         this.focus,

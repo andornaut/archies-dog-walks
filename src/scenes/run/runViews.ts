@@ -1,10 +1,10 @@
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 import type { Scene } from "phaser";
 
 import { gameData } from "../../data/index.ts";
 import { currentZone, currentZoneId, previousZone, previousZoneId } from "../../rules/index.ts";
 import type { Session, Walk } from "../../runner/index.ts";
 import type { Loadout } from "../../state/index.ts";
-import { colourFromHex } from "../../ui/index.ts";
 import { walkerSpriteKey } from "../profileStore.ts";
 import { AmbientView } from "./ambientView.ts";
 import { BackdropView } from "./backdropView.ts";
@@ -80,7 +80,7 @@ export function drawRunViews(
     distanceBeforeZone + walk.run.zoneDistance,
     { ms: ambientMs, still },
   );
-  const shadow = views.shadows.frame(colourFromHex(zone.roadShadowColour));
+  const shadow = views.shadows.frame(hexColour(zone.roadShadowColour));
   views.items.draw(walk, held, still, shadow);
   views.distractions.draw(walk, views.items.vergeItems(walk), { halted: held, still });
   views.pack.draw(walk, {

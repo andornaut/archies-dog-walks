@@ -52,7 +52,3 @@ export {
 export { tapGuardMs } from "./tapGuard.ts";
 export { pressDown, pressUp, type TargetPress } from "./targetPress.ts";
 export { lostTouches } from "./touches.ts";
-export {
-  type FocusDirection,
-  foregroundDirection as focusDirectionForKey,
-} from "@andornaut/game-kit/runtime/ui/focusKeys";

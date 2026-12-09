@@ -150,5 +150,4 @@ export {
   topSectionLayout,
 } from "./topSection.ts";
 export { logicalWorldPoint, shownWorldRect, worldViewBox } from "./worldFit.ts";
-// Data files write colours as "#rrggbb", read with colourFromHex.
-export { hexColour as colourFromHex, cssHex } from "@andornaut/game-kit/runtime/colour";
+export { cssHex } from "@andornaut/game-kit/runtime/colour";
