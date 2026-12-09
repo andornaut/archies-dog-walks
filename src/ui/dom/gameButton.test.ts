@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { gameData } from "../../data/index.ts";
 import { FakeDocument } from "../../testing/fakeDom.ts";
 import { bindGameActionRoot, bindGameForegroundInput } from "./actionBinding.ts";
-import { createGameButton } from "./gameButton.ts";
+import { createGameButton, setFocusRingBox } from "./gameButton.ts";
 import { guardNativeInput } from "./modalLifecycle.ts";
 import { bindPanelFeedback } from "./panelButton.ts";
 
@@ -527,4 +527,25 @@ it("routes shared keyboard paint through the focused control's nearest ready roo
   stop();
   current.view.dispose();
   current.stopForeground();
+});
+
+it.each([
+  [
+    "inside the press area",
+    { height: 40, left: 10, top: 5, width: 70 },
+    ["-5px", "-20px", "-15px", "-10px"],
+  ],
+  [
+    "past its top and left",
+    { height: 70, left: -3, top: -2, width: 106 },
+    ["2px", "3px", "8px", "3px"],
+  ],
+])("starts Game Kit's ring at a face %s, side by side", (_, face, edges) => {
+  const element = new FakeDocument().createElement("button");
+  setFocusRingBox({ height: 60, width: 100 }, face, element as unknown as HTMLElement);
+  expect(
+    ["top", "right", "bottom", "left"].map((side) =>
+      element.style.getPropertyValue(`--ui-focus-ring-edge-${side}`),
+    ),
+  ).toEqual(edges);
 });

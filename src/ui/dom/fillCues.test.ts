@@ -655,23 +655,11 @@ describe("control state cues", () => {
         .map(([, selector]) => `${name}: ${selector}`),
     );
     const afterRings = Object.entries(SHEETS).flatMap(([name, sheet]) =>
-      [...sheet.matchAll(/([^{}]*focus-visible[^{}]*::after)\{([^}]*)\}/g)]
-        .filter(([, , body]) => !/^\s*inset:[^;]*;?\s*$/.test(body!))
-        .map(([, selector]) => `${name}: ${selector}`),
+      [...sheet.matchAll(/([^{}]*focus-visible[^{}]*::after)\{([^}]*)\}/g)].map(
+        ([, selector]) => `${name}: ${selector}`,
+      ),
     );
     expect([...rings, ...afterRings]).toEqual([]);
-    // A rule moves the ring onto a face smaller than its press area, setting only its inset: one
-    // for buttons and one for Copy diagnostics.
-    const ringBoxes = Object.entries(SHEETS).flatMap(([name, sheet]) =>
-      rules(sheet)
-        .filter(({ selector }) => /:focus-visible.*::after$/.test(selector))
-        .map(({ body, selector }) => `${name}: ${selector}{${body}}`),
-    );
-    expect(ringBoxes).toHaveLength(2);
-    expect(ringBoxes[0]).toMatch(/^game: button\.adw-focus-ring-box.*\{inset:[^;]*;?\}$/);
-    expect(ringBoxes[1]).toMatch(
-      /^ui: .*\.game-kit-graphics-copy\.adw-focus-ring-box.*\{inset:[^;]*;?\}$/,
-    );
     // In the game and on the crash screen a focus rule only raises a focused row over its
     // neighbours or keeps a refusal's red phase over every state; the site's own buttons outside
     // the game keep their focus fill.

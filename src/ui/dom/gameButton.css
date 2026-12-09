@@ -144,11 +144,3 @@
   background: linear-gradient(var(--adw-button-fill), var(--adw-button-fill));
   transform: translateY(calc(2 * var(--adw-button-unit)));
 }
-/* A control whose visible face is smaller than its press area (setFocusRingBox in gameButton.ts)
-   rings that face: Game Kit's ring, outside or, in a scroller, inside its edge, starts from the
-   face's offsets. The repeated class outranks the kit's inset-ring rule. */
-button.adw-focus-ring-box.adw-focus-ring-box.ui-standard-button:focus-visible
-  > .ui-button-face:not(.ui-hud-disc-face)::after {
-  inset: var(--adw-focus-ring-top) var(--adw-focus-ring-right) var(--adw-focus-ring-bottom)
-    var(--adw-focus-ring-left);
-}

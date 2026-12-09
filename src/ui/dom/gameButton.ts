@@ -157,7 +157,8 @@ export function createGameFormRow(
 
 // Rings a control's visible face, not its whole press area, for a control whose face is smaller
 // than its press area: face is the face's box in the control's own coordinates and area the
-// control's size, both in the layer's pixels. The stylesheet moves Game Kit's focus ring onto it.
+// control's size, both in the layer's pixels. Game Kit's ring starts each side's edge offset in
+// (a negative --ui-focus-ring-edge-<side>).
 export function setFocusRingBox(
   area: { readonly height: number; readonly width: number },
   face: {
@@ -168,9 +169,13 @@ export function setFocusRingBox(
   },
   element: HTMLElement,
 ): void {
-  element.classList.add("adw-focus-ring-box");
-  element.style.setProperty("--adw-focus-ring-top", `${face.top}px`);
-  element.style.setProperty("--adw-focus-ring-left", `${face.left}px`);
-  element.style.setProperty("--adw-focus-ring-bottom", `${area.height - face.top - face.height}px`);
-  element.style.setProperty("--adw-focus-ring-right", `${area.width - face.left - face.width}px`);
+  const edges = {
+    bottom: area.height - face.top - face.height,
+    left: face.left,
+    right: area.width - face.left - face.width,
+    top: face.top,
+  };
+  for (const [side, offset] of Object.entries(edges)) {
+    element.style.setProperty(`--ui-focus-ring-edge-${side}`, `${0 - offset}px`);
+  }
 }
