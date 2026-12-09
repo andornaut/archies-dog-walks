@@ -1,5 +1,5 @@
 import { cutFrameSkin, type FrameSkin } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
-import { cutFrame } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
+import { createFrameCuts, cutFrame } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { domArtPath } from "../../assets/index.ts";
 import type { DomArtSource } from "./artElements.ts";
@@ -10,7 +10,7 @@ import { type DomSheetJson, sheetFrame } from "./sheetFrames.ts";
 // the stylesheet's art (DOM_STYLE_ART), a fill CSS repeats and a control's per-state frames. Each
 // cut lasts for the page; a failed one is cut again on the next request.
 
-const cuts = new Map<string, Promise<string>>();
+const cuts = createFrameCuts();
 const skins = new Map<string, Promise<FrameSkin>>();
 
 // The URL of a key's sheet's JSON, without the fragment that names the key.
@@ -26,24 +26,18 @@ export function cutDomArt(
   key: string,
 ): Promise<string> {
   const url = source.artUrl(domArtPath(kind, key, "png"));
-  const id = `${url}#${key}`;
-  let cut = cuts.get(id);
-  if (cut === undefined) {
-    cut = Promise.all([
-      source.loadSheet(sheetJsonUrl(source, kind, key)),
-      decodeDomImage(doc, url),
-    ]).then(([json, image]) => {
-      const rect = (json as DomSheetJson).keys[key]?.rect;
-      if (rect === undefined) {
-        throw new Error(`The DOM sheet has no ${key}`);
-      }
-      const [x, y, width, height] = rect;
-      return cutFrame(doc, image, { height, width, x, y });
-    });
-    cut.catch(() => cuts.delete(id));
-    cuts.set(id, cut);
-  }
-  return cut;
+  return cuts.get(`${url}#${key}`, () =>
+    Promise.all([source.loadSheet(sheetJsonUrl(source, kind, key)), decodeDomImage(doc, url)]).then(
+      ([json, image]) => {
+        const rect = (json as DomSheetJson).keys[key]?.rect;
+        if (rect === undefined) {
+          throw new Error(`The DOM sheet has no ${key}`);
+        }
+        const [x, y, width, height] = rect;
+        return cutFrame(doc, image, { height, width, x, y });
+      },
+    ),
+  );
 }
 
 // Frames of DOM sprite sheets as one Game Kit frame skin (cutFrameSkin), for CSS that draws a
