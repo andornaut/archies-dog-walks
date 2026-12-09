@@ -2,13 +2,12 @@ import {
   validateBuildManifest,
   validateBuildPointer,
 } from "@andornaut/game-kit/build/buildManifest";
+import { COMMON_HEADERS_RULE } from "@andornaut/game-kit/build/securityHeaders";
 import { BUILD_POINTER_URL } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import {
   createGroupArchiveMemberReader,
   type GroupArchiveMemberReader,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/groupArchiveMemberReader";
-
-import { COMMON_RULE } from "../headers/securityPolicy.ts";
 
 type AssetBinding = { fetch: (request: Request) => Promise<Response> };
 
@@ -33,7 +32,7 @@ async function memberResponse(
 ): Promise<Response> {
   const path = new URL(request.url).pathname;
   const headers = new Headers(response.headers);
-  for (const [name, value] of COMMON_RULE.headers) {
+  for (const [name, value] of COMMON_HEADERS_RULE.headers) {
     headers.set(name, value);
   }
   headers.set(
