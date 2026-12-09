@@ -75,3 +75,9 @@ html[data-frame-turn] #game > canvas {
 #ui[hidden] {
   display: none;
 }
+
+/* The loading bar (src/startup.ts), on the physical viewport's top over the game and its HTML
+   interface. */
+.adw-loading-bar {
+  z-index: 2;
+}

@@ -10,12 +10,17 @@ import {
   createLayeredProgress,
   createProgressState,
 } from "@andornaut/game-kit/runtime/progressState";
+import { mountTopProgressBar } from "@andornaut/game-kit/runtime/web/progress/dom/topProgressBar";
 import { trackInputModality } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
+import { SCREEN_CONFIG } from "./data/index.ts";
 import { loadingProgress } from "./loadingProgress.ts";
 import { launchGame, launchProgress, startLaunch } from "./pwa/index.ts";
-import { mountDomLoadingBar, mountLaunchFailure } from "./ui/dom/index.ts";
-import { LOADING_TIMING, startupLoad, startupProgress } from "./ui/index.ts";
+import { mountLaunchFailure } from "./ui/dom/index.ts";
+import { GAME_PROGRESS_STYLE, LOADING_TIMING, startupLoad, startupProgress } from "./ui/index.ts";
+
+// The loading bar's height in CSS px, whatever the device pixel ratio, frame turn or renderer fit.
+const LOADING_BAR_HEIGHT = 3;
 
 // A screen that focuses its first control on open shows the focus ring only after keyboard
 // input, never on touch (the kit's focusTarget).
@@ -37,7 +42,20 @@ const progress = createLayeredProgress(globalThis, LOADING_TIMING, {
   background: startup,
   foreground: launchProgress,
 });
-const loading = mountDomLoadingBar(progress, document.documentElement);
+// The one page-lifetime loading bar (the kit's mountTopProgressBar), mounted outside the turned
+// body so it stays on the physical viewport's top. Only its width scales, to the viewport's.
+// Three CSS rows carry the fill colours with no border taking their rows. main.css stacks it.
+const loading = mountTopProgressBar(
+  {
+    className: "adw-loading-bar",
+    frame: { height: LOADING_BAR_HEIGHT, width: SCREEN_CONFIG.width, x: 0, y: 0 },
+    scale: "width",
+    style: { ...GAME_PROGRESS_STYLE, border: 0 },
+    timing: LOADING_TIMING,
+  },
+  progress,
+  document.documentElement,
+);
 
 // The launch decides first: a first visit installs the complete build, so the game's modules,
 // art and sounds then load from the installed build. Module download and renderer setup before

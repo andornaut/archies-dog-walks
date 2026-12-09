@@ -21,7 +21,6 @@ export {
 } from "./contentSeparator.ts";
 export { createControlGlyph } from "./controlGlyph.ts";
 export { cutDomArt } from "./domCuts.ts";
-export { type LoadingBar, mountDomLoadingBar } from "./domLoadingBar.ts";
 export {
   cutFrameProperties,
   placeFormRows,
@@ -102,3 +101,4 @@ export {
 } from "./sheetFrames.ts";
 export { type PillColours, textBlock } from "./textBlock.ts";
 export { mountUiLayer, setUiLayer, type UiLayer, uiLayer } from "./uiLayer.ts";
+export type { TopProgressBar as LoadingBar } from "@andornaut/game-kit/runtime/web/progress/dom/topProgressBar";
