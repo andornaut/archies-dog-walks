@@ -6,6 +6,7 @@ import {
   type AsepriteSheet,
   sheetTags,
 } from "@andornaut/game-kit/runtime/art/aseprite";
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 
 export interface SheetFrame {
   readonly height: number;
@@ -167,50 +168,54 @@ export function onSheetReady(listener: () => void): () => void {
 
 // The DOM sheet's JSON at url, fetched once per page.
 function fetchSheet(url: string): Promise<DomSheetJson> {
-  let sheet = sheets.get(url);
-  if (sheet === undefined) {
-    sheet = fetch(url).then(async (response) => {
-      if (!response.ok) {
-        throw new Error(`${url}: ${response.status}`);
-      }
-      return domSheetJson(await response.json());
-    });
-    // A failed fetch is tried again next time.
-    sheet.catch(() => sheets.delete(url));
-    sheets.set(url, sheet);
-  }
-  return sheet;
+  return getOrInsertComputed(
+    url,
+    () => {
+      const sheet = fetch(url).then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`${url}: ${response.status}`);
+        }
+        return domSheetJson(await response.json());
+      });
+      // A failed fetch is tried again next time.
+      sheet.catch(() => sheets.delete(url));
+      return sheet;
+    },
+    sheets,
+  );
 }
 
 // The JSON at url, fetched once per page: a DOM sheet's, or, where the URL's fragment names a key
 // (domArtFileUrl in src/assets/domArt.ts), that key's frames on it as an Aseprite hash export.
 export function loadSheet(url: string): Promise<unknown> {
-  let sprite = sprites.get(url);
-  if (sprite === undefined) {
-    const hash = url.indexOf("#");
-    const sheet = fetchSheet(hash === -1 ? url : url.slice(0, hash));
-    sprite =
-      hash === -1
-        ? sheet
-        : sheet.then((json) => {
-            const parsed = domSheetSprite(json, decodeURIComponent(url.slice(hash + 1)));
-            sheetFrame(parsed, undefined);
-            return parsed;
+  return getOrInsertComputed(
+    url,
+    () => {
+      const hash = url.indexOf("#");
+      const sheet = fetchSheet(hash === -1 ? url : url.slice(0, hash));
+      const sprite =
+        hash === -1
+          ? sheet
+          : sheet.then((json) => {
+              const parsed = domSheetSprite(json, decodeURIComponent(url.slice(hash + 1)));
+              sheetFrame(parsed, undefined);
+              return parsed;
+            });
+      sprite.then(
+        (json) => {
+          loaded.set(url, json);
+          queueMicrotask(() => {
+            for (const listener of [...readyListeners]) {
+              listener();
+            }
           });
-    sprite.then(
-      (json) => {
-        loaded.set(url, json);
-        queueMicrotask(() => {
-          for (const listener of [...readyListeners]) {
-            listener();
-          }
-        });
-      },
-      () => sprites.delete(url),
-    );
-    sprites.set(url, sprite);
-  }
-  return sprite;
+        },
+        () => sprites.delete(url),
+      );
+      return sprite;
+    },
+    sprites,
+  );
 }
 
 // The sheet's JSON at url once loadSheet has loaded it, else undefined.
@@ -237,20 +242,20 @@ export function sheetTagFrames(json: unknown): ReadonlyMap<string, readonly TagF
   ) {
     throw new Error("Not an Aseprite sheet");
   }
-  let tags = tagFrames.get(sheet);
-  if (tags === undefined) {
-    tags = new Map(
-      [...sheetTags(sheet as AsepriteSheet)].map(([tag, frames]) => [
-        tag,
-        frames.map(({ duration, frame }) => {
-          if (!isNumber(duration)) {
-            throw new Error("Not an Aseprite sheet");
-          }
-          return { duration, frame, ...sheetFrameNamed(sheet, frame) };
-        }),
-      ]),
-    );
-    tagFrames.set(sheet, tags);
-  }
-  return tags;
+  return getOrInsertComputed(
+    sheet,
+    () =>
+      new Map(
+        [...sheetTags(sheet as AsepriteSheet)].map(([tag, frames]) => [
+          tag,
+          frames.map(({ duration, frame }) => {
+            if (!isNumber(duration)) {
+              throw new Error("Not an Aseprite sheet");
+            }
+            return { duration, frame, ...sheetFrameNamed(sheet, frame) };
+          }),
+        ]),
+      ),
+    tagFrames,
+  );
 }
