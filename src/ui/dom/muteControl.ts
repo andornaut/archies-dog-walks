@@ -2,7 +2,6 @@ import "./focusStyle.css";
 import "./nativeTopSection.css";
 import "./muteControl.css";
 
-import { containsPoint } from "@andornaut/game-kit/runtime/rect";
 import crashArt from "virtual:adw-crash-art";
 
 import { BUTTON_SIZE, SCREEN_CONFIG } from "../../data/index.ts";
@@ -45,9 +44,8 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
     icon.append(element);
     return element;
   };
-  const faces = [crashArt.face, crashArt.facePressed].map((image) =>
-    part("adw-standalone-mute-face", image),
-  );
+  part("adw-standalone-mute-face adw-standalone-mute-rest", crashArt.face);
+  part("adw-standalone-mute-face adw-standalone-mute-pressed", crashArt.facePressed);
   const fill = part("adw-top-section-fill");
   const glyph = part("adw-standalone-mute-glyph", crashArt.sound);
   const controlView = createGameButton(doc, {
@@ -56,6 +54,8 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
     getAction: () => ({ activate: toggle }),
     // Pressed means sound on, as the top bar's Sound control reports it.
     getState: () => ({ toggled: !settings.current.muted }),
+    // The Kit holds the pressed state while a pointer or Enter or Space press is down.
+    pressFeedback: "owned",
     skin: "authored",
   });
   const button = controlView.element;
@@ -75,36 +75,23 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
     top: px(face.y - hit.y),
     width: px(TOP_BAR_FACE.size),
   });
-  let pressed = false;
   let disposed = false;
   // The face's parts, as the top bar places them: the pressed frame, the fill and the glyph sink
-  // with a press.
-  const placeFace = () => {
-    faces.forEach((element, index) => {
-      element.hidden = index !== Number(pressed);
-    });
-    const dip = pressed ? BUTTON_SIZE.press : 0;
-    Object.assign(fill.style, {
-      height: px(TOP_BAR_FACE.fill.height),
-      left: px(TOP_BAR_FACE.fill.x),
-      top: px(TOP_BAR_FACE.fill.y + dip),
-      width: px(TOP_BAR_FACE.fill.width),
-    });
-    const glyphRect = topBarGlyphRect(face, pressed);
-    Object.assign(glyph.style, {
-      height: px(glyphRect.height),
-      left: px(glyphRect.x - face.x),
-      top: px(glyphRect.y - face.y),
-      width: px(glyphRect.width),
-    });
-  };
-  const setPressed = (value: boolean) => {
-    if (pressed !== value && !disposed) {
-      pressed = value;
-      controlView.setPressed(value);
-      placeFace();
-    }
-  };
+  // with a press (muteControl.css).
+  view.style.setProperty("--adw-press-dip", px(BUTTON_SIZE.press));
+  Object.assign(fill.style, {
+    height: px(TOP_BAR_FACE.fill.height),
+    left: px(TOP_BAR_FACE.fill.x),
+    top: px(TOP_BAR_FACE.fill.y),
+    width: px(TOP_BAR_FACE.fill.width),
+  });
+  const glyphRect = topBarGlyphRect(face);
+  Object.assign(glyph.style, {
+    height: px(glyphRect.height),
+    left: px(glyphRect.x - face.x),
+    top: px(glyphRect.y - face.y),
+    width: px(glyphRect.width),
+  });
   const show = () => {
     if (disposed) {
       return;
@@ -115,69 +102,6 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
     button.title = `${MENU_TEXT.settings.sound}: ${word}`;
     button.setAttribute("data-muted", String(muted));
   };
-  // The held face, by pointer while the press stays over the button, or by Enter or Space.
-  let pointer: number | undefined;
-  const inside = (event: PointerEvent) => {
-    const rect = button.getBoundingClientRect();
-    return containsPoint(
-      { height: rect.height, width: rect.width, x: rect.left, y: rect.top },
-      event.clientX,
-      event.clientY,
-    );
-  };
-  const release = (event: PointerEvent) => {
-    if (event.pointerId === pointer) {
-      pointer = undefined;
-      setPressed(false);
-    }
-  };
-  const listeners: [string, (event: never) => void][] = [
-    [
-      "pointerdown",
-      (event: PointerEvent) => {
-        if (event.isPrimary && event.button === 0 && active()) {
-          pointer = event.pointerId;
-          setPressed(true);
-        }
-      },
-    ],
-    [
-      "pointermove",
-      (event: PointerEvent) => {
-        if (event.pointerId === pointer) {
-          setPressed(inside(event));
-        }
-      },
-    ],
-    ["pointerup", release],
-    ["pointercancel", release],
-    [
-      "keydown",
-      (event: KeyboardEvent) => {
-        if ((event.code === "Enter" || event.code === "Space") && !event.repeat && active()) {
-          setPressed(true);
-        }
-      },
-    ],
-    [
-      "keyup",
-      (event: KeyboardEvent) => {
-        if (event.code === "Enter" || event.code === "Space") {
-          setPressed(false);
-        }
-      },
-    ],
-    [
-      "blur",
-      () => {
-        pointer = undefined;
-        setPressed(false);
-      },
-    ],
-  ];
-  for (const [name, listener] of listeners) {
-    button.addEventListener(name, listener as EventListener);
-  }
   const key = (event: KeyboardEvent) => {
     if (active() && event.code === "KeyM" && !event.repeat) {
       event.preventDefault();
@@ -211,16 +135,12 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
   const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(place);
   resize?.observe(parent);
   parent.append(view);
-  placeFace();
   show();
   place();
   return () => {
     disposed = true;
     stop();
     stopHold();
-    for (const [name, listener] of listeners) {
-      button.removeEventListener(name, listener as EventListener);
-    }
     controlView.dispose();
     resize?.disconnect();
     parent.removeEventListener("keydown", key);

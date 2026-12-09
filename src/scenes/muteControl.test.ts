@@ -4,6 +4,7 @@ import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalSt
 import crashArt from "virtual:adw-crash-art";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { BUTTON_SIZE } from "../data/index.ts";
 import { MENU_TEXT } from "../data/menuText.ts";
 import { DeviceSettings, SETTINGS_KEYS } from "../save/settings.ts";
 import { FakeDocument } from "../testing/fakeDom.ts";
@@ -133,32 +134,49 @@ it.each(["hidden", "inert"] as const)(
   },
 );
 
-it.each([
-  ["a pointer", { button: 0, isPrimary: true, pointerId: 1 }, "pointerdown", "pointerup"],
-  ["Space", { code: "Space", repeat: false }, "keydown", "keyup"],
-] as const)("holds the top bar's pressed face while %s holds it", (_, event, down, up) => {
+it("lets the Kit hold the pressed face for a pointer press and sinks the face by the press dip", () => {
+  vi.useFakeTimers();
   const settings = new DeviceSettings(storeOf(), false);
   const doc = new FakeDocument();
+  Object.assign(doc.defaultView, {
+    clearTimeout: globalThis.clearTimeout,
+    performance: { now: () => Date.now() },
+    setTimeout: globalThis.setTimeout,
+  });
   const parent = Object.assign(doc.createElement("div"), { clientHeight: 560, clientWidth: 360 });
   doc.body.append(parent);
   const remove = mountMuteControl(settings, parent as unknown as HTMLElement);
+  const view = parent.children[0]!;
   const button = parent.all().find((node) => node.tagName === "button")!;
-  const part = (name: string) =>
-    parent.all().filter((node) => node.classList.contains(`adw-${name}`));
-  const [face, glyph] = [part("standalone-mute-face"), part("standalone-mute-glyph")[0]!];
+  const glyph = parent.all().find((node) => node.classList.contains("adw-standalone-mute-glyph"))!;
   const [, control] = topSectionLayout(["mute", "menu"]).controls[0]!;
-  const look = () => ({
-    face: face.map((node) => !node.hidden),
-    glyph: Number.parseFloat(glyph.style.top!),
-    pressed: button.hasAttribute("data-ui-pressed"),
+  // The rest placement; muteControl.css sinks the fill and glyph by the dip while pressed.
+  expect(Number.parseFloat(glyph.style.top!)).toBe(
+    topBarGlyphRect(control.face).y - control.face.y,
+  );
+  expect(view.style.getPropertyValue("--adw-press-dip")).toBe(`${BUTTON_SIZE.press}px`);
+  expect(button.getAttribute("data-ui-press-feedback")).toBe("owned");
+  const pointer = (type: string, clientX = 10) => ({
+    button: 0,
+    buttons: type === "pointerdown" ? 1 : 0,
+    clientX,
+    clientY: 10,
+    isPrimary: true,
+    pointerId: 1,
+    preventDefault: vi.fn(),
+    stopImmediatePropagation: vi.fn(),
+    stopPropagation: vi.fn(),
+    target: button,
+    timeStamp: Date.now(),
+    type,
   });
-  const glyphTop = (pressed: boolean) => topBarGlyphRect(control.face, pressed).y - control.face.y;
-  expect(look()).toEqual({ face: [true, false], glyph: glyphTop(false), pressed: false });
-  button.fire(down, { ...event });
-  expect(look()).toEqual({ face: [false, true], glyph: glyphTop(true), pressed: true });
-  button.fire(up, { ...event });
-  expect(look()).toEqual({ face: [true, false], glyph: glyphTop(false), pressed: false });
+  view.fire("pointerdown", pointer("pointerdown"));
+  expect(button.hasAttribute("data-ui-pressed")).toBe(true);
+  doc.fire("pointermove", pointer("pointermove", 100));
+  expect(button.hasAttribute("data-ui-pressed")).toBe(false);
+  doc.fire("pointercancel", pointer("pointercancel", 100));
   remove();
+  vi.useRealTimers();
 });
 
 it("shows the Sound icon alone and exposes its toggle state", () => {

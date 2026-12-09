@@ -26,8 +26,17 @@
   background-size: 100% 100%;
 }
 
-.adw-standalone-mute-part[hidden] {
+/* While the Kit holds the button pressed, the pressed face replaces the rest face and the fill
+   and glyph sink by the press dip. */
+.adw-standalone-mute button[data-ui-pressed] .adw-standalone-mute-rest,
+.adw-standalone-mute button:not([data-ui-pressed]) .adw-standalone-mute-pressed {
   display: none;
+}
+
+.adw-standalone-mute
+  button[data-ui-pressed]
+  :is(.adw-top-section-fill, .adw-standalone-mute-glyph) {
+  transform: translateY(var(--adw-press-dip));
 }
 
 /* The icon-sound sheet's frames: on, then off. */
