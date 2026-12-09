@@ -104,26 +104,6 @@ export function sweepDistances(
   return [...new Set([...even, ...changes])].sort((a, b) => a - b);
 }
 
-// Draws art into target at rect, scaled to the rect's size with nearest-neighbour sampling,
-// skipping transparent pixels and anything off the target.
-export function drawScaled(art: RgbaImage, rect: Rect, target: RgbaImage): void {
-  for (let dy = 0; dy < rect.height; dy++) {
-    const ty = rect.y + dy;
-    if (ty < 0 || ty >= target.height) {
-      continue;
-    }
-    const sy = Math.min(art.height - 1, Math.floor(((dy + 0.5) * art.height) / rect.height));
-    for (let dx = 0; dx < rect.width; dx++) {
-      const tx = rect.x + dx;
-      const sx = Math.min(art.width - 1, Math.floor(((dx + 0.5) * art.width) / rect.width));
-      const from = (sy * art.width + sx) * 4;
-      if (tx >= 0 && tx < target.width && (art.data[from + 3] ?? 0) > 0) {
-        target.data.set(art.data.subarray(from, from + 4), (ty * target.width + tx) * 4);
-      }
-    }
-  }
-}
-
 // Text in the game's 3x5 pixel font, in capitals, with its top-left at x, y.
 export function drawText(
   rgba: Rgba,

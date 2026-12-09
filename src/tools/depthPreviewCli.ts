@@ -38,7 +38,6 @@ import { ART_DIR, ART_MANIFEST, generateArtManifest, measureAnchor } from "./art
 import { encodePng, spriteSource } from "./atlas/index.ts";
 import {
   depthPreviewArgs,
-  drawScaled,
   drawText,
   type PreviewArt,
   sweepDistances,
@@ -206,7 +205,8 @@ await Promise.all(
       rows.map(async ({ distance, drawn, projected, rect }, i) => {
         const view = clone(under);
         const art = arts.find((candidate) => candidate.key === drawn.key) ?? itemAt(arts, 0);
-        drawScaled(art.image, { ...rect, y: rect.y - viewTop }, view);
+        const scaled = resizeNearest(rect.width, rect.height, art.image);
+        paste({ at: { x: rect.x, y: rect.y - viewTop }, mask: "alpha" }, scaled, view);
         paste({ at: { x: 0, y: 0 }, mask: "alpha" }, over, view);
         if (zoneDir !== null) {
           await writeFile(
