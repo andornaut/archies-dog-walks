@@ -275,14 +275,14 @@ describe("settingsView", () => {
   });
 
   it.each([
-    ["chromiumAndroid", "icon-browser-menu"],
+    ["chromiumAndroid", undefined],
     ["chromiumDesktop", undefined],
-    ["firefoxAndroid", "icon-browser-menu"],
+    ["firefoxAndroid", undefined],
     ["firefoxDesktop", undefined],
     ["ios", "icon-share"],
-    ["other", "icon-browser-menu"],
-    ["safariMac", "icon-browser-menu"],
-    ["samsungInternet", "icon-browser-menu"],
+    ["other", undefined],
+    ["safariMac", undefined],
+    ["samsungInternet", undefined],
   ] as const)("leads the %s install steps with the art %s", (kind, key) => {
     const steps = { ...installStepsLayout(overlayRegion("home"), 1), kind };
     expect(view({ focus: 2, steps }).steps?.icon?.key).toBe(key);

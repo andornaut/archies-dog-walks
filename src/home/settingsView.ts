@@ -124,10 +124,9 @@ export const SETTING_ROWS: readonly SettingsRow[] = [
 export const INSTALL_ICON = "icon-install-panel";
 
 // The art for each glyph Game Kit's installStepsGlyph names for the control a kind's install
-// steps start from, drawn before them: the browser's menu or Safari's Share. The address bar's
-// install glyph has no art, so those steps draw none.
+// steps start from, drawn before them: Share on iOS only. The browser menu and the address bar's
+// install glyph have no art, so those steps draw none.
 export const STEPS_GLYPH_ICONS: Readonly<Partial<Record<InstallStepsGlyph, string>>> = {
-  menu: "icon-browser-menu",
   share: "icon-share",
 };
 

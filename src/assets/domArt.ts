@@ -57,7 +57,6 @@ function detailArtKeys(
 // The settings card's art (src/home/settingsView.ts): each row's icon sheet, the switch, the
 // slider and its knob, and the install steps' button glyphs.
 const SETTINGS_ART_KEYS = [
-  "icon-browser-menu",
   "icon-effects-panel",
   "icon-fps-counter-panel",
   "icon-install-panel",
