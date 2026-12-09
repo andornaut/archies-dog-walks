@@ -3,18 +3,15 @@
 // storage and the launch's update state (src/pwa/launch.ts). setupPhoneApp runs once from
 // main.ts; the scenes listen for PHONE_EVENTS on window and call the functions below.
 import type { FrameTurn } from "@andornaut/game-kit/runtime/view/pagePoint";
-import { canExitApp } from "@andornaut/game-kit/runtime/web/pwa/appWindow";
-import { backCloseWatcher } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
-import {
-  type BackNavigationGuard,
-  browserCloseWatcher,
-  createBackNavigationGuard,
-} from "@andornaut/game-kit/runtime/web/pwa/dom/backNavigation";
 import {
   type InstallFlow,
   type InstallOutcome,
   watchInstall,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
+import {
+  createPageBackNavigation,
+  type PageBackNavigation,
+} from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { watchVisibility } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import {
   createScreenWakeLock,
@@ -60,14 +57,13 @@ export {
   offersInstall,
 } from "@andornaut/game-kit/runtime/web/pwa/installState";
 
-// Explicit Exit is offered only where it closes the installed window.
-let backGuard: BackNavigationGuard | undefined;
-let exitCloses = false;
+let backNavigation: PageBackNavigation | undefined;
 let installFlow: InstallFlow | undefined;
 let installNudge: InstallNudge | undefined;
 let screenWakeLock: ScreenWakeLock | undefined;
 
-// The history state key of the entry that keeps back on the game (the kit's createBackNavigationGuard).
+// The history state key of the entry that keeps back on the game (the kit's
+// createPageBackNavigation).
 const BACK_GUARD_STATE_KEY = "archiesDogWalksBackGuard";
 
 // Sets up the phone app, once the launch has decided to play this build.
@@ -88,33 +84,15 @@ export function setupPhoneApp(): void {
   // Where the browser allows it, the installed app holds the screen in portrait instead.
   pageFrameWatch();
   lockGameOrientation("portrait", screen);
-  // Compute explicit Exit eligibility before the shared platform guard can own a marker.
-  const closeWatcher = backCloseWatcher(navigator.userAgent, browserCloseWatcher());
-  exitCloses = canExitApp(closeWatcher, window);
-  if (backGuard === undefined) {
-    const guard = createBackNavigationGuard(
-      {
-        createCloseWatcher: closeWatcher,
-        history,
-        onBack: () => dispatchPhoneEvent(window, PHONE_EVENTS.backPressed),
-        stateKey: BACK_GUARD_STATE_KEY,
-        timer: window,
-      },
-      window,
-    );
-    backGuard = guard;
-    window.addEventListener("pagehide", (event) => {
-      if (!event.persisted) {
-        guard.dispose();
-      }
-    });
-    window.addEventListener("pageshow", (event) => {
-      if (event.persisted) {
-        guard.setEnabled(true);
-      }
-    });
-  }
-  backGuard.setEnabled(true);
+  // The page's one Back owner: it reads Exit eligibility before its guard adds a history entry,
+  // takes Back again after a back-forward cache return, and is disposed when the page unloads.
+  backNavigation ??= createPageBackNavigation(
+    {
+      onBack: () => dispatchPhoneEvent(window, PHONE_EVENTS.backPressed),
+      stateKey: BACK_GUARD_STATE_KEY,
+    },
+    window,
+  );
   const wakeLock = "wakeLock" in navigator ? navigator.wakeLock : undefined;
   screenWakeLock = createScreenWakeLock(window, document, wakeLock);
   // Held whenever the game is visible until the scenes take over with stopWakeLock and
@@ -124,11 +102,11 @@ export function setupPhoneApp(): void {
 
 // Platform confirmation delegates departure eligibility and execution to the shared guard.
 export function canLeaveFromBack(): boolean {
-  return backGuard?.canLeave() ?? false;
+  return backNavigation?.canLeave() ?? false;
 }
 
 export function leaveFromBack(): Promise<boolean> {
-  return backGuard?.leave() ?? Promise.resolve(false);
+  return backNavigation?.leave() ?? Promise.resolve(false);
 }
 
 // Whether explicit Quit is offered by the home top bar or Q, as read at load:
@@ -137,7 +115,7 @@ export function leaveFromBack(): Promise<boolean> {
 // close, and neither does an installed app that cannot close (an app whose platform never closes,
 // by APP_WINDOW_CLOSES, or whose history holds more than the game's entry).
 export function exitShown(): boolean {
-  return exitCloses;
+  return backNavigation?.exitOffered ?? false;
 }
 
 let frameWatch: FrameTurnWatch | undefined;
