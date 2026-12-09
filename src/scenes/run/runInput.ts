@@ -1,4 +1,5 @@
 import { clampInto, containsPoint, type Point } from "@andornaut/game-kit/runtime/rect";
+import { gameCamerasFollowed } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
 import type { Input, Scene } from "phaser";
 
 import { gameData, LANE_COUNT } from "../../data/index.ts";
@@ -38,7 +39,6 @@ import {
 import type { LaneDirection } from "../../layout/index.ts";
 import { read } from "../../rules/index.ts";
 import { type SessionInput, steerWalk, type Walk } from "../../runner/index.ts";
-import { deviceFitOwned } from "../../ui/index.ts";
 import { listenPagePresses } from "../pagePresses.ts";
 import { addTapBurst } from "../uiKit.ts";
 import { leadWalk } from "./interpolate.ts";
@@ -164,7 +164,7 @@ export class RunInput {
     // The native backing includes the page margins. Keep their existing page-press policy
     // rather than treating a new backing pixel as a new logical control area.
     const outside =
-      deviceFitOwned(this.scene.scale) && !containsPoint(LAYOUT.screen, logical.x, logical.y);
+      gameCamerasFollowed(this.scene.scale) && !containsPoint(LAYOUT.screen, logical.x, logical.y);
     const point = !outside
       ? logical
       : phase === "down"

@@ -1,46 +1,35 @@
-import { Core, type Game, Scale, type Scene, Scenes } from "phaser";
+import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { followGameCameras } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
+import {
+  readCameraFit,
+  type RenderFit,
+  topCentredViewport,
+} from "@andornaut/game-kit/runtime/view/renderScale";
+import type { Game } from "phaser";
 
-import { ownDeviceFit } from "../ui/index.ts";
-import { fitWorldCamera } from "../ui/phaser/index.ts";
+import { SCREEN_CONFIG } from "../data/index.ts";
 
-// The native scale manager owns backing/CSS size. This installation only fits scene cameras
-// to their unchanged logical view, once on creation and whenever that backing changes.
+const SCREEN: Readonly<Rect> = { ...SCREEN_CONFIG, x: 0, y: 0 };
+
+// A camera's logical view, the whole screen unless setCameraView named a strip of it, at the
+// fitted zoom in the screen's top-centred viewport. Scroll stays in logical pixels.
+function placeWorldView(fit: RenderFit, view: Readonly<Rect> = SCREEN): { viewport: Rect } {
+  const screen = topCentredViewport(fit);
+  return {
+    viewport: {
+      height: view.height * fit.zoom,
+      width: view.width * fit.zoom,
+      x: screen.x + view.x * fit.zoom,
+      y: screen.y + view.y * fit.zoom,
+    },
+  };
+}
+
+// The native scale manager owns backing/CSS size. Every scene camera is fitted to its unchanged
+// logical view, once on creation and whenever that backing changes.
 export function followWorldCameras(game: Game): () => void {
-  const release = ownDeviceFit(game.scale);
-  const bound = new Map<Scene, () => void>();
-  let disposed = false;
-  const bind = () => {
-    if (disposed) {
-      return;
-    }
-    for (const scene of game.scene.scenes) {
-      if (!bound.has(scene)) {
-        const fit = () => scene.cameras.cameras.forEach((camera) => fitWorldCamera(scene, camera));
-        bound.set(scene, fit);
-        scene.events.on(Scenes.Events.CREATE, fit);
-      }
-      bound.get(scene)?.();
-    }
-  };
-  game.events.once(Core.Events.READY, bind);
-  if (game.scene.isBooted) {
-    bind();
-  }
-  game.scale.on(Scale.Events.RESIZE, bind);
-  const dispose = () => {
-    if (disposed) {
-      return;
-    }
-    disposed = true;
-    release();
-    game.events.off(Core.Events.DESTROY, dispose);
-    game.events.off(Core.Events.READY, bind);
-    game.scale.off(Scale.Events.RESIZE, bind);
-    for (const [scene, fit] of bound) {
-      scene.events.off(Scenes.Events.CREATE, fit);
-    }
-    bound.clear();
-  };
-  game.events.once(Core.Events.DESTROY, dispose);
-  return dispose;
+  return followGameCameras(
+    { fit: (scale) => readCameraFit(SCREEN_CONFIG, scale), game },
+    placeWorldView,
+  ).dispose;
 }

@@ -1,10 +1,12 @@
+import { EventEmitter } from "node:events";
+
 import { sceneStub } from "@andornaut/game-kit/test/phaser/sceneStub";
-import type { Scene } from "phaser";
+import type { Game, Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
-import { ownDeviceFit } from "../ui/worldFit.ts";
 import { addRampDim } from "./rampDim.ts";
+import { followWorldCameras } from "./worldCamera.ts";
 
 vi.mock("phaser", () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
@@ -115,9 +117,13 @@ describe("neutral canvas underlay", () => {
 
   it("fits initial and repeated modal cameras before placing the logical shade", () => {
     const f = fixture(),
-      scale = { gameSize: { height: 1120, width: 720 }, zoom: 0.5 };
+      scale = Object.assign(new EventEmitter(), {
+        gameSize: { height: 1120, width: 720 },
+        zoom: 0.5,
+      });
     Object.assign(f.scene, { scale });
-    const stop = ownDeviceFit(scale);
+    const game = { events: new EventEmitter(), scale, scene: { scenes: [] } };
+    const stop = followWorldCameras(game as unknown as Game);
     try {
       for (let index = 0; index < 2; index++) {
         Object.assign(f.camera, { height: 1120, originX: 0.5, originY: 0.5, width: 720, zoom: 1 });

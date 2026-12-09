@@ -8,18 +8,6 @@ import {
 
 import { SCREEN_CONFIG } from "../data/index.ts";
 
-const installed = new WeakSet<object>();
-
-// Native backing coordinates apply only after this game's device-resolution bridge owns scale.
-export function ownDeviceFit(scale: object): () => void {
-  installed.add(scale);
-  return () => installed.delete(scale);
-}
-
-export function deviceFitOwned(scale: object): boolean {
-  return installed.has(scale);
-}
-
 // A backing point in logical screen pixels: the screen stays top-aligned and horizontally
 // centred in the native backing (topCentredViewport).
 export function logicalWorldPoint(fit: RenderFit, point: Point): Point {

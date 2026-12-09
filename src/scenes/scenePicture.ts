@@ -1,8 +1,8 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { setCameraView } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
 import type { GameObjects, Scene } from "phaser";
 
 import { type PictureStrip, stripViewports } from "../help/index.ts";
-import { setWorldViewport } from "../ui/phaser/index.ts";
 
 // A scene drawn as a still picture of the screen inside frame: a camera per strip shows its
 // screen rows, top to bottom, from screen column screenX. A scene shown this way takes no input.
@@ -21,7 +21,7 @@ export function showAsPicture(scene: Scene, picture: ScenePicture): void {
       return;
     }
     const camera = i === 0 ? scene.cameras.main : scene.cameras.add();
-    setWorldViewport(scene, camera, viewport);
+    setCameraView(scene, viewport, camera);
     camera.setScroll(picture.screenX, strip.screenY);
   });
 }

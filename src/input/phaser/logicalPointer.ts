@@ -1,9 +1,10 @@
 import type { Point } from "@andornaut/game-kit/runtime/rect";
+import { gameCamerasFollowed } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
 import { readCameraFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Input, Scene } from "phaser";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
-import { deviceFitOwned, logicalWorldPoint } from "../../ui/index.ts";
+import { logicalWorldPoint } from "../../ui/index.ts";
 import { canvasPressAllowed } from "./pressAdmission.ts";
 
 export type LogicalPointer = Point &
@@ -12,7 +13,7 @@ export type LogicalPointer = Point &
 // DOM adapters already supply logical coordinates. Only native canvas events cross this
 // boundary; the native pointer remains unchanged for Phaser's own camera and hit testing.
 export function logicalPoint(scene: Pick<Scene, "scale">, point: Point): Point {
-  return deviceFitOwned(scene.scale)
+  return gameCamerasFollowed(scene.scale)
     ? logicalWorldPoint(readCameraFit(SCREEN_CONFIG, scene.scale), point)
     : point;
 }

@@ -3,12 +3,22 @@ import { EventEmitter } from "node:events";
 import type { Input, Scene } from "phaser";
 import { expect, it } from "vitest";
 
-import { ownDeviceFit } from "../../ui/worldFit.ts";
+import { followWorldCameras } from "../../scenes/worldCamera.ts";
 import { logicalInput, logicalPoint, logicalPointer } from "./logicalPointer.ts";
 
+// A 1920 by 1120 backing at two device pixels per CSS pixel.
+function backingScale(): EventEmitter {
+  return Object.assign(new EventEmitter(), { gameSize: { height: 1120, width: 1920 }, zoom: 0.5 });
+}
+
+// Fits the game's cameras to scale, as the running game does, until the returned release.
+function follow(scale: EventEmitter): () => void {
+  return followWorldCameras({ events: new EventEmitter(), scale, scene: { scenes: [] } } as never);
+}
+
 it("maps native pointers once without mutating Phaser's coordinates or DOM points", () => {
-  const scale = { gameSize: { height: 1120, width: 1920 }, zoom: 0.5 };
-  const scene = { scale } as Scene;
+  const scale = backingScale();
+  const scene = { scale } as unknown as Scene;
   const native = {
     downTime: 42,
     id: 2,
@@ -18,7 +28,7 @@ it("maps native pointers once without mutating Phaser's coordinates or DOM point
     y: 1016,
   } as Input.Pointer;
   expect(logicalPoint(scene, native)).toBe(native);
-  const release = ownDeviceFit(scale);
+  const release = follow(scale);
   expect(logicalPointer(scene, native)).toEqual({
     downTime: 42,
     id: 2,
@@ -34,8 +44,8 @@ it("maps native pointers once without mutating Phaser's coordinates or DOM point
 
 it("adapts the outside-tap subscriber while other native listeners retain backing pixels", () => {
   const input = new EventEmitter();
-  const scale = { gameSize: { height: 1120, width: 1920 }, zoom: 0.5 };
-  const release = ownDeviceFit(scale);
+  const scale = backingScale();
+  const release = follow(scale);
   const scene = { input, scale } as unknown as Scene;
   let received: unknown;
   let native: unknown;

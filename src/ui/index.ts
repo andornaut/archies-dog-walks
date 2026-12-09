@@ -149,10 +149,4 @@ export {
   topSectionCurrencyText,
   topSectionLayout,
 } from "./topSection.ts";
-export {
-  deviceFitOwned,
-  logicalWorldPoint,
-  ownDeviceFit,
-  shownWorldRect,
-  worldViewBox,
-} from "./worldFit.ts";
+export { logicalWorldPoint, shownWorldRect, worldViewBox } from "./worldFit.ts";

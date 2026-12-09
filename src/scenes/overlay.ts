@@ -4,6 +4,7 @@ import {
   outsidePressMove,
 } from "@andornaut/game-kit/runtime/input/outsideTap";
 import { catchOutsideTaps } from "@andornaut/game-kit/runtime/input/phaser/catchOutsideTaps";
+import { gameCamerasFollowed } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
 import { canvasBounds, readCameraFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type { PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
@@ -14,7 +15,6 @@ import { gameData, SCREEN_CONFIG } from "../data/index.ts";
 import { openGuard } from "../input/index.ts";
 import { logicalInput } from "../input/phaser/index.ts";
 import { read } from "../rules/index.ts";
-import { deviceFitOwned } from "../ui/index.ts";
 import { listenPagePresses } from "./pagePresses.ts";
 import type { SceneKey } from "./sceneKeys.ts";
 
@@ -186,7 +186,7 @@ export function listenOutsideTap(
     canvas,
     () => {
       const open = input.accepts() ? area() : undefined;
-      if (open === undefined || !deviceFitOwned(scene.scale)) {
+      if (open === undefined || !gameCamerasFollowed(scene.scale)) {
         return open;
       }
       return { ...open, bounds: canvasBounds(readCameraFit(SCREEN_CONFIG, scene.scale)) };

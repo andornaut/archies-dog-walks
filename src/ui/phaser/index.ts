@@ -27,4 +27,3 @@ export {
   withProbe,
   wrapPixelText,
 } from "./pixelText.ts";
-export { fitWorldCamera, setWorldViewport } from "./worldCamera.ts";
