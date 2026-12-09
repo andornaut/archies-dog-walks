@@ -1,3 +1,4 @@
+import { hex } from "@andornaut/art-kit/build/colour";
 import { crop, type Rgba } from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
@@ -54,7 +55,7 @@ export function rgba(c: string): Rgba {
 // The hex colour of image's pixel x, y, ignoring alpha.
 export function hexAt(img: RgbaImage, x: number, y: number): string {
   const i = (y * img.width + x) * 4;
-  return [0, 1, 2].map((k) => img.data[i + k]!.toString(16).padStart(2, "0")).join("");
+  return hex([img.data[i]!, img.data[i + 1]!, img.data[i + 2]!]);
 }
 
 export function alphaAt(img: RgbaImage, x: number, y: number): number {

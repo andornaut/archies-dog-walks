@@ -3,7 +3,14 @@
 // Run the art scripts from the repository root.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-import { contrast as colourContrast, oklabToSrgb, rgb } from "@andornaut/art-kit/build/colour";
+import {
+  contrast as colourContrast,
+  hex,
+  linearToSrgb,
+  oklabToSrgb,
+  rgb,
+  srgbToLinear,
+} from "@andornaut/art-kit/build/colour";
 import {
   type Colour,
   type Edge,
@@ -18,7 +25,7 @@ import {
   encodeRgbPng,
   type RgbaPngOptions,
 } from "@andornaut/art-kit/build/png";
-import { composeContactSheet } from "@andornaut/art-kit/build/raster";
+import { composeContactSheet, rgbaToFrame } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { writeSpriteSheet } from "@andornaut/art-kit/build/spriteSheet";
 
@@ -207,36 +214,24 @@ for (const p of [
   DARKER.set(...pair(p));
 }
 
-// Encode in-gamut linear sRGB channels as nearest-byte picker colours.
-function pickerEncode(channels: readonly number[]): string {
-  if (channels.some((channel) => channel < 0 || channel > 1)) {
-    throw new RangeError("Picker colour is outside the sRGB gamut");
-  }
-  return channels
-    .map((c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055))
-    .map((channel) =>
-      Math.floor(channel * 255 + 0.5)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("");
-}
-
 // One picker hue at the shared perceptual lightness and chroma.
 function pickerHeader(lightness: number, chroma: number, hue: number): string {
   const angle = hue * (Math.PI / 180);
   const a = chroma * Math.cos(angle);
   const b = chroma * Math.sin(angle);
-  return oklabToSrgb({ gamut: "reject", rounding: "half-up" }, [lightness, a, b])
-    .map((channel) => channel.toString(16).padStart(2, "0"))
-    .join("");
+  return hex(oklabToSrgb({ gamut: "reject", rounding: "half-up" }, [lightness, a, b]));
 }
 
-// A picker header's linear sRGB scaled by factor, encoded with nearest-byte rounding.
+// A picker header's linear sRGB scaled by factor, encoded with nearest-byte rounding; a channel
+// outside the sRGB gamut throws.
 function pickerBody(factor: number, header: string): string {
-  const encoded = rgb(header).map((channel) => channel / 255);
-  const linear = encoded.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return pickerEncode(linear.map((channel) => factor * channel));
+  const encode = (channel: number): number =>
+    linearToSrgb(
+      { gamut: "reject", range: "byte", rounding: "half-up" },
+      factor * srgbToLinear({ range: "byte" }, channel),
+    );
+  const [r, g, b] = rgb(header);
+  return hex([encode(r), encode(g), encode(b)]);
 }
 
 // Picker-only colours extend K without changing the house palette or its ramps.
@@ -816,19 +811,9 @@ export function readSheet(key: string): SpriteSheet {
   };
 }
 
-// The pixels of image inside r as rows of hex colours, null where clear.
+// The pixels of image inside r as rows of hex colours, null where clear; partial alpha throws.
 export function sheetFrame(image: RgbaImage, r: SheetRect): Frame {
-  return Array.from({ length: r.h }, (_, y) =>
-    Array.from({ length: r.w }, (__, x) => {
-      const i = ((r.y + y) * image.width + r.x + x) * 4;
-      return image.data[i + 3] ? hexAt(image, i) : null;
-    }),
-  );
-}
-
-// The hex colour of the pixel at byte offset i of image.
-function hexAt(image: RgbaImage, i: number): string {
-  return Array.from(image.data.subarray(i, i + 3), (c) => c.toString(16).padStart(2, "0")).join("");
+  return rgbaToFrame({ rect: { height: r.h, width: r.w, x: r.x, y: r.y } }, image);
 }
 
 // public/art/sprites/<key>'s frame 0 as rows of colours (null where clear), or null if it is not

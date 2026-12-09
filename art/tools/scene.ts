@@ -9,8 +9,15 @@ import { readFileSync } from "node:fs";
 
 import { rgb as hexRgb } from "@andornaut/art-kit/build/colour";
 import { decodePng } from "@andornaut/art-kit/build/png";
-import { crop, fill, filledImage, opaque, paste } from "@andornaut/art-kit/build/raster";
-import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import {
+  crop,
+  fill,
+  filledImage,
+  flippedImage,
+  opaque,
+  paste,
+} from "@andornaut/art-kit/build/raster";
+import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import {
@@ -38,21 +45,6 @@ export function rgb(c: string): Rgb {
 
 // ---------- images ----------
 
-// image flipped left to right.
-function flipped(image: RgbaImage): RgbaImage {
-  const out = blankImage(image.width, image.height);
-  for (let y = 0; y < image.height; y++) {
-    for (let x = 0; x < image.width; x++) {
-      const from = (y * image.width + x) * 4;
-      out.data.set(
-        image.data.subarray(from, from + 4),
-        (y * image.width + image.width - 1 - x) * 4,
-      );
-    }
-  }
-  return out;
-}
-
 function readPng(path: string): RgbaImage {
   return decodePng(readFileSync(path));
 }
@@ -77,7 +69,7 @@ export class Canvas {
 
   paste(sprite: RgbaImage, x: number, y: number, flip = false): void {
     const at = { x: Math.round(x), y: Math.round(y) };
-    paste({ at, mask: "alpha" }, flip ? flipped(sprite) : sprite, this.img);
+    paste({ at, mask: "alpha" }, flip ? flippedImage(sprite) : sprite, this.img);
   }
 
   line(x0: number, y0: number, x1: number, y1: number, c: string): void {

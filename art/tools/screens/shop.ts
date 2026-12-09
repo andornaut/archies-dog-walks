@@ -1,11 +1,11 @@
-import { composite } from "@andornaut/art-kit/build/raster";
+import { composite, rgbaToFrame } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { sign } from "../fonts.ts";
 import { type Drawable, edged, type Frame, Grid, LAYOUT, toImage } from "../pixel.ts";
 import { Canvas } from "../scene.ts";
 import { STATES } from "../ui.ts";
-import { alphaAt, Clear, clear, hexAt, key, PAW, scope, xy } from "./drawing.ts";
+import { Clear, clear, key, PAW, scope, xy } from "./drawing.ts";
 
 export const PET_SHOP_W = 120;
 
@@ -424,9 +424,7 @@ function shopDoor(cv: Canvas, h: number, pressed: boolean, doorFrame: number | n
   cv.fill(knobX, dy + 30, Math.max(1, Math.round(3 * ratio)), 3, "amber");
 }
 
-// An RGBA image as sprite frame rows: hex colours, null where clear.
+// An RGBA image as sprite frame rows: hex colours, null where clear; partial alpha throws.
 export function imageRows(img: RgbaImage): Frame {
-  return Array.from({ length: img.height }, (_, y) =>
-    Array.from({ length: img.width }, (_, x) => (alphaAt(img, x, y) ? hexAt(img, x, y) : null)),
-  );
+  return rgbaToFrame({}, img);
 }

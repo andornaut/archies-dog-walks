@@ -34,7 +34,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 
-import { rgb as hexRgb } from "@andornaut/art-kit/build/colour";
+import { hex, rgb as hexRgb } from "@andornaut/art-kit/build/colour";
 import { decodePng, encodeRgbaPng, encodeRgbPng } from "@andornaut/art-kit/build/png";
 import { filledImage, paste, resizeNearest, type Rgb } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
@@ -189,8 +189,7 @@ function inSafeZone(subject: Pixels, size: number, scale: number): boolean {
   const bandana = new Set(BANDANA.map((c) => K[c]!.toLowerCase()));
   for (const [at, c] of subject) {
     const [x, y] = at.split(",").map(Number) as [number, number];
-    const hex = c.map((v) => v.toString(16).padStart(2, "0")).join("");
-    if ((y < KEEP_ROWS[0] || y >= KEEP_ROWS[1]) && !bandana.has(hex)) {
+    if ((y < KEEP_ROWS[0] || y >= KEEP_ROWS[1]) && !bandana.has(hex(c))) {
       continue;
     }
     for (const [dx, dy] of [
@@ -291,11 +290,9 @@ function check(name: string, icon: Icon, size: number): void {
       throw new Error(`${name}: alpha ${alpha}`);
     }
     if (alpha) {
-      const hex = [...image.data.subarray(i, i + 3)]
-        .map((v) => v.toString(16).padStart(2, "0"))
-        .join("");
-      if (!palette.has(hex)) {
-        stray.add(hex);
+      const colour = hex([image.data[i]!, image.data[i + 1]!, image.data[i + 2]!]);
+      if (!palette.has(colour)) {
+        stray.add(colour);
       }
     }
   }

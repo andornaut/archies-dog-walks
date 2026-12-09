@@ -31,6 +31,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
 
+import { hex } from "@andornaut/art-kit/build/colour";
 import { decodePng, encodeRgbPng } from "@andornaut/art-kit/build/png";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
@@ -153,7 +154,7 @@ const USAGE = `Usage:
 const WIDTH = LAYOUT.screen.width;
 
 const ALLOWED = new Set(
-  [...PALETTE64, ...NEUTRAL_HEX, ...Object.values(PICKER_UI)].map((hex) => hex.toLowerCase()),
+  [...PALETTE64, ...NEUTRAL_HEX, ...Object.values(PICKER_UI)].map((colour) => colour.toLowerCase()),
 );
 
 /** Whether localStorage holds an entry under `key`. */
@@ -382,9 +383,9 @@ function grabFaults(name: string, image: RgbaImage): string[] {
 function strayColours(image: RgbaImage): Map<string, number> {
   const strays = new Map<string, number>();
   for (let i = 0; i < image.data.length; i += 4) {
-    const hex = Array.from(image.data.subarray(i, i + 3), (c) => c.toString(16).padStart(2, "0"));
-    if (!ALLOWED.has(hex.join(""))) {
-      strays.set(hex.join(""), (strays.get(hex.join("")) ?? 0) + 1);
+    const colour = hex([image.data[i]!, image.data[i + 1]!, image.data[i + 2]!]);
+    if (!ALLOWED.has(colour)) {
+      strays.set(colour, (strays.get(colour) ?? 0) + 1);
     }
   }
   return strays;
