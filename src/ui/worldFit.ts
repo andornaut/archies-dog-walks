@@ -1,19 +1,11 @@
-import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
+import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import {
   type CameraFitScale,
   readCameraFit,
-  type RenderFit,
   topCentredViewport,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import { SCREEN_CONFIG } from "../data/index.ts";
-
-// A backing point in logical screen pixels: the screen stays top-aligned and horizontally
-// centred in the native backing (topCentredViewport).
-export function logicalWorldPoint(fit: RenderFit, point: Point): Point {
-  const view = topCentredViewport(fit);
-  return { x: (point.x - view.x) / fit.zoom, y: (point.y - view.y) / fit.zoom };
-}
 
 // The HTML layer uses the camera's actual logical view, excluding the native canvas's bars.
 // box is the unturned canvas layout rect relative to the page body, supplied by the UI layer.

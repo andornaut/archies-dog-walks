@@ -1,21 +1,23 @@
 import type { Point } from "@andornaut/game-kit/runtime/rect";
 import { gameCamerasFollowed } from "@andornaut/game-kit/runtime/view/phaser/cameraFit";
-import { readCameraFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { readCameraFit, viewPoint } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { Input, Scene } from "phaser";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
-import { logicalWorldPoint } from "../../ui/index.ts";
 import { canvasPressAllowed } from "./pressAdmission.ts";
 
 export type LogicalPointer = Point &
   Readonly<Pick<Input.Pointer, "downTime" | "id" | "isDown" | "wasCanceled">>;
 
 // DOM adapters already supply logical coordinates. Only native canvas events cross this
-// boundary; the native pointer remains unchanged for Phaser's own camera and hit testing.
+// boundary, in backing pixels; the native pointer remains unchanged for Phaser's own camera and
+// hit testing. The screen stays top-aligned and horizontally centred in the backing.
 export function logicalPoint(scene: Pick<Scene, "scale">, point: Point): Point {
-  return gameCamerasFollowed(scene.scale)
-    ? logicalWorldPoint(readCameraFit(SCREEN_CONFIG, scene.scale), point)
-    : point;
+  if (!gameCamerasFollowed(scene.scale)) {
+    return point;
+  }
+  const fit = readCameraFit(SCREEN_CONFIG, scene.scale);
+  return viewPoint(fit, { x: point.x / fit.zoom, y: point.y / fit.zoom });
 }
 
 export function logicalPointer(

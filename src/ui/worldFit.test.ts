@@ -3,13 +3,14 @@ import {
   readCameraFit,
   renderScale,
   topCentredViewport,
+  viewPoint,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_CONFIG } from "../data/screen.ts";
 import { BASE_VIEW, REFERENCE_PHONE } from "../testing/views.ts";
 import { deviceX, domScale } from "./domScale.ts";
-import { logicalWorldPoint, shownWorldRect, worldViewBox } from "./worldFit.ts";
+import { shownWorldRect, worldViewBox } from "./worldFit.ts";
 
 // #game's box on each layout view: the frame less its safe-area insets (src/main.css).
 const GAME_BOXES = [BASE_VIEW, REFERENCE_PHONE].map(({ dpr, insets, viewport }) => ({
@@ -34,7 +35,7 @@ describe("the world's logical view inside a device-resolution canvas", () => {
         x: viewport.x + screen.x * fit.zoom,
         y: viewport.y + screen.y * fit.zoom,
       };
-      const mapped = logicalWorldPoint(fit, backing);
+      const mapped = viewPoint(fit, { x: backing.x / fit.zoom, y: backing.y / fit.zoom });
       expect(mapped.x).toBeCloseTo(screen.x, 10);
       expect(mapped.y).toBeCloseTo(screen.y, 10);
       const box = worldViewBox(scale, { ...css, x: 13, y: 7 });
