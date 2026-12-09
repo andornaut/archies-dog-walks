@@ -1,6 +1,6 @@
 import { access, readFile } from "node:fs/promises";
 
-import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
+import { installStepsDialogHtml } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
@@ -90,16 +90,33 @@ describe("the game homepage", () => {
     expect(html).toContain("right-click an available action");
   });
 
-  it("gives every install steps kind its steps as Game Kit words them", async () => {
-    const html = (await readFile(HOME_PAGE, "utf8")).replaceAll(/\s+/gu, " ");
-    const shown = Object.fromEntries(
-      [
-        ...html.matchAll(
-          /<div data-steps="(\w+)" hidden> <h2 id="install-steps-\1">([^<]*)<\/h2> <p> ?([^<]*?) ?<\/p>/gu,
-        ),
-      ].map(([, kind, title, steps]) => [kind, { steps, title }]),
-    );
-    expect(shown).toEqual(INSTALL_STEPS_TEXT);
+  // No build step writes the kit's dialog into the page, so the page carries it by hand: the same
+  // markup, up to whitespace between tags and character references.
+  it("carries Game Kit's install steps dialog with the page's classes", async () => {
+    const references: Readonly<Record<string, string>> = {
+      "&#39;": "'",
+      "&amp;": "&",
+      "&gt;": ">",
+      "&lt;": "<",
+      "&quot;": '"',
+    };
+    const plain = (markup: string) =>
+      markup
+        .replaceAll(/\s+/gu, " ")
+        .replaceAll(/ ?(<|>) ?/gu, "$1")
+        .replaceAll(/&(?:#39|amp|gt|lt|quot);/gu, (reference) => references[reference]!);
+    const html = await readFile(HOME_PAGE, "utf8");
+    const page = /<dialog\b[^>]*\bid="install-steps"[\s\S]*?<\/dialog>/u.exec(html)?.[0] ?? "";
+    const kit = installStepsDialogHtml({
+      classes: {
+        body: "steps-body",
+        close: "steps-close app-button app-button--display app-button--fit",
+        dialog: "steps card-panel",
+      },
+      closeLabel: gameData.menuText.common.close,
+      id: "install-steps",
+    });
+    expect(plain(page)).toBe(plain(kit));
   });
 });
 
