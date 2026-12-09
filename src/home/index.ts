@@ -53,7 +53,6 @@ export {
   settleDelay,
   shakeOffset,
 } from "./feedback.ts";
-export { type Focus, moveFocus } from "./focus.ts";
 export {
   dogInfo,
   gearByPrice,
@@ -203,3 +202,7 @@ export { type HomeSpeechView, homeSpeechView } from "./speechView.ts";
 export { START_PICKER_MARK } from "./startPickerArt.ts";
 export { STATS_LAYOUT, STATS_TABS, type StatsTab, statsTabRects } from "./statsLayout.ts";
 export { tapWalker } from "./walkers.ts";
+export {
+  type GridFocus as Focus,
+  stepGridFocus as moveFocus,
+} from "@andornaut/game-kit/runtime/ui/focusKeys";
