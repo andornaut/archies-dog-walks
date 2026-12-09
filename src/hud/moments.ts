@@ -1,4 +1,4 @@
-import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import {
   type FontMetrics,
@@ -227,7 +227,7 @@ export function firingLayout(
 } {
   const at = (point: Point) => ({ x: slot.x + point.x, y: slot.y + point.y });
   const { face, line, plate, pop, popSize, tail } = FIRING_PARTS;
-  const popX = Math.max(screen.x, Math.min(screen.x + screen.width - popSize, slot.x + pop.x));
+  const popX = clampFromMinimum(screen.x, screen.x + screen.width - popSize, slot.x + pop.x);
   return {
     face: at(face),
     line: at(line),
@@ -299,7 +299,7 @@ export function lowChipPlace(
   const ink = inkRowsFromCapTop(body) * text.scale;
   const width = text.width + 2 * padX;
   const height = padTop + ink + padBottom;
-  const x = Math.max(margin, Math.min(slot.x + dx, screenWidth - margin - width));
+  const x = clampFromMinimum(margin, screenWidth - margin - width, slot.x + dx);
   const y = slot.y - gap - height;
   return { box: { height, width, x, y }, text: { x: x + padX, y: y + padTop } };
 }

@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { FontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
@@ -71,7 +72,7 @@ export function moneyChipPlace(
   const { gap, gutter, lift } = MONEY_LABEL;
   const { height, width } = changeChipAt(body, { x: 0, y: 0 }, text).chip;
   const centred = Math.round(from.x - width / 2);
-  const x = Math.max(gutter, Math.min(screenWidth - gutter - width, centred));
+  const x = clampFromMinimum(gutter, screenWidth - gutter - width, centred);
   const y = Math.round(from.y) - lift - height - order * (height + gap);
   return changeChipAt(body, { x, y }, text);
 }

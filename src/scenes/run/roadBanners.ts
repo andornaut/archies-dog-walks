@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { type Point, type Rect, rectAboveIn, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { type BitmapFont, laidGlyphs } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { Core, type GameObjects, type Scene, Scenes } from "phaser";
@@ -253,7 +254,7 @@ export class ZoneBanner {
     const scale =
       ink === undefined
         ? baseScale
-        : Math.max(baseScale, Math.min(preferredScale, NAME.inkRoom / (ink.width + 2 * shadow)));
+        : clampFromMinimum(baseScale, preferredScale, NAME.inkRoom / (ink.width + 2 * shadow));
     banner.add(
       addBannerLine(
         scene,

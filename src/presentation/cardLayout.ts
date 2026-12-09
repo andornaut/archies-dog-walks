@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import {
   type FontMetrics,
@@ -172,7 +173,7 @@ export const CARD_ROW_BLOCK_HEIGHT =
 export function cardRowTop(walkView: Rect): number {
   const free = walkView.height - CARD_ROW_BLOCK_HEIGHT;
   const forkSpace = CARD_LAYOUT.forkHome.gap + CARD_LAYOUT.forkHome.height;
-  const above = Math.max(0, Math.min(Math.round(free / 3), free - forkSpace));
+  const above = clampFromMinimum(0, free - forkSpace, Math.round(free / 3));
   return walkView.y + above + CARD_HEADER.titleRise;
 }
 

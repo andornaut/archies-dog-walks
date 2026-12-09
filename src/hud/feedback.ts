@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { type Point, type Rect, rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 
 import { ICON_LABEL_GAP } from "../data/index.ts";
@@ -90,7 +91,7 @@ export interface LabelAnchor {
 // The left edge of a chip width wide centred on centreX, moved in to stay on a screen
 // screenWidth wide.
 export function chipLeft(screenWidth: number, centreX: number, width: number): number {
-  return Math.max(0, Math.min(screenWidth - width, Math.round(centreX - width / 2)));
+  return clampFromMinimum(0, screenWidth - width, Math.round(centreX - width / 2));
 }
 
 // A reached treat's reach icon rides beside its small heart as it flies into the card: its
@@ -131,7 +132,7 @@ export function heartNoticeLayout(
 ): { chip: Rect; frame: Point } {
   const { chip, frame, inkRight } = pop;
   const width = Math.max(FLY_HEART.frame, inkRight + ICON_LABEL_GAP + chip.width);
-  const x = Math.max(0, Math.min(bounds.screenWidth - width, frame.x));
+  const x = clampFromMinimum(0, bounds.screenWidth - width, frame.x);
   return {
     chip: {
       ...chip,

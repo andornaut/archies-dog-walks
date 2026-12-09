@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { containsPoint, type Point, type Rect } from "@andornaut/game-kit/runtime/rect";
 
 import { BUTTON_SIZE } from "../../data/index.ts";
@@ -113,7 +114,7 @@ export function createTopSectionControl(
         ? owned
         : {
             ...owned,
-            height: Math.max(0, Math.min(owned.height, bottom - owned.y)),
+            height: clampFromMinimum(0, owned.height, bottom - owned.y),
           },
     );
     placeBox(scale, owned, view.face, {

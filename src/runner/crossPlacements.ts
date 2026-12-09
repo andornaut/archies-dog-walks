@@ -1,4 +1,4 @@
-import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 
 import type { StopLanes } from "../data/index.ts";
 import type { LaneDirection } from "../layout/index.ts";
@@ -25,7 +25,7 @@ function crossTilts(
 ): readonly [number, number] {
   const [low, high] = motion.tilt;
   const steepest = (highest * sightLength) / (motion.reactionSeconds * scrollSpeed) - 1;
-  return [low, Math.max(low, Math.min(high, steepest))];
+  return [low, clampFromMinimum(low, high, steepest)];
 }
 
 // A crosser sets off at its drawn share of the road ahead of the pack, the tallest pack's rows at
@@ -204,7 +204,7 @@ function crossPlacementsAt(
   const moving = crosses ? Math.min(crossed(across + 0.5), offRoad) : offRoad;
   // It shows as its row comes on screen, or at the road's top where it starts farther up the road
   // than its row: waiting idle at its edge until its cue, warning before it sets off.
-  const shown = Math.max(warning, Math.min(enterTravel, sightLength - reaches));
+  const shown = clampFromMinimum(warning, enterTravel, sightLength - reaches);
   const appears = sightLength - shown - reaches;
   // Its hit box's inset at each side, in lanes, and the scroll from setting off to its hit box
   // leaving the road, which one that stops never does.
@@ -215,7 +215,7 @@ function crossPlacementsAt(
   // window has passed.
   const contactOver = (length: number) =>
     crosses
-      ? Math.max(0, Math.min(length / (1 + tilt), touching - reaches))
+      ? clampFromMinimum(0, length / (1 + tilt), touching - reaches)
       : scrollTo(sightLength + length) - reaches;
   const contact = contactOver(window);
   // The row offset it is level with, moving away from its own as it drifts against the road while
