@@ -1,11 +1,13 @@
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { expect, it, vi } from "vitest";
 
 import { SETTINGS_KEYS } from "../settings.ts";
 
 it("shares one device-only settings instance before any profile opens", async () => {
   vi.resetModules();
-  const getItem = vi.fn(() => null);
-  vi.stubGlobal("localStorage", { getItem, setItem: vi.fn() });
+  const storage = failingLocalStorage();
+  const getItem = vi.spyOn(storage, "getItem");
+  vi.stubGlobal("localStorage", storage);
   try {
     const { pageDeviceSettings } = await import("./index.ts");
     const first = pageDeviceSettings();

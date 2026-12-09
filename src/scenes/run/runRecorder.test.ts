@@ -1,3 +1,4 @@
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { DEV_REPLAY_KEY } from "../../cheats/cheats.ts";
@@ -10,14 +11,9 @@ afterEach(() => {
 
 // A browser tab at search, its session holding stored.
 function stubTab(search: string, stored: Record<string, string> = {}): void {
-  const session = new Map(Object.entries(stored));
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), navigator: {} });
   vi.stubGlobal("location", { search });
-  vi.stubGlobal("sessionStorage", {
-    getItem: (key: string) => session.get(key) ?? null,
-    removeItem: (key: string) => session.delete(key),
-    setItem: (key: string, value: string) => session.set(key, value),
-  });
+  vi.stubGlobal("sessionStorage", failingLocalStorage({}, new Map(Object.entries(stored))));
 }
 
 it.each([
