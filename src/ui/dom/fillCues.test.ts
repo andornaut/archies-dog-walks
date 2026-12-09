@@ -13,10 +13,6 @@ const KIT_CONTROLS = readFileSync(
   "utf8",
 );
 const squeeze = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, "");
-const KIT_CRASH = readFileSync(
-  createRequire(import.meta.url).resolve("@andornaut/game-kit/runtime/web/crash/dom/crash.css"),
-  "utf8",
-);
 const SHEETS = {
   choice: squeeze(css("../../hud/dom/choiceCards.css")),
   controls: squeeze(css("../../../public/controls.css")),
@@ -61,17 +57,6 @@ const CUE_SHEETS = {
   uiForced: forced(SHEETS.ui),
   uiNormal: unforced(SHEETS.ui),
 };
-
-const TOP_FOCUSED_CONTENT =
-  "button.adw-top-section-button.ui-standard-button:not(.ui-close-button):focus-visible" +
-  " > .ui-button-face > .adw-top-section-content";
-// A focused standard button's label, which must outrank Kit's focused artwork opacity.
-const STANDARD_FOCUSED_LABEL =
-  "button.adw-standard-button.ui-standard-button:not(.ui-close-button):focus-visible" +
-  ' > .ui-button-face > [aria-hidden="true"]';
-// Kit's focused artwork opacity, which the opaque top-bar content must outrank.
-const KIT_FOCUSED_ARTWORK =
-  'button.ui-standard-button:not(.ui-close-button):focus-visible > .ui-button-face > [aria-hidden="true"]';
 
 // A refusal's red phase on a standard button, a Settings or Cheats row and a choice card,
 // whatever its state.
@@ -169,13 +154,6 @@ function rule(sheet: string, selector: string): string {
 describe("control state cues", () => {
   it.each([
     [
-      "a focused or pressed Logbook row's content",
-      "logbook",
-      ":is(.adw-logbook-badge, .adw-end-badge-control).ui-standard-button:is(:focus-visible, [data-ui-pressed])" +
-        ' > .ui-button-face > [aria-hidden="true"]',
-      "opacity:1",
-    ],
-    [
       "a pressed Logbook row's or end-screen badge's face",
       "logbook",
       ":is(.adw-logbook-badge, .adw-end-badge-control)[data-ui-pressed] > .ui-button-face",
@@ -186,8 +164,7 @@ describe("control state cues", () => {
       "logbook",
       ":is(.adw-logbook-badge, .adw-end-badge-control)",
       "--ui-colour-button-focus-face:color-mix(in srgb,var(--adw-cyan) 35%,transparent);" +
-        "--ui-colour-button-pressed-face:var(--ui-colour-button-focus-face);" +
-        "--ui-button-focus-fill:var(--ui-colour-button-focus-face)",
+        "--ui-colour-button-pressed-face:var(--ui-colour-button-focus-face)",
     ],
     [
       "a focused or pressed locked badge's goal",
@@ -356,7 +333,6 @@ describe("control state cues", () => {
       "--ui-colour-button-focus-face:Highlight;--ui-colour-button-focus-text:HighlightText;" +
         "--ui-colour-button-pressed-face:Highlight",
     ],
-    ["a focused top bar's SVG slot", "top", TOP_FOCUSED_CONTENT, "opacity:1"],
     [
       "a focused top bar's authored skin",
       "top",
@@ -640,23 +616,6 @@ describe("control state cues", () => {
     );
   });
 
-  it.each([
-    ["a standard button's label", "game", STANDARD_FOCUSED_LABEL],
-    [
-      "a Start tile's face",
-      "tile",
-      '.adw-selection-tile.ui-standard-button:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden="true"]',
-    ],
-    [
-      "the slot sign's face",
-      "tile",
-      '.adw-slot-sign.ui-standard-button:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden="true"]',
-    ],
-  ] as const)("keeps %s at full opacity over Kit's focused artwork", (_name, sheet, selector) => {
-    expect(rule(SHEETS[sheet], selector)).toContain("opacity:1");
-    expect(ranks(specificity(selector), specificity(KIT_FOCUSED_ARTWORK))).toBeGreaterThan(0);
-  });
-
   // Each other rule in the sheet that sets the declaration on a part the selector ends with (a
   // focus, press, selection or disabled state) ranks below the red phase's rule or precedes it.
   // A forced-colours red phase is its last rule with that selector, ranked against the sheet's
@@ -794,17 +753,4 @@ describe("control state cues", () => {
     expect([...rings, ...afterRings]).toEqual([`choice: ${squeeze(CHOICE_FOCUS)}`]);
   });
 
-  it("routes the crash screen's opt-in Error details focus fill through Kit's slots, cyan under ink", () => {
-    const kit = squeeze(KIT_CRASH);
-    expect(rule(kit, ".crash-details summary:focus-visible")).toContain("outline:none");
-    const summary = rule(
-      kit,
-      "[data-ui-focus-fill] .crash-details summary:focus-visible:not(:active)",
-    );
-    expect(summary).toContain("background-color:var(--ui-colour-button-focus-face");
-    expect(summary).toContain("color:var(--ui-colour-button-focus-text");
-    const details = rule(SHEETS.crash, ".crash .crash-details");
-    expect(details).toContain("--ui-colour-button-focus-face:var(--palette-cyan)");
-    expect(details).toContain("--ui-colour-button-focus-text:var(--palette-ink)");
-  });
 });

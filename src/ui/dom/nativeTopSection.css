@@ -12,15 +12,6 @@
   position: absolute;
   pointer-events: none;
 }
-.adw-top-section-button:focus-visible {
-  --ui-button-focus-fill: var(--ui-colour-button-focus-face);
-  --ui-button-focus-text: var(--ui-colour-button-focus-text);
-}
-button.adw-top-section-button.ui-standard-button:not(.ui-close-button):focus-visible
-  > .ui-button-face
-  > .adw-top-section-content {
-  opacity: 1;
-}
 .adw-top-section-skin {
   position: absolute;
   inset: 0;

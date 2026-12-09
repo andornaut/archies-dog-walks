@@ -1,11 +1,9 @@
 /* Illustrated badge controls (Logbook rows and the end screen's badges) retain their authored
    colours. Their focus and press colours are Game Kit's theme state slots, set here once and once
-   again in forced colours: Kit's focus fill paints the focus slot, a press takes the same fill,
-   and the content stays opaque over it so its text keeps its contrast. */
+   again in forced colours; a press fills the face from the press slot, the focus slot's colour. */
 :is(.adw-logbook-badge, .adw-end-badge-control) {
   --ui-colour-button-focus-face: color-mix(in srgb, var(--adw-cyan) 35%, transparent);
   --ui-colour-button-pressed-face: var(--ui-colour-button-focus-face);
-  --ui-button-focus-fill: var(--ui-colour-button-focus-face);
   position: absolute;
   box-sizing: border-box;
   pointer-events: auto;
@@ -16,14 +14,6 @@
 }
 :is(.adw-logbook-badge, .adw-end-badge-control)[data-ui-pressed] > .ui-button-face {
   background-color: var(--ui-colour-button-pressed-face);
-}
-:is(.adw-logbook-badge, .adw-end-badge-control).ui-standard-button:is(
-    :focus-visible,
-    [data-ui-pressed]
-  )
-  > .ui-button-face
-  > [aria-hidden="true"] {
-  opacity: 1;
 }
 /* A locked badge's goal and progress take their focused colour while the row is focused or
    pressed; forced colours use HighlightText instead. */

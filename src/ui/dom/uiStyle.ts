@@ -131,7 +131,6 @@ export const UI_STYLE = `
 .adw-face,.adw-close-face,.adw-close-glyph{position:absolute;box-sizing:border-box;pointer-events:none}
 /* A focused speech bubble fills its inside and its tail's from Game Kit's focus slots, set once
    on the bubble and once in forced colours: cyan, its owner's name in plum to keep contrast. */
-.adw-start-speech.ui-standard-button:focus-visible>.ui-button-face{background-color:transparent}
 .adw-button:has(.adw-speech-focus){--ui-colour-button-focus-face:var(--adw-cyan);
   --ui-colour-button-focus-text:var(--adw-plum)}
 .adw-speech-focus{display:none;clip-path:polygon(${cutCorners(px(1))})}
