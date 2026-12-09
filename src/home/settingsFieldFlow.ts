@@ -1,4 +1,4 @@
-import { formRowsGeometry } from "@andornaut/game-kit/runtime/ui/formRow";
+import { formRowsGeometry, formRowTargets } from "@andornaut/game-kit/runtime/ui/formRow";
 
 // A field is measured from the shared visible label/control top. Icons may rise above it.
 export interface SettingsFieldInk {
@@ -62,32 +62,29 @@ export function settingsFieldFlow(
   });
   const place = (clearance: number) => {
     const band = 2 * clearance + context.stroke;
-    let next = 0;
-    const paint = groups.map((group) => {
-      const top = next;
-      next += group.height + band;
-      return { ...group, bottom: top + group.height, top };
-    });
+    const targets = formRowTargets(
+      { gap: band, minimumTarget: context.minimumTarget },
+      groups.map((group) => group.height),
+    );
     let hitTop = 0;
-    let targetsFit = true;
-    const rows = paint.map((group, i) => {
-      const following = paint[i + 1];
-      const ideal =
-        following === undefined ? group.bottom : Math.floor((group.bottom + following.top) / 2);
-      const hitBottom = Math.max(hitTop + context.minimumTarget, group.bottom, ideal);
+    const rows = targets.rows.map((target, i) => {
+      const group = groups[i]!;
+      // formRowTargets gives every row its painted field.
+      const painted = target.painted!;
+      const paintTop = hitTop + painted.top;
       const row = {
-        header: group.top + group.header,
-        hitBottom,
+        header: paintTop + group.header,
+        hitBottom: hitTop + target.height,
         hitTop,
-        knob: group.knob === undefined ? undefined : group.top + group.knob,
-        note: group.note === undefined ? undefined : group.top + group.note,
-        paintBottom: group.bottom,
-        paintTop: group.top,
+        knob: group.knob === undefined ? undefined : paintTop + group.knob,
+        note: group.note === undefined ? undefined : paintTop + group.note,
+        paintBottom: hitTop + painted.bottom,
+        paintTop,
       };
-      targetsFit &&= following === undefined || hitBottom <= following.top;
-      hitTop = hitBottom;
+      hitTop = row.hitBottom;
       return row;
     });
+    const targetsFit = targets.fits;
     // The game allocates disjoint enlarged targets; the Kit places measured fields and the
     // centred divider once. Native callers already measure in device pixels, so this is identity.
     if (!targetsFit) {
@@ -100,13 +97,7 @@ export function settingsFieldFlow(
         spacing: { dividerThickness: context.stroke, pairGap: 0, rowGap: band },
         value: { track: context.width },
       },
-      {
-        rows: rows.map((row) => ({
-          height: row.hitBottom - row.hitTop,
-          painted: { bottom: row.paintBottom - row.hitTop, top: row.paintTop - row.hitTop },
-        })),
-        width: context.width,
-      },
+      { rows: targets.rows, width: context.width },
     );
     return {
       height: geometry.list.height,
