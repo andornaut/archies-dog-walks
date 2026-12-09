@@ -1,3 +1,5 @@
+import { easeProgress } from "@andornaut/game-kit/runtime/motion";
+
 import type { DogId } from "../data/ids.ts";
 import type { LastWalk } from "../save/index.ts";
 
@@ -19,13 +21,14 @@ export function homecomers(walk: Pick<LastWalk, "dogs" | "firings">): DogId[] {
   return walk.dogs.filter((dog) => !walk.firings.includes(dog));
 }
 
-// How far below its place the walker and pack are elapsedMs into the walk: easing out to 0.
+// How far below its place the walker and pack are elapsedMs into the walk: easing out to 0, the
+// quadratic ease-out's remaining share (quadIn of the time left).
 export function walkUpOffset(reducedMotion: boolean, elapsedMs: number): number {
   if (reducedMotion || elapsedMs >= RETURN_HOME.walkMs) {
     return 0;
   }
   const left = 1 - Math.max(0, elapsedMs) / RETURN_HOME.walkMs;
-  return Math.round(RETURN_HOME.risePx * left * left);
+  return Math.round(RETURN_HOME.risePx * easeProgress("quadIn", left));
 }
 
 // The pack walks up, then stands while the owners wave, then everyone stands. With reduced
