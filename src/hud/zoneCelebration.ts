@@ -1,4 +1,4 @@
-import { fillLine, fillNames } from "@andornaut/game-kit/runtime/lines";
+import { fillLine, fillNames, lineParts } from "@andornaut/game-kit/runtime/lines";
 
 import { perkIconKey } from "../assets/index.ts";
 import type { WalkerId } from "../data/ids.ts";
@@ -116,14 +116,13 @@ export type CelebrationText =
     };
 
 // The line's text around its {name}s, with each name's part in its place.
-function lineParts(line: string, named: Readonly<Record<string, LinePart>>): LinePart[] {
-  // Split on a capturing pattern, each name sits at an odd index between the text around it.
-  return line.split(/\{(\w+)\}/).flatMap((part, i): LinePart[] => {
-    if (i % 2 === 1) {
-      const found = named[part];
-      return found === undefined ? [] : [found];
+function namedParts(named: Readonly<Record<string, LinePart>>, line: string): LinePart[] {
+  return lineParts({ names: "word" }, line).flatMap((part): LinePart[] => {
+    if (part.kind === "text") {
+      return [part];
     }
-    return part === "" ? [] : [{ kind: "text", text: part }];
+    const found = named[part.name];
+    return found === undefined ? [] : [found];
   });
 }
 
@@ -139,9 +138,10 @@ export function celebrationText(
     const earnings = (said.length === 0 ? (["fees"] as const) : said).flatMap(
       (key, i): LinePart[] => [
         ...(i === 0 ? [] : [{ kind: "text", text: words.earnings.separator } as const]),
-        ...lineParts(words.earnings[key], {
-          amount: { kind: "money", text: signedDollarText(celebration[key]) },
-        }),
+        ...namedParts(
+          { amount: { kind: "money", text: signedDollarText(celebration[key]) } },
+          words.earnings[key],
+        ),
       ],
     );
     const subtitle: Record<(typeof FIELDS.zoneDone.subtitle)[number], string> = {
@@ -164,11 +164,11 @@ export function celebrationText(
     text: data.walkerPerks[perk].name,
   };
   // A walker at the base lane-change speed shows their perk alone.
-  const perkLine = lineParts(words.perk, { perk: perkPart });
+  const perkLine = namedParts({ perk: perkPart }, words.perk);
   const info =
     percent === null
       ? [perkLine]
-      : [lineParts(words.agility, { agility: { kind: "text", text: percent } }), perkLine];
+      : [namedParts({ agility: { kind: "text", text: percent } }, words.agility), perkLine];
   return {
     button: words.button,
     greeting: data.walkers[celebration.walker].greeting,

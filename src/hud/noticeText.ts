@@ -1,3 +1,4 @@
+import { lineParts } from "@andornaut/game-kit/runtime/lines";
 import type { TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 
 import type { DogId } from "../data/ids.ts";
@@ -27,19 +28,12 @@ export function fillNoticeText(
 ): NoticeText {
   const marks: NameSpan[] = [];
   let text = "";
-  let from = 0;
-  for (const match of line.matchAll(/\{(\w+)\}/g)) {
-    const value = values[match[1] ?? ""];
-    if (value === undefined) {
-      continue;
-    }
-    text += line.slice(from, match.index);
-    const filled = typeof value === "string" ? { text: value } : value;
+  for (const part of lineParts({ names: "word" }, line)) {
+    const value = part.kind === "name" ? (values[part.name] ?? part.source) : part.text;
+    const filled: NoticeText = typeof value === "string" ? { text: value } : value;
     marks.push(...(filled.marks ?? []).map((mark) => ({ ...mark, at: mark.at + text.length })));
     text += filled.text;
-    from = match.index + match[0].length;
   }
-  text += line.slice(from);
   return marks.length === 0 ? { text } : { marks, text };
 }
 
