@@ -21,7 +21,8 @@ vi.mock("../pwa/index.ts", () => ({ exitShown: vi.fn(() => false) }));
 vi.mock("./topSection.ts", () => ({
   nativeTopSectionButtons: vi.fn(() => ["mute", "menu", "exit"]),
 }));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/exitApp", () => ({
+vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/exitApp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@andornaut/game-kit/runtime/web/pwa/dom/exitApp")>()),
   browserExitPage: () => ({}),
   exitApp: vi.fn(),
 }));

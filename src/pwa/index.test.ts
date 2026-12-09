@@ -16,16 +16,21 @@ const { createPageBackNavigation, currentPageBackNavigation, navigation, require
   }));
 
 vi.mock("./launch.ts", () => ({ requireNewer }));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/installFlow", () => ({
+vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/installFlow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@andornaut/game-kit/runtime/web/pwa/dom/installFlow")>()),
   watchInstall: () => ({ onChange: () => () => undefined, state: () => "steps" }),
 }));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/visibility", () => ({
+vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/visibility", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@andornaut/game-kit/runtime/web/pwa/dom/visibility")>()),
   watchVisibility: () => undefined,
 }));
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/wakeLock", () => ({
   createScreenWakeLock: () => ({ start: () => undefined, stop: () => undefined }),
 }));
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation", () => ({
+vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation")
+  >()),
   createPageBackNavigation,
   currentPageBackNavigation,
 }));

@@ -51,7 +51,8 @@ vi.mock("@andornaut/game-kit/runtime/web/progress/dom/loadingFailure", () => ({
     };
   },
 }));
-vi.mock("@andornaut/game-kit/runtime/web/ui/dom/modalLayer", () => ({
+vi.mock("@andornaut/game-kit/runtime/web/ui/dom/modalLayer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@andornaut/game-kit/runtime/web/ui/dom/modalLayer")>()),
   createModalLayer: () => ({ dispose: vi.fn(), open: () => vi.fn() }),
 }));
 vi.mock("./modalLifecycle.ts", () => ({ guardNativeInput: () => vi.fn() }));
