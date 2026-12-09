@@ -1,6 +1,10 @@
-import type { LoadingFailurePresentation } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
-import { expect, it, vi } from "vitest";
+import type {
+  LoadingFailureContext,
+  LoadingFailurePresentation,
+} from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
+import { afterEach, expect, it, vi } from "vitest";
 
+import { gameData } from "../../data/index.ts";
 import { BUTTON_SIZE, MODAL_SPACING, MODAL_WIDTHS } from "../../data/layout.ts";
 import { SCREEN_CONFIG } from "../../data/screen.ts";
 import { FakeDocument, fakeLayer } from "../../testing/fakeDom.ts";
@@ -9,27 +13,38 @@ import { MODAL } from "../modalGeometry.ts";
 import { PALETTE } from "../palette.ts";
 import { PAPER_PANEL } from "../paperPanel.ts";
 import { ACTION_LABEL_SCALE, TEXT_SCALE } from "../textFit.ts";
+import { bindGameActionHolds } from "./actionBinding.ts";
 import { mountLaunchFailure } from "./launchFailure.ts";
 import { mountLoadingError } from "./loadingError.ts";
 import { loadingFailurePresentation } from "./loadingFailureStyle.ts";
 
 const shared = vi.hoisted(() => ({
   dispose: vi.fn(),
+  kitActivate: vi.fn(),
   mount: vi.fn(),
   setPresentation: vi.fn(),
   update: vi.fn(),
 }));
 
 vi.mock("@andornaut/game-kit/runtime/web/progress/dom/loadingFailure", () => ({
-  mountLoadingFailure(context: unknown, parent: HTMLElement) {
+  mountLoadingFailure(context: LoadingFailureContext<"content">, parent: HTMLElement) {
     const element = parent.ownerDocument.createElement("div");
     const button = parent.ownerDocument.createElement("button");
     element.append(button);
     element.querySelector = (() => button) as typeof element.querySelector;
     parent.append(element);
     shared.mount(context, parent, element);
+    // The kit hands its guarded Retry action to the game's hold binding.
+    const stopHold = context.bindHoldAction?.({
+      activate: shared.kitActivate,
+      available: () => true,
+      element: button,
+    });
     return {
-      dispose: shared.dispose,
+      dispose: () => {
+        stopHold?.();
+        shared.dispose();
+      },
       element,
       setPresentation: shared.setPresentation,
       update: shared.update,
@@ -40,6 +55,7 @@ vi.mock("@andornaut/game-kit/runtime/web/ui/dom/modalLayer", () => ({
   createModalLayer: () => ({ dispose: vi.fn(), open: () => vi.fn() }),
 }));
 vi.mock("./modalLifecycle.ts", () => ({ guardNativeInput: () => vi.fn() }));
+afterEach(() => vi.useRealTimers());
 
 it("keeps fixed CSS text while fitting its Large width, margin and action on resize", async () => {
   vi.clearAllMocks();
@@ -162,4 +178,49 @@ it("gives the kit panel the modal paper's bevel row under its top border", () =>
   expect(palette.panelHighlight).toBe(
     `#${PALETTE[PAPER_PANEL.colours.bevel].toString(16).padStart(6, "0")}`,
   );
+});
+
+it("holds Retry through the kit action, never calling retry around its one-retry guard", () => {
+  vi.clearAllMocks();
+  vi.useFakeTimers();
+  const doc = new FakeDocument();
+  Object.assign(doc.defaultView, {
+    clearTimeout: globalThis.clearTimeout,
+    performance: { now: () => Date.now() },
+    setTimeout: globalThis.setTimeout,
+  });
+  const parent = doc.createElement("main");
+  doc.body.append(parent);
+  const { layer } = fakeLayer(doc, { dpr: 1, origin: { x: 0, y: 0 }, unit: 1 });
+  const retry = vi.fn();
+  const view = mountLoadingError({ layer, retry }, parent as unknown as HTMLElement);
+  view.show({ attempt: 1, error: "503", kind: "failed" });
+  const stopHolds = bindGameActionHolds(
+    {
+      cancelPress: vi.fn(),
+      guard: { gate: { accepts: () => true, capture: () => () => true } },
+      unit: () => 1,
+    },
+    parent as unknown as HTMLElement,
+  );
+  const button = parent.all().find((node) => node.tagName === "button")!;
+  parent.fire("pointerdown", {
+    button: 0,
+    buttons: 1,
+    clientX: 10,
+    clientY: 10,
+    isPrimary: true,
+    pointerId: 1,
+    preventDefault: vi.fn(),
+    stopImmediatePropagation: vi.fn(),
+    stopPropagation: vi.fn(),
+    target: button,
+    timeStamp: Date.now(),
+    type: "pointerdown",
+  });
+  vi.advanceTimersByTime(gameData.tuning.seconds.holdSeconds * 1000);
+  expect(shared.kitActivate).toHaveBeenCalledOnce();
+  expect(retry).not.toHaveBeenCalled();
+  stopHolds();
+  view.dispose();
 });

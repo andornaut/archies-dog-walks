@@ -40,9 +40,16 @@ export function mountLoadingError(
   let scope: ReturnType<UiLayer["input"]["open"]> | undefined;
   let disposed = false;
   const presentation = () => loadingFailurePresentation(layer.scale().unit);
+  const accepts = () => !disposed && scope?.accepts() === true;
+  // Retry's one game binding wraps the kit action, so holds keep its one-retry-at-a-time guard.
   const failure = mountLoadingFailure(
     {
-      onRetry: () => (!disposed && scope?.accepts() ? context.retry() : undefined),
+      bindHoldAction: ({ activate, available, element }) =>
+        bindGameAction(
+          { activate, available: () => accepts() && available(), nativeClick: true },
+          element,
+        ),
+      onRetry: () => (accepts() ? context.retry() : undefined),
       presentation: presentation(),
     },
     root,
@@ -57,21 +64,11 @@ export function mountLoadingError(
   };
   const stopScale = layer.onScale(place);
   place();
-  const unbindRetry = bindGameAction(
-    {
-      activate: () => {
-        void context.retry();
-      },
-      available: () => !disposed && scope?.accepts() === true,
-      nativeClick: true,
-    },
-    button,
-  );
   const stopInput = guardNativeInput(
     {
       claim: layer.press.claim,
       gate: {
-        accepts: () => !disposed && scope?.accepts() === true,
+        accepts,
         capture: () => scope?.capture() ?? (() => false),
       },
       holdUnit: () => layer.scale().unit,
@@ -94,7 +91,6 @@ export function mountLoadingError(
       disposed = true;
       hide();
       stopInput();
-      unbindRetry();
       stopScale();
       failure.dispose();
       modal.dispose();
