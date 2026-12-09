@@ -152,16 +152,16 @@ export function requestGameUpdateCheck(): void {
   }
 }
 
-// Boot has drawn the first screen: the launch's line fills and fades, if boot's reads have not
-// already filled it.
+// Boot has drawn the first screen: the launch's run completes boot's part, holds full and fades
+// (the kit's launchProgressSink boot.ready).
 export function bootHandedOver(): void {
   booted = true;
-  launch?.bootProgress(1, 1);
+  launchSink.boot.ready();
 }
 
-// The progress a loader watch reports while boot loads: its reads fill the launch's value to 1
-// (the kit's launchProgressSink boot), or without a launch the launch's line directly, until boot
-// hands over, and later waits, such as Start walk's, show on after's line.
+// The progress a loader watch reports while boot loads: its reads fill the launch's value to its
+// boot read share (the kit's launchProgressSink boot), or without a launch the launch's line
+// directly, until boot hands over, and later waits, such as Start walk's, show on after's line.
 export function bootLoad(after: { begin(): ProgressHandle }): { begin(): ProgressHandle } {
   return { begin: () => (booted ? after.begin() : launchSink.boot.begin()) };
 }

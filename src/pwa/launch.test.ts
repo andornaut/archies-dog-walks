@@ -415,24 +415,45 @@ describe("Update now", () => {
 });
 
 describe("bootLoad", () => {
-  it("counts boot's reads as the launch's whole boot share until boot hands over", async () => {
+  const after = () => ({ begin: vi.fn(() => ({ finish: vi.fn(), progress: vi.fn() })) });
+
+  it("counts boot's reads as a share of boot's part, which boot's handover completes", async () => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
     kit.bootProgress.mockClear();
-    const after = { begin: vi.fn(() => ({ finish: vi.fn(), progress: vi.fn() })) };
-    const reads = launch.bootLoad(after).begin();
+    const later = after();
+    const reads = launch.bootLoad(later).begin();
     reads.progress(0.5);
     reads.progress(undefined);
     reads.progress(1);
     reads.finish();
+    const share = kit.bootProgress.mock.calls.at(-1)?.[0] ?? 1;
+    expect(share).toBeLessThan(1);
     expect(kit.bootProgress.mock.calls).toEqual([
-      [0.5, 1],
-      [1, 1],
+      [share / 2, 1],
+      [share, 1],
     ]);
     expect(launch.bootFinished()).toBe(false);
     launch.bootHandedOver();
-    expect(kit.bootProgress).toHaveBeenLastCalledWith(1, 1);
+    launch.bootHandedOver();
+    expect(kit.bootProgress.mock.calls.slice(2)).toEqual([[1, 1]]);
     expect(launch.bootFinished()).toBe(true);
-    launch.bootLoad(after).begin();
-    expect(after.begin).toHaveBeenCalledOnce();
+    launch.bootLoad(later).begin();
+    expect(later.begin).toHaveBeenCalledOnce();
+  });
+
+  it("holds the run below full after boot's reads until boot hands over, with no launch", async () => {
+    vi.stubEnv("PROD", false);
+    vi.resetModules();
+    launch = await import("./launch.ts");
+    const { launchProgress } = await import("./launchProgress.ts");
+    await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
+    const reads = launch.bootLoad(after()).begin();
+    reads.progress(1);
+    reads.finish();
+    const held = snapshot(launchProgress);
+    expect(held.active).toBe(true);
+    expect(held.value).toBeLessThan(1);
+    launch.bootHandedOver();
+    expect(snapshot(launchProgress)).toEqual({ active: false, value: undefined });
   });
 });
