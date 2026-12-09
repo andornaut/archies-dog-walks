@@ -95,7 +95,7 @@ export {
   ROWS_PAGE_LAYOUT,
   stackRows,
 } from "./pageLayout.ts";
-export { colourFromHex, cssHex, NEUTRAL_RAMP, PALETTE } from "./palette.ts";
+export { NEUTRAL_RAMP, PALETTE } from "./palette.ts";
 export { CARD_PANEL, PAPER_PANEL } from "./paperPanel.ts";
 export {
   GLYPH_HEIGHT,
@@ -150,3 +150,5 @@ export {
   topSectionLayout,
 } from "./topSection.ts";
 export { logicalWorldPoint, shownWorldRect, worldViewBox } from "./worldFit.ts";
+// Data files write colours as "#rrggbb", read with colourFromHex.
+export { hexColour as colourFromHex, cssHex } from "@andornaut/game-kit/runtime/colour";

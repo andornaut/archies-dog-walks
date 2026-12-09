@@ -1,3 +1,5 @@
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
+
 import sharedPalette from "../../shared/palette.json" with { type: "json" };
 
 // The Endesga 32 colours the scenes draw with.
@@ -56,13 +58,13 @@ const EXTRA = {
 
 // Picker colours are authored alongside the backing assets in the shared palette.
 const PICKER = {
-  pickerDogsBody: colourFromHex(sharedPalette.pickerDogsBody.hex),
-  pickerDogsHeader: colourFromHex(sharedPalette.pickerDogsHeader.hex),
-  pickerPocketBody: colourFromHex(sharedPalette.pickerPocketBody.hex),
-  pickerPocketHeader: colourFromHex(sharedPalette.pickerPocketHeader.hex),
-  pickerSelectedBody: colourFromHex(sharedPalette.pickerSelectedBody.hex),
-  pickerWalkerBody: colourFromHex(sharedPalette.pickerWalkerBody.hex),
-  pickerWalkerHeader: colourFromHex(sharedPalette.pickerWalkerHeader.hex),
+  pickerDogsBody: hexColour(sharedPalette.pickerDogsBody.hex),
+  pickerDogsHeader: hexColour(sharedPalette.pickerDogsHeader.hex),
+  pickerPocketBody: hexColour(sharedPalette.pickerPocketBody.hex),
+  pickerPocketHeader: hexColour(sharedPalette.pickerPocketHeader.hex),
+  pickerSelectedBody: hexColour(sharedPalette.pickerSelectedBody.hex),
+  pickerWalkerBody: hexColour(sharedPalette.pickerWalkerBody.hex),
+  pickerWalkerHeader: hexColour(sharedPalette.pickerWalkerHeader.hex),
 } as const;
 
 // Every colour the scenes draw with, by name.
@@ -78,13 +80,3 @@ export const NEUTRAL_RAMP: readonly number[] = [
   NEUTRAL.neutralDarkSlate,
   ENDESGA.ink,
 ];
-
-// The data files write colours as "#rrggbb".
-export function colourFromHex(hex: string): number {
-  return Number.parseInt(hex.replace(/^#/, ""), 16);
-}
-
-// A colour as CSS writes it, "#rrggbb".
-export function cssHex(colour: number): string {
-  return `#${colour.toString(16).padStart(6, "0")}`;
-}

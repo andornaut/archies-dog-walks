@@ -19,6 +19,7 @@ import {
 } from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { hexColour } from "@andornaut/game-kit/runtime/colour";
 
 import { type AssetManifest, backdropKey, depthVariantKey, roadTileKey } from "../assets/index.ts";
 import { gameData, LANE_COUNT, SCREEN_CONFIG, type Zone } from "../data/index.ts";
@@ -131,10 +132,6 @@ const viewHeight = SCREEN_CONFIG.height - viewTop;
 function pixelImage(image: RgbaImage): PixelImage {
   const copy = new Uint8Array(image.data);
   return { height: image.height, pixels: new Uint32Array(copy.buffer), width: image.width };
-}
-
-function hexColour(hex: string): number {
-  return Number.parseInt(hex.replace("#", ""), 16);
 }
 
 // The zone's road as the run screen draws it, in the two layers road sprites go between:
