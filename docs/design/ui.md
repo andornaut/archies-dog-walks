@@ -25,8 +25,10 @@ state labels to reserve space for the control stack. Ordinary action labels shar
 A full six-well row centres in its reserved region.
 
 Selectable controls apply the cyan fill directly, without a colour transition or movement.
-A press uses the same fill as selection. Input admission, focus and refusal retain their
-own roles.
+A press uses the same fill as selection. Keyboard focus shows only a cyan focus ring directly
+outside the control's visible edge, or inside it where a scrolling list or the screen edge
+would cut it; pointer and touch focus show none. Input admission, focus and refusal retain
+their own roles.
 
 Reference: [Screens and UI](../../src/README.md#screens-and-ui), [Assets](../../src/README.md#assets), [Phone](../../src/README.md#phone).
 
