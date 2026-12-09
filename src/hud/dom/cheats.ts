@@ -4,7 +4,7 @@ import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
-import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { createFormHeading, createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 
 import type { CheatAction, CheatRowView, CheatsView } from "../../cheats/index.ts";
 import { type DomPage, showPage } from "../../home/dom/index.ts";
@@ -106,8 +106,7 @@ function textLines(
 }
 
 function headingPart(doc: Document, input: DomCheatsInput, origin: Point): RowPart {
-  const element = doc.createElement("h3");
-  element.className = "adw-lines";
+  const { element } = createFormHeading(doc, { className: "adw-lines", level: 3, text: "" });
   return {
     controls: [],
     element,
