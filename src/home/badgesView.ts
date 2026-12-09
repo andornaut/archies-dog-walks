@@ -1,4 +1,4 @@
-import { fillLine, fillNames, wrapWords } from "@andornaut/game-kit/runtime/lines";
+import { fillLine, fillNames, groupedCount, wrapWords } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import type { TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 
@@ -115,9 +115,7 @@ export function earnedText(
 // A count in a badge's goal or progress as the game shows it: whole dollars for a money
 // condition, else the number, each with thousands separated.
 function badgeAmountText(condition: AchievementCondition, amount: number): string {
-  return isMoneyCondition(condition)
-    ? dollarText(dollarsToCents(amount))
-    : amount.toLocaleString("en-US");
+  return isMoneyCondition(condition) ? dollarText(dollarsToCents(amount)) : groupedCount(amount);
 }
 
 // The progress under a locked badge's goal when its condition counts across walks ("7/15",

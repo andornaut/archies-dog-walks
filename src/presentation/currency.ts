@@ -1,4 +1,9 @@
-import { signedText } from "@andornaut/game-kit/runtime/lines";
+import {
+  compactCount,
+  type CompactCountOptions,
+  groupedCount,
+  signedText,
+} from "@andornaut/game-kit/runtime/lines";
 
 import { type Cents, cents } from "../units.ts";
 
@@ -9,24 +14,28 @@ export function dollarText(amount: Cents): string {
 
 // dollarText without its "$", for a screen that draws the "$" apart.
 export function dollarAmountText(amount: Cents): string {
-  return Math.floor(amount / 100).toLocaleString("en-US");
+  return groupedCount(Math.floor(amount / 100));
 }
 
-// The short form's units, each a thousand times the one before it, from a thousand.
-const SHORT_UNITS = ["k", "M", "B", "T"] as const;
+// The short form's units, each a thousand times the one before it, from a thousand: one
+// decimal under ten of a unit, and on to the next unit past 999 of one.
+const SHORT_DOLLARS: CompactCountOptions = {
+  from: 1_000,
+  rounding: "floor",
+  trailingZero: "drop",
+  units: [
+    { decimalsBelow: 10, most: 999, size: 1e3, suffix: "k" },
+    { decimalsBelow: 10, most: 999, size: 1e6, suffix: "M" },
+    { decimalsBelow: 10, most: 999, size: 1e9, suffix: "B" },
+    { decimalsBelow: 10, size: 1e12, suffix: "T" },
+  ],
+};
 
 // dollarAmountText at most three digits long, rounded down, for a slot too narrow for the full
 // amount: whole dollars under a thousand, else in the largest unit it reaches, with one decimal
 // under ten of it ("1.2k", "12k", "123M", "1.2B").
 export function shortDollarAmountText(amount: Cents): string {
-  const dollars = Math.floor(amount / 100);
-  const place = SHORT_UNITS.filter((_, i) => dollars >= 1_000 ** (i + 1)).length - 1;
-  const unit = SHORT_UNITS[place];
-  if (unit === undefined) {
-    return String(dollars);
-  }
-  const tenths = Math.floor(dollars / (1_000 ** (place + 1) / 10));
-  return tenths < 100 ? `${tenths / 10}${unit}` : `${Math.floor(tenths / 10)}${unit}`;
+  return compactCount(SHORT_DOLLARS, Math.floor(amount / 100));
 }
 
 // A change in money with its sign: "+$240", "−$12".
