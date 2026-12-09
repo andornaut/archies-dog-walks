@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPressAdmission } from "../../pressAdmission.ts";
-import { FakeDocument } from "../../testing/fakeDom.ts";
+import {
+  FakeDocument,
+  fakeFontFace,
+  type FakeFontLoad,
+  fakeFontSet,
+} from "../../testing/fakeDom.ts";
 import { cutDomArt } from "./domCuts.ts";
 import { mountUiLayer, UI_LAYER_ID, WEB_FONTS } from "./uiLayer.ts";
 
@@ -17,20 +22,15 @@ describe("the HTML interface's layer", () => {
   it("mounts with no <style> element, which the page's CSP would block", () => {
     vi.stubGlobal("devicePixelRatio", 1);
     vi.stubGlobal("document", { body: null });
-    vi.stubGlobal(
-      "FontFace",
-      class {
-        load = () => Promise.resolve();
-      },
-    );
+    vi.stubGlobal("FontFace", fakeFontFace([]));
     const doc = new FakeDocument();
     const createElement = vi.spyOn(doc, "createElement");
     const element = doc.createElement("div");
     element.hidden = true;
     const head = doc.createElement("head");
-    const fonts: unknown[] = [];
+    const fonts = fakeFontSet();
     const page = Object.assign(doc, {
-      fonts: { add: (face: unknown) => fonts.push(face) },
+      fonts,
       getElementById: (id: string) => (id === UI_LAYER_ID ? element : null),
       head,
     });
@@ -48,7 +48,7 @@ describe("the HTML interface's layer", () => {
 
     expect(layer?.element).toBe(element);
     expect(element.hidden).toBe(false);
-    expect(fonts).toHaveLength(Object.keys(WEB_FONTS).length);
+    expect(fonts.faces.size).toBe(Object.keys(WEB_FONTS).length);
     expect(createElement).not.toHaveBeenCalled();
     expect(head.children).toEqual([]);
   });
@@ -57,20 +57,12 @@ describe("the HTML interface's layer", () => {
 it("promotes fonts without changing the provided world view or notifying disposed consumers", async () => {
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("document", { body: null });
-  const complete: (() => void)[] = [];
-  vi.stubGlobal(
-    "FontFace",
-    class {
-      load = () =>
-        new Promise<void>((resolve) => {
-          complete.push(resolve);
-        });
-    },
-  );
+  const loads: FakeFontLoad[] = [];
+  vi.stubGlobal("FontFace", fakeFontFace(loads));
   const doc = new FakeDocument();
   const element = doc.createElement("div");
   const page = Object.assign(doc, {
-    fonts: { add: () => undefined },
+    fonts: fakeFontSet(),
     getElementById: () => element,
   });
   const canvas = {
@@ -94,9 +86,7 @@ it("promotes fonts without changing the provided world view or notifying dispose
   expect(changed).not.toHaveBeenCalled();
   expect(layer?.ready()).toBe(false);
   expect(layer?.scale()).toMatchObject({ origin: { x: 120, y: 0 }, unit: 1 });
-  for (const resolve of complete) {
-    resolve();
-  }
+  loads.forEach((load) => load.resolve());
   await Promise.resolve();
   expect(layer?.ready()).toBe(true);
   expect(changed).toHaveBeenCalledTimes(Object.keys(WEB_FONTS).length);
@@ -107,33 +97,15 @@ it("promotes fonts without changing the provided world view or notifying dispose
   await expect(stale?.revealed).resolves.toBe(false);
 });
 
-it("reports a failed required font and retries only that face without late disposal updates", async () => {
+it("reports a failed required font, retries only that face and stops notifying once disposed", async () => {
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("document", { body: null });
-  const attempts: { family: string; resolve(): void; reject(): void }[] = [];
-  vi.stubGlobal(
-    "FontFace",
-    class {
-      readonly family: string;
-      constructor(family: string) {
-        this.family = family;
-      }
-      load = () =>
-        new Promise<void>((resolve, reject) => {
-          attempts.push({
-            family: this.family,
-            reject: () => reject(new Error("font unavailable")),
-            resolve,
-          });
-        });
-    },
-  );
+  const loads: FakeFontLoad[] = [];
+  vi.stubGlobal("FontFace", fakeFontFace(loads));
   const doc = new FakeDocument();
   const element = doc.createElement("div");
-  const page = Object.assign(doc, {
-    fonts: { add: () => undefined },
-    getElementById: () => element,
-  });
+  const fonts = fakeFontSet();
+  const page = Object.assign(doc, { fonts, getElementById: () => element });
   const canvas = {
     offsetHeight: 560,
     offsetLeft: 0,
@@ -145,29 +117,29 @@ it("reports a failed required font and retries only that face without late dispo
   const layer = mountUiLayer(page as unknown as Document, canvas as unknown as HTMLCanvasElement)!;
   const changed = vi.fn();
   layer.onReady(changed);
-  expect(layer.fontStatus()).toBe("loading");
-  layer.retryFonts();
-  expect(attempts).toHaveLength(3);
-  attempts[0]!.reject();
-  attempts[1]!.resolve();
-  attempts[2]!.resolve();
-  await Promise.resolve();
-  expect(layer.fontStatus()).toBe("failed");
+  const statuses = () => layer.fonts.map((font) => font.status());
+  expect(loads.map(({ family }) => family)).toEqual(
+    Object.values(WEB_FONTS).map(({ family }) => family),
+  );
+  expect(statuses()).toEqual(["loading", "loading", "loading"]);
+  loads[0]!.reject();
+  loads[1]!.resolve();
+  loads[2]!.resolve();
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+  expect(statuses()).toEqual(["failed", "ready", "ready"]);
   expect(layer.ready()).toBe(false);
-  layer.retryFonts();
-  expect(attempts).toHaveLength(4);
-  expect(attempts[3]!.family).toBe(attempts[0]!.family);
-  expect(layer.fontStatus()).toBe("loading");
-  attempts[3]!.resolve();
-  await Promise.resolve();
-  expect(layer.fontStatus()).toBe("ready");
-  expect(layer.ready()).toBe(true);
-  layer.retryFonts();
-  expect(attempts).toHaveLength(4);
+  const retried = layer.fonts.map((font) => font.retry());
+  expect(loads).toHaveLength(4);
+  expect(loads[3]!.family).toBe(loads[0]!.family);
+  expect(fonts.faces.size).toBe(3);
+  expect(statuses()).toEqual(["loading", "ready", "ready"]);
   layer.dispose();
   const calls = changed.mock.calls.length;
-  layer.retryFonts();
-  await Promise.resolve();
+  loads[3]!.resolve();
+  await Promise.all(retried);
+  expect(statuses()).toEqual(["ready", "ready", "ready"]);
   expect(changed).toHaveBeenCalledTimes(calls);
   expect(layer.ready()).toBe(false);
 });
@@ -175,12 +147,8 @@ it("reports a failed required font and retries only that face without late dispo
 it("notifies loading immediately and keeps good cuts when retrying unrelated HUD art", async () => {
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("document", { body: null });
-  vi.stubGlobal(
-    "FontFace",
-    class {
-      load = () => Promise.resolve();
-    },
-  );
+  const loads: FakeFontLoad[] = [];
+  vi.stubGlobal("FontFace", fakeFontFace(loads));
   const doc = new FakeDocument();
   const originalCreate = doc.createElement.bind(doc);
   let hudAttempts = 0;
@@ -204,7 +172,7 @@ it("notifies loading immediately and keeps good cuts when retrying unrelated HUD
   const root = doc.createElement("div");
   const page = Object.assign(doc, {
     baseURI: "https://example.test/",
-    fonts: { add: () => undefined },
+    fonts: fakeFontSet(),
     getElementById: () => root,
   });
   const canvas = {
@@ -216,6 +184,7 @@ it("notifies loading immediately and keeps good cuts when retrying unrelated HUD
     style: { height: "560px", marginLeft: "", width: "360px" },
   };
   const layer = mountUiLayer(page as unknown as Document, canvas as unknown as HTMLCanvasElement)!;
+  loads.forEach((load) => load.resolve());
   expect(root.style.getPropertyValue("--adw-ui-detail-card-image")).toBe("");
   layer.requireAssets([]);
   await new Promise<void>((resolve) => {

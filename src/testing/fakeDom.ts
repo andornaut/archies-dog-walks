@@ -367,7 +367,7 @@ export function fakeLayer(
     dispose: () => undefined,
     element,
     failedAssets: () => [],
-    fontStatus: () => "ready",
+    fonts: [],
     input: createModalInputGate(),
     modal: createModalLayer(element as unknown as HTMLElement),
     onReady: () => () => undefined,
@@ -376,10 +376,64 @@ export function fakeLayer(
     ready: () => true,
     requireAssets: () => undefined,
     retryAssets: () => undefined,
-    retryFonts: () => undefined,
     reveal: () => ({ cancel: () => undefined, revealed: Promise.resolve(true) }),
     scale: () => scale,
     update: () => undefined,
   } as unknown as UiLayer;
   return { element, layer };
+}
+
+// A FontFace whose loads settle when the test says, for stubbing the global the kit's required
+// fonts construct: each load joins loads, to be resolved or rejected.
+export interface FakeFontLoad {
+  readonly family: string;
+  reject(): void;
+  resolve(): void;
+}
+
+export function fakeFontFace(loads: FakeFontLoad[]): typeof FontFace {
+  return class {
+    status: FontFaceLoadStatus = "unloaded";
+    readonly family: string;
+    readonly loaded: Promise<this>;
+    private settle!: { reject(error: Error): void; resolve(): void };
+
+    constructor(family: string) {
+      this.family = family;
+      this.loaded = new Promise<this>((resolve, reject) => {
+        this.settle = { reject, resolve: () => resolve(this) };
+      });
+    }
+
+    load(): Promise<this> {
+      this.status = "loading";
+      loads.push({
+        family: this.family,
+        reject: () => {
+          this.status = "error";
+          this.settle.reject(new Error(`${this.family} unavailable`));
+        },
+        resolve: () => {
+          this.status = "loaded";
+          this.settle.resolve();
+        },
+      });
+      return this.loaded;
+    }
+  } as unknown as typeof FontFace;
+}
+
+// A document's font set, as far as the kit's required fonts use it, with the faces it holds.
+export function fakeFontSet(): Pick<FontFaceSet, "add" | "delete"> & {
+  readonly faces: ReadonlySet<FontFace>;
+} {
+  const faces = new Set<FontFace>();
+  return {
+    add(face) {
+      faces.add(face);
+      return this as unknown as FontFaceSet;
+    },
+    delete: (face) => faces.delete(face),
+    faces,
+  };
 }

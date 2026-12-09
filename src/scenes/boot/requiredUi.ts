@@ -13,10 +13,7 @@ export type RequiredUiController = Pick<
   "dispose" | "invalidate" | "observe" | "wait"
 >;
 
-type Resources = Pick<
-  UiLayer,
-  "assetStatus" | "fontStatus" | "onReady" | "retryAssets" | "retryFonts"
->;
+type Resources = Pick<UiLayer, "assetStatus" | "fonts" | "onReady" | "retryAssets">;
 
 // Game resource ports and the existing top strip adapt the shared required-loading lifecycle. The
 // game exists only once the launch has installed its build, so a first install's failure shows
@@ -30,7 +27,7 @@ export function createRequiredUi(
 ): RequiredUiController {
   const { layer } = context;
   const required = createRequiredLoading([
-    { retry: layer.retryFonts, status: layer.fontStatus },
+    ...layer.fonts,
     { retry: layer.retryAssets, status: layer.assetStatus },
   ]);
   let progress: ProgressHandle | undefined;

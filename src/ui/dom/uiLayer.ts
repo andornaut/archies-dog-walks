@@ -8,6 +8,8 @@ import {
   createModalInputGate,
   type ModalInputGate,
 } from "@andornaut/game-kit/runtime/input/modalInput";
+import { requiredFontFace } from "@andornaut/game-kit/runtime/load/dom/requiredFonts";
+import type { RequiredLoadingResource } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import {
   createImageCache,
@@ -46,15 +48,13 @@ export const WEB_FONTS = {
 // A browser lays a CSS length out in steps of 1/64 px.
 const LAYOUT_STEP = 64;
 
-export type FontStatus = "failed" | "loading" | "ready";
-
 export interface UiLayer {
   readonly element: HTMLElement;
   readonly input: ModalInputGate;
   readonly modal: ModalLayer;
   readonly press: PressAdmission;
-  fontStatus(): FontStatus;
-  retryFonts(): void;
+  // The web fonts, one required-loading resource each, in WEB_FONTS order.
+  readonly fonts: readonly RequiredLoadingResource[];
   assetStatus(): RequiredAssetStatus;
   failedAssets(): readonly string[];
   requireAssets(assets: readonly RequiredAsset[]): void;
@@ -120,7 +120,6 @@ export function mountUiLayer(
   }
   const modal = createModalLayer(element);
   let disposed = false;
-  const fontStates = new Map<string, FontStatus>();
   const readyListeners = new Set<() => void>();
   const notifyReady = () => {
     if (!disposed) {
@@ -167,36 +166,21 @@ export function mountUiLayer(
     },
   };
   const pending = new Set<Reveal>();
-  const fontStatus = (): FontStatus =>
-    [...fontStates.values()].includes("failed")
-      ? "failed"
-      : [...fontStates.values()].every((status) => status === "ready")
-        ? "ready"
-        : "loading";
-  const loadFont = ({ family, path }: (typeof WEB_FONTS)[keyof typeof WEB_FONTS]) => {
-    fontStates.set(family, "loading");
-    const face = new FontFace(family, `url("${artUrl(path)}") format("woff")`, {
-      display: "block",
-    });
-    doc.fonts.add(face);
-    face.load().then(
-      () => {
-        if (!disposed) {
-          fontStates.set(family, "ready");
-          notifyReady();
-        }
-      },
-      () => {
-        if (!disposed) {
-          fontStates.set(family, "failed");
-          notifyReady();
-        }
+  const fonts = Object.values(WEB_FONTS).map(({ family, path }) => {
+    const font = requiredFontFace(
+      { document: doc, loading: "eager" },
+      {
+        descriptors: { display: "block" },
+        family,
+        source: `url("${artUrl(path)}") format("woff")`,
       },
     );
-  };
-  for (const font of Object.values(WEB_FONTS)) {
-    loadFont(font);
-  }
+    if (font === undefined) {
+      throw new Error("This browser cannot load web fonts");
+    }
+    return font;
+  });
+  const stopFonts = fonts.map((font) => font.onStatus(notifyReady));
   element.hidden = false;
 
   const listeners = new Set<(scale: DomScale) => void>();
@@ -216,6 +200,7 @@ export function mountUiLayer(
       modal.dispose();
       resize?.disconnect();
       required.dispose();
+      stopFonts.forEach((stop) => stop());
       unsubscribeSheets();
       readyListeners.clear();
       listeners.clear();
@@ -226,7 +211,7 @@ export function mountUiLayer(
     },
     element,
     failedAssets: required.failed,
-    fontStatus,
+    fonts,
     input: createModalInputGate(),
     modal,
     onReady(listener) {
@@ -238,28 +223,16 @@ export function mountUiLayer(
       return () => listeners.delete(listener);
     },
     press,
-    ready: () => !disposed && fontStatus() === "ready" && required.status() === "ready",
+    ready: () =>
+      !disposed &&
+      fonts.every((font) => font.status() === "ready") &&
+      required.status() === "ready",
     requireAssets(assets) {
       required.add([CUTS, ...assets]);
     },
     retryAssets() {
       if (required.failed().length > 0) {
         required.retry();
-      }
-    },
-    retryFonts() {
-      if (disposed) {
-        return;
-      }
-      let retried = false;
-      for (const font of Object.values(WEB_FONTS)) {
-        if (fontStates.get(font.family) === "failed") {
-          loadFont(font);
-          retried = true;
-        }
-      }
-      if (retried) {
-        notifyReady();
       }
     },
     reveal(urls, target) {

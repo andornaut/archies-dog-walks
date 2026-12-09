@@ -14,7 +14,6 @@ function fixture(
   const state = { asset, font };
   const resources = {
     assetStatus: () => state.asset,
-    fontStatus: () => state.font,
     onReady(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -23,15 +22,16 @@ function fixture(
       state.asset = "loading";
       notify();
     }),
-    retryFonts: vi.fn(() => {
+    retryFont: vi.fn(() => {
       state.font = "loading";
       notify();
     }),
   };
+  const layer = { ...resources, fonts: [{ retry: resources.retryFont, status: () => state.font }] };
   const view = { dispose: vi.fn(), hide: vi.fn(), show: vi.fn() };
   let retry!: () => Promise<void>;
   const progress = createProgressState();
-  const waiting = createRequiredUi({ layer: resources, progress }, (run) => {
+  const waiting = createRequiredUi({ layer, progress }, (run) => {
     retry = run;
     return game === undefined ? view : pauseLoadingError(game, view);
   });
@@ -56,7 +56,7 @@ it.each(["asset", "font"] as const)(
     expect(f.view.show).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "failed" }));
     expect(ready).not.toHaveBeenCalled();
     f.retry();
-    expect(f.resources.retryFonts).toHaveBeenCalledTimes(kind === "font" ? 1 : 0);
+    expect(f.resources.retryFont).toHaveBeenCalledTimes(kind === "font" ? 1 : 0);
     expect(f.resources.retryAssets).toHaveBeenCalledTimes(kind === "asset" ? 1 : 0);
     expect(f.view.show).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "loading" }));
     let active = false;
@@ -66,7 +66,7 @@ it.each(["asset", "font"] as const)(
     expect(active).toBe(true);
     f.retry();
     expect(
-      f.resources.retryAssets.mock.calls.length + f.resources.retryFonts.mock.calls.length,
+      f.resources.retryAssets.mock.calls.length + f.resources.retryFont.mock.calls.length,
     ).toBe(1);
     f.state[kind] = "ready";
     f.notify();
@@ -92,7 +92,7 @@ it("holds bootstrap font metrics without retrying successful native fonts or ima
   f.waiting.invalidate();
   f.retry();
   expect(retry).toHaveBeenCalledOnce();
-  expect(f.resources.retryFonts).not.toHaveBeenCalled();
+  expect(f.resources.retryFont).not.toHaveBeenCalled();
   expect(f.resources.retryAssets).not.toHaveBeenCalled();
   metrics = "ready";
   f.waiting.invalidate();

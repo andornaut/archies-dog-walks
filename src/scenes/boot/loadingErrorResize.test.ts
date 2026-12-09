@@ -1,6 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { FakeDocument } from "../../testing/fakeDom.ts";
+import {
+  FakeDocument,
+  fakeFontFace,
+  type FakeFontLoad,
+  fakeFontSet,
+} from "../../testing/fakeDom.ts";
 import { mountUiLayer } from "../../ui/dom/uiLayer.ts";
 import { worldViewBox } from "../../ui/worldFit.ts";
 import { pauseLoadingError } from "./loadingErrorPause.ts";
@@ -18,12 +23,8 @@ it("refits the existing native error frame on canvas resize while required failu
   vi.stubGlobal("devicePixelRatio", 2.625);
   vi.stubGlobal("document", { body: null });
   const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
-  vi.stubGlobal(
-    "FontFace",
-    class {
-      load = () => Promise.reject(new Error("required font503"));
-    },
-  );
+  const loads: FakeFontLoad[] = [];
+  vi.stubGlobal("FontFace", fakeFontFace(loads));
   let resized!: ResizeObserverCallback;
   let observer!: ResizeObserver;
   const observe = vi.fn();
@@ -53,7 +54,7 @@ it("refits the existing native error frame on canvas resize while required failu
   body.append(frame, element);
   vi.stubGlobal("document", { body });
   const page = Object.assign(doc, {
-    fonts: { add: () => undefined },
+    fonts: fakeFontSet(),
     getElementById: () => element,
   });
   const canvas = Object.assign(doc.createElement("canvas"), {
@@ -71,9 +72,9 @@ it("refits the existing native error frame on canvas resize while required failu
     canvas as unknown as HTMLCanvasElement,
     (box) => worldViewBox(scale, box),
   )!;
+  loads.forEach((load) => load.reject());
   await Promise.resolve();
-  await Promise.resolve();
-  expect(layer.fontStatus()).toBe("failed");
+  expect(layer.fonts.map((font) => font.status())).toEqual(["failed", "failed", "failed"]);
   expect(observe.mock.calls.map(([node]) => node)).toEqual([canvas, frame, body]);
   const game = {
     isPaused: false,
