@@ -22,8 +22,8 @@ import { GAME_PROGRESS_STYLE, LOADING_TIMING, startupLoad, startupProgress } fro
 // The loading bar's height in CSS px, whatever the device pixel ratio, frame turn or renderer fit.
 const LOADING_BAR_HEIGHT = 3;
 
-// A screen that focuses its first control on open shows the focus ring only after keyboard
-// input, never on touch (the kit's focusTarget).
+// A screen's default control takes the focus with its ring only after keyboard input, and not at
+// all on a touch device before any key (the kit's focusDefault).
 trackInputModality(document);
 
 // Module startup hands the same widget over to the game's real loading stream.

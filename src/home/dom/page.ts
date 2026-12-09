@@ -2,7 +2,7 @@ import "@andornaut/game-kit/runtime/web/ui/dom/actionGroup.css";
 import "@andornaut/game-kit/runtime/web/ui/dom/modalFrame.css";
 
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
-import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import { focusDefault, focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { createModalFrame } from "@andornaut/game-kit/runtime/web/ui/dom/modalFrame";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
@@ -368,8 +368,13 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
       const target = index === undefined ? undefined : focusables()[index];
       const control =
         target?.tagName.toLowerCase() === "button" && target.tabIndex < 0 ? undefined : target;
-      if (doc.activeElement !== (control ?? dialog)) {
-        focusTarget(control ?? dialog);
+      // A control takes the focus as a screen's default does, so not on a touch device before
+      // any key; the dialog then keeps it for the screen's keys.
+      if (control !== undefined && (doc.activeElement === control || focusDefault(control))) {
+        return;
+      }
+      if (doc.activeElement !== dialog) {
+        focusTarget(dialog);
       }
     },
     follow: scrollbar.follow,

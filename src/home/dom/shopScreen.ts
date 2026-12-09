@@ -1,5 +1,6 @@
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { focusDefault } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
 import {
   type DomArtSource,
@@ -291,7 +292,10 @@ export function showShopScreen(
     },
     focusRow: (id) => {
       if (accepts()) {
-        rows.get(id)?.tile.element.focus();
+        const row = rows.get(id);
+        if (row !== undefined) {
+          focusDefault(row.tile.element);
+        }
       }
     },
     place: (next) => {

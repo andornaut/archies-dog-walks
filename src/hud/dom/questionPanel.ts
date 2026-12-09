@@ -3,7 +3,7 @@ import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom/canvasPresses";
 import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
-import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import { focusDefault, focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
 import { BUTTON_SIZE, SCREEN_CONFIG } from "../../data/index.ts";
 import { MENU_TEXT_FIELDS } from "../../home/index.ts";
@@ -458,8 +458,13 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
       const target = index === undefined ? undefined : focusables()[index];
       const control =
         target?.tagName.toLowerCase() === "button" && target.tabIndex < 0 ? undefined : target;
-      if (doc.activeElement !== (control ?? dialog)) {
-        focusTarget(control ?? dialog);
+      // A control takes the focus as a screen's default does, so not on a touch device before
+      // any key; the dialog then keeps it for the screen's keys.
+      if (control !== undefined && (doc.activeElement === control || focusDefault(control))) {
+        return;
+      }
+      if (doc.activeElement !== dialog) {
+        focusTarget(dialog);
       }
     },
     refuse(index, reducedMotion) {

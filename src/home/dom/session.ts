@@ -1,4 +1,5 @@
 import { admitsShortcutEvent } from "@andornaut/game-kit/runtime/input/shortcutKeys";
+import { focusDefault } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
 import { isConfirmKey } from "../../input/index.ts";
 import {
@@ -135,7 +136,10 @@ export function createNativeHomeSession(
                 focused !== undefined &&
                 (doc.activeElement === previousFocus || doc.activeElement === doc.body)
               ) {
-                next.controls.get(focused)?.focus();
+                const control = next.controls.get(focused);
+                if (control !== undefined) {
+                  focusDefault(control);
+                }
               }
             }
           }

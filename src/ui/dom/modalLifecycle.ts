@@ -4,7 +4,7 @@ import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom
 import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import type { PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
-import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import { focusDefault, focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { PENDING_ATTRIBUTE, type Reveal } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 
 import { sceneKeyAllowed } from "../../input/index.ts";
@@ -435,7 +435,7 @@ export function mountModalLifecycle(
     if (accepted) {
       element.removeAttribute("aria-hidden");
       if (!modal && !wasAccepted) {
-        focusTarget(element);
+        focusDefault(element);
       }
     } else {
       element.setAttribute("aria-hidden", "true");
