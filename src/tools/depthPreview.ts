@@ -104,11 +104,6 @@ export function sweepDistances(
   return [...new Set([...even, ...changes])].sort((a, b) => a - b);
 }
 
-// A copy of the image.
-export function cloneImage(image: RgbaImage): RgbaImage {
-  return { ...image, data: new Uint8Array(image.data) };
-}
-
 // Draws art into target at rect, scaled to the rect's size with nearest-neighbour sampling,
 // skipping transparent pixels and anything off the target.
 export function drawScaled(art: RgbaImage, rect: Rect, target: RgbaImage): void {

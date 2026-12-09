@@ -9,6 +9,7 @@ import { join, resolve } from "node:path";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
 import {
+  clone,
   crop,
   fill,
   filledImage,
@@ -36,7 +37,6 @@ import { GLYPH_HEIGHT } from "../ui/index.ts";
 import { ART_DIR, ART_MANIFEST, generateArtManifest, measureAnchor } from "./artManifest.ts";
 import { encodePng, spriteSource } from "./atlas/index.ts";
 import {
-  cloneImage,
   depthPreviewArgs,
   drawScaled,
   drawText,
@@ -204,7 +204,7 @@ await Promise.all(
     drawText(INK, zone.art, { x, y: 3 }, sheet);
     await Promise.all(
       rows.map(async ({ distance, drawn, projected, rect }, i) => {
-        const view = cloneImage(under);
+        const view = clone(under);
         const art = arts.find((candidate) => candidate.key === drawn.key) ?? itemAt(arts, 0);
         drawScaled(art.image, { ...rect, y: rect.y - viewTop }, view);
         paste({ at: { x: 0, y: 0 }, mask: "alpha" }, over, view);
