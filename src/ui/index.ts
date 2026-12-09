@@ -156,7 +156,6 @@ export {
   logicalWorldPoint,
   ownDeviceFit,
   shownWorldRect,
-  worldFit,
   worldViewBox,
   worldViewport,
 } from "./worldFit.ts";

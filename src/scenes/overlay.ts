@@ -4,16 +4,17 @@ import {
   outsidePressMove,
 } from "@andornaut/game-kit/runtime/input/outsideTap";
 import { catchOutsideTaps } from "@andornaut/game-kit/runtime/input/phaser/catchOutsideTaps";
+import { readCameraFit } from "@andornaut/game-kit/runtime/view/renderScale";
 import type { PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import type { Events, Scene } from "phaser";
 
-import { gameData } from "../data/index.ts";
+import { gameData, SCREEN_CONFIG } from "../data/index.ts";
 import { openGuard } from "../input/index.ts";
 import { logicalInput } from "../input/phaser/index.ts";
 import { PHONE_EVENTS } from "../pwa/index.ts";
 import { read } from "../rules/index.ts";
-import { deviceFitOwned, logicalBackingBounds, worldFit } from "../ui/index.ts";
+import { deviceFitOwned, logicalBackingBounds } from "../ui/index.ts";
 import { listenPagePresses } from "./pagePresses.ts";
 import type { SceneKey } from "./sceneKeys.ts";
 
@@ -188,7 +189,7 @@ export function listenOutsideTap(
       if (open === undefined || !deviceFitOwned(scene.scale)) {
         return open;
       }
-      return { ...open, bounds: logicalBackingBounds(worldFit(scene.scale)) };
+      return { ...open, bounds: logicalBackingBounds(readCameraFit(SCREEN_CONFIG, scene.scale)) };
     },
     () => {
       if (released?.()) {
