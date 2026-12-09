@@ -1,6 +1,6 @@
 import "./logbook.css";
 
-import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
+import { containsPoint, insetRect, type Rect } from "@andornaut/game-kit/runtime/rect";
 
 import { type DomPage, showPage, textPart } from "../../home/dom/index.ts";
 import {
@@ -16,9 +16,9 @@ import {
   type DomPart,
   type DomQuestionPanel,
   fillPart,
+  FOCUS_RING_ART_PIXELS,
   framedBoxPart,
   type NativeGesture,
-  ringOuter,
   setBox,
   type UiLayer,
 } from "../../ui/dom/index.ts";
@@ -226,7 +226,7 @@ export function showLogbook(layer: UiLayer, input: DomLogbookInput): DomLogbook 
       const badge = index === undefined ? undefined : badges[index - tabCount];
       if (badge !== undefined) {
         // The row with its focus ring comes into view.
-        input.navigation.focus(ringOuter(badge.row.rect));
+        input.navigation.focus(insetRect(-FOCUS_RING_ART_PIXELS, badge.row.rect));
       }
     },
     tab: (index) => input.navigation.activate({ tab: index }),
