@@ -20,22 +20,8 @@ export const SETTINGS_STYLE = `
   pointer-events:auto;touch-action:pan-y;text-align:center;color:var(--adw-darkBrown);
   line-height:1.2;overflow-wrap:anywhere}
 .adw-settings-graphics .game-kit-graphics-row{position:relative;display:block!important}
-.adw-settings-graphics .adw-settings-copy{position:relative;display:inline-grid;place-items:center;
-  box-sizing:border-box;max-width:100%;pointer-events:auto}
-.adw-settings-copy .ui-control-label::after{content:"";position:absolute;
-  --adw-copy-underline-extra:calc(var(--adw-copy-underline-height) * var(--adw-copy-underline-focus,0));
-  left:var(--adw-copy-underline-left);
-  top:calc(var(--adw-copy-underline-top) - var(--adw-copy-underline-extra));
-  width:var(--adw-copy-underline-width);
-  height:calc(var(--adw-copy-underline-height) + var(--adw-copy-underline-extra,0px));background:currentColor}
-.adw-settings-graphics .adw-settings-copy:is(:focus-visible,[data-ui-pressed]){
-  color:var(--adw-ink)}
-.adw-settings-graphics .adw-settings-copy:focus-visible{
-  --adw-copy-underline-focus:1;outline:none}
-.adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face{
-  forced-color-adjust:auto;background:transparent;color:inherit}
-.adw-settings-graphics .adw-settings-copy:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden=true]{
-  opacity:1}
+.adw-settings-graphics .game-kit-graphics-copy{display:flex;align-items:flex-start;
+  box-sizing:border-box;max-width:100%;white-space:pre;pointer-events:auto}
 .adw-settings-graphics .game-kit-graphics-status{position:relative;height:100%}
 .adw-settings-graphics .game-kit-graphics-status:has(textarea:not([hidden])) .game-kit-graphics-row{visibility:hidden}
 .adw-settings-graphics .game-kit-graphics-status>[role=status]:not(:empty){
@@ -47,7 +33,6 @@ export const SETTINGS_STYLE = `
 .adw-row{--ui-colour-button-focus-face:var(--adw-cyan);--ui-colour-button-pressed-face:var(--adw-cyan);
   --ui-colour-button-pressed-text:var(--adw-ink)}
 @media (forced-colors:active){
-  .adw-settings-copy .ui-control-label::after{forced-color-adjust:none;background:CanvasText}
   .adw-row{--ui-colour-button-focus-face:Highlight;--ui-colour-button-focus-text:HighlightText;
     --ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText}
   .adw-row:not(.adw-standard-button):is(:focus-visible,[data-ui-pressed]:not([role=slider])),

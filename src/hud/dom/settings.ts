@@ -136,7 +136,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
   };
   const graphics = settingsGraphics(
     doc,
-    { accepts: () => page.accepts(), burst },
+    () => page.accepts(),
     input.graphics,
     () => current.graphicsViewport,
     { build, font: input.fonts.body, text: () => current.build },

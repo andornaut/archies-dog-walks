@@ -653,11 +653,6 @@ describe("control state cues", () => {
       "tile",
       '.adw-slot-sign.ui-standard-button:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden="true"]',
     ],
-    [
-      "Settings Copy diagnostics' label",
-      "ui",
-      ".adw-settings-graphics.adw-settings-copy:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden=true]",
-    ],
   ] as const)("keeps %s at full opacity over Kit's focused artwork", (_name, sheet, selector) => {
     expect(rule(SHEETS[sheet], selector)).toContain("opacity:1");
     expect(ranks(specificity(selector), specificity(KIT_FOCUSED_ARTWORK))).toBeGreaterThan(0);

@@ -2,6 +2,7 @@ import { FORM_ROW_MIN_TARGET_CSS_PX } from "@andornaut/game-kit/runtime/ui/formR
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
+import { GRAPHICS_STATUS_CLASSES } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../../buildLabel.ts";
@@ -363,7 +364,7 @@ it("orders Copy, Install and Back and blocks the footer under install steps", as
   const summary = elements
     .find((node) => node.classList.contains("game-kit-graphics-row"))!
     .children.find((node) => node.getAttribute("role") === "status")!;
-  const copy = elements.find((node) => node.classList.contains("adw-settings-copy"))!;
+  const copy = elements.find((node) => node.classList.contains(GRAPHICS_STATUS_CLASSES.copy))!;
   expect(elements.indexOf(build)).toBeLessThan(elements.indexOf(summary));
   expect(elements.indexOf(summary)).toBeLessThan(elements.indexOf(copy));
   expect(copy.tagName.toLowerCase()).toBe("button");
@@ -747,7 +748,7 @@ it("shows the selected manual-copy field in the same footer and restores Copy on
     navigator: { clipboard: { writeText: vi.fn(() => Promise.reject(new Error("Denied"))) } },
   });
   await vi.waitFor(() => expect(shown.accepts()).toBe(true));
-  const copy = element.all().find((node) => node.classList.contains("adw-settings-copy"))!;
+  const copy = element.all().find((node) => node.classList.contains(GRAPHICS_STATUS_CLASSES.copy))!;
   shown.update(view(), view().rows.length);
   copy.fire("click", { detail: 0, target: copy });
   const manual = element.all().find((node) => node.tagName.toLowerCase() === "textarea")!;
