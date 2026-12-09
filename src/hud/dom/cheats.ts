@@ -5,6 +5,7 @@ import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { createFormHeading, createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { setFocusRingInset } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import type { CheatAction, CheatRowView, CheatsView } from "../../cheats/index.ts";
 import { type DomPage, showPage } from "../../home/dom/index.ts";
@@ -355,6 +356,7 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
   const origin = { x: input.view.layout.viewport.x, y: input.view.layout.viewport.y };
   const clip = doc.createElement("div");
   clip.className = "adw-scroll-viewport adw-framed";
+  setFocusRingInset(true, clip);
   clip.setAttribute("role", "region");
   clip.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(clip.style, { scrollbarWidth: "none" });

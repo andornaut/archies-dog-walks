@@ -10,6 +10,7 @@ import {
   framedPart,
   placeBackedText,
   setBox,
+  setFocusRingBox,
   sheetArt,
   type SheetFrame,
   sheetNineSlice,
@@ -166,6 +167,15 @@ export function createSlotSign(
       });
       const pressDrop = art !== undefined && motion.pressed ? layout.pressDrop : 0;
       const cream = { ...at.cream, y: at.cream.y + pressDrop };
+      // The focus ring rings the gold outline while the sign shows one, otherwise the board, and
+      // moves with the sign and its pressed board.
+      const ringed = sign.affordable ? outer : { ...layout.board, y: layout.board.y + pressDrop };
+      const ring = gridRect(scale, ringed);
+      setFocusRingBox(
+        box,
+        { ...ring, left: ring.left - box.left + x, top: ring.top - box.top + y },
+        element,
+      );
       // The stylesheet draws the pressed face's fill and lines from Game Kit's press slots.
       button.setPressed(motion.pressed);
       placeBackedText(

@@ -65,24 +65,19 @@ const REFUSING_BUTTON =
 const REFUSING_ROW =
   ".adw-row:not(.adw-standard-button)[data-refusal-red]" +
   ":is(*,:focus-visible,[data-ui-pressed]:not([role=slider]))";
-const CHOICE_FOCUS = ".adw-choice-group .adw-choice-option:focus-visible";
 const REFUSING_CHOICE_GROUP = ".adw-choice-group[data-refusal-red]";
 const REFUSING_CHOICE = `${REFUSING_CHOICE_GROUP} .adw-choice-refusal-band`;
 const REFUSING_CHOICE_LABEL = `${REFUSING_CHOICE_GROUP} :is(.adw-choice-refusal-label, .adw-choice-refusal-label *)`;
-// A refusal's red phase on a Start picker tile and a Pet shop row, focused or pressed alike.
-const TILE_STATES =
-  ":is(*, :focus-visible, .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused])";
-const REFUSING_PICKER = `.adw-selection-tile[data-picker-refusing]${TILE_STATES}`;
-const REFUSING_SHOP_ROW = `.adw-selection-tile[data-refusal-red]${TILE_STATES}`;
+// A refusal's red phase on a Start picker tile and a Pet shop row, pressed or not.
+const REFUSING_PICKER = ".adw-selection-tile[data-picker-refusing]";
+const REFUSING_SHOP_ROW = ".adw-selection-tile[data-refusal-red]";
 const REFUSING_TILE_INK =
-  `.adw-selection-tile:is([data-picker-refusing], [data-refusal-red])${TILE_STATES}` +
+  ".adw-selection-tile:is([data-picker-refusing], [data-refusal-red])" +
   " :is(.adw-selection-focus-ink, .adw-selection-press-ink)";
 const TILE_INKS = [".adw-selection-focus-ink", ".adw-selection-press-ink", "-press-ink)"];
 
-// A focused or pressed Pet shop row, by Tab or by the Start picker.
-const PLATE_STATES =
-  ".adw-selection-tile:is(:focus-visible, [data-ui-pressed]," +
-  " .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused])";
+// A pressed Pet shop row.
+const PLATE_STATES = ".adw-selection-tile[data-ui-pressed]";
 
 type Specificity = readonly [number, number, number];
 const ranks = (a: Specificity, b: Specificity) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
@@ -160,29 +155,22 @@ describe("control state cues", () => {
       "background-color:var(--ui-colour-button-pressed-face)",
     ],
     [
-      "a Logbook row's and end-screen badge's 35% focus fill",
+      "a Logbook row's and end-screen badge's 35% press fill",
       "logbook",
       ":is(.adw-logbook-badge, .adw-end-badge-control)",
-      "--ui-colour-button-focus-face:color-mix(in srgb,var(--adw-cyan) 35%,transparent);" +
-        "--ui-colour-button-pressed-face:var(--ui-colour-button-focus-face)",
+      "--ui-colour-button-pressed-face:color-mix(in srgb,var(--adw-cyan) 35%,transparent)",
     ],
     [
-      "a focused or pressed locked badge's goal",
+      "a pressed locked badge's goal",
       "logbook",
-      ".adw-logbook-badge:is(:focus-visible, [data-ui-pressed]) .adw-focus-colour .adw-text",
+      ".adw-logbook-badge[data-ui-pressed] .adw-focus-colour .adw-text",
       "color:var(--adw-focus-colour)!important",
     ],
     [
-      "a focused or pressed Logbook row's text in forced colours",
+      "a pressed Logbook row's text in forced colours",
       "logbook",
-      ".adw-logbook-badge:is(:focus-visible, [data-ui-pressed]) .adw-text",
-      "color:var(--ui-colour-button-focus-text)!important",
-    ],
-    [
-      "a focused Settings row's face",
-      "ui",
-      ".adw-row:focus-visible>.adw-row-face",
-      "background-color:var(--ui-colour-button-focus-face)!important",
+      ".adw-logbook-badge[data-ui-pressed] .adw-text",
+      "color:var(--ui-colour-button-pressed-text)!important",
     ],
     [
       "a pressed Settings or Cheats switch row's face",
@@ -197,11 +185,10 @@ describe("control state cues", () => {
       "filter:brightness(0)invert(1)",
     ],
     [
-      "a focused or pressed row in forced colours",
+      "a pressed row in forced colours",
       "uiForced",
       ".adw-row",
-      "--ui-colour-button-focus-face:Highlight;--ui-colour-button-focus-text:HighlightText;" +
-        "--ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText",
+      "--ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText",
     ],
     [
       "a refusing standard button's dark red face over its focus",
@@ -302,11 +289,10 @@ describe("control state cues", () => {
       "var(--ui-colour-button-pressed-face)6.25%",
     ],
     [
-      "a top-bar face's cyan focus and ink press",
+      "a top-bar face's ink press",
       "top",
       ".adw-top-section-button",
-      "--ui-colour-button-focus-face:var(--adw-cyan);--ui-colour-button-focus-text:var(--adw-ink);" +
-        "--ui-colour-button-pressed-face:var(--adw-ink)",
+      "--ui-colour-button-pressed-face:var(--adw-ink)",
     ],
     [
       "a top-bar face in forced colours",
@@ -315,29 +301,16 @@ describe("control state cues", () => {
       "display:block;forced-color-adjust:none;background:ButtonFace",
     ],
     [
-      "a focused top-bar face in forced colours",
-      "topForced",
-      ".adw-top-section-button:focus-visible .adw-top-section-fill",
-      "background:var(--ui-colour-button-focus-face)",
-    ],
-    [
       "a pressed top-bar face in forced colours",
       "topForced",
       ".adw-top-section-button[data-ui-pressed] .adw-top-section-fill",
       "background:var(--ui-colour-button-pressed-face)",
     ],
     [
-      "a top-bar face's focus and press in forced colours",
+      "a top-bar face's press in forced colours",
       "topForced",
       ".adw-top-section-button",
-      "--ui-colour-button-focus-face:Highlight;--ui-colour-button-focus-text:HighlightText;" +
-        "--ui-colour-button-pressed-face:Highlight",
-    ],
-    [
-      "a focused top bar's authored skin",
-      "top",
-      ".adw-top-section-button:focus-visible .adw-top-section-skin",
-      "opacity:0.65",
+      "--ui-colour-button-pressed-face:Highlight",
     ],
     [
       "a resting top bar's glyph in forced colours",
@@ -346,9 +319,9 @@ describe("control state cues", () => {
       "--adw-top-glyph-ink:ButtonText",
     ],
     [
-      "a focused or pressed top bar's glyph in forced colours",
+      "a pressed top bar's glyph in forced colours",
       "topForced",
-      ".adw-top-section-button:is(:focus-visible, [data-ui-pressed])",
+      ".adw-top-section-button[data-ui-pressed]",
       "--adw-top-glyph-ink:HighlightText",
     ],
     [
@@ -370,11 +343,10 @@ describe("control state cues", () => {
       "forced-color-adjust:none",
     ],
     [
-      "a picker tile's or Pet shop row's cyan focus and press under plum",
+      "a picker tile's or Pet shop row's cyan press under plum",
       "tile",
       ".adw-selection-tile",
-      "--ui-colour-button-focus-face:var(--adw-cyan);--ui-colour-button-focus-text:var(--adw-plum);" +
-        "--ui-colour-button-pressed-face:var(--adw-cyan);--ui-colour-button-pressed-text:var(--adw-plum)",
+      "--ui-colour-button-pressed-face:var(--adw-cyan);--ui-colour-button-pressed-text:var(--adw-plum)",
     ],
     [
       "a slot sign's forest press under white lines",
@@ -392,7 +364,7 @@ describe("control state cues", () => {
       "an available pressed Pet shop row's text",
       "tile",
       ".adw-selection-tile:where([data-picker-selectable])[data-ui-pressed]" +
-        ":not([data-picker-refusing]):not(.adw-refusing):not(.adw-refusing-still)" +
+        ":not([data-picker-refusing], [data-refusal-red], .adw-refusing, .adw-refusing-still)" +
         " :is(.adw-selection-focus-ink, .adw-selection-press-ink)",
       "color:var(--ui-colour-button-pressed-text)!important",
     ],
@@ -403,30 +375,16 @@ describe("control state cues", () => {
       "forced-color-adjust:none",
     ],
     [
-      "a focused unaffordable Pet shop row's text in forced colours",
-      "tileForced",
-      ".adw-selection-tile:not([data-picker-refusing], .adw-refusing, .adw-refusing-still):is(" +
-        ":focus-visible, .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused])" +
-        " .adw-selection-press-ink",
-      "color:var(--ui-colour-button-focus-text)!important;forced-color-adjust:none",
-    ],
-    [
-      "a focused or pressed Pet shop row's price plate in forced colours",
+      "a pressed Pet shop row's price plate in forced colours",
       "tileForced",
       `${PLATE_STATES} .adw-selection-plate`,
       "background-color:ButtonFace!important;forced-color-adjust:none",
     ],
     [
-      "a focused or pressed Pet shop row's price in forced colours",
+      "a pressed Pet shop row's price in forced colours",
       "tileForced",
       `${PLATE_STATES} .adw-selection-plate-ink`,
       "color:ButtonText!important;forced-color-adjust:none",
-    ],
-    [
-      "a focused speech bubble",
-      "ui",
-      ".adw-button:focus-visible :is(.adw-speech-focus,.adw-speech-tail-focus)",
-      "display:block",
     ],
     [
       "a pressed standard button's fill",
@@ -454,23 +412,15 @@ describe("control state cues", () => {
       ".adw-standard-button.ui-standard-button",
       "--ui-colour-button-disabled-face:var(--adw-neutralGrey);" +
         "--ui-colour-button-disabled-text:var(--adw-neutralDarkSlate);" +
-        "--ui-colour-button-focus-face:var(--adw-cyan);--ui-colour-button-focus-text:var(--adw-ink);" +
         "--ui-colour-button-pressed-face:var(--adw-forest);" +
         "--ui-colour-button-pressed-text:var(--adw-white);" +
         "--ui-colour-button-selected-face:var(--adw-cyan)",
     ],
     [
-      "an unavailable standard button's navy focus under cream",
-      "game",
-      '.adw-standard-button[aria-disabled="true"]',
-      "--ui-colour-button-focus-face:var(--adw-navy);--ui-colour-button-focus-text:var(--adw-cream)",
-    ],
-    [
-      "a standard button's focus, press and selection in forced colours",
+      "a standard button's press and selection in forced colours",
       "gameForced",
       ".adw-standard-button.ui-standard-button",
-      "--ui-colour-button-focus-face:Highlight;--ui-colour-button-focus-text:HighlightText;" +
-        "--ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText;" +
+      "--ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText;" +
         "--ui-colour-button-selected-face:Highlight;--ui-colour-button-selected-text:HighlightText",
     ],
     [
@@ -484,12 +434,6 @@ describe("control state cues", () => {
       "game",
       '.adw-standard-button[data-ui-button-role="primary"]',
       "--adw-button-highlight:var(--adw-yellow)",
-    ],
-    [
-      "a focused site button's face",
-      "controls",
-      ".crash .crash-button:focus-visible",
-      "--face:var(--palette-cyan);--face-text:var(--palette-ink);outline:none",
     ],
     [
       "a pressed site button's face",
@@ -507,79 +451,48 @@ describe("control state cues", () => {
     expect(rule(CUE_SHEETS[sheet], selector)).toContain(squeeze(declaration));
   });
 
-  // Each control family sets its focus and press colours in Game Kit's theme state slots on its
-  // root, once in normal and once in forced colours, and one rule reads each: every focus or press
-  // rule that fills one of the family's parts reads a slot. The standard button's unavailable
-  // focus and a selectable button's cyan press are explicit variants.
+  // Each control family sets its press colours in Game Kit's theme state slots on its root, once
+  // in normal and once in forced colours, and one rule reads them: every press rule that fills one
+  // of the family's parts reads a slot. A selectable button's cyan press is an explicit variant.
+  // Keyboard focus is Game Kit's ring alone, so no family declares or reads a focus slot.
   it.each([
     [
       "standard button, the Help pager's included",
       "game",
       ".adw-standard-button",
-      true,
       "--adw-button-fill",
       [""],
     ],
-    [
-      "Settings or Cheats row or slider",
-      "ui",
-      ".adw-row",
-      true,
-      "background-color",
-      [".adw-row-face"],
-    ],
+    ["Settings or Cheats row or slider", "ui", ".adw-row", "background-color", [".adw-row-face"]],
     [
       "picker tile or Pet shop row",
       "tile",
       ".adw-selection-tile",
-      true,
       "background-color",
-      [".adw-selection-face", ".adw-selection-focus-fill", ".adw-selection-focus-fill)"],
+      [".adw-selection-focus-fill)"],
     ],
-    [
-      "slot sign",
-      "tile",
-      ".adw-slot-sign",
-      true,
-      "background-color",
-      [".adw-slot-sign-fill", ".adw-slot-sign-focus"],
-    ],
-    [
-      "top-bar button",
-      "top",
-      ".adw-top-section-button",
-      true,
-      "background|--ui-button-focus-fill",
-      [".adw-top-section-fill", ":focus-visible"],
-    ],
+    ["slot sign", "tile", ".adw-slot-sign", "background-color", [".adw-slot-sign-fill"]],
+    ["top-bar button", "top", ".adw-top-section-button", "background", [".adw-top-section-fill"]],
     [
       "Logbook row or end-screen badge",
       "logbook",
       ":is(.adw-logbook-badge,.adw-end-badge-control)",
-      true,
       "background-color",
       [".ui-button-face"],
     ],
-    ["speech bubble", "ui", ".adw-button", false, "background-color", [".adw-speech-tail-focus)"]],
   ] as const)(
-    "fills a %s from one focus slot and one press slot",
-    (_what, sheet, scope, press, property, parts) => {
+    "fills a %s from one press slot and no focus slot",
+    (_what, sheet, scope, property, parts) => {
       const own = (text: string) =>
         rules(text).filter(({ selector }) => selector.startsWith(scope));
       const normal = own(unforced(SHEETS[sheet]));
       const forcedRules = own(forced(SHEETS[sheet]));
-      const variants =
-        sheet === "game"
-          ? [
-              '.adw-standard-button[aria-disabled="true"]',
-              ".adw-standard-button.adw-selectable-button",
-            ]
-          : [];
+      const variants = sheet === "game" ? [".adw-standard-button.adw-selectable-button"] : [];
       const count = (list: typeof normal, test: (body: string) => boolean) =>
         new Set(list.filter(({ body }) => test(body)).map(({ index }) => index)).size;
       for (const [slot, shown] of [
-        ["focus", true],
-        ["pressed", press],
+        ["focus", false],
+        ["pressed", true],
       ] as const) {
         const declares = (body: string) => `;${body}`.includes(`;--ui-colour-button-${slot}-face:`);
         const reads = (body: string) => body.includes(`var(--ui-colour-button-${slot}-face)`);
@@ -592,9 +505,7 @@ describe("control state cues", () => {
       const fills = own(SHEETS[sheet])
         .filter(
           ({ selector }) =>
-            /:focus-visible|\[data-picker-focused\]|\[data-ui-pressed\]|\.adw-choice-pressed/.test(
-              selector,
-            ) &&
+            /\[data-ui-pressed\]|\.adw-choice-pressed/.test(selector) &&
             !/\[data-refusal-red\]|\[data-picker-refusing\]/.test(selector) &&
             parts.some((part) => selector.endsWith(part)),
         )
@@ -685,6 +596,7 @@ describe("control state cues", () => {
         ({ body, selector }) =>
           selector !== own!.selector &&
           parts.some((end) => selector.endsWith(end)) &&
+          !/:not\([^)]*(?:data-picker-refusing|data-refusal-red)/.test(selector) &&
           `;${body}`.includes(declaration),
       );
       expect(rivals.length).toBeGreaterThan(0);
@@ -695,19 +607,14 @@ describe("control state cues", () => {
     },
   );
 
-  it("outlines only a keyboard-focused choice card and sinks a pressed one by the press dip", () => {
-    expect(rule(CUE_SHEETS.choiceNormal, CHOICE_FOCUS)).toBe(
-      "outline:var(--adw-slice-2)solidvar(--adw-cyan);outline-offset:0;",
-    );
-    expect(rule(CUE_SHEETS.choiceForced, CHOICE_FOCUS)).toBe(
-      "forced-color-adjust:none;outline-color:Highlight;",
+  it("rings a keyboard-focused choice card's whole option and sinks a pressed one by the press dip", () => {
+    expect(rule(CUE_SHEETS.choiceNormal, ".adw-choice-option > .ui-button-face")).toContain(
+      "position:absolute;inset:0;",
     );
     expect(rule(CUE_SHEETS.choiceNormal, ".adw-choice-pressed")).toBe(
       `translate:0var(--adw-slice-${BUTTON_SIZE.press});`,
     );
     for (const sheet of [CUE_SHEETS.choiceNormal, CUE_SHEETS.choiceForced]) {
-      const outlines = rules(sheet).filter(({ body }) => /(?:^|;)outline(?:-color)?:/.test(body));
-      expect(outlines.map(({ selector }) => selector)).toEqual([squeeze(CHOICE_FOCUS)]);
       expect(rules(sheet).filter(({ selector }) => selector.includes("held"))).toEqual([]);
     }
   });
@@ -736,21 +643,45 @@ describe("control state cues", () => {
     }
   });
 
-  it("limits control outlines to choice cards", () => {
+  it("leaves keyboard focus to Game Kit's ring: no outline, ring or fill of the game's own", () => {
     const rings = Object.entries(SHEETS).flatMap(([name, sheet]) =>
       [...sheet.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^}]*)\}/g)]
         .filter(([, , body]) =>
           /::after|outline:(?!none)|box-shadow:(?!none)[^;]*\d|border:[^;]*solid/.test(body!),
         )
+        // A dialog focused as its fallback target draws the kit modal card's inset ring.
+        .filter(([, selector]) => !selector!.endsWith(".adw-dialog:focus-visible"))
         .map(([, selector]) => `${name}: ${selector}`),
     );
     const afterRings = Object.entries(SHEETS).flatMap(([name, sheet]) =>
       [...sheet.matchAll(/([^{}]*focus-visible[^{}]*::after)\{([^}]*)\}/g)]
-        .filter(([, , body]) => !/content:none/.test(body!))
+        .filter(([, , body]) => !/^\s*inset:[^;]*;?\s*$/.test(body!))
         .map(([, selector]) => `${name}: ${selector}`),
     );
-    // Keyboard-focused choice cards keep their flush outline.
-    expect([...rings, ...afterRings]).toEqual([`choice: ${squeeze(CHOICE_FOCUS)}`]);
+    expect([...rings, ...afterRings]).toEqual([]);
+    // One rule moves the ring onto a face smaller than its press area, setting only its inset.
+    const ringBoxes = Object.entries(SHEETS).flatMap(([name, sheet]) =>
+      rules(sheet)
+        .filter(({ selector }) => /:focus-visible.*::after$/.test(selector))
+        .map(({ body, selector }) => `${name}: ${selector}{${body}}`),
+    );
+    expect(ringBoxes).toHaveLength(1);
+    expect(ringBoxes[0]).toMatch(/^game: button\.adw-focus-ring-box.*\{inset:[^;]*;?\}$/);
+    // In the game and on the crash screen a focus rule only raises a focused row over its
+    // neighbours or keeps a refusal's red phase over every state; the site's own buttons outside
+    // the game keep their focus fill.
+    const focusRules = Object.entries(SHEETS).flatMap(([name, sheet]) =>
+      rules(sheet)
+        .filter(({ selector }) => selector.includes(":focus-visible"))
+        .filter(({ selector }) => !/\[data-refusal-red\]|^\.app-button|::after$/.test(selector))
+        .map(({ body, selector }) => `${name}: ${selector}{${body}}`),
+    );
+    expect(focusRules).toEqual([
+      "ui: .adw-dialog:focus-visible{outline:calc(var(--ui-focus-ring-1-width,2)*1px)solid" +
+        "var(--ui-focus-ring-1-colour,Highlight);" +
+        "outline-offset:calc(var(--ui-focus-ring-1-width,2)*-1px)}",
+      "ui: .adw-dialog:focus-visible{outline-color:Highlight}",
+      "ui: .adw-row:focus-visible{z-index:1}",
+    ]);
   });
-
 });

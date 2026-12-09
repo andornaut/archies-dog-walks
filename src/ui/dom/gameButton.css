@@ -1,6 +1,7 @@
 /* A raised face: ink frame, the role's bevel row, its fill and a 4-row lip. Pressed and disabled
    faces sink 2 rows into the lip, flat: the frame from row 2 down to the box's bottom row, no
-   bevel or lip, the label sunk with them.
+   bevel or lip, the label sunk with them. Keyboard focus is Game Kit's focus ring on the face,
+   directly outside its ink frame, in every state; it changes no colour.
 
    Each state's face and label colours are Game Kit's theme state slots, set here once and once
    again in forced colours; one rule per state reads its slots. Forced colours come before the
@@ -13,8 +14,6 @@
   --adw-button-unit: var(--adw-slice-1, 1px);
   --ui-colour-button-disabled-face: var(--adw-neutralGrey);
   --ui-colour-button-disabled-text: var(--adw-neutralDarkSlate);
-  --ui-colour-button-focus-face: var(--adw-cyan);
-  --ui-colour-button-focus-text: var(--adw-ink);
   --ui-colour-button-pressed-face: var(--adw-forest);
   --ui-colour-button-pressed-text: var(--adw-white);
   --ui-colour-button-selected-face: var(--adw-cyan);
@@ -40,11 +39,6 @@
   --ui-colour-button-pressed-face: var(--ui-colour-button-selected-face);
   --ui-colour-button-pressed-text: var(--ui-colour-button-selected-text);
 }
-/* An unavailable button's focus is navy under cream. */
-.adw-standard-button[aria-disabled="true"] {
-  --ui-colour-button-focus-face: var(--adw-navy);
-  --ui-colour-button-focus-text: var(--adw-cream);
-}
 .adw-standard-button .adw-standard-button-face {
   position: absolute;
   inset: 0;
@@ -52,6 +46,7 @@
   place-items: center;
   box-sizing: border-box;
   border: var(--adw-button-unit) solid var(--adw-ink);
+  --ui-focus-ring-edge: var(--adw-button-unit);
   border-radius: 0;
   border-image: none !important;
   background: linear-gradient(
@@ -79,7 +74,7 @@
   color: var(--adw-button-text) !important;
 }
 /* A refusal's red phases (refusal.ts): a dark red face, red bevel and plum lip under a white
-   label (7.34:1), over its focus, press or disabled fill. */
+   label (7.34:1), over its press or disabled fill. */
 .adw-standard-button.ui-standard-button[data-refusal-red]:is(
     *,
     :focus-visible,
@@ -91,7 +86,7 @@
   --adw-button-text: var(--adw-white);
 }
 /* Forced colours: a flat face in system colours, its bevel and lip the fill's colour in every
-   state, Highlight for focus, press and selection, GrayText on ButtonFace while disabled. */
+   state, Highlight for press and selection, GrayText on ButtonFace while disabled. */
 @media (forced-colors: active) {
   .adw-standard-button.ui-standard-button {
     --adw-button-fill: ButtonFace;
@@ -100,8 +95,6 @@
     --adw-button-text: ButtonText;
     --ui-colour-button-disabled-face: ButtonFace;
     --ui-colour-button-disabled-text: GrayText;
-    --ui-colour-button-focus-face: Highlight;
-    --ui-colour-button-focus-text: HighlightText;
     --ui-colour-button-pressed-face: Highlight;
     --ui-colour-button-pressed-text: HighlightText;
     --ui-colour-button-selected-face: Highlight;
@@ -112,7 +105,7 @@
     border-color: ButtonText;
   }
   /* A refusal's red phases fill the face ButtonText under a ButtonFace label, the inverse of the
-     resting face, whatever the button's state, so a refusal stays distinct from Highlight focus. */
+     resting face, whatever the button's state, so a refusal stays distinct from a Highlight press. */
   .adw-standard-button.ui-standard-button[data-refusal-red]:is(
       *,
       :focus-visible,
@@ -124,7 +117,7 @@
     --adw-button-text: ButtonFace;
   }
 }
-/* The state rules, the last matching winning: selected, pressed, disabled, then focus. */
+/* The state rules, the last matching winning: selected, pressed, then disabled. */
 .adw-standard-button:is([data-ui-selected], [aria-pressed="true"]) {
   --adw-button-fill: var(--ui-colour-button-selected-face);
   --adw-button-text: var(--ui-colour-button-selected-text);
@@ -136,15 +129,6 @@
 .adw-standard-button:is(:disabled, [aria-disabled="true"]) {
   --adw-button-fill: var(--ui-colour-button-disabled-face);
   --adw-button-text: var(--ui-colour-button-disabled-text);
-}
-.adw-standard-button.ui-standard-button:is(
-    :focus-visible,
-    [data-picker-focused]:where(.adw-picker-surface:not(:has(:focus-visible)) *)
-  ) {
-  --adw-button-fill: var(--ui-colour-button-focus-face);
-  --adw-button-text: var(--ui-colour-button-focus-text);
-  outline: none;
-  box-shadow: none;
 }
 /* The sunk face is 2 rows shorter and moves down 2 rows, so its last row is ink on the box's
    bottom row, with nothing clipped: a focus ring on it follows the face. Its fill is an image, as
@@ -159,14 +143,11 @@
   background: linear-gradient(var(--adw-button-fill), var(--adw-button-fill));
   transform: translateY(calc(2 * var(--adw-button-unit)));
 }
-/* Suppress inherited game focus decorations; this control's face supplies its focus cue. */
-.adw-standard-button.ui-standard-button:focus-visible .adw-standard-button-face::after {
-  content: none;
-  outline: none;
-  box-shadow: none;
-}
-/* On a selected face the bevel and lip distinguish keyboard focus. */
-.adw-selectable-button:is([data-ui-selected], [aria-pressed="true"]):focus-visible {
-  --adw-button-highlight: var(--ui-colour-button-focus-text);
-  --adw-button-lip: var(--ui-colour-button-focus-text);
+/* A control whose visible face is smaller than its press area (setFocusRingBox in gameButton.ts)
+   rings that face: Game Kit's ring, outside or, in a scroller, inside its edge, starts from the
+   face's offsets. The repeated class outranks the kit's inset-ring rule. */
+button.adw-focus-ring-box.adw-focus-ring-box.ui-standard-button:focus-visible
+  > .ui-button-face:not(.ui-hud-disc-face)::after {
+  inset: var(--adw-focus-ring-top) var(--adw-focus-ring-right) var(--adw-focus-ring-bottom)
+    var(--adw-focus-ring-left);
 }

@@ -21,12 +21,13 @@ import {
   type ModalLayer,
 } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
 import { setNineSlice } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
+import { setFocusRing } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { artUrl, domArtUrl } from "../../assets/files/index.ts";
 import { DOM_STYLE_ART } from "../../assets/index.ts";
 import { SLICES } from "../../data/index.ts";
 import { createPressAdmission, type PressAdmission } from "../../pressAdmission.ts";
-import { type DomScale, domScale, PALETTE, sliceLengths } from "../index.ts";
+import { artPixel, type DomScale, domScale, PALETTE, sliceLengths } from "../index.ts";
 import { cutDomArt } from "./domCuts.ts";
 import { type RequiredAsset, requiredAssets, type RequiredAssetStatus } from "./requiredAssets.ts";
 import { loadSheet, onSheetReady } from "./sheetFrames.ts";
@@ -43,6 +44,10 @@ export const WEB_FONTS = {
   display: { family: "ADW Display", path: "fonts/font-display.woff2" },
   title: { family: "ADW Title", path: "fonts/font-title.woff2" },
 } as const;
+
+// Keyboard focus's ring on every control, Game Kit's one band: cyan, this many art pixels thick
+// directly outside the control's visible edge (art/controls.md#focus-and-press).
+const FOCUS_RING_ART_PIXELS = 2;
 
 // A browser lays a CSS length out in steps of 1/64 px.
 const LAYOUT_STEP = 64;
@@ -268,6 +273,11 @@ export function mountUiLayer(
       for (const [name, value] of sliceLengths(current)) {
         element.style.setProperty(name, value);
       }
+      // The layer's screens lay out in device pixels, where Game Kit's ring widths are base px.
+      setFocusRing(
+        [{ colour: PALETTE.cyan, width: FOCUS_RING_ART_PIXELS * artPixel(current) }],
+        element,
+      );
       for (const listener of listeners) {
         listener(current);
       }

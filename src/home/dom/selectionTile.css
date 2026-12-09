@@ -1,10 +1,8 @@
-/* A picker tile's or Shop row's focus and press colours are Game Kit's theme state slots, set here
-   once and once again in forced colours; one rule per state reads them. A focused picker tile
-   fills its name area or picture well and a focused Shop row its interior; a pressed tile or row
-   fills both, over its focus. */
+/* A picker tile's or Shop row's press colours are Game Kit's theme state slots, set here once and
+   once again in forced colours; one rule per state reads them. A pressed tile or row fills its
+   name area or picture well and its interior. Keyboard focus is Game Kit's focus ring outside the
+   tile or row; it changes no colour. */
 .adw-selection-tile {
-  --ui-colour-button-focus-face: var(--adw-cyan);
-  --ui-colour-button-focus-text: var(--adw-plum);
   --ui-colour-button-pressed-face: var(--adw-cyan);
   --ui-colour-button-pressed-text: var(--adw-plum);
 }
@@ -13,72 +11,27 @@
   border: var(--adw-slice-1) solid var(--adw-selection-edge);
   background-color: var(--adw-selection-fill);
 }
-.adw-selection-tile[data-picker-focus="face"]:is(
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
-  .adw-selection-face,
-.adw-selection-tile:is(
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
-  .adw-selection-focus-fill {
-  background-color: var(--ui-colour-button-focus-face) !important;
-}
-.adw-selection-tile:not([data-picker-refusing], .adw-refusing, .adw-refusing-still):is(
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
-  .adw-selection-focus-ink {
-  color: var(--ui-colour-button-focus-text) !important;
-}
-.adw-selection-tile:where([data-picker-selectable])[data-ui-pressed]:is(
-    *,
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
+.adw-selection-tile:where([data-picker-selectable])[data-ui-pressed]
   :is(.adw-selection-face, .adw-selection-focus-fill) {
   background-color: var(--ui-colour-button-pressed-face) !important;
 }
 /* Only an available row previews selection on press. */
 .adw-selection-tile:where([data-picker-selectable])[data-ui-pressed]:not(
-    [data-picker-refusing]
-  ):not(.adw-refusing):not(.adw-refusing-still)
+    [data-picker-refusing],
+    [data-refusal-red],
+    .adw-refusing,
+    .adw-refusing-still
+  )
   :is(.adw-selection-focus-ink, .adw-selection-press-ink) {
   color: var(--ui-colour-button-pressed-text) !important;
 }
-.adw-selection-tile:not(.adw-start-selection)[aria-pressed="true"]:is(
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
-  .adw-selection-face {
-  background-image: linear-gradient(
-    to right,
-    var(--ui-colour-button-focus-text) 0 var(--adw-slice-2),
-    transparent var(--adw-slice-2)
-  );
-}
-/* A refusal's red phases, focused or pressed alike: a picker tile's name area, or a Shop row's
-   interior, fills dark red under a white label (7.34:1). */
-.adw-selection-tile[data-picker-refusing]:is(
-    *,
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
-  .adw-selection-focus-fill,
-.adw-selection-tile[data-refusal-red]:is(
-    *,
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
-  .adw-selection-face {
+/* A refusal's red phases, pressed or not: a picker tile's name area, or a Shop row's interior,
+   fills dark red under a white label (7.34:1). */
+.adw-selection-tile[data-picker-refusing] .adw-selection-focus-fill,
+.adw-selection-tile[data-refusal-red] .adw-selection-face {
   background-color: var(--adw-darkRed) !important;
 }
-.adw-selection-tile:is([data-picker-refusing], [data-refusal-red]):is(
-    *,
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
+.adw-selection-tile:is([data-picker-refusing], [data-refusal-red])
   :is(.adw-selection-focus-ink, .adw-selection-press-ink) {
   color: var(--adw-white) !important;
 }
@@ -86,8 +39,6 @@
   .adw-selection-tile {
     --adw-selection-edge: ButtonText !important;
     --adw-selection-fill: ButtonFace !important;
-    --ui-colour-button-focus-face: ButtonText;
-    --ui-colour-button-focus-text: ButtonFace;
     --ui-colour-button-pressed-face: ButtonText;
     --ui-colour-button-pressed-text: ButtonFace;
   }
@@ -115,100 +66,44 @@
   .adw-selection-tile[aria-pressed="true"] .adw-selection-focus-ink {
     color: SelectedItemText !important;
   }
-  /* A focused row the bank does not cover inks its greyed text ButtonFace on the ButtonText fill. */
-  .adw-selection-tile:not([data-picker-refusing], .adw-refusing, .adw-refusing-still):is(
-      :focus-visible,
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-selection-press-ink {
-    color: var(--ui-colour-button-focus-text) !important;
-    forced-color-adjust: none;
-  }
-  /* A focused or pressed row's price plate is ButtonFace, edge included, with a ButtonText price. */
-  .adw-selection-tile:is(
-      :focus-visible,
-      [data-ui-pressed],
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-selection-plate {
+  /* A pressed row's price plate is ButtonFace, edge included, with a ButtonText price. */
+  .adw-selection-tile[data-ui-pressed] .adw-selection-plate {
     background-color: ButtonFace !important;
     forced-color-adjust: none;
   }
-  .adw-selection-tile:is(
-      :focus-visible,
-      [data-ui-pressed],
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-selection-plate-ink {
+  .adw-selection-tile[data-ui-pressed] .adw-selection-plate-ink {
     color: ButtonText !important;
     forced-color-adjust: none;
   }
-  /* A refusal's red phases, focused or pressed alike: a picker tile's name area, or a Shop row's
-     interior, fills Highlight under a HighlightText label, name and price, distinct from the
-     ButtonText focus and press fills. */
-  .adw-selection-tile[data-picker-refusing]:is(
-      *,
-      :focus-visible,
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-selection-focus-fill,
-  .adw-selection-tile[data-refusal-red]:is(
-      *,
-      :focus-visible,
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-selection-face {
+  /* A refusal's red phases, pressed or not: a picker tile's name area, or a Shop row's interior,
+     fills Highlight under a HighlightText label, name and price, distinct from the ButtonText
+     press fill. */
+  .adw-selection-tile[data-picker-refusing] .adw-selection-focus-fill,
+  .adw-selection-tile[data-refusal-red] .adw-selection-face {
     background-color: Highlight !important;
     forced-color-adjust: none;
   }
   /* The price plate's overlapping fills are clear over that face, since Highlight may be
      translucent. */
-  .adw-selection-tile[data-refusal-red]:is(
-      *,
-      :focus-visible,
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-selection-plate {
+  .adw-selection-tile[data-refusal-red] .adw-selection-plate {
     background-color: transparent !important;
     forced-color-adjust: none;
   }
-  .adw-selection-tile:is([data-picker-refusing], [data-refusal-red]):is(
-      *,
-      :focus-visible,
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
+  .adw-selection-tile:is([data-picker-refusing], [data-refusal-red])
     :is(.adw-selection-focus-ink, .adw-selection-press-ink),
-  .adw-selection-tile[data-refusal-red]:is(
-      *,
-      :focus-visible,
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-selection-plate-ink {
+  .adw-selection-tile[data-refusal-red] .adw-selection-plate-ink {
     color: HighlightText !important;
     forced-color-adjust: none;
   }
 }
 
-/* The slot sign's focus and press colours are Game Kit's theme state slots, set here once and once
-   again in forced colours. Its focus fills its inner text panel. Pressed (data-ui-pressed, which
-   slotSign.ts sets) it draws its pressed art with no focus fill, its lines in the press text colour
-   and, with no art, its fallback board in the press face colour. */
+/* The slot sign's press colours are Game Kit's theme state slots, set here once and once again in
+   forced colours. Pressed (data-ui-pressed, which slotSign.ts sets) it draws its pressed art, its
+   lines in the press text colour and, with no art, its fallback board in the press face colour.
+   Keyboard focus is Game Kit's focus ring outside the sign; it changes no colour. */
 .adw-slot-sign {
-  --ui-colour-button-focus-face: var(--adw-cyan);
   --ui-colour-button-pressed-face: var(--adw-forest);
   --ui-colour-button-pressed-text: var(--adw-white);
-}
-.adw-slot-sign-focus {
-  display: none;
-  pointer-events: none;
-}
-.adw-slot-sign:not([data-ui-pressed]):is(
-    :focus-visible,
-    .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-  )
-  .adw-slot-sign-focus {
-  display: block;
-  background-color: var(--ui-colour-button-focus-face);
 }
 .adw-slot-sign[data-ui-pressed] .adw-slot-sign-fill {
   background-color: var(--ui-colour-button-pressed-face) !important;
@@ -218,20 +113,7 @@
 }
 @media (forced-colors: active) {
   .adw-slot-sign {
-    --ui-colour-button-focus-face: Highlight;
-    --ui-colour-button-focus-text: HighlightText;
     --ui-colour-button-pressed-face: ButtonFace;
     --ui-colour-button-pressed-text: ButtonText;
-  }
-  .adw-slot-sign-focus {
-    forced-color-adjust: none;
-  }
-  .adw-slot-sign:is(
-      :focus-visible,
-      .adw-picker-surface:not(:has(:focus-visible)) [data-picker-focused]
-    )
-    .adw-text {
-    color: var(--ui-colour-button-focus-text) !important;
-    forced-color-adjust: none;
   }
 }

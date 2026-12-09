@@ -1,16 +1,17 @@
-/* Keyboard focus outlines the existing hit button, which follows the card frame's outer edges.
-   Pointer focus and the held view show no outline. */
-.adw-choice-group .adw-choice-option:focus-visible {
-  outline: var(--adw-slice-2) solid var(--adw-cyan);
-  outline-offset: 0;
+/* Keyboard focus is Game Kit's focus ring around the option's face, which takes the whole hit
+   button, so it follows the card frame's outer edges. Pointer focus and the held view show none. */
+.adw-choice-option > .ui-button-face {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-/* Keep the card and its outline together during a refusal. */
+/* Keep the card and its focus ring together during a refusal. */
 .adw-choice-group {
   transform: translateX(0);
 }
 
-/* A pressed card sinks a standard button's press dip (BUTTON_SIZE.press) with its outline. The
+/* A pressed card sinks a standard button's press dip (BUTTON_SIZE.press) with its focus ring. The
    translate property composes with the refusal shake's transform. */
 .adw-choice-pressed {
   translate: 0 var(--adw-slice-2);
@@ -31,11 +32,6 @@
 }
 
 @media (forced-colors: active) {
-  .adw-choice-group .adw-choice-option:focus-visible {
-    forced-color-adjust: none;
-    outline-color: Highlight;
-  }
-
   /* A refusal reverses the button colours during its flash. */
   .adw-choice-group[data-refusal-red] .adw-choice-refusal-band {
     forced-color-adjust: none;

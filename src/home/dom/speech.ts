@@ -16,13 +16,11 @@ import {
   imageNineSlice,
   namePillBoxes,
   placeText,
-  setBox,
   sheetArt,
   type SheetFrame,
 } from "../../ui/dom/index.ts";
 import {
   type DomScale,
-  frameRect,
   inkWithPills,
   lineInk,
   PALETTE,
@@ -31,17 +29,6 @@ import {
 } from "../../ui/index.ts";
 import { HOME_LAYOUT, type HomeSpeechView } from "../index.ts";
 import { textPart } from "./detailText.ts";
-
-// art: each tail's cream inside, row by row from the tail's top-left, which the bubble's focus
-// fill covers with its inside. ui-quip-tail-down narrows a column a row from columns 2 to 5.
-export const SPEECH_TAIL_INSIDES: Readonly<Record<string, readonly Rect[]>> = {
-  "ui-quip-tail-down": [
-    { height: 1, width: 4, x: 2, y: 0 },
-    { height: 1, width: 3, x: 3, y: 1 },
-    { height: 1, width: 2, x: 4, y: 2 },
-    { height: 1, width: 1, x: 5, y: 3 },
-  ],
-};
 
 // The rows lines of 2x body text ink, from the first line's capitals: each line's glyphs and each
 // name's pill as it is painted, the lines a line of the font apart.
@@ -92,12 +79,6 @@ function lineInkX(body: BitmapFont, line: string, centre: number): number {
 
 // A part of the bubble's focus fill over rect, its corner on the art-pixel grid and its size whole
 // art pixels; uiStyle shows it and gives its colour.
-function focusPart(doc: Document, className: string, rect: Rect): DomPart {
-  const element = doc.createElement("div");
-  element.className = `adw-framed ${className}`;
-  return { element, place: (scale) => setBox(element, frameRect(scale, rect)) };
-}
-
 export function createHomeSpeech(
   doc: Document,
   source: DomArtSource & {
@@ -142,17 +123,7 @@ export function createHomeSpeech(
   } else {
     parts.push(framedPart(doc, { border: PALETTE.plum, fill: PALETTE.cream, rect: view.rect }));
   }
-  // The keyboard focus's fill over the bubble's cream inside, which uiStyle shows and colours
-  // while the bubble is focused, clear of the frame's rim and sides.
   const { rim } = HOME_LAYOUT.speech;
-  parts.push(
-    focusPart(doc, "adw-speech-focus", {
-      height: view.rect.height - rim.top - rim.bottom,
-      width: view.rect.width - rim.left - rim.right,
-      x: view.rect.x + rim.left,
-      y: view.rect.y + rim.top,
-    }),
-  );
   // Each line's visible ink, its pills' included, centred across the cream between the frame's
   // sides, or across the text's column beside an owner, the block's ink centred down the cream.
   const centre =
@@ -223,15 +194,6 @@ export function createHomeSpeech(
       place: (scale) =>
         art.place(scale, origin, { ...source.imageSize(tail.key), x: tail.x, y: tail.y }),
     });
-    for (const row of SPEECH_TAIL_INSIDES[tail.key] ?? []) {
-      parts.push(
-        focusPart(doc, "adw-speech-tail-focus", {
-          ...row,
-          x: tail.x + row.x,
-          y: tail.y + row.y,
-        }),
-      );
-    }
   }
   element.append(...parts.map(({ element }) => element));
   let placement = "";

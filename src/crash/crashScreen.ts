@@ -9,6 +9,7 @@ import "@andornaut/game-kit/runtime/web/crash/dom/crash.css";
 import "./crash.css";
 
 import { installCrashScreen } from "@andornaut/game-kit/runtime/web/crash/dom/crashScreen";
+import { setFocusRing } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 import crashArt from "virtual:adw-crash-art";
 
 import palette from "../../shared/palette.json" with { type: "json" };
@@ -27,6 +28,10 @@ document.documentElement.style.setProperty(
   "--crash-pose-image",
   `url(${JSON.stringify(crashArt.pose)})`,
 );
+
+// Keyboard focus on Copy, Reload, Sound and the Error details row is Game Kit's focus ring, cyan
+// and 2px thick, as on the game's controls.
+setFocusRing([{ colour: colour("cyan"), width: 2 }], document.documentElement);
 
 // Reload uses the same green primary face and forest lip as canvas actions.
 export const CRASH_SCREEN = installCrashScreen(

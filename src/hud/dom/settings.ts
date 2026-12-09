@@ -2,6 +2,7 @@ import "@andornaut/game-kit/runtime/web/ui/dom/slider.css";
 
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { setFocusRingInset } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { type DomPage, showPage } from "../../home/dom/index.ts";
 import { settingsFormRows } from "../../home/index.ts";
@@ -49,6 +50,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     addTapBurst(layer, input.toGame({ x: event.clientX, y: event.clientY }));
   const viewport = doc.createElement("div");
   viewport.className = "adw-settings-rows adw-framed";
+  setFocusRingInset(true, viewport);
   viewport.setAttribute("role", "region");
   viewport.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(viewport.style, { scrollbarWidth: "none" });

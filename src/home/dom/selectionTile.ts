@@ -10,6 +10,7 @@ import {
   type DomArtSource,
   placeText,
   setBox,
+  setFocusRingBox,
   sheetArt,
 } from "../../ui/dom/index.ts";
 import {
@@ -141,13 +142,17 @@ export function createSelectionTile(
       setBox(element, hit);
       setBox(host, { ...hit, left: 0, top: 0 });
       const pixel = artPixel(scale);
-      paint.style.transform = motion.x === 0 ? "" : `translateX(${Math.round(motion.x) * pixel}px)`;
+      const shift = Math.round(motion.x) * pixel;
+      paint.style.transform = motion.x === 0 ? "" : `translateX(${shift}px)`;
       const faceBox = gridRect(scale, view.rect);
-      setBox(face, {
+      const faceAt = {
         ...faceBox,
         left: faceBox.left - gridX(scale, origin.x),
         top: faceBox.top - gridY(scale, origin.y),
-      });
+      };
+      setBox(face, faceAt);
+      // The focus ring rings the face, wherever a refusal shakes it.
+      setFocusRingBox(hit, { ...faceAt, left: faceAt.left + shift }, element);
       mark?.place(scale, origin, {
         ...(isStart ? { projection: "layout" } : {}),
         tag: "tick",

@@ -1,6 +1,7 @@
 import "./logbook.css";
 
 import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
+import { setFocusRingInset } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { type DomPage, showPage, textPart } from "../../home/dom/index.ts";
 import {
@@ -64,6 +65,7 @@ export function showLogbook(layer: UiLayer, input: DomLogbookInput): DomLogbook 
   // The list's view, and in it the content laid out from the dialog's corner.
   const clip = doc.createElement("div");
   clip.className = "adw-clip";
+  setFocusRingInset(true, clip);
   clip.style.pointerEvents = "auto";
   const scrolled = doc.createElement("div");
   scrolled.className = "adw-scrolled";

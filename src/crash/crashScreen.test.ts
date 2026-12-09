@@ -17,7 +17,9 @@ afterEach(() => {
 
 it("installs the kit crash screen in its own words with the game palette and portrait", async () => {
   const setProperty = vi.fn();
-  vi.stubGlobal("document", { documentElement: { style: { setProperty } } });
+  vi.stubGlobal("document", {
+    documentElement: { style: { getPropertyValue: () => "", setProperty } },
+  });
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), navigator: {} });
   vi.stubGlobal("location", { search: "" });
   const screen = { stopGameOnCrash: vi.fn() };
@@ -40,11 +42,19 @@ it("installs the kit crash screen in its own words with the game palette and por
     },
     window,
   );
-  expect(setProperty.mock.calls).toEqual([["--crash-pose-image", 'url("data:pose")']]);
+  expect(setProperty.mock.calls).toEqual(
+    expect.arrayContaining([
+      ["--crash-pose-image", 'url("data:pose")'],
+      ["--ui-focus-ring-1-colour", `#${palette.cyan.hex.toLowerCase()}`],
+      ["--ui-focus-ring-1-width", "2"],
+    ]),
+  );
 });
 
 it("keeps crash recovery independent when the optional sound endpoint cannot mount", async () => {
-  vi.stubGlobal("document", { documentElement: { style: { setProperty: vi.fn() } } });
+  vi.stubGlobal("document", {
+    documentElement: { style: { getPropertyValue: () => "", setProperty: vi.fn() } },
+  });
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), navigator: {} });
   vi.stubGlobal("location", { search: "" });
   const { observeCrashMute } = await import("./crashScreen.ts");

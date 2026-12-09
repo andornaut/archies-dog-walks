@@ -1,9 +1,9 @@
 /* Illustrated badge controls (Logbook rows and the end screen's badges) retain their authored
-   colours. Their focus and press colours are Game Kit's theme state slots, set here once and once
-   again in forced colours; a press fills the face from the press slot, the focus slot's colour. */
+   colours. Their press colours are Game Kit's theme state slots, set here once and once again in
+   forced colours; a press fills the face cyan at 35%. Keyboard focus is Game Kit's focus ring
+   around the whole control; it changes no colour. */
 :is(.adw-logbook-badge, .adw-end-badge-control) {
-  --ui-colour-button-focus-face: color-mix(in srgb, var(--adw-cyan) 35%, transparent);
-  --ui-colour-button-pressed-face: var(--ui-colour-button-focus-face);
+  --ui-colour-button-pressed-face: color-mix(in srgb, var(--adw-cyan) 35%, transparent);
   position: absolute;
   box-sizing: border-box;
   pointer-events: auto;
@@ -15,24 +15,23 @@
 :is(.adw-logbook-badge, .adw-end-badge-control)[data-ui-pressed] > .ui-button-face {
   background-color: var(--ui-colour-button-pressed-face);
 }
-/* A locked badge's goal and progress take their focused colour while the row is focused or
-   pressed; forced colours use HighlightText instead. */
+/* A locked badge's goal and progress take their pressed colour while the row is pressed; forced
+   colours use HighlightText instead. */
 @media (forced-colors: none) {
-  .adw-logbook-badge:is(:focus-visible, [data-ui-pressed]) .adw-focus-colour .adw-text {
+  .adw-logbook-badge[data-ui-pressed] .adw-focus-colour .adw-text {
     color: var(--adw-focus-colour) !important;
   }
 }
 @media (forced-colors: active) {
   :is(.adw-logbook-badge, .adw-end-badge-control) {
-    --ui-colour-button-focus-face: Highlight;
-    --ui-colour-button-focus-text: HighlightText;
     --ui-colour-button-pressed-face: Highlight;
+    --ui-colour-button-pressed-text: HighlightText;
   }
   :is(.adw-logbook-badge, .adw-end-badge-control)[data-ui-pressed] > .ui-button-face {
     forced-color-adjust: none;
   }
-  .adw-logbook-badge:is(:focus-visible, [data-ui-pressed]) .adw-text {
+  .adw-logbook-badge[data-ui-pressed] .adw-text {
     forced-color-adjust: none;
-    color: var(--ui-colour-button-focus-text) !important;
+    color: var(--ui-colour-button-pressed-text) !important;
   }
 }

@@ -1,7 +1,6 @@
-/* Let the cyan focus fill show through the authored skin while the SVG stays opaque. */
+/* A top-bar button: its authored skin and glyph over a fill that only press, disablement and a
+   refusal show. Keyboard focus is Game Kit's focus ring around the face; it changes no colour. */
 .adw-top-section-button {
-  --ui-colour-button-focus-face: var(--adw-cyan);
-  --ui-colour-button-focus-text: var(--adw-ink);
   --ui-colour-button-pressed-face: var(--adw-ink);
   --adw-top-glyph-ink: var(--adw-cream);
   position: absolute;
@@ -15,9 +14,6 @@
 .adw-top-section-skin {
   position: absolute;
   inset: 0;
-}
-.adw-top-section-button:focus-visible .adw-top-section-skin {
-  opacity: 0.65;
 }
 .adw-top-section-glyph {
   position: absolute;
@@ -54,21 +50,12 @@
   display: block;
   background: var(--adw-darkRed);
 }
-.adw-top-section-button:is([aria-disabled="true"], [data-refusal-red]):focus-visible
-  .adw-top-section-skin {
-  opacity: 1;
-}
 
 /* Preserve the paired system inks and the visible state under the fully opaque glyph. */
 @media (forced-colors: active) {
   .adw-top-section-button {
-    --ui-colour-button-focus-face: Highlight;
-    --ui-colour-button-focus-text: HighlightText;
     --ui-colour-button-pressed-face: Highlight;
     --adw-top-glyph-ink: ButtonText;
-  }
-  .adw-top-section-button:focus-visible .adw-top-section-skin {
-    opacity: 1;
   }
   .adw-top-section-glyph {
     forced-color-adjust: none;
@@ -78,11 +65,8 @@
     forced-color-adjust: none;
     background: ButtonFace;
   }
-  .adw-top-section-button:is(:focus-visible, [data-ui-pressed]) {
+  .adw-top-section-button[data-ui-pressed] {
     --adw-top-glyph-ink: HighlightText;
-  }
-  .adw-top-section-button:focus-visible .adw-top-section-fill {
-    background: var(--ui-colour-button-focus-face);
   }
   .adw-top-section-button[data-ui-pressed] .adw-top-section-fill {
     background: var(--ui-colour-button-pressed-face);

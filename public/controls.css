@@ -113,17 +113,15 @@
   font-weight: 600;
 }
 
-/* Focus fills the face cyan with an ink label, over a selected face too, as the game's buttons do,
-   with no ring; a press outranks it. The crash screen's colours outrank the kit's focused Reload
-   in either load order. */
-.app-button:focus-visible,
-.crash .crash-button:focus-visible {
+/* Focus fills the face cyan with an ink label, over a selected face too, with no ring; a press
+   outranks it. */
+.app-button:focus-visible {
   --face: var(--palette-cyan);
   --face-text: var(--palette-ink);
   outline: none;
 }
 
-.crash .crash-button:is(:focus-visible, :active:not(:disabled)) {
+.crash .crash-button:active:not(:disabled) {
   background-color: var(--face);
   color: var(--face-text);
 }
@@ -198,11 +196,11 @@
   background: var(--palette-ink);
 }
 
-/* Forced colours paint a focused or pressed face Highlight with a HighlightText label. */
+/* Forced colours paint a focused or pressed site face, and a pressed crash face, Highlight with a
+   HighlightText label; a focused crash control shows only Game Kit's focus ring. */
 @media (forced-colors: active) {
-  :is(.app-button, .crash .crash-button):is(:focus-visible, :active:not(:disabled)):not(
-      .app-button--icon
-    ),
+  .app-button:is(:focus-visible, :active:not(:disabled)):not(.app-button--icon),
+  .crash .crash-button:active:not(:disabled),
   .app-button--icon:is(:focus-visible, :active:not(:disabled))::before {
     forced-color-adjust: none;
     background: Highlight;

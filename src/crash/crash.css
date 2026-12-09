@@ -70,8 +70,10 @@
   font-size: 20px;
 }
 
-/* The bootstrap action keeps its own font, enlarged by the ordinary action role's ratio. */
+/* The bootstrap action keeps its own font, enlarged by the ordinary action role's ratio. Its focus
+   ring starts outside public/controls.css's ink border. */
 .crash .crash-button {
+  --ui-focus-ring-edge: var(--button-border);
   font-family: "Archie crash title", ui-monospace, monospace;
   font-size: calc(16px * var(--action-label-ratio));
   font-weight: 400;
