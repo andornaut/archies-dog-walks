@@ -4,9 +4,9 @@ import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import { type Rect, rectContains } from "@andornaut/game-kit/runtime/rect";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import { FORM_ROW_ICON_TEXT_GAP } from "@andornaut/game-kit/runtime/ui/formRow";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/ui/fpsCounter";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
-import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 

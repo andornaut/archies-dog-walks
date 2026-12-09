@@ -6,7 +6,6 @@ import {
   stepGridFocus,
 } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
-import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { Scene, Scenes } from "phaser";
 
 import { BUILD_LABEL } from "../buildLabel.ts";
@@ -85,7 +84,7 @@ type Row = SettingsRow;
 type Target = SettingsTarget;
 
 // The page's words, the FPS counter's from Game Kit.
-const SETTINGS_WORDS = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);
+const SETTINGS_WORDS = settingsWords(gameData.menuText.settings);
 
 // How many lines a browser's install steps wrap onto in their card.
 function stepsLines(scene: Scene, steps: string): string[] {

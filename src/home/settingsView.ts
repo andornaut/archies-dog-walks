@@ -1,6 +1,7 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/ui/fpsCounter";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import {
   INSTALL_STEPS_TEXT,
@@ -49,19 +50,15 @@ import {
 export type SwitchKey = "fpsCounter" | "muted" | "reducedMotion";
 
 // Settings' words: menuText.settings, and the FPS counter's label and note, which are Game Kit's
-// shared FPS_COUNTER_TEXT. That lives in a kit DOM module (runtime/web/ui/dom/fpsReadout), so a
-// caller at the Platform edge or above imports it and passes it to settingsWords.
+// shared FPS_COUNTER_TEXT.
 export type SettingsWords = MenuText["settings"] & {
   readonly fpsCounter: string;
   readonly fpsCounterNote: string;
 };
 export type SettingsWord = Exclude<keyof SettingsWords, "volume">;
 
-export function settingsWords(
-  fps: { readonly label: string; readonly note: string },
-  words: MenuText["settings"],
-): SettingsWords {
-  return { ...words, fpsCounter: fps.label, fpsCounterNote: fps.note };
+export function settingsWords(words: MenuText["settings"]): SettingsWords {
+  return { ...words, fpsCounter: FPS_COUNTER_TEXT.label, fpsCounterNote: FPS_COUNTER_TEXT.note };
 }
 
 // A switch's state words below it, as SettingsWords keys: On and Off for a behaviour,

@@ -6,7 +6,6 @@ import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { fontMetrics, inkRowsOfLines, inkWidth } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
-import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 
 import {
   DEPTH_STEPS,
@@ -160,11 +159,8 @@ export const SETTINGS_EXPORT_ROWS: readonly SettingsRowShape[] = SETTING_ROWS.ma
     : {
         icon: row.icon,
         kind: "switch",
-        noteLines: settingsNoteLines(
-          settingsNoteMeasure,
-          settingsWords(FPS_COUNTER_TEXT, MENU_TEXT.settings),
-          row,
-        ).length,
+        noteLines: settingsNoteLines(settingsNoteMeasure, settingsWords(MENU_TEXT.settings), row)
+          .length,
       },
 );
 

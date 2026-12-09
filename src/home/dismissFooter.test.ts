@@ -1,7 +1,6 @@
 import { wrapWords } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { expect, it } from "vitest";
 
 import { BUILD_LABEL } from "../buildLabel.ts";
@@ -66,7 +65,7 @@ it("keeps the install steps above their centred dismiss control", () => {
       buildLabel: BUILD_LABEL,
       layout,
       rows: SETTING_ROWS,
-      words: settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings),
+      words: settingsWords(gameData.menuText.settings),
     },
     {
       dim: SCREEN_LAYOUT.screen,

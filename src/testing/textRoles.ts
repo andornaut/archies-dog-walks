@@ -6,7 +6,6 @@ import { overflowOf } from "@andornaut/game-kit/runtime/text/overflow";
 import type { TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
-import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 
 import { gameData } from "../data/index.ts";
 import {
@@ -657,7 +656,7 @@ export function textRoleCases(): TextRoleCase[] {
     defined(panelBadgeStrip(celebration, 1, BADGE_STRIP.maxNamed).slots[0]).width,
   );
   const { newWalker, zoneDone } = gameData.runText;
-  const settings = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);
+  const settings = settingsWords(gameData.menuText.settings);
   return [
     ...cardTitleRoles(),
     ...noticeRole("strip", 2, messageStripLayout(BODY).room, strip),

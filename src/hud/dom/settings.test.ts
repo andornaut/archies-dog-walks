@@ -1,7 +1,7 @@
 import { FORM_ROW_MIN_TARGET_CSS_PX } from "@andornaut/game-kit/runtime/ui/formRow";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/ui/fpsCounter";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
-import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { GRAPHICS_STATUS_CLASSES } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
 import { expect, it, vi } from "vitest";
 
@@ -56,7 +56,7 @@ vi.mock("../../ui/dom/domCuts.ts", () => ({
   cutDomFrames: vi.fn(() => Promise.resolve({ dimmed: {}, lit: {}, urls: ["blob:frame"] })),
 }));
 
-const WORDS = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);
+const WORDS = settingsWords(gameData.menuText.settings);
 
 function fixture(install = false, width = 360, dpr = 1) {
   const configuredRows = SETTING_ROWS;

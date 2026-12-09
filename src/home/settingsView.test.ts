@@ -1,6 +1,6 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { FORM_ROW_ICON_TEXT_GAP, formRowsGeometry } from "@andornaut/game-kit/runtime/ui/formRow";
-import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/ui/fpsCounter";
 import { describe, expect, it } from "vitest";
 
 import { DOM_ART_KEYS } from "../assets/domArt.ts";
@@ -70,7 +70,7 @@ const view = (state: Partial<SettingsState>, installable = true) =>
       installable,
       layout,
       rows,
-      words: settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings),
+      words: settingsWords(gameData.menuText.settings),
     },
     { ...STATE, ...state },
   );
