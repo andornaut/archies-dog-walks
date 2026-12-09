@@ -1,5 +1,5 @@
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
-import { type Random, weightedPick } from "@andornaut/game-kit/runtime/random";
+import { chance, type Random, weightedPick } from "@andornaut/game-kit/runtime/random";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 
 import { minorObstacleSpriteKey } from "../assets/index.ts";
@@ -209,7 +209,7 @@ export function planDistractions(
   for (let i = 0; i < count; i++) {
     const pick = random();
     const pattern = weightedPick(random, patterns, odds);
-    const side = random() < 0.5 ? -1 : 1;
+    const side = chance(random, 0.5) ? -1 : 1;
     const first = i * stretch;
     const latest = Math.min(stretch * (i + 1) - geometry.cell.length, last);
     const row = first + Math.max(0, latest - first - retryRoom) * random();

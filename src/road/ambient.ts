@@ -1,4 +1,4 @@
-import { type Random, randomInt } from "@andornaut/game-kit/runtime/random";
+import { chance, type Random, randomInt } from "@andornaut/game-kit/runtime/random";
 
 import { ROAD_SPRITE_SIZE } from "../assets/index.ts";
 import type { ZoneId } from "../data/ids.ts";
@@ -215,7 +215,7 @@ function setOut(
   slot.active = true;
   slot.bornAt = frame.now;
   slot.mover = mover;
-  slot.direction = random() < 0.5 ? -1 : 1;
+  slot.direction = chance(random, 0.5) ? -1 : 1;
   slot.seed = randomInt(random, 0, 65536);
   slot.look = random();
   switch (mover.path) {
@@ -223,7 +223,7 @@ function setOut(
       slot.row = slot.direction === 1 ? CROSS_STREET.nearLane : CROSS_STREET.farLane;
       return;
     case "crossWalk":
-      slot.row = random() < 0.5 ? CROSS_STREET.nearWalk : CROSS_STREET.farWalk;
+      slot.row = chance(random, 0.5) ? CROSS_STREET.nearWalk : CROSS_STREET.farWalk;
       return;
     case "sky": {
       const { from, to } = skyRows(mover);

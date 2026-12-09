@@ -1,5 +1,5 @@
 import { SECONDS_EPSILON } from "@andornaut/game-kit/runtime/clock/fixedStep";
-import type { Random } from "@andornaut/game-kit/runtime/random";
+import { chance, type Random } from "@andornaut/game-kit/runtime/random";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 
 import type { DebuffId } from "../../data/ids.ts";
@@ -143,7 +143,7 @@ export function stepDebuffMovement(
       ? (walk.road.control.heading ?? 1)
       : profile.direction === "steeringOrRandom" && manual !== undefined
         ? manual
-        : random() < 0.5
+        : chance(random, 0.5)
           ? -1
           : 1;
   const direction = driftDirection(data, geometry, heading, walk);

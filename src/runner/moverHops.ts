@@ -57,7 +57,7 @@ export function hopSequences(
 // HOP_SEQUENCES_MOST distinct indices below total, ascending, each set of them as likely (Floyd's
 // sampling, one draw per index).
 function drawnIndices(random: Random, total: number): number[] {
-  const drawn = seededRandom(Math.floor(random() * 2 ** 32));
+  const drawn = seededRandom(randomInt(random, 0, 2 ** 32));
   const picked = new Set<number>();
   for (let top = total - HOP_SEQUENCES_MOST; top < total; top++) {
     const index = randomInt(drawn, 0, top + 1);
