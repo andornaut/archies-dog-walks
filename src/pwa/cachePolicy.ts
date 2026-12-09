@@ -7,6 +7,3 @@ export const CACHE_POLICY: CachePolicy = {
   cacheNamePrefix: "dog-walker-",
   hashedAssetPrefix: "/assets/",
 };
-
-// The router worker, registered with scope "/" by the game's launch and by the home page.
-export const SERVICE_WORKER_URL = "/sw.js";

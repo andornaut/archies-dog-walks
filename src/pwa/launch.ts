@@ -6,9 +6,10 @@
 // rest through src/pwa/index.ts.
 import type { LoadingAttemptState } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
-import type {
-  LaunchResult,
-  NetworkPlayNotice,
+import {
+  DEFAULT_SERVICE_WORKER_URL,
+  type LaunchResult,
+  type NetworkPlayNotice,
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import {
   createLaunch,
@@ -22,7 +23,7 @@ import {
 import { watchPageTeardown } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 
 import { browserSoundFormat } from "../audio/dom/index.ts";
-import { CACHE_POLICY, SERVICE_WORKER_URL } from "./cachePolicy.ts";
+import { CACHE_POLICY } from "./cachePolicy.ts";
 import { dispatchPhoneEvent, PHONE_EVENTS } from "./events.ts";
 import { reportLaunchProgress } from "./launchProgress.ts";
 import { reportRequiredStaging, reportRequiredUpdate } from "./requiredUpdate.ts";
@@ -114,7 +115,7 @@ export function startLaunch(
     // Background staging never shows Loading failed or interrupts play; only a required update's
     // staging fills the loading line.
     onUpdateState: reportRequiredStaging,
-    serviceWorkerUrl: SERVICE_WORKER_URL,
+    serviceWorkerUrl: DEFAULT_SERVICE_WORKER_URL,
     // Only the alternative this page plays installs, counts and is checked; a browser that plays
     // neither format installs no sounds and the game is silent.
     soundFormat: browserSoundFormat(),
