@@ -1,5 +1,6 @@
 import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { containsPoint, type Point, type Rect } from "@andornaut/game-kit/runtime/rect";
+import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom/canvasPresses";
 import {
   type ControlGlyph,
   createControlGlyph,
@@ -236,9 +237,7 @@ export function createTopSectionControl(
   };
   button.addEventListener("blur", () => setPressed(false));
   containGameButtonClicks(button);
-  for (const name of ["mousedown", "touchstart"]) {
-    button.addEventListener(name, (event) => event.stopPropagation());
-  }
+  keepPressesFromCanvas(button);
   button.addEventListener("keydown", (event) => {
     if (event.code === "Enter" || event.code === "Space") {
       event.stopPropagation();

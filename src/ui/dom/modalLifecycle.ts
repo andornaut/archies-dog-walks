@@ -1,5 +1,6 @@
 import type { ModalInputGate, ModalInputScope } from "@andornaut/game-kit/runtime/input/modalInput";
 import { followOnePress } from "@andornaut/game-kit/runtime/input/onePress";
+import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom/canvasPresses";
 import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { guardClicks, type PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
@@ -383,13 +384,11 @@ export function mountModalLifecycle(
     backdrop.setAttribute("aria-hidden", "true");
     // Focus stays in the dialog, and Phaser never takes a backdrop press for one beside its canvas.
     backdrop.addEventListener("mousedown", (event) => {
-      if (event.button !== 0) {
-        return;
+      if (event.button === 0) {
+        event.preventDefault();
       }
-      event.preventDefault();
-      event.stopPropagation();
     });
-    backdrop.addEventListener("touchstart", (event) => event.stopPropagation(), { passive: true });
+    keepPressesFromCanvas(backdrop);
     scope.append(element, ...(options.companions ?? []));
     host.append(backdrop, scope);
     layer.element.append(host);

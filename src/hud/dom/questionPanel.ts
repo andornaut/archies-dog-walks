@@ -1,5 +1,6 @@
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
+import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom/canvasPresses";
 import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
@@ -309,8 +310,9 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
   }
 
   // Phaser handles a press on the page outside its canvas as its own; a press here is the menu's.
-  for (const type of passive ? [] : ["mousedown", "touchstart"]) {
-    dialog.addEventListener(type, (event) => event.stopPropagation());
+  // The Kit card frame keeps its own presses from the canvas.
+  if (!passive && nativeCard === undefined) {
+    keepPressesFromCanvas(dialog);
   }
   const native: HTMLElement[] = passive
     ? []

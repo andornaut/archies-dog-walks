@@ -241,10 +241,6 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     context: { press: { margin: 0 } },
   };
 
-  // Phaser handles a press on the page outside its canvas as its own; a press here is the page's.
-  for (const type of ["mousedown", "touchstart"]) {
-    dialog.addEventListener(type, (event) => event.stopPropagation());
-  }
   // Read when used, so a part may change its controls.
   const focusables = () => [
     ...parts.flatMap((part) => part.controls ?? []),
