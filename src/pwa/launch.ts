@@ -25,7 +25,7 @@ import { watchPageTeardown } from "@andornaut/game-kit/runtime/web/pwa/dom/visib
 import { browserSoundFormat } from "../audio/dom/index.ts";
 import { CACHE_POLICY } from "./cachePolicy.ts";
 import { dispatchPhoneEvent, PHONE_EVENTS } from "./events.ts";
-import { reportLaunchProgress } from "./launchProgress.ts";
+import { launchSink } from "./launchProgress.ts";
 import { reportRequiredStaging, reportRequiredUpdate } from "./requiredUpdate.ts";
 import { acceptedUpdateProgress } from "./updateAcceptance.ts";
 
@@ -109,7 +109,7 @@ export function startLaunch(
   const started = createLaunch(prepared.context, {
     onFailure: failures.reportFailure,
     onNetworkPlay: (notice) => networkPlay.report(notice),
-    onProgress: reportLaunchProgress,
+    onProgress: (next) => launchSink.report(next),
     onRequireNewer: (state) => required.report(state),
     onUpdateReady: (next) => offers.offer(next),
     // Background staging never shows Loading failed or interrupts play; only a required update's
@@ -144,7 +144,7 @@ function bootProgress(done: number, total: number): void {
   if (launch !== undefined) {
     launch.bootProgress(done, total);
   } else {
-    reportLaunchProgress({ phase: booted ? "ready" : "booting", value: done / total });
+    launchSink.report({ phase: booted ? "ready" : "booting", value: done / total });
   }
 }
 

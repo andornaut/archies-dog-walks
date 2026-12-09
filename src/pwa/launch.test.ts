@@ -21,13 +21,13 @@ const kit = vi.hoisted(() => ({
   run: vi.fn(),
 }));
 
-// The launch is faked; its failure, notice and update offer states are the kit's own.
+// The launch is faked; its failure, notice, update offer and progress states are the kit's own.
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal) => {
-  const { createLaunchFailureState, createReplayState, createUpdateOfferState } =
-    await importOriginal<KitLaunch>();
+  const original = await importOriginal<KitLaunch>();
   const contract = await import("@andornaut/game-kit/runtime/web/pwa/buildContract");
   kit.contract = () => contract;
   return {
+    ...original,
     createLaunch: (_context: unknown, options: LaunchOptions) => {
       kit.options = options;
       return {
@@ -37,9 +37,6 @@ vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal)
         run: kit.run,
       };
     },
-    createLaunchFailureState,
-    createReplayState,
-    createUpdateOfferState,
     prepareBrowserLaunch: kit.prepare,
   };
 });
@@ -116,6 +113,25 @@ describe("startLaunch", () => {
     launch.requestGameUpdateCheck();
     launch.requestGameUpdateCheck();
     expect(kit.requestUpdateCheck).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the launch's reports as one run that ready ends, and begins anew after it", async () => {
+    await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
+    const { launchProgress } = await import("./launchProgress.ts");
+    const shown: ProgressSnapshot[] = [];
+    for (const [phase, value] of [
+      ["installing", 0.4],
+      ["ready", 1],
+      ["booting", 0.2],
+    ] as const) {
+      options().onProgress({ phase, receivedBytes: 0, totalBytes: 0, value });
+      shown.push(snapshot(launchProgress));
+    }
+    expect(shown).toEqual([
+      { active: true, value: 0.4 },
+      { active: false, value: undefined },
+      { active: true, value: 0.2 },
+    ]);
   });
 
   it("installs only the sound format this page plays", async () => {

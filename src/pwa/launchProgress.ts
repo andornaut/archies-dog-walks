@@ -1,22 +1,11 @@
-import {
-  createProgressState,
-  type ProgressHandle,
-} from "@andornaut/game-kit/runtime/progressState";
-import type { LaunchProgress } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import { createProgressState } from "@andornaut/game-kit/runtime/progressState";
+import { launchProgressSink } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 
 // The one loading run from a first install's download through boot's reads (the kit's
 // LaunchProgress), a determinate value that the loading bar shows over every other load until
 // boot hands over to the first screen.
 export const launchProgress = createProgressState();
-let pending: ProgressHandle | undefined;
 
-export function reportLaunchProgress({ phase, value }: Pick<LaunchProgress, "phase" | "value">) {
-  if (phase === "ready") {
-    pending?.progress(1);
-    pending?.finish();
-    pending = undefined;
-    return;
-  }
-  pending ??= launchProgress.begin();
-  pending.progress(value);
-}
+// The launch's reports as operations on launchProgress (the kit's launchProgressSink): the first
+// report begins one, "ready" finishes it at 1, and a report after "ready" begins a new one.
+export const launchSink = launchProgressSink(launchProgress, { afterReady: "reset" });
