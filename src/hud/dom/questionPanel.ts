@@ -28,7 +28,7 @@ import {
   placeText,
   refuse,
   setBox,
-  setRampDimmed,
+  setModalDimmed,
   type UiLayer,
 } from "../../ui/dom/index.ts";
 import {
@@ -443,7 +443,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
     destroy() {
       stopKeys();
       disposeButtons.forEach((dispose) => dispose());
-      setRampDimmed(dialog, false);
+      setModalDimmed(dialog, false);
       lifecycle.destroy();
       stopScale();
       nativeCard?.dispose();
@@ -475,7 +475,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
       }
     },
     setDimmed(dimmed) {
-      setRampDimmed(dialog, dimmed);
+      setModalDimmed(dialog, dimmed);
     },
     setEnabled: (enabled) => lifecycle.setEnabled(enabled),
     setInert: (inert) => lifecycle.setInert(inert),

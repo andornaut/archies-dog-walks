@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { setModalDimmed } from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";
 import { expect, it, vi } from "vitest";
 
 import { hudPerkIconKey } from "../../assets/iconKeys.ts";
@@ -11,7 +12,6 @@ import { fontInk, fontInkRows, gameFont } from "../../testing/fontInk.ts";
 import { expectInkCentredAcross, expectInkCentredDown } from "../../testing/inkCentring.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
 import { newPlayerSave, testContext } from "../../testing/saves.ts";
-import { setRampDimmed } from "../../ui/dom/rampDim.ts";
 import { sheetFrame } from "../../ui/dom/sheetFrames.ts";
 import { artPixel, domScale, fontPixel, gridRect, gridY } from "../../ui/domScale.ts";
 import { gridRects, type GridSpec } from "../../ui/grid.ts";
@@ -229,10 +229,10 @@ it("aligns picker band labels by visible ink at fractional fits", async () => {
     });
     const slices = frames.flatMap((frame) => [...frame.children]);
     const original = slices.map((slice) => slice.style.backgroundImage);
-    setRampDimmed(view.element, true);
+    setModalDimmed(view.element, true);
     expect(view.element.style.filter).toBe("brightness(0.28)");
     expect(slices.map((slice) => slice.style.backgroundImage)).toEqual(original);
-    setRampDimmed(view.element, false);
+    setModalDimmed(view.element, false);
     expect(slices.map((slice) => slice.style.backgroundImage)).toEqual(original);
   }
 });

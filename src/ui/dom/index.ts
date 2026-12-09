@@ -83,7 +83,6 @@ export {
   textPlace,
   WEB_FONT_EM,
 } from "./pixelLine.ts";
-export { dimDrawn, followModalUnderlay, setRampDimmed } from "./rampDim.ts";
 export { REFUSAL_RED, refusalPlaying, refuse } from "./refusal.ts";
 export type { RequiredAsset } from "./requiredAssets.ts";
 export { mountRoadBanner } from "./roadBanner.ts";
@@ -101,3 +100,8 @@ export {
 export { type PillColours, textBlock } from "./textBlock.ts";
 export { mountUiLayer, setUiLayer, type UiLayer, uiLayer } from "./uiLayer.ts";
 export type { TopProgressBar as LoadingBar } from "@andornaut/game-kit/runtime/web/progress/dom/topProgressBar";
+export {
+  followModalUnderlay,
+  refreshModalDim,
+  setModalDimmed,
+} from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";

@@ -15,7 +15,6 @@ import {
   colourBox,
   createPanelButton,
   createTextLine,
-  dimDrawn,
   type DomPart,
   type DomQuestionPanel,
   type DomQuestionPanelInput,
@@ -24,9 +23,10 @@ import {
   type NativeGesture,
   placeFrame,
   placeText,
+  refreshModalDim,
   refuse,
   setBox,
-  setRampDimmed,
+  setModalDimmed,
   type UiLayer,
 } from "../../ui/dom/index.ts";
 import {
@@ -347,7 +347,6 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     dialog,
   );
   const stopUnderlay = followModalUnderlay(layer.input, root);
-  let dimmed = false;
   return {
     accepts,
     burst: (at) => addTapBurst(layer, at),
@@ -358,7 +357,7 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
       scrollbar.dispose();
       tabs.forEach((tab) => tab.dispose());
       back.dispose();
-      setRampDimmed(root, false);
+      setModalDimmed(root, false);
       lifecycle.destroy();
       stopScale();
       session.close();
@@ -391,17 +390,14 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
         }
       }
     },
-    setDimmed: (next) => {
-      dimmed = next;
-      setRampDimmed(root, next);
-    },
+    setDimmed: (next) => setModalDimmed(root, next),
     setEnabled: (enabled) => lifecycle.setEnabled(enabled),
     setFill: (next) => {
       setFillElement(next);
       if (placedScale !== undefined && fill !== undefined) {
         placeFrame(placedScale, SCREEN_CORNER, fill.element, fill.rect);
       }
-      dimDrawn(fillHost.element, dimmed);
+      refreshModalDim(fillHost.element);
     },
     setInert: (inert) => lifecycle.setInert(inert),
     setShown: (shown) => lifecycle.setShown(shown),

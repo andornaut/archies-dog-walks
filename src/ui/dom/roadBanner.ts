@@ -1,10 +1,10 @@
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { followModalUnderlay } from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";
 
 import { SCREEN_CONFIG, ZONE_BANNER } from "../../data/index.ts";
 import { deviceX, deviceY, gridTransform, PALETTE } from "../index.ts";
 import { type DomArtSource, imageArt } from "./artElements.ts";
 import { createTextLine, type DomTextLine, placeBackedText } from "./pixelLine.ts";
-import { followModalUnderlay } from "./rampDim.ts";
 import type { UiLayer } from "./uiLayer.ts";
 
 interface BannerPose {

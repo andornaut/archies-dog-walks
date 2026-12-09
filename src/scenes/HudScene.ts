@@ -41,11 +41,11 @@ import {
 import { faceMood, hintFor, hintJumpsQueue, ownerMaxHearts, walkEarnings } from "../rules/index.ts";
 import { heartsOf, type RunState, slotIndexOf } from "../state/index.ts";
 import {
-  dimDrawn,
   type DomQuestionPanel,
   followModalUnderlay,
   type NativeTopSection,
   type NativeTopSectionConfig,
+  refreshModalDim,
   uiLayer,
 } from "../ui/dom/index.ts";
 import { type Cents, cents } from "../units.ts";
@@ -230,7 +230,7 @@ export class HudScene extends Scene {
       icons.update(time);
       bar.update(time);
       if (picture === undefined) {
-        roots.forEach((root) => dimDrawn(root, !layer.input.accepts()));
+        roots.forEach(refreshModalDim);
       }
     });
     this.events.once("shutdown", () => {

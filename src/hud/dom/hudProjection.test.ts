@@ -1,8 +1,8 @@
 import { animationKey } from "@andornaut/game-kit/runtime/art/aseprite";
+import { followModalUnderlay } from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";
 import { expect, it, vi } from "vitest";
 
 import { FakeDocument, fakeLayer } from "../../testing/fakeDom.ts";
-import { followModalUnderlay } from "../../ui/dom/rampDim.ts";
 import { domScale } from "../../ui/domScale.ts";
 import { PALETTE } from "../../ui/palette.ts";
 import { coverHelpUnderlay } from "./helpUnderlay.ts";

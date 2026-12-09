@@ -4,6 +4,7 @@ import {
   createControlGlyph,
 } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import { PENDING_ATTRIBUTE } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
+import { followModalUnderlay } from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";
 import { describe, expect, it, vi } from "vitest";
 
 import { gameData } from "../../data/index.ts";
@@ -21,7 +22,6 @@ import { PALETTE } from "../palette.ts";
 import { TOP_BAR_FACE, TOP_BAR_TRIM, TOP_BAR_WELL } from "../topBarTrim.ts";
 import { topSectionLayout } from "../topSection.ts";
 import { createNativeTopSection, type NativeTopSection } from "./nativeTopSection.ts";
-import { followModalUnderlay } from "./rampDim.ts";
 const labels = {
   exit: gameData.homeText.quit.quit,
   menu: gameData.menuText.menu.title,

@@ -1,9 +1,9 @@
+import { setModalDimmed } from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";
 import { expect, it, vi } from "vitest";
 
 import { FakeDocument } from "../../testing/fakeDom.ts";
 import { domScale, gridRect } from "../domScale.ts";
 import { imageArt, imageNineSlice, sheetArt, type SheetArtPlace } from "./artElements.ts";
-import { setRampDimmed } from "./rampDim.ts";
 
 it("uses original sheet metadata with a disabled image and the requested animated frame", async () => {
   const json = {
@@ -105,12 +105,12 @@ it("paints an image panel with unchanged nine-slice geometry from its frame on i
     width: "88px",
   });
   expect(children[0]?.style.backgroundPosition).toBe("-10px -20px");
-  setRampDimmed(part.element, true);
+  setModalDimmed(part.element, true);
   expect(part.element.style.filter).toBe("brightness(0.28)");
   expect(
     children.every((child) => child.style.backgroundImage === 'url("/art/images/ui-panel.png")'),
   ).toBe(true);
-  setRampDimmed(part.element, false);
+  setModalDimmed(part.element, false);
 });
 
 it("projects declared image layout edges without changing default authored-pixel scaling", () => {
@@ -166,10 +166,10 @@ it("darkens disabled native variants without changing their image or metadata de
     ).map(async ([part, kind, key]) => {
       const normal = `/art/${kind}/${key}-disabled.png`;
       await expect(part.ready).resolves.toEqual([normal]);
-      setRampDimmed(part.element, true);
+      setModalDimmed(part.element, true);
       expect(part.element.style.filter).toBe("brightness(0.28)");
       expect(part.element.style.backgroundImage).toBe(`url("${normal}")`);
-      setRampDimmed(part.element, false);
+      setModalDimmed(part.element, false);
       expect(part.element.style.backgroundImage).toBe(`url("${normal}")`);
     }),
   );
