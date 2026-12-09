@@ -545,33 +545,36 @@ export class StartScene extends Scene {
       this.action = this.focusAction(this.focused());
       const target = this.focused();
       this.detailFocus = target === undefined ? undefined : targetId(target);
-      // The control itself takes the focus, with Game Kit's focus ring, and the redraw focuses its
-      // successor; the top bar's buttons take it once the bar shows.
+      // The control itself takes the focus straight from the last one, with Game Kit's focus ring,
+      // and the redraw hands it to its successor; a top bar button takes it once the bar shows.
+      const topBar =
+        target?.kind === "menu" || target?.kind === "mute" || target?.kind === "exit"
+          ? target.kind
+          : undefined;
       const control =
-        this.detailFocus === undefined
-          ? undefined
-          : this.nativeView?.controls.get(this.detailFocus);
-      if (control === undefined) {
-        this.nativeHome?.element.focus();
-      } else {
+        topBar !== undefined
+          ? this.topBarButton(topBar)
+          : this.detailFocus === undefined
+            ? undefined
+            : this.nativeView?.controls.get(this.detailFocus);
+      if (control !== undefined) {
         focusTarget(control);
+      } else if (topBar === undefined) {
+        this.nativeHome?.element.focus();
       }
+      const took = control !== undefined && control.ownerDocument.activeElement === control;
       this.render();
-      if (target?.kind === "menu" || target?.kind === "mute" || target?.kind === "exit") {
+      if (topBar !== undefined && !took) {
         const section = this.topSection;
-        const id = target.kind;
         void section?.revealed.then((ready) => {
+          const button = this.topBarButton(topBar);
           if (
             ready &&
-            section !== undefined &&
             this.topSection === section &&
-            this.focused()?.kind === id
+            this.focused()?.kind === topBar &&
+            button !== undefined
           ) {
-            const index = [...section.buttons.keys()].indexOf(id);
-            const button = section.element.querySelectorAll<HTMLButtonElement>("button")[index];
-            if (button !== undefined) {
-              focusTarget(button);
-            }
+            focusTarget(button);
           }
         });
       }
@@ -594,6 +597,15 @@ export class StartScene extends Scene {
     } else if (isExitKey(code) && this.exit) {
       this.act({ kind: "exit" });
     }
+  }
+  // The top bar's button for id.
+  private topBarButton(id: "menu" | "mute" | "exit"): HTMLButtonElement | undefined {
+    const section = this.topSection;
+    if (section === undefined) {
+      return undefined;
+    }
+    const index = [...section.buttons.keys()].indexOf(id);
+    return section.element.querySelectorAll<HTMLButtonElement>("button")[index];
   }
   private save(): SaveDocument {
     return profileSave(this);

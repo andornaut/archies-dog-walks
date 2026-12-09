@@ -86,7 +86,7 @@ describe("native home visit", () => {
     f.session.dispose();
     expect(f.session.accepts()).toBe(false);
   });
-  it("restores the same focused native control after its replacement is painted", async () => {
+  it("hands the focus from a native control straight to its painted replacement", async () => {
     const f = fixture();
     const first = f.view();
     f.session.replace(first);
@@ -94,12 +94,22 @@ describe("native home visit", () => {
     await Promise.resolve();
     f.frames.shift()?.();
     first.controls.get("start")?.focus();
+    // The focused view stays until its successor paints and takes the focus straight from it,
+    // never passing it through the page or the screen's panel.
+    const focusAtDispose: unknown[] = [];
+    vi.mocked(first.dispose).mockImplementation(() => {
+      focusAtDispose.push(f.doc.activeElement);
+      first.element.remove();
+    });
     const next = f.view();
     f.session.replace(next);
+    expect(first.dispose).not.toHaveBeenCalled();
+    expect(f.doc.activeElement).toBe(first.controls.get("start"));
     f.reveals[1]!.settle(true);
     await Promise.resolve();
     f.frames.shift()?.();
     expect(f.doc.activeElement).toBe(next.controls.get("start"));
+    expect(focusAtDispose).toEqual([next.controls.get("start")]);
     const heldKey = {
       code: "NumpadEnter",
       preventDefault: vi.fn(),

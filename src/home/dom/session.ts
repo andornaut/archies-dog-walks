@@ -34,6 +34,13 @@ export function createNativeHomeSession(
   let revision = 0;
   let shown = true;
   let view: NativeHomeView | undefined;
+  // The replaced view whose control holds the focus, kept under its hidden successor until the
+  // successor paints and takes the focus, so the focus never passes through the page.
+  let focusHolder: NativeHomeView | undefined;
+  const releaseHolder = () => {
+    focusHolder?.dispose();
+    focusHolder = undefined;
+  };
   let paint: ReturnType<typeof revealPaint> | undefined;
   // The control focused as the screen paused under an overlay, kept through the redraws while it
   // is paused until a paint that takes input focuses it again.
@@ -94,6 +101,7 @@ export function createNativeHomeSession(
       alive = false;
       revision++;
       paint?.destroy();
+      releaseHolder();
       stopInput();
       stopUnderlay();
       stopScale();
@@ -116,9 +124,19 @@ export function createNativeHomeSession(
       paint?.destroy();
       const previousFocus = doc.activeElement;
       const focused = restoreFocus ?? held ?? focusedControl();
-      view?.dispose();
+      const holder = [focusHolder, view].find((old) => old?.element.contains(previousFocus));
+      [focusHolder, view].forEach((old) => {
+        if (old !== holder) {
+          old?.dispose();
+        }
+      });
+      focusHolder = holder;
       view = next;
-      content.replaceChildren(next.element);
+      if (holder === undefined) {
+        content.replaceChildren(next.element);
+      } else {
+        content.append(next.element);
+      }
       stopUnderlay.refresh();
       const reveal = layer.reveal(
         Promise.all([next.ready, ready]).then(([urls]) => urls),
@@ -134,7 +152,9 @@ export function createNativeHomeSession(
               held = undefined;
               if (
                 focused !== undefined &&
-                (doc.activeElement === previousFocus || doc.activeElement === doc.body)
+                (doc.activeElement === previousFocus ||
+                  doc.activeElement === doc.body ||
+                  focusHolder?.element.contains(doc.activeElement) === true)
               ) {
                 const control = next.controls.get(focused);
                 if (control !== undefined) {
@@ -142,6 +162,7 @@ export function createNativeHomeSession(
                 }
               }
             }
+            releaseHolder();
           }
         },
         next.element,
