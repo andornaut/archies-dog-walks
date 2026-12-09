@@ -194,7 +194,8 @@ function addAtlasTexture(scene: Scene, atlased: AtlasTexture): void {
 }
 
 // Smooth road art drawn between depth steps. Loaded atlas keys share their page's filter, and
-// keys outside the linear group keep their existing filters.
+// keys outside the linear group keep their existing filters. A live WebGL texture takes the
+// filter in place, without uploading its pixels again.
 export function smoothDepthArt(scene: Scene, { images, sprites }: AssetManifest): void {
   const { textures } = scene;
   const keys = [...images, ...sprites].map(({ key }) => key).filter(usesPhaserArt);
@@ -205,7 +206,7 @@ export function smoothDepthArt(scene: Scene, { images, sprites }: AssetManifest)
       filters.set(key, "linear");
     }
   }
-  setTextureFilters({ skipUnchanged: true, textures }, filters);
+  setTextureFilters({ inPlace: true, skipUnchanged: true, textures }, filters);
 }
 
 // Adds a texture for each atlased key whose page has loaded and that has none yet.

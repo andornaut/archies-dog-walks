@@ -258,10 +258,20 @@ describe("smoothDepthArt", () => {
 
   // Mix shared atlas pages with individually loaded sprites and one absent road sprite.
   function loadedScene() {
-    const gl = { LINEAR: 0x2601, NEAREST: 0x2600, isContextLost: () => false };
+    const gl = {
+      LINEAR: 0x2601,
+      NEAREST: 0x2600,
+      TEXTURE_2D: 0x0de1,
+      TEXTURE_MAG_FILTER: 0x2800,
+      TEXTURE_MIN_FILTER: 0x2801,
+      isContextLost: () => false,
+      texParameteri: vi.fn(),
+    };
+    // The texture unit a filter set in place binds its texture to.
+    const units = { bind: vi.fn(), units: [] as unknown[] };
     const makeSource = () => ({
       glTexture: { magFilter: gl.NEAREST, minFilter: gl.NEAREST, webGLTexture: {} },
-      renderer: { gl },
+      renderer: { gl, glTextureUnits: units },
       scaleMode: NEAREST,
       setFilter(mode: number) {
         const filter = mode === LINEAR ? gl.LINEAR : gl.NEAREST;
@@ -287,7 +297,7 @@ describe("smoothDepthArt", () => {
     for (const [key, source] of Object.entries(sources)) {
       stub.textures.list[key] = { source: [source] } as unknown as Textures.Texture;
     }
-    return { looseRoad, other, road, scene: stub as unknown as Scene, sources };
+    return { looseRoad, other, road, scene: stub as unknown as Scene, sources, units };
   }
 
   it.each([
@@ -301,15 +311,14 @@ describe("smoothDepthArt", () => {
     expect(sources[key]?.scaleMode).toBe(mode);
   });
 
-  it("filters each loaded road source once and leaves the other atlas page alone", () => {
-    const { looseRoad, other, road, scene } = loadedScene();
-    const roadUploads = vi.spyOn(road, "setFilter");
-    const looseRoadUploads = vi.spyOn(looseRoad, "setFilter");
-    const otherUploads = vi.spyOn(other, "setFilter");
+  it("filters each loaded road source once, in place, and leaves the other atlas page alone", () => {
+    const { looseRoad, other, road, scene, units } = loadedScene();
+    const uploads = [road, looseRoad, other].map((source) => vi.spyOn(source, "setFilter"));
     smoothDepthArt(scene, manifest);
     smoothDepthArt(scene, manifest);
-    expect(roadUploads).toHaveBeenCalledExactlyOnceWith(LINEAR);
-    expect(looseRoadUploads).toHaveBeenCalledExactlyOnceWith(LINEAR);
-    expect(otherUploads).not.toHaveBeenCalled();
+    const filtered = units.bind.mock.calls.map(([texture]: unknown[]) => texture);
+    expect(filtered).toHaveLength(2);
+    expect(new Set(filtered)).toEqual(new Set([road.glTexture, looseRoad.glTexture]));
+    uploads.forEach((upload) => expect(upload).not.toHaveBeenCalled());
   });
 });
