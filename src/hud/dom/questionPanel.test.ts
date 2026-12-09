@@ -1,5 +1,6 @@
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { PENDING_ATTRIBUTE } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 import { describe, expect, it, vi } from "vitest";
 
@@ -765,8 +766,8 @@ describe("a modal's corner X", () => {
       title: gameData.menuText.menu.title,
     }),
   }));
-  const steps = keysOf(gameData.menuText.settings.installSteps).map((kind) => {
-    const { title } = gameData.menuText.settings.installSteps[kind];
+  const steps = keysOf(INSTALL_STEPS_TEXT).map((kind) => {
+    const { title } = INSTALL_STEPS_TEXT[kind];
     return {
       name: `the ${kind} install steps`,
       title,

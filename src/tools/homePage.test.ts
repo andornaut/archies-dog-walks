@@ -1,5 +1,6 @@
 import { access, readFile } from "node:fs/promises";
 
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
@@ -89,7 +90,7 @@ describe("the game homepage", () => {
     expect(html).toContain("right-click an available action");
   });
 
-  it("gives every install steps kind its steps as the data has them", async () => {
+  it("gives every install steps kind its steps as Game Kit words them", async () => {
     const html = (await readFile(HOME_PAGE, "utf8")).replaceAll(/\s+/gu, " ");
     const shown = Object.fromEntries(
       [
@@ -98,7 +99,7 @@ describe("the game homepage", () => {
         ),
       ].map(([, kind, title, steps]) => [kind, { steps, title }]),
     );
-    expect(shown).toEqual(gameData.menuText.settings.installSteps);
+    expect(shown).toEqual(INSTALL_STEPS_TEXT);
   });
 });
 

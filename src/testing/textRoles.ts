@@ -5,6 +5,7 @@ import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { overflowOf } from "@andornaut/game-kit/runtime/text/overflow";
 import type { TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 
 import { gameData } from "../data/index.ts";
 import {
@@ -533,7 +534,6 @@ interface CardTitles {
 export function cardTitles(): CardTitles[] {
   const screen = SCREEN_LAYOUT.screen;
   const home = overlayRegion("home");
-  const { installSteps } = gameData.menuText.settings;
   const questions = questionLayout(BODY, screen, {
     buttonCount: PAUSE_MENU_ITEMS.length,
     noteLines: 0,
@@ -564,7 +564,7 @@ export function cardTitles(): CardTitles[] {
         Object.values(items).map(({ name }) => name),
       ),
     },
-    ...Object.values(installSteps).map(({ steps, title }) => {
+    ...Object.values(INSTALL_STEPS_TEXT).map(({ steps, title }) => {
       const { room, style } = INSTALL_STEPS_FIT;
       const fitted = fitInFont("font-body", style, room, shownIn("font-body", steps));
       const ink = {
@@ -756,7 +756,7 @@ export function textRoleCases(): TextRoleCase[] {
       "install steps",
       "font-body",
       INSTALL_STEPS_FIT,
-      Object.values(settings.installSteps).map(({ steps }) => steps),
+      Object.values(INSTALL_STEPS_TEXT).map(({ steps }) => steps),
     ),
   ];
 }

@@ -1,5 +1,6 @@
 import { FORM_ROW_MIN_TARGET_CSS_PX } from "@andornaut/game-kit/runtime/ui/formRow";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../../buildLabel.ts";
@@ -189,10 +190,7 @@ const spokenWords = (node: FakeElement): string =>
       : node.children.map(spokenWords).join("");
 
 it.each(
-  Object.entries(gameData.menuText.settings.installSteps) as [
-    InstallStepsKind,
-    { steps: string; title: string },
-  ][],
+  Object.entries(INSTALL_STEPS_TEXT) as [InstallStepsKind, { steps: string; title: string }][],
 )("names the %s install steps' dialog by its title and reads its steps in order", (kind, text) => {
   const { element, shown, view } = fixture(true);
   const current = view(true, kind);

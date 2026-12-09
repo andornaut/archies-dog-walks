@@ -1,5 +1,6 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { Scene, Scenes } from "phaser";
 
 import { BUILD_LABEL } from "../buildLabel.ts";
@@ -331,7 +332,7 @@ export class SettingsScene extends Scene {
   }
 
   private openSteps(kind: InstallStepsKind): void {
-    const words = gameData.menuText.settings.installSteps[kind];
+    const words = INSTALL_STEPS_TEXT[kind];
     const lines = stepsLines(this, words.steps);
     const ink = {
       steps: modalTextWidth(this, "body", lines),

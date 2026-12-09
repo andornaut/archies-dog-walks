@@ -2,6 +2,7 @@ import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 
 import type { MenuText } from "../data/index.ts";
 import { MENU_TEXT } from "../data/menuText.ts";
@@ -42,7 +43,7 @@ import {
 // HTML interface draws (src/hud/dom/settings.ts). Every rect and text origin is in game pixels.
 
 export type SwitchKey = "fpsCounter" | "muted" | "reducedMotion";
-export type SettingsWord = Exclude<keyof MenuText["settings"], "installSteps" | "volume">;
+export type SettingsWord = Exclude<keyof MenuText["settings"], "volume">;
 
 // A switch's state words below it, as menuText.settings keys: On and Off for a behaviour,
 // Shown and Hidden for a display.
@@ -394,11 +395,10 @@ function iconView(
 }
 
 // The install steps' card over the dimmed settings: its title, its close control, and the
-// glyph of the button the steps start from and the steps under the title, the glyph left out
-// where the kind has none.
+// glyph of the button the steps start from and the steps under the title (Game Kit's
+// INSTALL_STEPS_TEXT), the glyph left out where the kind has none.
 function stepsView(
   measure: SettingsMeasure,
-  words: MenuText["settings"],
   state: SettingsState,
   art: (key: string) => { readonly height: number; readonly width: number } | undefined,
 ): InstallStepsView | undefined {
@@ -406,7 +406,7 @@ function stepsView(
   if (steps === undefined) {
     return undefined;
   }
-  const text = words.installSteps[steps.kind];
+  const text = INSTALL_STEPS_TEXT[steps.kind];
   const icon = STEPS_ICONS[steps.kind];
   return {
     card: {
@@ -486,6 +486,6 @@ export function settingsView(
     rowsContentHeight: layout.rowsContentHeight,
     rowsViewport: layout.rowsViewport,
     separators: layout.separators,
-    steps: stepsView(measure, words, state, context.art),
+    steps: stepsView(measure, state, context.art),
   };
 }

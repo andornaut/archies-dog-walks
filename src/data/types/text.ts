@@ -1,5 +1,3 @@
-import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
-
 import type { DebuffId, EncounterId } from "../ids.ts";
 import type { AchievementTier } from "./achievement.ts";
 import type { Duration, Stat, UpgradeDuration } from "./content.ts";
@@ -466,11 +464,6 @@ export interface MenuText {
     readonly install: string;
     // The web app manifest's description, which a browser's install prompt may show.
     readonly installDescription: string;
-    // The card the row opens when the browser holds no install prompt: each InstallStepsKind's
-    // title and steps.
-    readonly installSteps: Readonly<
-      Record<InstallStepsKind, { readonly steps: string; readonly title: string }>
-    >;
     readonly motion: string;
     readonly motionNote: string;
     readonly music: string;

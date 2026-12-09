@@ -107,34 +107,6 @@ export const MENU_TEXT = {
     hidden: "Hidden",
     install: "Install",
     installDescription: "A cozy pixel-art lane runner about walking dogs.",
-    installSteps: {
-      chromiumAndroid: {
-        steps: "Tap the menu, then Add to Home screen or Install app.",
-        title: "Install app",
-      },
-      chromiumDesktop: {
-        steps: "Choose Install in the address bar or the browser menu.",
-        title: "Install app",
-      },
-      firefoxAndroid: {
-        steps: "Tap the menu, then More, then Add app to Home screen.",
-        title: "Add app to Home screen",
-      },
-      firefoxDesktop: {
-        steps: "Firefox can't install this game. Open it in Chrome or Edge to install.",
-        title: "Not available in Firefox",
-      },
-      ios: { steps: "Tap Share, then Add to Home Screen.", title: "Add to Home Screen" },
-      other: {
-        steps: "Use your browser's menu to install it or add it to your home screen.",
-        title: "Install",
-      },
-      safariMac: { steps: "Choose File, then Add to Dock.", title: "Add to Dock" },
-      samsungInternet: {
-        steps: "Tap the menu, then Add page to, then Home screen.",
-        title: "Add to Home screen",
-      },
-    },
     motion: "Reduced motion",
     motionNote: "Skips shakes, bobs, confetti and decorative movers.",
     music: "Music",

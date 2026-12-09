@@ -1,4 +1,5 @@
 import { wrapWords } from "@andornaut/game-kit/runtime/lines";
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { expect, it } from "vitest";
 
 import { gearSmallIconKey } from "../assets/iconKeys.ts";
@@ -147,26 +148,26 @@ it("reserves the same visible gap before modal badge rows after a wrapped award 
   balanced(panel.y, title, strip.y + BADGE_STRIP.badgeTop);
 });
 
-it.each([
-  gameData.menuText.settings.installSteps.firefoxAndroid,
-  gameData.menuText.settings.installSteps.firefoxDesktop,
-])("keeps long install headings clear of the first instruction icon: $title", ({ title }) => {
-  const sizes = { steps: 180, title: measure.inkWidth("title", title) };
-  const preview = installStepsLayout(overlayRegion("home"), 3, sizes);
-  const heading = modalTitleLayout(
-    {
-      font: measure.title,
-      inkOf: measure.titleInk,
-      widthOf: (line) => measure.inkWidth("title", line),
-    },
-    barTitleRoom(cardTitleRow(preview.card), preview.close),
-    title,
-  );
-  const layout = installStepsLayout(overlayRegion("home"), 3, {
-    ...sizes,
-    titleExtraHeight: heading.extraHeight,
-  });
-  const view = modalCardView(measure, layout.card, title, []);
-  expect(view.title.length).toBeGreaterThan(1);
-  balanced(layout.card.y, view.title, layout.icon.y);
-});
+it.each([INSTALL_STEPS_TEXT.firefoxAndroid, INSTALL_STEPS_TEXT.firefoxDesktop])(
+  "keeps long install headings clear of the first instruction icon: $title",
+  ({ title }) => {
+    const sizes = { steps: 180, title: measure.inkWidth("title", title) };
+    const preview = installStepsLayout(overlayRegion("home"), 3, sizes);
+    const heading = modalTitleLayout(
+      {
+        font: measure.title,
+        inkOf: measure.titleInk,
+        widthOf: (line) => measure.inkWidth("title", line),
+      },
+      barTitleRoom(cardTitleRow(preview.card), preview.close),
+      title,
+    );
+    const layout = installStepsLayout(overlayRegion("home"), 3, {
+      ...sizes,
+      titleExtraHeight: heading.extraHeight,
+    });
+    const view = modalCardView(measure, layout.card, title, []);
+    expect(view.title.length).toBeGreaterThan(1);
+    balanced(layout.card.y, view.title, layout.icon.y);
+  },
+);

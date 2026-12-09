@@ -5,6 +5,7 @@ import { type Rect, rectContains } from "@andornaut/game-kit/runtime/rect";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import { FORM_ROW_ICON_TEXT_GAP } from "@andornaut/game-kit/runtime/ui/formRow";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
+import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
@@ -344,10 +345,10 @@ it("keeps the fixed version then diagnostics between the scroll body and Back", 
 });
 
 // One long heading with long instructions, and a short heading with short instructions.
-describe.each<keyof typeof words.installSteps>(["firefoxDesktop", "safariMac"] as const)(
+describe.each<keyof typeof INSTALL_STEPS_TEXT>(["firefoxDesktop", "safariMac"] as const)(
   "the %s install steps' card",
   (kind) => {
-    const { steps: installSteps, title } = gameData.menuText.settings.installSteps[kind];
+    const { steps: installSteps, title } = INSTALL_STEPS_TEXT[kind];
     const { room, style } = INSTALL_STEPS_FIT;
     const fitted = fitInFont("font-body", style, room, installSteps);
     const stepsInk = Math.max(...fitted.lines.map((line) => inkWidth("font-body", style, line)));
