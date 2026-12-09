@@ -69,13 +69,13 @@
 // withdraws as it closes. The building stays fixed. Normal frame 0 is the static closed pose. An
 // affordable item in the shop takes ui-afford 2px outside the frame (232,52 124x112 on screen).
 //
-// ui-pet-shop-board: a 114x24 sprite, tags normal, pressed and focused: the PET SHOP board, drawn over
+// ui-pet-shop-board: a 114x24 sprite, tags normal and pressed: the PET SHOP board, drawn over
 // ui-pet-shop at BOARD's offset (3,0 in the shop's frame, 237,54 on screen) with the same origin
 // for all tags. Built and coloured in the go state (ui.ts's STATES: green face, yellow highlight,
 // forest lip, ink line), with PET SHOP in the sign letters' shapes at 2x in ink, as the go label. normal
 // fills rows 0 to 21, its bottom 2 rows over the parapet. pressed is Start walk's pressed
 // treatment: a forest face with white letters, its lip and highlight given way to face, sunk 2px
-// (rows 2 to 23) while the building stays up. Focused changes the normal face to cyan. No tag adds
+// (rows 2 to 23) while the building stays up. No tag adds
 // an outline. The game bobs it 1px up as Start walk bobs, and not while pressed.
 //
 // ui-loading: a 98x84 sprite, tag walk (4 frames, 160ms): Casey and Lady side on, walking right on
@@ -1630,7 +1630,7 @@ function* sprites(): Generator<Sprite> {
   ];
   yield [
     "ui-pet-shop-board",
-    (["normal", "pressed", "focused"] as const).map((tag): Tag => [
+    (["normal", "pressed"] as const).map((tag): Tag => [
       tag,
       [imageRows(petShopBoard(tag).img)],
       1000,

@@ -110,7 +110,7 @@ export function petShop({ doorFrame = null, pressed = false }: PetShopOptions = 
   return cv;
 }
 
-type BoardState = "normal" | "pressed" | "focused";
+type BoardState = "normal" | "pressed";
 
 // ui-pet-shop-board's frame, BOARD's width x its height plus BOARD_DROP.
 export function petShopBoard(state: BoardState = "normal"): Clear {
@@ -134,10 +134,8 @@ export function petShopFront({ doorFrame = null, pressed = false }: PetShopOptio
 // to 20 and ink row 21; the caps fill rows 4 to 13. Pressed fills the face forest with white
 // letters (7.80:1), the pressed treatment of Start walk and every standard button; the lip and
 // highlight give way to face, and face and letters sink BOARD_DROP, a dip that only adds to the
-// fill. Focused keeps the raised
-// chrome and replaces the green face with cyan (ink letters 11.98:1). No state adds an outline.
+// fill. No state adds an outline; keyboard focus is the game's focus ring around the board.
 const BOARD_FACES: Readonly<Record<BoardState, readonly [face: string, letters: string]>> = {
-  focused: ["cyan", "ink"],
   normal: [STATES.go![0], "ink"],
   pressed: ["forest", "white"],
 };

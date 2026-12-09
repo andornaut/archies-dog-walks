@@ -224,7 +224,7 @@ Use dedicated `MODAL_TITLE_SCALE = 3` for ordinary modal headings and the Shop, 
 
 ### Switch rows
 
-Settings and Cheats share a 32×16 switch with a 48px minimum row target. Align the visible top of the field label with the top of the switch face. In Settings, leave 8 logical pixels from the switch to the state word's visible ink. Align the switch face and state ink independently to the right edge at x = 330, the same edge as the Settings slider tracks and values. The Cheats switch row starts its label 6px from the left edge.
+Settings and Cheats share a 32×16 switch with a 48px minimum row target. Align the visible top of the field label with the top of the switch face. In Settings, leave 8 logical pixels from the switch to the state word's visible ink. Align the switch face and state ink independently to the right edge at x = 330, the same edge as the Settings slider tracks and values. The Cheats switch row starts its label 6px from the left edge. Settings and Cheats row targets keep 2 logical pixels between their edges and their visible ink, so the focus ring outside them never touches ink: a Cheats switch row's target starts 2px above its label's cap top.
 
 ## HUD/overlays
 
