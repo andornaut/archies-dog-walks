@@ -1,3 +1,5 @@
+// The kit's ui.css sets the --ui-edge-offset-* the counter keeps clear of.
+import "@andornaut/game-kit/runtime/web/ui/dom/ui.css";
 import "./fpsCounter.css";
 
 import { bindFpsReadout } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";

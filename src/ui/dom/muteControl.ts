@@ -1,3 +1,5 @@
+// The kit's ui.css sets the --ui-edge-offset-* the control keeps clear of.
+import "@andornaut/game-kit/runtime/web/ui/dom/ui.css";
 import "./nativeTopSection.css";
 import "./muteControl.css";
 

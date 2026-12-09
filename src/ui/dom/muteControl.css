@@ -1,6 +1,8 @@
+/* Below the cutout, the frame's top edge offset down (the kit's ui.css), as the game's top bar
+   sits. */
 .adw-standalone-mute {
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: var(--ui-edge-offset-top) auto auto 0;
   z-index: 2;
   pointer-events: none;
   transform-origin: top left;
