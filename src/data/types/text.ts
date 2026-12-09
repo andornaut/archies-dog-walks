@@ -401,12 +401,6 @@ export interface MenuText {
     readonly close: string;
     readonly closeTitled: string;
   };
-  // The crash screen, drawn in HTML over the page when the game stops on an error.
-  readonly crash: {
-    readonly body: string;
-    readonly reload: string;
-    readonly title: string;
-  };
   readonly end: {
     // The breakdown's lines, by what the money came from.
     readonly earnings: {

@@ -1,8 +1,9 @@
-// The page's crash screen (the kit's web/crash/dom/crashScreen), in the game's words and
-// palette, with the message, stack and build label under dev=1. It writes nothing to the save,
-// whose in-memory state may be corrupt; the walk's last checkpoint is already saved, and the next
-// launch resumes or banks it. A checkpoint the walk writes after the crash, as the page hides,
-// keeps no resume point (stopResuming in src/main.ts), so that launch banks it.
+// The page's crash screen (the kit's web/crash/dom/crashScreen), in the kit's shared words
+// (CRASH_TEXT) and the game's palette, with the message, stack and build label under dev=1. It
+// writes nothing to the save, whose in-memory state may be corrupt; the walk's last checkpoint is
+// already saved, and the next launch resumes or banks it. A checkpoint the walk writes after the
+// crash, as the page hides, keeps no resume point (stopResuming in src/main.ts), so that launch
+// banks it.
 // src/crash/index.ts imports this module before any other game module.
 import "@andornaut/game-kit/runtime/web/crash/dom/crash.css";
 import "./crash.css";
@@ -14,7 +15,6 @@ import palette from "../../shared/palette.json" with { type: "json" };
 import { BUILD_LABEL } from "../buildLabel.ts";
 import { pageSearch } from "../cheats/dom/index.ts";
 import { devInSearch } from "../cheats/index.ts";
-import { MENU_TEXT } from "../data/menuText.ts";
 import { pageDeviceSettings } from "../save/dom/index.ts";
 import { bindRecoveryHold, mountMuteControl } from "../ui/dom/index.ts";
 
@@ -41,7 +41,6 @@ export const CRASH_SCREEN = installCrashScreen(
       text: colour("cream"),
     },
     dev: devInSearch(pageSearch()),
-    words: MENU_TEXT.crash,
   },
   window,
 );

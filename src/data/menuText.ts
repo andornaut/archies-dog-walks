@@ -53,11 +53,6 @@ export const MENU_TEXT = {
     // The close control's name where another of the panel's buttons is also named close.
     closeTitled: "Close {title}",
   },
-  crash: {
-    body: "The game stopped. Reload to play again.",
-    reload: "Reload",
-    title: "Something went wrong",
-  },
   end: {
     earnings: {
       cardCosts: "Card costs",

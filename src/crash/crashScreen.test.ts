@@ -2,7 +2,6 @@ import { installCrashScreen } from "@andornaut/game-kit/runtime/web/crash/dom/cr
 import { afterEach, expect, it, vi } from "vitest";
 
 import palette from "../../shared/palette.json" with { type: "json" };
-import { MENU_TEXT } from "../data/menuText.ts";
 
 vi.mock("@andornaut/game-kit/runtime/web/crash/dom/crashScreen", () => ({
   installCrashScreen: vi.fn(),
@@ -16,7 +15,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it("installs the kit crash screen with the game words, palette and portrait", async () => {
+it("installs the kit crash screen in its own words with the game palette and portrait", async () => {
   const setProperty = vi.fn();
   vi.stubGlobal("document", { documentElement: { style: { setProperty } } });
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), navigator: {} });
@@ -38,7 +37,6 @@ it("installs the kit crash screen with the game words, palette and portrait", as
         text: `#${palette.cream.hex}`,
       },
       dev: false,
-      words: MENU_TEXT.crash,
     },
     window,
   );
