@@ -1,3 +1,5 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import type { ZoneId } from "../data/ids.ts";
 import { SCREEN_CONFIG } from "../data/index.ts";
 
@@ -115,7 +117,7 @@ export function stripLines(strip: PixelImage): StripLines {
   const base = mostCommon(pixels);
   const mask = new Uint8Array(width * height);
   const columns = new Uint8Array(width);
-  const at = (x: number, y: number) => pixels[(((y % height) + height) % height) * width + x];
+  const at = (x: number, y: number) => pixels[modulo(height, y) * width + x];
   for (let x = 0; x < width; x++) {
     // A column of one colour has no run start: it is one line all the way down.
     const uniform = Array.from({ length: height }, (_, y) => at(x, y)).every(
@@ -184,7 +186,7 @@ export function stripSeams(strip: PixelImage): StripSeams {
   const mask = new Uint8Array(width * height);
   const starts = new Uint8Array(width * height);
   const rows = new Uint8Array(height);
-  const at = (x: number, y: number) => (((y % height) + height) % height) * width + x;
+  const at = (x: number, y: number) => modulo(height, y) * width + x;
   for (let x = 0; x < width; x++) {
     for (let y = 0; y < height; y++) {
       const pixel = pixels[at(x, y)];

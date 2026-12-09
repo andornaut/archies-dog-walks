@@ -1,5 +1,6 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import table from "../../shared/roadside.json" with { type: "json" };
 import { project, type RoadProjection } from "../layout/index.ts";
@@ -118,11 +119,7 @@ function groupAt(
   groups: readonly (readonly RoadsideProp[])[],
   index: number,
 ): readonly RoadsideProp[] {
-  return groups.length === 0 ? NO_PROPS : itemAt(groups, mod(index, groups.length));
-}
-
-function mod(value: number, by: number): number {
-  return ((value % by) + by) % by;
+  return groups.length === 0 ? NO_PROPS : itemAt(groups, modulo(groups.length, index));
 }
 
 // How far a prop stands from its slot's z, nearer and further, over the whole zone.
@@ -208,7 +205,7 @@ export function idleFrame(
   if (still || !(total > 0)) {
     return 0;
   }
-  let into = mod(ms + phase * total, total);
+  let into = modulo(total, ms + phase * total);
   for (const [i, duration] of durationsMs.entries()) {
     if (into < duration) {
       return i;

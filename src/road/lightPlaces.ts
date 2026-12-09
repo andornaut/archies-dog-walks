@@ -1,3 +1,4 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
 import type { ZoneId } from "../data/ids.ts";
@@ -271,7 +272,7 @@ export function placeAttachedLights(
         continue;
       }
       const { offsets, pulse } = attachment;
-      const offset = offsets[mod(anchor.frame, offsets.length)];
+      const offset = offsets[modulo(offsets.length, anchor.frame)];
       if (offset === null || offset === undefined) {
         continue;
       }
@@ -281,7 +282,7 @@ export function placeAttachedLights(
       place.key = attachment.light;
       place.rotation = lightRotation(def, attachment.angle, mirrored);
       place.scale = anchor.scale;
-      place.strength = pulse === null ? 1 : (pulse[mod(anchor.frame, pulse.length)] ?? 1);
+      place.strength = pulse === null ? 1 : (pulse[modulo(pulse.length, anchor.frame)] ?? 1);
       place.x = anchor.x + (mirrored ? -1 : 1) * offset.dx * anchor.scale;
       place.y = anchor.y + offset.dy * anchor.scale;
       if (lightOnScreen(view, def, place.rotation, place)) {
@@ -360,10 +361,6 @@ export const CARRIED_LIGHT_UP = Math.max(
 // (-1 left); undefined for a key that carries none.
 export function carriedLightReach(key: string, sign: RoadsideSign): RoadsideLightReach | undefined {
   return CARRIED_REACH.get(key)?.[sign === -1 ? 0 : 1];
-}
-
-function mod(value: number, by: number): number {
-  return ((value % by) + by) % by;
 }
 
 // A sprite as a view has drawn it: its position, origin, scale and flip.

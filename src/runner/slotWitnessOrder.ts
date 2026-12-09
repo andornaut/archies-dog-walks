@@ -1,3 +1,5 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import type { PreparedSlotKind } from "./slotCandidates.ts";
 import type { WitnessJob } from "./slotWitnessSearch.ts";
 
@@ -20,7 +22,7 @@ export function rotatedColumns(
   job: Pick<WitnessJob<string>, "ordinal">,
   prepared: Pick<PreparedSlotKind<string>, "columns">,
 ): number[] {
-  const rank = (lane: number) => (((lane - job.ordinal) % laneCount) + laneCount) % laneCount;
+  const rank = (lane: number) => modulo(laneCount, lane - job.ordinal);
   return [...prepared.columns].sort((a, b) => rank(a) - rank(b));
 }
 

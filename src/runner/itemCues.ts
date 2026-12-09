@@ -1,3 +1,5 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import type { GameData } from "../data/index.ts";
 import { isObstacle, type WalkItemKind } from "./walkItems.ts";
 
@@ -19,6 +21,6 @@ export function bobOffset(still: boolean, timeMs: number): number {
   if (still) {
     return 0;
   }
-  const phase = (((timeMs / BOB_MS) % 1) + 1) % 1;
+  const phase = modulo(1, timeMs / BOB_MS);
   return BOB_STEPS[Math.floor(phase * BOB_STEPS.length)] ?? 0;
 }

@@ -1,3 +1,5 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import type { RasterRow, RoadRaster } from "./roadRaster.ts";
 import {
   type PixelImage,
@@ -128,7 +130,7 @@ function lookAt(frame: RoadFrame, along: number): RoadLook {
 // The strip row a row along the road shows: strip rows count down the road from the strip's far
 // end.
 function stripRowAt(along: number): number {
-  return (((STRIP.height - 1 - along) % STRIP.height) + STRIP.height) % STRIP.height;
+  return modulo(STRIP.height, STRIP.height - 1 - along);
 }
 
 // Draws a strip row's seam pixels on a screen row, from the full-size strip: the columns whose
@@ -182,7 +184,7 @@ function drawLines(
   const count = Math.min(last - first + 1, height, lineRows.length);
   for (let n = 0; n < count; n++) {
     const along = first + n;
-    lineRows[n] = ((((height - 1 - along) % height) + height) % height) * width;
+    lineRows[n] = modulo(height, height - 1 - along) * width;
   }
   const columns = lineColumnsOf(row, lines, width, stripLeft);
   for (let c = 0; c < columns.length; c += 3) {
