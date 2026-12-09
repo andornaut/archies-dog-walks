@@ -6,6 +6,7 @@ import {
   type AsepriteSheet,
   sheetTags,
 } from "@andornaut/game-kit/runtime/art/aseprite";
+import { hasFiniteFields, isFiniteNumber } from "@andornaut/game-kit/runtime/json";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 
 export interface SheetFrame {
@@ -17,20 +18,8 @@ export interface SheetFrame {
   readonly y: number;
 }
 
-interface Rect {
-  readonly h: number;
-  readonly w: number;
-  readonly x: number;
-  readonly y: number;
-}
-
-const isNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-
-const isRect = (value: unknown): value is Rect =>
-  typeof value === "object" &&
-  value !== null &&
-  ["h", "w", "x", "y"].every((field) => isNumber((value as Record<string, unknown>)[field]));
+const RECT_FIELDS = ["h", "w", "x", "y"] as const;
+const SIZE_FIELDS = ["h", "w"] as const;
 
 // The frame tag names first, or the sheet's first frame where tag is undefined or the sheet lacks
 // it: its rect in the sheet, which an Aseprite hash export lists in frame order. Throws on a file
@@ -45,9 +34,9 @@ export function sheetFrame(json: unknown, tag: string | undefined): SheetFrame {
   };
   const frames = Object.values(sheet.frames ?? {}).map(({ frame }) => frame);
   const from = sheet.meta?.frameTags?.find(({ name }) => name === tag)?.from;
-  const frame = frames[isNumber(from) ? from : 0];
+  const frame = frames[isFiniteNumber(from) ? from : 0];
   const size = { h: sheet.meta?.size?.h, w: sheet.meta?.size?.w };
-  if (!isRect(frame) || !isNumber(size.h) || !isNumber(size.w)) {
+  if (!hasFiniteFields(RECT_FIELDS, frame) || !hasFiniteFields(SIZE_FIELDS, size)) {
     throw new Error("Not an Aseprite sheet");
   }
   return {
@@ -74,7 +63,7 @@ export function sheetFrameNamed(json: unknown, name: number | string): SheetFram
   const digits = typeof name === "string" && /^\d+$/.test(name) ? Number(name) : 0;
   const frame = named[index === -1 ? digits : index]?.[1].frame;
   const size = { h: sheet.meta?.size?.h, w: sheet.meta?.size?.w };
-  if (!isRect(frame) || !isNumber(size.h) || !isNumber(size.w)) {
+  if (!hasFiniteFields(RECT_FIELDS, frame) || !hasFiniteFields(SIZE_FIELDS, size)) {
     throw new Error("Not an Aseprite sheet");
   }
   return {
@@ -103,19 +92,13 @@ export interface DomSheetEntry {
   readonly tags?: readonly (readonly [string, number, number, string])[];
 }
 
-const isSize = (value: unknown): value is { h: number; w: number } =>
-  typeof value === "object" &&
-  value !== null &&
-  isNumber((value as { h?: unknown }).h) &&
-  isNumber((value as { w?: unknown }).w);
-
 // The JSON as a DOM sheet's. Throws on any other shape.
 function domSheetJson(json: unknown): DomSheetJson {
   const sheet = json as { keys?: unknown; size?: unknown };
   if (
     typeof json !== "object" ||
     json === null ||
-    !isSize(sheet.size) ||
+    !hasFiniteFields(SIZE_FIELDS, sheet.size) ||
     typeof sheet.keys !== "object" ||
     sheet.keys === null
   ) {
@@ -133,7 +116,7 @@ export function domSheetSprite(json: DomSheetJson, key: string): unknown {
   }
   const frames = (entry.frames ?? [entry.rect]).map((frame, index) => {
     const [x, y, w, h, duration = 0] = frame;
-    if (![x, y, w, h, duration].every(isNumber)) {
+    if (![x, y, w, h, duration].every(isFiniteNumber)) {
       throw new Error(`${key} frame ${index} has no rect`);
     }
     return [
@@ -238,7 +221,7 @@ export function sheetTagFrames(json: unknown): ReadonlyMap<string, readonly TagF
     sheet === null ||
     typeof sheet.frames !== "object" ||
     sheet.frames === null ||
-    !isSize(sheet.meta?.size)
+    !hasFiniteFields(SIZE_FIELDS, sheet.meta?.size)
   ) {
     throw new Error("Not an Aseprite sheet");
   }
@@ -249,7 +232,7 @@ export function sheetTagFrames(json: unknown): ReadonlyMap<string, readonly TagF
         [...sheetTags(sheet as AsepriteSheet)].map(([tag, frames]) => [
           tag,
           frames.map(({ duration, frame }) => {
-            if (!isNumber(duration)) {
+            if (!isFiniteNumber(duration)) {
               throw new Error("Not an Aseprite sheet");
             }
             return { duration, frame, ...sheetFrameNamed(sheet, frame) };
