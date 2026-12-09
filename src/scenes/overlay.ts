@@ -5,6 +5,7 @@ import {
 } from "@andornaut/game-kit/runtime/input/outsideTap";
 import { catchOutsideTaps } from "@andornaut/game-kit/runtime/input/phaser/catchOutsideTaps";
 import { readCameraFit } from "@andornaut/game-kit/runtime/view/renderScale";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type { PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import type { Events, Scene } from "phaser";
@@ -12,7 +13,6 @@ import type { Events, Scene } from "phaser";
 import { gameData, SCREEN_CONFIG } from "../data/index.ts";
 import { openGuard } from "../input/index.ts";
 import { logicalInput } from "../input/phaser/index.ts";
-import { PHONE_EVENTS } from "../pwa/index.ts";
 import { read } from "../rules/index.ts";
 import { deviceFitOwned, logicalBackingBounds } from "../ui/index.ts";
 import { listenPagePresses } from "./pagePresses.ts";
@@ -100,7 +100,7 @@ export function closeOverlay(resume: SceneKey | undefined, overlay: Scene): void
   overlay.scene.stop();
 }
 
-// Listens for a window event, such as PHONE_EVENTS.backPressed, until scene shuts down.
+// Listens for a window event, such as PAGE_BACK_EVENT, until scene shuts down.
 export function onWindowEvent(scene: Scene, type: string, listener: () => void): void {
   window.addEventListener(type, listener);
   scene.events.once("shutdown", () => window.removeEventListener(type, listener));
@@ -133,7 +133,7 @@ export function onceSceneEvent<Args extends unknown[]>(
 // Calls back on the phone's back button while scene is running, so a screen paused under an
 // overlay leaves the press to the overlay.
 export function onBackPressed(scene: Scene, back: () => void): void {
-  onWindowEvent(scene, PHONE_EVENTS.backPressed, () => {
+  onWindowEvent(scene, PAGE_BACK_EVENT, () => {
     if (nativeSceneAccepts(scene)) {
       back();
     }

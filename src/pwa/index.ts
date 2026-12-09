@@ -87,13 +87,9 @@ export function setupPhoneApp(): void {
   lockGameOrientation("portrait", screen);
   // The page's one Back owner: it reads Exit eligibility before its guard adds a history entry,
   // takes Back again after a back-forward cache return, and is disposed when the page unloads.
-  backNavigation ??= createPageBackNavigation(
-    {
-      onBack: () => dispatchPhoneEvent(window, PHONE_EVENTS.backPressed),
-      stateKey: BACK_GUARD_STATE_KEY,
-    },
-    window,
-  );
+  // Each Back it keeps on the game dispatches the kit's PAGE_BACK_EVENT on window, so the scenes
+  // decide what back means (pause, close a card, leave a menu).
+  backNavigation ??= createPageBackNavigation({ stateKey: BACK_GUARD_STATE_KEY }, window);
   const wakeLock = "wakeLock" in navigator ? navigator.wakeLock : undefined;
   screenWakeLock = createScreenWakeLock(window, document, wakeLock);
   // Held whenever the game is visible until the scenes take over with stopWakeLock and

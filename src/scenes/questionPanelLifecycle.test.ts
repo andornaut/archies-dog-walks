@@ -1,9 +1,9 @@
 import { EventEmitter } from "node:events";
 
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import type { Scene } from "phaser";
 import { expect, it, vi } from "vitest";
 
-import { PHONE_EVENTS } from "../pwa/index.ts";
 import { nativeSceneAccepts, onBackPressed } from "./overlay.ts";
 import { followScene } from "./questionPanel.ts";
 
@@ -95,14 +95,14 @@ it("blocks page back until the scene's native panel admits input", () => {
     followScene(scene, panel);
     onBackPressed(scene, back);
     expect(nativeSceneAccepts(scene)).toBe(false);
-    page.dispatchEvent(new Event(PHONE_EVENTS.backPressed));
+    page.dispatchEvent(new Event(PAGE_BACK_EVENT));
     expect(back).not.toHaveBeenCalled();
     state.enabled = true;
     expect(nativeSceneAccepts(scene)).toBe(true);
-    page.dispatchEvent(new Event(PHONE_EVENTS.backPressed));
+    page.dispatchEvent(new Event(PAGE_BACK_EVENT));
     expect(back).toHaveBeenCalledOnce();
     events.emit("shutdown");
-    page.dispatchEvent(new Event(PHONE_EVENTS.backPressed));
+    page.dispatchEvent(new Event(PAGE_BACK_EVENT));
     expect(back).toHaveBeenCalledOnce();
   } finally {
     vi.unstubAllGlobals();

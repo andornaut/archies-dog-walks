@@ -6,6 +6,7 @@ import {
   STEP_SECONDS,
   type StepClock,
 } from "@andornaut/game-kit/runtime/clock/fixedStep";
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import { Scene } from "phaser";
 
 import { musicKey } from "../audio/index.ts";
@@ -390,7 +391,7 @@ export class RunScene extends Scene implements HudRun {
     onWindowEvent(this, "focus", onFocus);
     onWindowEvent(this, PHONE_EVENTS.appHidden, onHidden);
     onWindowEvent(this, PHONE_EVENTS.appVisible, onVisible);
-    onWindowEvent(this, PHONE_EVENTS.backPressed, onBack);
+    onWindowEvent(this, PAGE_BACK_EVENT, onBack);
     // The page frame turning (the device turned between portrait and landscape) moves the whole
     // game on the screen, so the walk pauses as when the page loses focus.
     this.events.once(

@@ -68,13 +68,9 @@ describe("setupPhoneApp", () => {
       phone.setupPhoneApp();
       expect(phone.exitShown()).toBe(exitOffered);
       expect(createPageBackNavigation).toHaveBeenCalledExactlyOnceWith(
-        { onBack: expect.any(Function), stateKey: "archiesDogWalksBackGuard" },
+        { stateKey: "archiesDogWalksBackGuard" },
         window,
       );
-      const dispatch = vi.spyOn(window, "dispatchEvent");
-      createPageBackNavigation.mock.calls[0]![0].onBack();
-      expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "back-pressed" }));
-      dispatch.mockRestore();
     },
   );
 });
