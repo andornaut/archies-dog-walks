@@ -8,6 +8,14 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
+import {
+  crop,
+  fill,
+  filledImage,
+  paste,
+  resizeNearest,
+  type Rgba,
+} from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 
@@ -29,16 +37,12 @@ import { ART_DIR, ART_MANIFEST, generateArtManifest, measureAnchor } from "./art
 import { encodePng, spriteSource } from "./atlas/index.ts";
 import {
   cloneImage,
-  crop,
   depthPreviewArgs,
   drawScaled,
   drawText,
-  fill,
-  paste,
   type PreviewArt,
   sweepDistances,
   sweepRow,
-  upscale,
 } from "./depthPreview.ts";
 import { nodeArtFiles } from "./files.ts";
 import { USAGE_EXIT_CODE } from "./usage.ts";
@@ -48,10 +52,10 @@ const SWEEP_COUNT = 12;
 const CELL = { height: 96, width: 112 };
 const LABEL_HEIGHT = 2 * (GLYPH_HEIGHT + 3) + 2;
 const SHEET_SCALE = 2;
-const BACKGROUND = [0x18, 0x14, 0x25, 0xff];
-const DOG_ROW = [0x26, 0x2b, 0x44, 0xff];
-const INK = [0xff, 0xff, 0xff, 0xff];
-const DIM = [0x8b, 0x9b, 0xb4, 0xff];
+const BACKGROUND: Rgba = [0x18, 0x14, 0x25, 0xff];
+const DOG_ROW: Rgba = [0x26, 0x2b, 0x44, 0xff];
+const INK: Rgba = [0xff, 0xff, 0xff, 0xff];
+const DIM: Rgba = [0x8b, 0x9b, 0xb4, 0xff];
 
 const USAGE = "npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]";
 
@@ -85,7 +89,7 @@ async function previewArt(artKey: string): Promise<PreviewArt | null> {
     return {
       feetY,
       height: frame.height,
-      image: crop(image, frame),
+      image: crop(frame, image),
       key: artKey,
       width: frame.width,
     };
@@ -138,8 +142,7 @@ function hexColour(hex: string): number {
 // under them the road, and over them the backdrop band, the road's junction and approach rows
 // over the band, and the card row.
 async function zoneLayers(zone: Zone): Promise<{ over: RgbaImage; under: RgbaImage }> {
-  const under = blankImage(SCREEN_CONFIG.width, viewHeight);
-  fill(DOG_ROW, { height: viewHeight, width: SCREEN_CONFIG.width, x: 0, y: 0 }, under);
+  const under = filledImage(DOG_ROW, SCREEN_CONFIG.width, viewHeight);
   const tile = images.get(roadTileKey(zone));
   const tileImage = tile === undefined ? null : await readImage(tile.png);
   const strip =
@@ -156,16 +159,17 @@ async function zoneLayers(zone: Zone): Promise<{ over: RgbaImage; under: RgbaIma
     height: rasterView.height,
     width: rasterView.width,
   };
-  paste(drawn, rasterView.x, rasterView.y - viewTop, under);
+  const at = { x: rasterView.x, y: rasterView.y - viewTop };
+  paste({ at, mask: "alpha" }, drawn, under);
 
   const over = blankImage(SCREEN_CONFIG.width, viewHeight);
   const band = images.get(backdropKey(zone));
   if (band !== undefined) {
-    paste(await readImage(band.png), backdrop.x, 0, over);
+    paste({ at: { x: backdrop.x, y: 0 }, mask: "alpha" }, await readImage(band.png), over);
   }
-  const approach = crop(drawn, { height: raster.approachRows, width: drawn.width, x: 0, y: 0 });
-  paste(approach, rasterView.x, rasterView.y - viewTop, over);
-  fill(DOG_ROW, { ...dogRow, y: dogRow.y - viewTop }, over);
+  const approach = crop({ height: raster.approachRows, width: drawn.width, x: 0, y: 0 }, drawn);
+  paste({ at, mask: "alpha" }, approach, over);
+  fill({ rect: { ...dogRow, y: dogRow.y - viewTop } }, DOG_ROW, over);
   return { over, under };
 }
 
@@ -177,8 +181,7 @@ const outDir = resolve(root, out);
 const sheetWidth = zones.length * CELL.width + (zones.length + 1) * 4;
 const headerHeight = GLYPH_HEIGHT + 6;
 const sheetHeight = headerHeight + rows.length * (CELL.height + LABEL_HEIGHT + 4) + 4;
-const sheet = blankImage(sheetWidth, sheetHeight);
-fill(BACKGROUND, { height: sheetHeight, width: sheetWidth, x: 0, y: 0 }, sheet);
+const sheet = filledImage(BACKGROUND, sheetWidth, sheetHeight);
 
 process.stdout.write(`${key}: steps ${arts.map((art) => art.key).join(", ")}\n`);
 process.stdout.write("distance  projected  art            scale  drawn   feet y\n");
@@ -204,20 +207,21 @@ await Promise.all(
         const view = cloneImage(under);
         const art = arts.find((candidate) => candidate.key === drawn.key) ?? itemAt(arts, 0);
         drawScaled(art.image, { ...rect, y: rect.y - viewTop }, view);
-        paste(over, 0, 0, view);
+        paste({ at: { x: 0, y: 0 }, mask: "alpha" }, over, view);
         if (zoneDir !== null) {
           await writeFile(
             join(zoneDir, `d${String(distance).padStart(4, "0")}.png`),
             encodePng(view),
           );
         }
-        const cell = crop(view, {
+        const cellRect = {
           ...CELL,
           x: Math.round(rect.x + rect.width / 2 - CELL.width / 2),
           y: rect.y + rect.height - viewTop + 12 - CELL.height,
-        });
+        };
+        const cell = crop(cellRect, view);
         const y = headerHeight + i * (CELL.height + LABEL_HEIGHT + 4);
-        paste(cell, x, y, sheet);
+        paste({ at: { x, y }, mask: "alpha" }, cell, sheet);
         const step = drawn.key === key ? "1X" : drawn.key.slice(key.length + 1);
         drawText(
           INK,
@@ -236,5 +240,6 @@ await Promise.all(
   }),
 );
 
-await writeFile(join(outDir, "contact-sheet.png"), encodePng(upscale(SHEET_SCALE, sheet)));
+const upscaled = resizeNearest(SHEET_SCALE * sheet.width, SHEET_SCALE * sheet.height, sheet);
+await writeFile(join(outDir, "contact-sheet.png"), encodePng(upscaled));
 process.stdout.write(`wrote ${outDir}\n`);

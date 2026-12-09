@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 
-import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { fill, type Rgba } from "@andornaut/art-kit/build/raster";
+import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
 import {
@@ -128,37 +129,9 @@ export function drawScaled(art: RgbaImage, rect: Rect, target: RgbaImage): void 
   }
 }
 
-// The rect of source, with anything outside it transparent.
-export function crop(source: RgbaImage, rect: Rect): RgbaImage {
-  const out = blankImage(rect.width, rect.height);
-  for (let y = 0; y < rect.height; y++) {
-    for (let x = 0; x < rect.width; x++) {
-      const sx = rect.x + x;
-      const sy = rect.y + y;
-      if (sx >= 0 && sy >= 0 && sx < source.width && sy < source.height) {
-        const from = (sy * source.width + sx) * 4;
-        out.data.set(source.data.subarray(from, from + 4), (y * rect.width + x) * 4);
-      }
-    }
-  }
-  return out;
-}
-
-export function fill(rgba: readonly number[], rect: Rect, target: RgbaImage): void {
-  for (let y = Math.max(0, rect.y); y < Math.min(target.height, rect.y + rect.height); y++) {
-    for (let x = Math.max(0, rect.x); x < Math.min(target.width, rect.x + rect.width); x++) {
-      target.data.set(rgba, (y * target.width + x) * 4);
-    }
-  }
-}
-
-export function paste(source: RgbaImage, x: number, y: number, target: RgbaImage): void {
-  drawScaled(source, { height: source.height, width: source.width, x, y }, target);
-}
-
 // Text in the game's 3x5 pixel font, in capitals, with its top-left at x, y.
 export function drawText(
-  rgba: readonly number[],
+  rgba: Rgba,
   text: string,
   at: { x: number; y: number },
   target: RgbaImage,
@@ -171,17 +144,10 @@ export function drawText(
         if (bit === "1") {
           const px = x + (i % glyph.width);
           const py = at.y + Math.floor(i / glyph.width);
-          fill(rgba, { height: 1, width: 1, x: px, y: py }, target);
+          fill({ rect: { height: 1, width: 1, x: px, y: py } }, rgba, target);
         }
       });
     }
     x += glyphAdvance(char);
   }
-}
-
-// The image scaled up factor times, each pixel a factor-square block.
-export function upscale(factor: number, image: RgbaImage): RgbaImage {
-  const out = blankImage(image.width * factor, image.height * factor);
-  drawScaled(image, { height: out.height, width: out.width, x: 0, y: 0 }, out);
-  return out;
 }
