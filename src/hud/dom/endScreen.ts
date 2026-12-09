@@ -2,6 +2,7 @@ import "./logbook.css";
 
 import { containsPoint, type Point, type Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { bindScroller } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
 
 import { textPart } from "../../home/dom/index.ts";
 import {
@@ -338,6 +339,7 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
   ];
   const viewport = doc.createElement("div");
   viewport.className = "adw-scroll-viewport adw-framed";
+  // The rows take a tab stop only while their layout overflows; Game Kit leaves a set tabindex.
   const scrolls = results.ownerRows.contentHeight > results.ownerRows.viewport.height;
   viewport.tabIndex = scrolls ? 0 : -1;
   viewport.setAttribute("role", "region");
@@ -353,6 +355,8 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
   ownerContent.className = "adw-framed";
   ownerContent.append(...ownerParts.map(({ element }) => element));
   viewport.append(ownerContent);
+  // Game Kit marks the rows while they overflow: the focus ring inside their edge.
+  const scroller = bindScroller({}, viewport);
   const ownerRows: DomPart = {
     controls: scrolls ? [viewport] : [],
     element: viewport,
@@ -366,6 +370,7 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
         width: `${gridX(scale, results.panel.x + results.panel.width)}px`,
       });
       ownerParts.forEach((part) => part.place(scale));
+      scroller.fit();
     },
     ready: Promise.all(ownerParts.map((part) => part.ready ?? Promise.resolve([]))).then((urls) =>
       urls.flat(),
@@ -478,6 +483,7 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     destroy: () => {
       accepts = () => false;
       underlay();
+      scroller.dispose();
       badges?.destroy();
       backToTitle.dispose();
       badgeControls.forEach((control) => control.dispose());

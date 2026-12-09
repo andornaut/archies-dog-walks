@@ -1,4 +1,5 @@
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { SCROLLS_ATTRIBUTE } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { gameData } from "../../data/index.ts";
@@ -294,6 +295,9 @@ it("scrolls all owner art, names and quotes together while results chrome and Ba
   await vi.waitFor(() => expect(frames).toHaveLength(1));
   frames.shift()?.();
   const viewport = nodes.find((node) => node.className.includes("adw-scroll-viewport"))!;
+  // The rows' measured overflow, which Game Kit's scroller mark reads again on a resize.
+  Object.assign(viewport, { clientHeight: 100, scrollHeight: 155 });
+  viewport.ownerDocument.defaultView.fire("resize");
   const content = viewport.children[0]!;
   const ownerNames = [gameData.dogs.kilo, gameData.dogs.penny, gameData.dogs.sequoia].map(
     (dog) => dog.owner.name,
@@ -312,6 +316,7 @@ it("scrolls all owner art, names and quotes together while results chrome and Ba
   );
   expect(spoken).not.toContain(view.results.names.map((line) => line.text).join(" "));
   expect((viewport as unknown as HTMLElement).tabIndex).toBe(0);
+  expect(viewport.hasAttribute(SCROLLS_ATTRIBUTE)).toBe(true);
   const list = view.results.texts.slice(0, 10);
   const inkBottom = Math.max(
     ...list.map((text) => text.capTop + MEASURE.bodyInk(text.lines[0]!).bottom),
