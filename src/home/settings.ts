@@ -10,7 +10,6 @@ import {
   type SliderArt,
   sliderLane,
   type SliderLayout,
-  sliderStepForKey,
 } from "@andornaut/game-kit/runtime/ui/slider";
 
 import {
@@ -69,21 +68,6 @@ export const SLIDER_ART: SliderArt = {
 
 export function volumePercent(steps: number): number {
   return Math.round((steps * 100) / VOLUME_STEPS);
-}
-
-// Archie's extra slider keys, A/D and H/L, as the kit slider's arrows: the step one moves a
-// focused slider to, or undefined for any other key. The kit slider takes the arrows, Home and
-// End itself.
-const EXTRA_SLIDER_KEYS: Readonly<Record<string, string>> = {
-  KeyA: "ArrowLeft",
-  KeyD: "ArrowRight",
-  KeyH: "ArrowLeft",
-  KeyL: "ArrowRight",
-};
-
-export function volumeStepForKey(code: string, steps: number): number | undefined {
-  const key = EXTRA_SLIDER_KEYS[code];
-  return key === undefined ? undefined : sliderStepForKey(VOLUME_STEPS, steps, key);
 }
 
 export function setVolumeSteps(key: VolumeKey, steps: number, settings: Settings): Settings {

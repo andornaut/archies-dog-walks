@@ -28,8 +28,6 @@ import {
   setVolumeSteps,
   type SwitchKey,
   type VolumeKey,
-  volumeStepForKey,
-  volumeSteps,
 } from "../home/index.ts";
 import { coverHelpUnderlay, type DomSettings } from "../hud/dom/index.ts";
 import {
@@ -137,8 +135,8 @@ export interface SettingsData extends OverlayData {
 // on Install beside Back opens the browser's install prompt or,
 // where the browser holds none, a modal card with that browser's own install steps over the page.
 // Up and Down move the keyboard's focus through the rows and footer; Enter or Space presses the
-// focused row, and on a slider the left and right keys, Home and End (the kit slider's) and A/D
-// and H/L set the volume.
+// focused row, and on a focused slider the kit slider's keys (left and right, A/D, H/L, Home and
+// End) set the volume.
 export class SettingsScene extends Scene {
   // The caller's safe region, where the install steps' card sits.
   private dim: Rect = SCREEN_LAYOUT.screen;
@@ -266,21 +264,6 @@ export class SettingsScene extends Scene {
       return;
     }
     const focusedRow = this.focus === null ? undefined : this.rows[this.focus.row];
-    if (focusedRow?.kind === "slider") {
-      const settings = currentSettings(this);
-      const current = volumeSteps(settings[focusedRow.key]);
-      const steps = volumeStepForKey(code, current);
-      if (steps !== undefined) {
-        if (settings.muted) {
-          this.refuseSlider(focusedRow.key);
-        }
-        if (!settings.muted && steps !== current) {
-          this.change(setVolumeSteps(focusedRow.key, steps, settings));
-          this.sample(focusedRow.key);
-        }
-        return;
-      }
-    }
     const direction = focusDirectionForKey(code);
     if (direction !== undefined) {
       const count = this.rows.length + (this.html?.footerControlCount() ?? 1);
@@ -382,10 +365,6 @@ export class SettingsScene extends Scene {
     }
   }
 
-  private rowIndex(key: Row["key"]): number {
-    return this.rows.findIndex((row) => row.key === key);
-  }
-
   private rowRect(index: number): Rect {
     return itemAt(this.layout.rows, index).rect;
   }
@@ -459,9 +438,5 @@ export class SettingsScene extends Scene {
 
   private render(): void {
     this.html?.update(this.view(), this.focus?.row ?? null);
-  }
-
-  private refuseSlider(key: VolumeKey): void {
-    this.html?.refuse(this.rowIndex(key), currentSettings(this).reducedMotion);
   }
 }

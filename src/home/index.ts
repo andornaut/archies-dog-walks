@@ -138,7 +138,6 @@ export {
   switchRowHeight,
   VOLUME_STEPS,
   type VolumeKey,
-  volumeStepForKey,
   volumeSteps,
 } from "./settings.ts";
 export {

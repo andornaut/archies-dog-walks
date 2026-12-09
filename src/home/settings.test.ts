@@ -45,7 +45,6 @@ import {
   settingsNoteFit,
   type SettingsRowShape,
   setVolumeSteps,
-  volumeStepForKey,
   volumeSteps,
 } from "./settings.ts";
 import { SETTINGS_ICON_INK } from "./settingsFieldFlow.ts";
@@ -62,19 +61,6 @@ describe("the volume slider", () => {
     expect(setVolumeSteps("musicVolume", 3, DEFAULT_SETTINGS).musicVolume).toBeCloseTo(0.15);
     expect(setVolumeSteps("sfxVolume", 24, DEFAULT_SETTINGS).sfxVolume).toBe(1);
     expect(volumeSteps(0.85)).toBe(17);
-  });
-
-  it.each([
-    ["steps down", ["KeyA", "KeyH"], 12, 11],
-    ["steps up", ["KeyD", "KeyL"], 12, 13],
-    ["stops at 0", ["KeyA"], 0, 0],
-    ["stops at the top", ["KeyD"], 20, 20],
-    ["leaves the kit's keys to the kit", ["ArrowLeft", "ArrowRight", "Home", "End"], 12, undefined],
-    ["ignores the key", ["ArrowUp", "Enter"], 12, undefined],
-  ] as const)("%s with Archie's extra keys", (_, codes, from, expected) => {
-    for (const code of codes) {
-      expect(volumeStepForKey(code, from), code).toBe(expected);
-    }
   });
 });
 
