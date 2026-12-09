@@ -30,8 +30,9 @@ export default gameViteConfig<typeof ConfigModules>({
   // game does not use and without the Canvas renderer (PHASER_BUILD in src/tools/phaserBuild.ts).
   // hashedIconsPlugin writes each icon under a content-hashed name in /assets/ and points the
   // built pages and /manifest.webmanifest there (HASHED_ICONS in src/tools/pwa/icons.ts).
-  // webManifestPlugin fills the manifest's description from the data, in dev and in the manifest
-  // hashedIconsPlugin writes, before precachePlugin reads it.
+  // webManifestPlugin writes menuText.settings.installDescription in place of the manifest's one
+  // "%INSTALL_DESCRIPTION%" string, in dev and in the manifest hashedIconsPlugin writes, before
+  // precachePlugin reads it.
   // precachePlugin writes /sw.js, the router that serves the installed game offline, the build
   // manifest and pointer, and the group archives a first install and an update download, reading
   // the map of hashed art atlasPlugin writes (src/tools/pwa/precachePlugin.ts).
@@ -54,7 +55,10 @@ export default gameViteConfig<typeof ConfigModules>({
       modules.publicFilesPlugin(),
       modules.phaserBuildPlugin(modules.PHASER_BUILD),
       modules.hashedIconsPlugin({ icons: modules.HASHED_ICONS }),
-      modules.webManifestPlugin(),
+      modules.webManifestPlugin({
+        token: '"%INSTALL_DESCRIPTION%"',
+        value: modules.gameData.menuText.settings.installDescription,
+      }),
       modules.precachePlugin({
         buildId: metadata.buildId,
         getArtFiles: atlas.api.artFiles,
