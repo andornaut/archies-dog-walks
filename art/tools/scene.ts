@@ -3,12 +3,13 @@
 // strips (roads.ts), the pack's hands and collars from pixel.ts's GAME and LAYOUT, and the exported
 // sprites and images in public/art/. Run from the repository root. It has no commands.
 //
-// Images are art-kit RgbaImages. A paste is masked by the pasted image's alpha, which must be 0 or
-// 255 at every pixel.
+// Images are art-kit RgbaImages. A paste blends by the pasted image's alpha, so an opaque pixel
+// replaces the one under it and a clear one leaves it.
 import { readFileSync } from "node:fs";
 
+import { rgb as hexRgb } from "@andornaut/art-kit/build/colour";
 import { decodePng } from "@andornaut/art-kit/build/png";
-import { crop, fill, filledImage, opaque } from "@andornaut/art-kit/build/raster";
+import { crop, fill, filledImage, opaque, paste } from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import {
@@ -27,15 +28,11 @@ import { chrome } from "./ui.ts";
 type Rgb = readonly [number, number, number];
 
 // Every house colour by name as RGB.
-const HEX: ReadonlyMap<string, Rgb> = new Map(Object.entries(K).map(([k, v]) => [k, parseHex(v)]));
-
-function parseHex(c: string): Rgb {
-  return [0, 2, 4].map((i) => Number.parseInt(c.slice(i, i + 2), 16)) as unknown as Rgb;
-}
+const HEX: ReadonlyMap<string, Rgb> = new Map(Object.entries(K).map(([k, v]) => [k, hexRgb(v)]));
 
 // A house colour name's or a hexadecimal colour's RGB.
 export function rgb(c: string): Rgb {
-  return HEX.get(c) ?? parseHex(c);
+  return HEX.get(c) ?? hexRgb(c);
 }
 
 // ---------- images ----------
@@ -53,28 +50,6 @@ function flipped(image: RgbaImage): RgbaImage {
     }
   }
   return out;
-}
-
-// Lay sprite on target with its top-left at (x, y), clipped to target, masked by its alpha: every
-// opaque pixel replaces the one under it and every clear one leaves it.
-function pasteMasked(target: RgbaImage, sprite: RgbaImage, x: number, y: number): void {
-  for (let sy = 0; sy < sprite.height; sy++) {
-    const ty = y + sy;
-    if (ty < 0 || ty >= target.height) {
-      continue;
-    }
-    for (let sx = 0; sx < sprite.width; sx++) {
-      const tx = x + sx;
-      const from = (sy * sprite.width + sx) * 4;
-      const alpha = sprite.data[from + 3]!;
-      if (alpha !== 0 && alpha !== 255) {
-        throw new RangeError("A masked paste needs an alpha of 0 or 255 at every pixel");
-      }
-      if (alpha && tx >= 0 && tx < target.width) {
-        target.data.set(sprite.data.subarray(from, from + 4), (ty * target.width + tx) * 4);
-      }
-    }
-  }
 }
 
 function readPng(path: string): RgbaImage {
@@ -100,7 +75,8 @@ export class Canvas {
   }
 
   paste(sprite: RgbaImage, x: number, y: number, flip = false): void {
-    pasteMasked(this.img, flip ? flipped(sprite) : sprite, Math.round(x), Math.round(y));
+    const at = { x: Math.round(x), y: Math.round(y) };
+    paste({ at, mask: "alpha" }, flip ? flipped(sprite) : sprite, this.img);
   }
 
   line(x0: number, y0: number, x1: number, y1: number, c: string): void {

@@ -41,7 +41,8 @@
 // this file instead. Shared tooling is in pixel.ts.
 import { mkdirSync, writeFileSync } from "node:fs";
 
-import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { filledImage, paste, resizeNearest, type Rgb } from "@andornaut/art-kit/build/raster";
+import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { burst, star4 } from "./fx.ts";
 import { HUD_EFFECT_IMAGES } from "./glyphs/hudEffects.ts";
@@ -1286,40 +1287,6 @@ export function image(draw: () => Grid): RgbaImage {
 
 // ---------- preview ----------
 
-type Rgb = readonly [number, number, number];
-
-// A w x h image filled opaque with colour.
-function filledImage(w: number, h: number, colour: Rgb): RgbaImage {
-  const image = blankImage(w, h);
-  for (let i = 0; i < image.data.length; i += 4) {
-    image.data.set([...colour, 255], i);
-  }
-  return image;
-}
-
-// Draw source onto target at (x, y), each pixel a scale x scale block, through source's alpha, which
-// must be 0 or 255 at every pixel: an opaque pixel replaces the block under it, a clear one leaves it.
-// The block must lie inside target.
-function stamp(target: RgbaImage, x: number, y: number, scale: number, source: RgbaImage): void {
-  for (let sy = 0; sy < source.height; sy++) {
-    for (let sx = 0; sx < source.width; sx++) {
-      const from = (sy * source.width + sx) * 4;
-      const alpha = source.data[from + 3]!;
-      if (alpha !== 0 && alpha !== 255) {
-        throw new RangeError("A masked paste needs an alpha of 0 or 255 at every pixel");
-      }
-      if (alpha) {
-        const px = source.data.subarray(from, from + 4);
-        for (let j = 0; j < scale; j++) {
-          for (let i = 0; i < scale; i++) {
-            target.data.set(px, ((y + sy * scale + j) * target.width + x + sx * scale + i) * 4);
-          }
-        }
-      }
-    }
-  }
-}
-
 // Every icon on the UI's paper, panel, wood and ink colours, then ui-difficulty's tags, scaled up.
 function preview(out: string, scale = PREVIEW_SCALE): void {
   const grounds: readonly Rgb[] = [
@@ -1331,22 +1298,23 @@ function preview(out: string, scale = PREVIEW_SCALE): void {
   ];
   const marks = [...sprites()].flatMap(([, tags]) => tags.flatMap(([, fs]) => fs.map(toImage)));
   const width = Math.max(20 * IMAGES.size, 60 * marks.length);
-  const sheet = filledImage(width * scale, (20 + 14) * grounds.length * scale, [62, 39, 49]);
+  const sheet = filledImage([62, 39, 49, 255], width * scale, (20 + 14) * grounds.length * scale);
   [...IMAGES.values()].forEach((draw, i) => {
     const im = image(draw);
     grounds.forEach((ground, j) => {
-      const tile = filledImage(im.width, im.height, ground);
-      stamp(tile, 0, 0, 1, im);
-      stamp(sheet, i * 20 * scale, j * 20 * scale, scale, tile);
+      const tile = filledImage([...ground, 255], im.width, im.height);
+      paste({ at: { x: 0, y: 0 }, mask: "alpha" }, im, tile);
+      const at = { x: i * 20 * scale, y: j * 20 * scale };
+      paste({ at }, resizeNearest(tile.width * scale, tile.height * scale, tile), sheet);
     });
   });
   // ui-difficulty, one row per ground
   marks.forEach((im, i) => {
     grounds.forEach((ground, j) => {
-      const tile = filledImage(im.width + 2, im.height + 2, ground);
-      stamp(tile, 1, 1, 1, im);
-      const y = 20 * grounds.length + j * 14;
-      stamp(sheet, i * 60 * scale, y * scale, scale, tile);
+      const tile = filledImage([...ground, 255], im.width + 2, im.height + 2);
+      paste({ at: { x: 1, y: 1 }, mask: "alpha" }, im, tile);
+      const at = { x: i * 60 * scale, y: (20 * grounds.length + j * 14) * scale };
+      paste({ at }, resizeNearest(tile.width * scale, tile.height * scale, tile), sheet);
     });
   });
   writeFileSync(out, savePng(sheet));

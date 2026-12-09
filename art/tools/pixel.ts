@@ -234,9 +234,7 @@ function pickerHeader(lightness: number, chroma: number, hue: number): string {
 
 // A picker header's linear sRGB scaled by factor, encoded with nearest-byte rounding.
 function pickerBody(factor: number, header: string): string {
-  const encoded = [0, 2, 4].map(
-    (start) => Number.parseInt(header.slice(start, start + 2), 16) / 255,
-  );
+  const encoded = rgb(header).map((channel) => channel / 255);
   const linear = encoded.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return pickerEncode(linear.map((channel) => factor * channel));
 }

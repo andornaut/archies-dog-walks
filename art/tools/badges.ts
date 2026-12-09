@@ -17,6 +17,7 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
+import { rgb } from "@andornaut/art-kit/build/colour";
 import { type Random, randomInt, randomStream } from "@andornaut/game-kit/runtime/random";
 
 import { fannyPack } from "./drops.ts";
@@ -60,12 +61,8 @@ const radians = (degrees: number): number => degrees * (Math.PI / 180);
 
 // Luma of a house colour name or hex, 0 to 255.
 function lum(c: string): number {
-  const hex = hexOf(c);
-  return (
-    0.299 * parseInt(hex.slice(0, 2), 16) +
-    0.587 * parseInt(hex.slice(2, 4), 16) +
-    0.114 * parseInt(hex.slice(4, 6), 16)
-  );
+  const [r, g, b] = rgb(hexOf(c));
+  return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
 // A muddy print: a pad under four toes, each toe apart from the others and the pad by a 1px gap, so
