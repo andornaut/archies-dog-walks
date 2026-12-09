@@ -3,6 +3,7 @@ import "./choiceCards.css";
 
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { type BitmapFont, fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import {
   type ButtonRefusal,
   type ButtonView,
@@ -607,11 +608,11 @@ export function showChoiceCards(
     ) {
       return;
     }
-    const current = small.findIndex(
+    const current = small.find(
       ({ option }) => option === doc.activeElement && option.matches(":focus-visible"),
     );
-    const step = direction === "up" || direction === "left" ? -1 : 1;
-    shown.focusControl(current === -1 ? 0 : (current + step + small.length) % small.length);
+    const step = direction === "up" || direction === "left" ? "previous" : "next";
+    shown.focusControl(small.indexOf(stepFocus(small, current, step)!));
   };
   if (input.picture) {
     shown.setInert(true);

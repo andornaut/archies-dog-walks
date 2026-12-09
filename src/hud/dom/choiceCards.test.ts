@@ -243,7 +243,7 @@ it("starts on the first displayed option, cycles focus, and leaves confirmation 
   key("ArrowLeft", false, editing);
   expect(doc.activeElement).toBe(dialog);
 
-  expect(key("ArrowLeft").stopPropagation).toHaveBeenCalledOnce();
+  expect(key("ArrowRight").stopPropagation).toHaveBeenCalledOnce();
   expect(doc.activeElement).toBe(options[0]);
   key("ArrowUp", true);
   const skip = options.at(-1)!;
