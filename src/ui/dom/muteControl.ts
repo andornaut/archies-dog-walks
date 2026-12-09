@@ -1,6 +1,7 @@
 import "./nativeTopSection.css";
 import "./muteControl.css";
 
+import { viewScale } from "@andornaut/game-kit/runtime/view/playView";
 import crashArt from "virtual:adw-crash-art";
 
 import { BUTTON_SIZE, SCREEN_CONFIG } from "../../data/index.ts";
@@ -125,10 +126,10 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
   doc.defaultView?.addEventListener("keydown", key);
   const stop = settings.onChange(show);
   const place = () => {
-    const scale = Math.min(
-      parent.clientWidth / SCREEN_CONFIG.width,
-      parent.clientHeight / SCREEN_CONFIG.height,
-    );
+    const scale = viewScale(SCREEN_CONFIG, {
+      height: parent.clientHeight,
+      width: parent.clientWidth,
+    });
     const x = (parent.clientWidth - SCREEN_CONFIG.width * scale) / 2;
     view.style.transform = `translateX(${x}px) scale(${scale})`;
   };

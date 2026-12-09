@@ -4,6 +4,7 @@ import {
   LOADING_FAILURE_TEXT,
   type LoadingAttemptState,
 } from "@andornaut/game-kit/runtime/load/loadingAttempts";
+import { viewScale } from "@andornaut/game-kit/runtime/view/playView";
 import { mountLoadingFailure } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
 import { createModalLayer } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
 
@@ -13,7 +14,7 @@ import { loadingFailurePresentation } from "./loadingFailureStyle.ts";
 
 // The game's fit before Phaser exists: CSS pixels per game pixel for the whole screen in view.
 function viewportUnit(view: Pick<Window, "innerHeight" | "innerWidth">): number {
-  return Math.min(view.innerWidth / SCREEN_CONFIG.width, view.innerHeight / SCREEN_CONFIG.height);
+  return viewScale(SCREEN_CONFIG, { height: view.innerHeight, width: view.innerWidth });
 }
 
 // A first install's Loading failed, before the game's modules, fonts or art load: the kit's
