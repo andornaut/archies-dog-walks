@@ -1,5 +1,6 @@
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { contentHash } from "@andornaut/game-kit/build/contentHash";
+import { hashedIconUrl } from "@andornaut/game-kit/build/hashedIcons";
 
 import {
   type ArtFileMap,
@@ -69,12 +70,9 @@ function gameArtPaths(manifest: AssetManifest, atlas: AtlasManifest): string[] {
 }
 
 // A file's name in the build output: its path under /art/, in HASHED_ART_DIR, with a dash and
-// the hash before its extension.
+// the hash before its extension, as the Kit names a hashed icon.
 export function hashedArtFileName(path: string, hash: string): string {
-  const dot = path.lastIndexOf(".");
-  const [stem, ext] =
-    dot > path.lastIndexOf("/") ? [path.slice(0, dot), path.slice(dot)] : [path, ""];
-  return `${HASHED_ART_DIR}/${stem}-${hash}${ext}`;
+  return hashedIconUrl(`${HASHED_ART_DIR}/`, path, hash).slice(1);
 }
 
 export interface HashedArtFile {
