@@ -1,3 +1,5 @@
+import { FNV_BASIS, fnv1a } from "@andornaut/game-kit/runtime/random";
+
 import { DOGS } from "../data/dogs.ts";
 import type { GearId, WalkerId } from "../data/ids.ts";
 import { DEFAULT_WALKER } from "../data/walkers.ts";
@@ -95,15 +97,6 @@ export function matrixCells(matrix: Matrix): MatrixCell[] {
   );
 }
 
-// FNV-1a over the text, as an unsigned 32-bit seed.
-function hashSeed(text: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-  }
-  return hash >>> 0;
-}
-
 function simPlayer(sight: BotSight, player: MatrixPlayer): SimPlayer {
   return { kind: "skill", sight, skill: SKILL_PRESETS[player.preset] };
 }
@@ -112,7 +105,7 @@ function simPlayer(sight: BotSight, player: MatrixPlayer): SimPlayer {
 // run number alone, so every policy, route policy, player, gear and walker meets the same first
 // zone plan and their rows differ by the choices and the play, not by the draw.
 function simulateCellRun(data: SimData, seed: number, cell: MatrixCell, run: number): RunResult {
-  return simulateRun(data, hashSeed(`${seed}:${cell.pack.dogs.join(",")}:${run}`), {
+  return simulateRun(data, fnv1a(FNV_BASIS, `${seed}:${cell.pack.dogs.join(",")}:${run}`), {
     gear: cell.gear,
     pack: cell.pack.dogs,
     player: simPlayer(cell.sight, cell.player),
@@ -135,7 +128,7 @@ export function simulateCell(
     data,
     cell,
     results,
-    results.map((_, run) => hashSeed(`${seed}:${cell.pack.dogs.join(",")}:${run}`)),
+    results.map((_, run) => fnv1a(FNV_BASIS, `${seed}:${cell.pack.dogs.join(",")}:${run}`)),
   );
 }
 
