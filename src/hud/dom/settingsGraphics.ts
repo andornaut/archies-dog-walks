@@ -5,7 +5,13 @@ import {
 } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
 
 import { MIN_PRESS, SCREEN_CONFIG } from "../../data/index.ts";
-import { type DomPart, type DomTextLine, placeBox, WEB_FONT_EM } from "../../ui/dom/index.ts";
+import {
+  bindGameAction,
+  type DomPart,
+  type DomTextLine,
+  placeBox,
+  WEB_FONT_EM,
+} from "../../ui/dom/index.ts";
 import {
   artPixel,
   deviceY,
@@ -46,16 +52,11 @@ export function settingsGraphics(
         const button = doc.createElement("button");
         button.type = "button";
         button.textContent = action.label;
-        const click = () => {
-          if (accepts()) {
-            action.activate();
-          }
-        };
-        button.addEventListener("click", click);
-        return {
-          dispose: () => button.removeEventListener("click", click),
-          element: button,
-        };
+        const dispose = bindGameAction(
+          { activate: () => action.activate(), available: accepts },
+          button,
+        );
+        return { dispose, element: button };
       },
       getContext: graphics.getContext,
     },
