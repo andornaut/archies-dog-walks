@@ -97,6 +97,14 @@ export const UI_STYLE = `
 .adw-dialog:focus-visible{outline:calc(var(--ui-focus-ring-1-width,2) * 1px) solid
   var(--ui-focus-ring-1-colour,Highlight);outline-offset:calc(var(--ui-focus-ring-1-width,2) * -1px)}
 @media (forced-colors:active){.adw-dialog:focus-visible{outline-color:Highlight}}
+/* CLEANUP (added 2026-12-09): remove once Game Kit draws the focus ring on a focusable scroll
+   region (Kit request: region focus ring). Until then the Help body and the end screen's owner
+   rows draw it here, inside their edge, Highlight in forced colours. */
+.adw-help-body:focus-visible,.adw-scroll-viewport:focus-visible{
+  outline:calc(var(--ui-focus-ring-1-width,2) * 1px) solid var(--ui-focus-ring-1-colour,Highlight);
+  outline-offset:calc(var(--ui-focus-ring-1-width,2) * -1px)}
+@media (forced-colors:active){
+  .adw-help-body:focus-visible,.adw-scroll-viewport:focus-visible{outline-color:Highlight}}
 .adw-dialog[hidden]{display:none}
 /* A display mirror's screen, sized to the canvas: what changes in it lays out, styles and paints
    inside it alone. */
