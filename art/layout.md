@@ -8,13 +8,13 @@ Each table's Source names the implementation or committed layout export that def
 
 Use logical game pixels for canvas layout and CSS pixels for native DOM surfaces. Rectangles are `(x,y,width,height)`, with right and bottom edges exclusive. Centre measured visible ink and actual card edges rather than font advance padding or badge overhang. Round final canvas placement to whole logical pixels.
 
-| Token          | Value                                             | Unit   | Scope                 | Source                                 |
-| -------------- | ------------------------------------------------- | ------ | --------------------- | -------------------------------------- |
-| screen.logical | 360×560                                           | px     | Canvas viewport       | [screen config](../src/data/screen.ts) |
-| screen.centre  | 180,280                                           | x,y px | Full logical viewport | Derived from `screen.logical`          |
-| screen.fit     | Fit, top aligned, horizontally centred, pixelated | scale  | Browser canvas        | [Phaser setup](../src/main.ts)         |
+| Token          | Value                                                                          | Unit   | Scope                 | Source                                 |
+| -------------- | ------------------------------------------------------------------------------ | ------ | --------------------- | -------------------------------------- |
+| screen.logical | 360×560                                                                        | px     | Canvas viewport       | [screen config](../src/data/screen.ts) |
+| screen.centre  | 180,280                                                                        | x,y px | Full logical viewport | Derived from `screen.logical`          |
+| screen.fit     | Full-screen canvas; game area at the safe top, horizontally centred, pixelated | scale  | Browser canvas        | [Phaser setup](../src/main.ts)         |
 
-Browser safe-area handling belongs to the [page shell](../src/main.css). A CSS/device pixel is not automatically one logical game pixel.
+The canvas fills the browser viewport, under a phone's notch and home bar included. The 360×560 game area takes Game Kit's play-view scale and sits at the top of the safe area, centred across, with ink (`#181425`) bands filling the canvas above and below it. Controls do not move for side safe-area insets: each keeps a pressable part outside them. On the reference phone held sideways the side insets are about 19 logical pixels each, and the cash well, Menu and the outer dog cards reach up to 19 pixels into them; nothing more is required. A new control at a side edge keeps most of its press area at least 19 logical pixels from that edge. A CSS/device pixel is not automatically one logical game pixel.
 
 ## Spacing tokens
 
