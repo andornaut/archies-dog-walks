@@ -1,3 +1,5 @@
+import { admitsShortcutEvent } from "@andornaut/game-kit/runtime/input/shortcutKeys";
+
 import { isConfirmKey } from "../../input/index.ts";
 import {
   followModalUnderlay,
@@ -63,12 +65,7 @@ export function createNativeHomeSession(
   );
   const key = (event: KeyboardEvent) => {
     if (
-      !event.defaultPrevented &&
-      !event.isComposing &&
-      event.keyCode !== 229 &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey &&
+      admitsShortcutEvent({}, event) &&
       isConfirmKey(event.code) &&
       [...(view?.controls.values() ?? [])].some((control) => control === doc.activeElement)
     ) {

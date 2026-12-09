@@ -69,7 +69,7 @@ it("yields owned, editing and composition keys and preserves native confirmation
     { defaultPrevented: true },
     { isComposing: true },
     { ctrlKey: true },
-    { target: { tagName: "TEXTAREA" } },
+    { target: doc.createElement("textarea") },
   ]) {
     key("KeyS", extra);
     expect(doc.activeElement).toBe(controls[0]);

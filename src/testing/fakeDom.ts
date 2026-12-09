@@ -55,6 +55,34 @@ export class FakeTarget {
   }
 }
 
+// The index of the parenthesis that closes the one at open.
+function closingParen(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    depth += text[i] === "(" ? 1 : text[i] === ")" ? -1 : 0;
+    if (depth === 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+// A selector list split at its top-level commas, each entry trimmed.
+function selectorList(selector: string): string[] {
+  const entries: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i];
+    depth += char === "(" || char === "[" ? 1 : char === ")" || char === "]" ? -1 : 0;
+    if (char === "," && depth === 0) {
+      entries.push(selector.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return [...entries, selector.slice(start).trim()];
+}
+
 // The few DOM members the menu uses.
 export class FakeElement extends FakeTarget {
   readonly attributes = new Map<string, string>();
@@ -200,29 +228,65 @@ export class FakeElement extends FakeTarget {
     return this.parent ?? null;
   }
 
+  // A selector list of compounds: *, a tag, classes, [name], [name="value"] (with an optional i
+  // flag) and :not() of a list. A combinator or any other pseudo-class matches nothing.
   matches(selector: string): boolean {
-    return selector.split(",").some((entry) => {
-      const part = entry.trim();
-      if (part === "button:not([disabled])") {
-        return this.tagName.toLowerCase() === "button" && !this.disabled;
+    return selectorList(selector).some((entry) => this.matchesCompound(entry));
+  }
+
+  private matchesCompound(part: string): boolean {
+    if (part === "button:not([disabled])") {
+      return this.tagName.toLowerCase() === "button" && !this.disabled;
+    }
+    if (part === "[tabindex]") {
+      return this.tabIndex >= 0;
+    }
+    if (part === ":disabled") {
+      return this.disabled || this.attributes.has("disabled");
+    }
+    if (part === "[inert]") {
+      return this.inert || this.attributes.has("inert");
+    }
+    if (part === "[hidden]") {
+      return this.hidden || this.attributes.has("hidden");
+    }
+    const tag = /^(?:\*|[a-z][a-z0-9-]*)/i.exec(part)?.[0] ?? "";
+    if (tag !== "" && tag !== "*" && tag.toLowerCase() !== this.tagName.toLowerCase()) {
+      return false;
+    }
+    let rest = part.slice(tag.length);
+    if (rest === "") {
+      return tag !== "";
+    }
+    while (rest !== "") {
+      const name = /^\.([\w-]+)/.exec(rest);
+      const attribute = /^\[([\w-]+)(?:="([^"]*)"(\s+i)?)?\]/.exec(rest);
+      if (name !== null) {
+        if (!this.classList.contains(name[1]!)) {
+          return false;
+        }
+        rest = rest.slice(name[0].length);
+      } else if (attribute !== null) {
+        const [, key, value, insensitive] = attribute;
+        const actual =
+          this.attributes.get(key!) ?? (key === "type" && this.type !== "" ? this.type : null);
+        const same = (a: string, b: string) =>
+          insensitive === undefined ? a === b : a.toLowerCase() === b.toLowerCase();
+        if (actual === null || (value !== undefined && !same(actual, value))) {
+          return false;
+        }
+        rest = rest.slice(attribute[0].length);
+      } else if (rest.startsWith(":not(")) {
+        const end = closingParen(rest, ":not(".length - 1);
+        if (end < 0 || this.matches(rest.slice(":not(".length, end))) {
+          return false;
+        }
+        rest = rest.slice(end + 1);
+      } else {
+        return false;
       }
-      if (part === "[tabindex]") {
-        return this.tabIndex >= 0;
-      }
-      if (part === ":disabled") {
-        return this.disabled || this.attributes.has("disabled");
-      }
-      if (part === "[inert]") {
-        return this.inert || this.attributes.has("inert");
-      }
-      if (part === "[hidden]") {
-        return this.hidden || this.attributes.has("hidden");
-      }
-      if (part.startsWith(".")) {
-        return this.classList.contains(part.slice(1));
-      }
-      return part === this.tagName.toLowerCase();
-    });
+    }
+    return true;
   }
 
   closest(selector: string): FakeElement | null {

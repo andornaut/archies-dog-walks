@@ -1,3 +1,10 @@
+import {
+  admitsShortcutKey,
+  type ShortcutEvent,
+  type ShortcutTargetEvent,
+  type ShortcutTargetRule,
+} from "@andornaut/game-kit/runtime/input/shortcutKeys";
+
 import type { LaneDirection } from "../layout/index.ts";
 import type { GestureAction } from "./gestures.ts";
 
@@ -94,77 +101,49 @@ export function menuKeyActs(repeat: boolean, code: string): boolean {
   return !repeat || focusDirectionForKey(code) !== undefined;
 }
 
-// Scene routes yield to an earlier owner, composition, shortcuts and native editing controls.
-// Button confirmation belongs to the native control; its directions can still move UI focus.
-type SceneKeyEvent = {
-  readonly code: string;
-  readonly defaultPrevented?: boolean;
-  readonly isComposing?: boolean;
-  readonly keyCode?: number;
-  readonly altKey?: boolean;
-  readonly ctrlKey?: boolean;
-  readonly metaKey?: boolean;
-  readonly shiftKey?: boolean;
-  readonly target?: unknown;
-};
+// Scene routes yield to an earlier owner, composition, shortcuts and native editing controls:
+// editable content, text fields, selects and a slider's own adjustment keys. Button
+// confirmation belongs to the native control; its directions can still move UI focus.
+const SLIDER_KEYS: ReadonlySet<string> = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "End",
+  "Home",
+  "PageDown",
+  "PageUp",
+]);
+const confirms = (event: ShortcutTargetEvent) => isConfirmKey(event.code ?? "");
+
+const NATIVE_CONTROL_RULES: readonly ShortcutTargetRule[] = [
+  { selector: '[contenteditable]:not([contenteditable="false"])' },
+  { selector: "textarea, select", self: true },
+  {
+    keys: (event) => SLIDER_KEYS.has(event.code ?? ""),
+    selector: 'input[type="range" i], [role="slider"]',
+    self: true,
+  },
+  // Every field but a button-like input or a slider takes typed keys.
+  {
+    selector:
+      'input:not([type="button" i], [type="checkbox" i], [type="radio" i], [type="reset" i], ' +
+      '[type="submit" i], [type="range" i], [role="slider"])',
+    self: true,
+  },
+];
+
+const SCENE_RULES: readonly ShortcutTargetRule[] = [
+  ...NATIVE_CONTROL_RULES,
+  { keys: confirms, selector: "button" },
+  { keys: confirms, selector: 'input:not([type="range" i], [role="slider"])', self: true },
+];
+
+type SceneKeyEvent = ShortcutEvent & ShortcutTargetEvent;
 
 export function sceneKeyAllowed(event: SceneKeyEvent): boolean {
-  return keyAllowed(false, event);
+  return admitsShortcutKey({ rules: SCENE_RULES }, event);
 }
 
+// The same, but a native button's own confirmation passes, for a route that follows it.
 export function nativeButtonKeyAllowed(event: SceneKeyEvent): boolean {
-  return keyAllowed(true, event);
-}
-
-function keyAllowed(allowNativeConfirm: boolean, event: SceneKeyEvent): boolean {
-  if (
-    event.defaultPrevented ||
-    event.isComposing ||
-    event.keyCode === 229 ||
-    event.altKey ||
-    event.ctrlKey ||
-    event.metaKey
-  ) {
-    return false;
-  }
-  const target = event.target as
-    | {
-        readonly tagName?: string;
-        readonly type?: string;
-        readonly isContentEditable?: boolean;
-        closest?(selector: string): unknown;
-        getAttribute?(name: string): string | null;
-      }
-    | null
-    | undefined;
-  if (
-    target?.isContentEditable ||
-    target?.closest?.('[contenteditable]:not([contenteditable="false"])')
-  ) {
-    return false;
-  }
-  const tag = target?.tagName?.toUpperCase();
-  if (tag === "TEXTAREA" || tag === "SELECT") {
-    return false;
-  }
-  const slider =
-    (tag === "INPUT" && target?.type === "range") || target?.getAttribute?.("role") === "slider";
-  if (
-    slider &&
-    ["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(event.code)
-  ) {
-    return false;
-  }
-  if (
-    tag === "INPUT" &&
-    !slider &&
-    !["button", "checkbox", "radio", "reset", "submit"].includes(target?.type ?? "text")
-  ) {
-    return false;
-  }
-  return !(
-    !allowNativeConfirm &&
-    isConfirmKey(event.code) &&
-    (tag === "BUTTON" || target?.closest?.("button") || (tag === "INPUT" && !slider))
-  );
+  return admitsShortcutKey({ rules: NATIVE_CONTROL_RULES }, event);
 }

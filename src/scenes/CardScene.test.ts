@@ -10,6 +10,7 @@ import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { cardRowIn } from "../presentation/cardLayout.ts";
 import { MAX_CARD_OPTIONS } from "../rules/choices.ts";
 import { read } from "../rules/units.ts";
+import { FakeDocument } from "../testing/fakeDom.ts";
 import { gameFont } from "../testing/fontInk.ts";
 import { CardScene } from "./CardScene.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
@@ -94,7 +95,11 @@ it("requires painted admission, rejects repeat keys, and accepts one choice per 
   expect(input.accepts()).toBe(false);
   vi.mocked(nativeSceneAccepts).mockReturnValue(true);
   keyboard.emit("keydown", { code: "Digit1", repeat: true });
-  keyboard.emit("keydown", { code: "Digit1", repeat: false, target: { tagName: "INPUT" } });
+  keyboard.emit("keydown", {
+    code: "Digit1",
+    repeat: false,
+    target: new FakeDocument().createElement("input"),
+  });
   expect(choose).not.toHaveBeenCalled();
   expect(input.accepts()).toBe(true);
   keyboard.emit("keydown", { code: "Digit1", repeat: false });

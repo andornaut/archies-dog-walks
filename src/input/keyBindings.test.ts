@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { FakeDocument } from "../testing/fakeDom.ts";
 import type { GestureAction } from "./gestures.ts";
 import {
   cardNumberForKey,
@@ -12,6 +13,7 @@ import {
   isPauseKey,
   laneDirectionForKey,
   menuKeyActs,
+  nativeButtonKeyAllowed,
   sceneKeyAllowed,
   walkKeyAction,
 } from "./keyBindings.ts";
@@ -154,38 +156,61 @@ describe("UI direction aliases and event ownership", () => {
       expect(sceneKeyAllowed({ code, shiftKey: true })).toBe(true);
     }
   });
-  it("yields to claimed, composition, shortcut and editing events", () => {
-    for (const event of [
-      { defaultPrevented: true },
-      { isComposing: true },
-      { keyCode: 229 },
-      { altKey: true },
-      { ctrlKey: true },
-      { metaKey: true },
-      { target: { tagName: "TEXTAREA" } },
-      { target: { tagName: "SELECT" } },
-      { target: { tagName: "INPUT", type: "text" } },
-      { target: { isContentEditable: true } },
-      { target: { closest: () => ({}) } },
-    ]) {
-      expect(sceneKeyAllowed({ code: "KeyW", ...event })).toBe(false);
-    }
+  it.each([
+    { defaultPrevented: true },
+    { isComposing: true },
+    { keyCode: 229 },
+    { altKey: true },
+    { ctrlKey: true },
+    { metaKey: true },
+  ])("yields to a claimed, composing or shortcut event: %o", (event) => {
+    expect(sceneKeyAllowed({ code: "KeyW", ...event })).toBe(false);
+    expect(nativeButtonKeyAllowed({ code: "KeyW", ...event })).toBe(false);
   });
-  it("leaves native button confirms and slider adjustment to their controls", () => {
-    const button = { tagName: "BUTTON" };
-    for (const code of ["Enter", "Space", "NumpadEnter"]) {
-      expect(sceneKeyAllowed({ code, target: button })).toBe(false);
-    }
-    expect(sceneKeyAllowed({ code: "ArrowDown", target: button })).toBe(true);
-    const slider = { getAttribute: () => "slider", tagName: "DIV" };
-    for (const code of ["ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]) {
-      expect(sceneKeyAllowed({ code, target: slider })).toBe(false);
-    }
-    for (const code of ["ArrowUp", "ArrowDown", "KeyW", "KeyS", "KeyA", "KeyD"]) {
-      expect(sceneKeyAllowed({ code, target: slider })).toBe(true);
-    }
-    expect(sceneKeyAllowed({ code: "Escape", target: button })).toBe(true);
+});
+
+// Each target: whether a scene route, then a route after a native button's own confirmation, may
+// take the listed keys.
+describe.each([
+  ["a textarea", "textarea", {}, ["KeyW", "Enter"], false, false],
+  ["a select", "select", {}, ["KeyW", "ArrowDown"], false, false],
+  ["a text field", "input", { type: "text" }, ["KeyW", "Space"], false, false],
+  ["an untyped field", "input", {}, ["KeyW"], false, false],
+  ["editable content", "div", { contenteditable: "" }, ["KeyW"], false, false],
+  ["content editing turned off", "div", { contenteditable: "false" }, ["KeyW"], true, true],
+  ["a checkbox", "input", { type: "checkbox" }, ["KeyW", "ArrowDown"], true, true],
+  ["a checkbox", "input", { type: "checkbox" }, ["Enter", "Space"], false, true],
+  ["a button", "button", {}, ["Enter", "NumpadEnter", "Space"], false, true],
+  ["a button", "button", {}, ["ArrowDown", "Escape"], true, true],
+  ["a slider", "div", { role: "slider" }, ["ArrowLeft", "End", "Home", "PageDown"], false, false],
+  ["a slider", "div", { role: "slider" }, ["ArrowUp", "KeyW", "KeyA"], true, true],
+  ["a range input", "input", { type: "range" }, ["ArrowRight", "PageUp"], false, false],
+  ["a range input", "input", { type: "range" }, ["ArrowDown", "Enter"], true, true],
+] as const)("on %s (%s %o)", (_name, tag, attributes, codes, scene, native) => {
+  const doc = new FakeDocument();
+  const target = doc.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    target.setAttribute(name, value);
+  }
+  it.each(codes)("admits %s to a scene and a native route as listed", (code) => {
+    expect(sceneKeyAllowed({ code, target })).toBe(scene);
+    expect(nativeButtonKeyAllowed({ code, target })).toBe(native);
   });
+});
+
+it.each([
+  ["a button", "button", {}, "Space", false],
+  ["editable content", "div", { contenteditable: "true" }, "KeyW", false],
+  ["a slider", "div", { role: "slider" }, "ArrowLeft", true],
+] as const)("reads a key inside %s by its ancestors", (_name, tag, attributes, code, admitted) => {
+  const doc = new FakeDocument();
+  const parent = doc.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    parent.setAttribute(name, value);
+  }
+  const target = doc.createElement("span");
+  parent.append(target);
+  expect(sceneKeyAllowed({ code, target })).toBe(admitted);
 });
 
 it("keeps foreground aliases distinct from native confirmation", () => {

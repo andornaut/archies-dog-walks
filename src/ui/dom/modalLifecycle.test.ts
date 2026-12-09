@@ -472,8 +472,8 @@ describe("a modal view's host", () => {
       { isComposing: true },
       { keyCode: 229 },
       { ctrlKey: true },
-      { target: { tagName: "TEXTAREA" } },
-      { code: "Enter", target: { tagName: "BUTTON" } },
+      { target: doc.createElement("textarea") },
+      { code: "Enter", target: doc.createElement("button") },
     ]) {
       scope.fire("keydown", Object.assign(key("Enter"), extra));
     }

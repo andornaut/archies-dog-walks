@@ -5,6 +5,7 @@ import { NOTHING_PAUSED, type RunPause } from "../../hud/index.ts";
 import { bindPressAdmission } from "../../input/phaser/index.ts";
 import { createPressAdmission } from "../../pressAdmission.ts";
 import type { Walk } from "../../runner/index.ts";
+import { FakeDocument } from "../../testing/fakeDom.ts";
 import { HudScene } from "../HudScene.ts";
 import { trackNativeSceneInput } from "../overlay.ts";
 import { SCENE_KEYS } from "../sceneKeys.ts";
@@ -64,13 +65,16 @@ it("accepts each horizontal lane binding once and yields to vertical keys, overl
     expect(down.defaultPrevented, code).toBe(true);
   }
 
+  const doc = new FakeDocument();
+  const range = doc.createElement("input");
+  range.type = "range";
   for (const down of [
     ...["KeyW", "KeyK", "ArrowUp", "KeyS", "KeyJ", "ArrowDown"].map((code) => key(code)),
     key("KeyA", { defaultPrevented: true }),
     key("KeyA", { isComposing: true }),
     key("KeyA", { metaKey: true }),
-    key("ArrowLeft", { target: { tagName: "INPUT", type: "range" } as unknown as EventTarget }),
-    key("KeyA", { target: { tagName: "TEXTAREA" } as unknown as EventTarget }),
+    key("ArrowLeft", { target: range as unknown as EventTarget }),
+    key("KeyA", { target: doc.createElement("textarea") as unknown as EventTarget }),
   ]) {
     route.onKey(down);
   }
