@@ -1,5 +1,6 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { guardSceneInput } from "@andornaut/game-kit/runtime/input/phaser/guardSceneInput";
+import { onceBeforeRender } from "@andornaut/game-kit/runtime/view/phaser/modalShade";
 import { type GameObjects, Scene } from "phaser";
 
 import { firstTag, playTag } from "../assets/phaser/index.ts";
@@ -52,7 +53,6 @@ import {
   htmlPanelInput,
   htmlPanelPlace,
 } from "./questionPanel.ts";
-import { onceBeforeRender } from "./rampDim.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 import { soundboardOf } from "./soundboard.ts";
 import { listenTargetPress, sameByValue, type TargetPressListener } from "./targetPress.ts";

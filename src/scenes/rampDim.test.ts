@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { ownDeviceFit } from "../ui/worldFit.ts";
-import { addModalShade, addRampDim } from "./rampDim.ts";
+import { addRampDim } from "./rampDim.ts";
 
 vi.mock("phaser", () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
@@ -94,8 +94,6 @@ function fixture() {
     },
   };
 }
-const area = { height: 442, width: 360, x: 0, y: 40 };
-
 describe("neutral canvas underlay", () => {
   it("shades the whole game frame with one black fill at existing strength", () => {
     const f = fixture(),
@@ -113,89 +111,6 @@ describe("neutral canvas underlay", () => {
     expect(drawn).toHaveBeenCalledOnce();
     f.scene.game.events.emit("prerender");
     expect(drawn).toHaveBeenCalledOnce();
-  });
-
-  it("shades overlap once while retaining nonoverlapping regions and restoring after disposal", () => {
-    const f = fixture();
-    addModalShade(f.scene, area);
-    const nested = { height: 100, width: 100, x: 30, y: 80 };
-    const overlay = fixture();
-    Object.assign(overlay.scene, { game: f.scene.game });
-    f.scene.game.scene.scenes.push(overlay.scene);
-    addModalShade(overlay.scene, nested);
-    const lower = f.graphics[0]!,
-      upper = overlay.graphics[0]!;
-    const pixels = (parts: Graphic["fills"]) =>
-      parts.reduce((sum, part) => sum + part.width * part.height, 0);
-    expect(pixels(lower.fills) + pixels(upper.fills)).toBe(area.width * area.height);
-    for (const part of lower.fills) {
-      expect(
-        part.x + part.width <= nested.x ||
-          nested.x + nested.width <= part.x ||
-          part.y + part.height <= nested.y ||
-          nested.y + nested.height <= part.y,
-      ).toBe(true);
-    }
-    expect(upper.fills).toEqual([nested]);
-    upper.destroy();
-    expect(lower.fills).toEqual([area]);
-    f.scene.events.emit("shutdown");
-    expect(lower.fills).toEqual([]);
-    expect(f.scene.game.events.listenerCount("prerender")).toBe(0);
-  });
-
-  it("restores lower coverage while a front graphic is hidden and removes both on shutdown", () => {
-    const lower = fixture(),
-      upper = fixture();
-    Object.assign(upper.scene, { game: lower.scene.game });
-    lower.scene.game.scene.scenes.push(upper.scene);
-    addModalShade(lower.scene, area);
-    addModalShade(upper.scene, area);
-    expect(lower.graphics[0]!.fills).toEqual([]);
-    upper.graphics[0]!.visible = false;
-    lower.scene.game.events.emit("prerender");
-    expect(lower.graphics[0]!.fills).toEqual([area]);
-    expect(upper.graphics[0]!.fills).toEqual([]);
-    upper.graphics[0]!.visible = true;
-    lower.scene.game.events.emit("prerender");
-    expect(lower.graphics[0]!.fills).toEqual([]);
-    expect(upper.graphics[0]!.fills).toEqual([area]);
-    upper.scene.events.emit("shutdown");
-    expect(lower.graphics[0]!.fills).toEqual([area]);
-    lower.scene.events.emit("shutdown");
-    expect(lower.scene.game.events.listenerCount("prerender")).toBe(0);
-  });
-
-  it("keeps the front modal's shade priority when the retained scene redraws later", () => {
-    const base = fixture(),
-      modal = fixture();
-    Object.assign(modal.scene, { game: base.scene.game });
-    base.scene.game.scene.scenes.push(modal.scene);
-    const nested = { height: 100, width: 100, x: 30, y: 80 };
-    addModalShade(modal.scene, nested);
-    addModalShade(base.scene, area);
-    expect(modal.graphics[0]!.fills).toEqual([nested]);
-    expect(
-      base.graphics[0]!.fills.some(
-        (part) =>
-          part.x < nested.x + nested.width &&
-          nested.x < part.x + part.width &&
-          part.y < nested.y + nested.height &&
-          nested.y < part.y + part.height,
-      ),
-    ).toBe(false);
-  });
-
-  it("follows scene visibility", () => {
-    const f = fixture();
-    addModalShade(f.scene, area);
-    expect(f.graphics[0]!.fills).toEqual([{ height: 442, width: 360, x: 0, y: 40 }]);
-    f.shown(false);
-    f.scene.game.events.emit("prerender");
-    expect(f.graphics[0]!.fills).toEqual([]);
-    f.shown(true);
-    f.scene.game.events.emit("prerender");
-    expect(f.graphics[0]!.fills).toEqual([area]);
   });
 
   it("fits initial and repeated modal cameras before placing the logical shade", () => {
