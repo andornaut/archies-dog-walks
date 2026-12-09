@@ -50,7 +50,7 @@ export function refusalPlaying(element: HTMLElement): boolean {
   return refusing.has(element);
 }
 
-// Plays the refusal cue on element for REFUSE's flashes: shaken (element unless given) shake, or
+// Plays the refusal cue on element for REFUSE's steps: shaken (element unless given) shake, or
 // hold still under reduced motion, while element shows the red phases. A refusal under way plays
 // on.
 export function refuse(
@@ -63,16 +63,16 @@ export function refuse(
   }
   refusing.add(element);
   const view = element.ownerDocument.defaultView;
-  const { flashMs, flashes } = REFUSE;
+  const { stepMs, steps } = REFUSE;
   const cue = reducedMotion ? STILL : MOVING;
   for (const part of shaken) {
     part.classList.add(cue);
   }
-  // At each flash's start the face takes that flash's colour; after the last it ends.
-  for (let flash = 0; flash <= flashes; flash += 1) {
+  // At each step's start the face takes that step's colour; after the last it ends.
+  for (let step = 0; step <= steps; step += 1) {
     const show = () => {
-      if (flash < flashes) {
-        element.toggleAttribute(REFUSAL_RED, refusalRed(reducedMotion, flash * flashMs));
+      if (step < steps) {
+        element.toggleAttribute(REFUSAL_RED, refusalRed(reducedMotion, step * stepMs));
         return;
       }
       element.removeAttribute(REFUSAL_RED);
@@ -81,10 +81,10 @@ export function refuse(
       }
       refusing.delete(element);
     };
-    if (flash === 0) {
+    if (step === 0) {
       show();
     } else {
-      view?.setTimeout(show, flash * flashMs);
+      view?.setTimeout(show, step * stepMs);
     }
   }
 }

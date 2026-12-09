@@ -313,7 +313,7 @@ it("keeps a refused option focusable and silent, and refuses its keys one card a
   options[1]!.fire("click", { detail: 0 });
   shown.refuse(1);
   expect(groups[1]!.hasAttribute(REFUSAL_RED)).toBe(false);
-  vi.advanceTimersByTime(REFUSE.flashMs * REFUSE.flashes);
+  vi.advanceTimersByTime(REFUSE.stepMs * REFUSE.steps);
   expect(groups[0]!.hasAttribute(REFUSAL_RED)).toBe(false);
   expect(groups[0]!.classList.contains("adw-refusing-still")).toBe(false);
   shown.refuse(0);

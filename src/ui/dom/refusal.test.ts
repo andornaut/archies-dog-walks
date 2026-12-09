@@ -4,17 +4,17 @@ import { FakeDocument } from "../../testing/fakeDom.ts";
 import { refusalRed, REFUSE } from "../refuse.ts";
 import { REFUSAL_RED, refuse } from "./refusal.ts";
 
-const { flashMs, flashes } = REFUSE;
-const total = flashMs * flashes;
+const { stepMs, steps } = REFUSE;
+const total = stepMs * steps;
 
 // A moment of a refusal: the cue class the control holds then, and whether its face is red then,
 // as a scene-clocked control's is (refusalRed).
 it.each([
-  { at: 0, red: false, reducedMotion: false, refusing: "adw-refusing" },
-  { at: flashMs - 1, red: false, reducedMotion: false, refusing: "adw-refusing" },
-  { at: flashMs, red: true, reducedMotion: false, refusing: "adw-refusing" },
-  { at: 2 * flashMs, red: false, reducedMotion: false, refusing: "adw-refusing" },
-  { at: 3 * flashMs, red: true, reducedMotion: false, refusing: "adw-refusing" },
+  { at: 0, red: true, reducedMotion: false, refusing: "adw-refusing" },
+  { at: stepMs - 1, red: true, reducedMotion: false, refusing: "adw-refusing" },
+  { at: stepMs, red: false, reducedMotion: false, refusing: "adw-refusing" },
+  { at: 2 * stepMs, red: true, reducedMotion: false, refusing: "adw-refusing" },
+  { at: 3 * stepMs, red: false, reducedMotion: false, refusing: "adw-refusing" },
   { at: total, red: false, reducedMotion: false, refusing: undefined },
   { at: 0, red: true, reducedMotion: true, refusing: "adw-refusing-still" },
   { at: total - 1, red: true, reducedMotion: true, refusing: "adw-refusing-still" },
@@ -34,7 +34,7 @@ it.each([
     // A refusal under way plays on, whatever the second one asks.
     refuse(!reducedMotion, element, [label]);
     expect(timers.map(({ delay }) => delay)).toEqual(
-      Array.from({ length: flashes }, (_, i) => (i + 1) * flashMs),
+      Array.from({ length: steps }, (_, i) => (i + 1) * stepMs),
     );
     timers.filter(({ delay }) => delay <= at).forEach(({ callback }) => callback());
     const held = ["adw-refusing", "adw-refusing-still"].filter((name) =>

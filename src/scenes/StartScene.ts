@@ -752,7 +752,7 @@ export class StartScene extends Scene {
   }
   private emphasiseRefusal(id: string): void {
     const started = this.refusals.get(id);
-    if (started === undefined || this.time.now - started >= REFUSE.flashMs * REFUSE.flashes) {
+    if (started === undefined || this.time.now - started >= REFUSE.stepMs * REFUSE.steps) {
       this.refusals.set(id, this.time.now);
     }
   }

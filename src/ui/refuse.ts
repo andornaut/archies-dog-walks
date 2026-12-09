@@ -1,6 +1,15 @@
-// A refused control's labels flash red flashes times flashMs apart, and the control shakes
-// shake pixels right and back four times, shakeMs each way.
-export const REFUSE = { flashMs: 80, flashes: 4, shake: 3, shakeMs: 40 } as const;
+import { type RefusalCue, refusalPose } from "@andornaut/game-kit/runtime/ui/refusal";
+
+// A refused control's refusal cue: its labels red on alternate steps of stepMs, from the first,
+// for steps steps, and the control shaken shake pixels right and back (yoyo), shakeMs each way,
+// for as long.
+export const REFUSE = {
+  shake: 3,
+  shakeMs: 40,
+  shakeShape: "yoyo",
+  stepMs: 80,
+  steps: 4,
+} as const satisfies RefusalCue;
 
 // The whole pixels a refused control sits right of its place through one shake right and back,
 // a linear move drawn at whole pixels (rounded): each step's start, as a fraction of the shake
@@ -19,32 +28,18 @@ export function refuseShakeSteps(): { at: number; offset: number }[] {
 }
 
 // How many times a refused control shakes right and back: as long as its labels flash.
-export const REFUSE_SHAKES = (REFUSE.flashMs * REFUSE.flashes) / (2 * REFUSE.shakeMs);
+export const REFUSE_SHAKES = (REFUSE.stepMs * REFUSE.steps) / (2 * REFUSE.shakeMs);
 
-// Whether a refused control's labels are red elapsedMs into its refusal: on its odd flashes, or
-// throughout under reduced motion, as the scene-clocked controls and the DOM cue (refusal.ts) paint
-// them.
+// Whether a refused control's labels are red elapsedMs into its refusal (Game Kit refusalPose):
+// on its even steps, or throughout under reduced motion, as the scene-clocked controls and the
+// DOM cue (refusal.ts) paint them.
 export function refusalRed(reducedMotion: boolean, elapsedMs: number): boolean {
-  const { flashMs, flashes } = REFUSE;
-  return (
-    elapsedMs >= 0 &&
-    elapsedMs < flashMs * flashes &&
-    (reducedMotion || Math.floor(elapsedMs / flashMs) % 2 === 1)
-  );
+  return refusalPose(REFUSE, reducedMotion, elapsedMs)?.tinted ?? false;
 }
 
 // The whole pixels a refused control sits right of its place elapsedMs into its refusal, on the
-// presenting scene's clock: the step shake (refuseShakeSteps) REFUSE_SHAKES times, or none under
-// reduced motion.
+// presenting scene's clock: the cue's shake (Game Kit refusalPose) rounded, or none under reduced
+// motion.
 export function refuseOffset(reducedMotion: boolean, elapsedMs: number): number {
-  const period = 2 * REFUSE.shakeMs;
-  if (reducedMotion || !(elapsedMs >= 0) || elapsedMs >= period * REFUSE_SHAKES) {
-    return 0;
-  }
-  const at = (elapsedMs % period) / period;
-  return (
-    refuseShakeSteps()
-      .filter((step) => step.at <= at)
-      .at(-1)?.offset ?? 0
-  );
+  return Math.round(refusalPose(REFUSE, reducedMotion, elapsedMs)?.shake ?? 0);
 }
