@@ -3,6 +3,8 @@ import "./crash/index.ts";
 import "@andornaut/game-kit/runtime/web/view/frameTurnPortraitGame.css";
 import "@andornaut/game-kit/runtime/web/progress/dom/progressBar.css";
 import "./main.css";
+// The kit's DOM stylesheet styles the page's static .ui-visually-hidden text from first paint.
+import "@andornaut/game-kit/runtime/web/ui/dom/ui.css";
 
 import {
   createLayeredProgress,
