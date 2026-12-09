@@ -362,7 +362,6 @@ export const CHOICE_CARDS = {
   plaquePadX: 2,
   // The gap between cards in a row.
   row: { gap: CHOICE_CARD_GAP },
-  // A picked card's outline, outside the card.
   // The rows between the effect and a firing warning.
   warningGap: 2,
   // art: card-frame's width.

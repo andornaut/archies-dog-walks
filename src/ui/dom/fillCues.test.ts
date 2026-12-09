@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 
 import { describe, expect, it } from "vitest";
 
+import { BUTTON_SIZE } from "../../data/layout.ts";
 import { UI_STYLE } from "./uiStyle.ts";
 
 // Each control family's stylesheet, comments and whitespace removed.
@@ -79,11 +80,7 @@ const REFUSING_BUTTON =
 const REFUSING_ROW =
   ".adw-row:not(.adw-standard-button)[data-refusal-red]" +
   ":is(*,:focus-visible,[data-ui-pressed]:not([role=slider]))";
-const CHOICE_OUTLINES = [
-  ".adw-choice-group .adw-choice-option:focus-visible",
-  ".adw-choice-pressed .adw-choice-option",
-  ".adw-choice-held-outline",
-] as const;
+const CHOICE_FOCUS = ".adw-choice-group .adw-choice-option:focus-visible";
 const REFUSING_CHOICE_GROUP = ".adw-choice-group[data-refusal-red]";
 const REFUSING_CHOICE = `${REFUSING_CHOICE_GROUP} .adw-choice-refusal-band`;
 const REFUSING_CHOICE_LABEL = `${REFUSING_CHOICE_GROUP} :is(.adw-choice-refusal-label, .adw-choice-refusal-label *)`;
@@ -729,23 +726,26 @@ describe("control state cues", () => {
     },
   );
 
-  it.each(CHOICE_OUTLINES)(
-    "gives %s a flush cyan outline and a Highlight forced-colour outline",
-    (selector) => {
-      expect(rule(CUE_SHEETS.choiceNormal, selector)).toBe(
-        "outline:var(--adw-slice-2)solidvar(--adw-cyan);outline-offset:0;",
-      );
-      expect(rule(CUE_SHEETS.choiceForced, selector)).toBe(
-        "forced-color-adjust:none;outline-color:Highlight;",
-      );
-    },
-  );
-
-  it("keeps the choice refusal band independent of focus, press and held outlines", () => {
-    expect(rule(CUE_SHEETS.choiceNormal, ".adw-choice-refusal-band")).toBe("display:none;");
+  it("outlines only a keyboard-focused choice card and sinks a pressed one by the press dip", () => {
+    expect(rule(CUE_SHEETS.choiceNormal, CHOICE_FOCUS)).toBe(
+      "outline:var(--adw-slice-2)solidvar(--adw-cyan);outline-offset:0;",
+    );
+    expect(rule(CUE_SHEETS.choiceForced, CHOICE_FOCUS)).toBe(
+      "forced-color-adjust:none;outline-color:Highlight;",
+    );
+    expect(rule(CUE_SHEETS.choiceNormal, ".adw-choice-pressed")).toBe(
+      `translate:0var(--adw-slice-${BUTTON_SIZE.press});`,
+    );
     for (const sheet of [CUE_SHEETS.choiceNormal, CUE_SHEETS.choiceForced]) {
       const outlines = rules(sheet).filter(({ body }) => /(?:^|;)outline(?:-color)?:/.test(body));
-      expect(outlines.map(({ selector }) => selector)).toEqual(CHOICE_OUTLINES.map(squeeze));
+      expect(outlines.map(({ selector }) => selector)).toEqual([squeeze(CHOICE_FOCUS)]);
+      expect(rules(sheet).filter(({ selector }) => selector.includes("held"))).toEqual([]);
+    }
+  });
+
+  it("keeps the choice refusal band independent of focus and press", () => {
+    expect(rule(CUE_SHEETS.choiceNormal, ".adw-choice-refusal-band")).toBe("display:none;");
+    for (const sheet of [CUE_SHEETS.choiceNormal, CUE_SHEETS.choiceForced]) {
       expect(rule(sheet, REFUSING_CHOICE)).not.toMatch(/outline|--ui-colour-button/);
       expect(rule(sheet, REFUSING_CHOICE_LABEL)).not.toMatch(/outline|--ui-colour-button/);
     }
@@ -780,10 +780,10 @@ describe("control state cues", () => {
         .filter(([, , body]) => !/content:none/.test(body!))
         .map(([, selector]) => `${name}: ${selector}`),
     );
-    // Choice cards retain their flush outline; editable fields retain native editing cues.
+    // Keyboard-focused choice cards keep their flush outline; editable fields keep native editing
+    // cues.
     expect([...rings, ...afterRings]).toEqual([
-      "choice: .adw-choice-group.adw-choice-option:focus-visible," +
-        ".adw-choice-pressed.adw-choice-option,.adw-choice-held-outline",
+      `choice: ${squeeze(CHOICE_FOCUS)}`,
       "focus: .adw-rowinput:focus-visible",
     ]);
   });

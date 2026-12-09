@@ -512,19 +512,14 @@ export function showChoiceCards(
           true,
         );
         const rendered = surfaceParts(doc, input, surface);
+        // The held view takes no focus and shows no press.
         const group = doc.createElement("div");
+        group.className = "adw-choice-held";
         group.hidden = true;
-        const outline = doc.createElement("span");
-        outline.className = "adw-art adw-choice-held-outline";
-        outline.setAttribute("aria-hidden", "true");
-        const placedOutline = gridBoxPart(ORIGIN, outline, surface.rect);
-        group.append(...rendered.all.map(({ element }) => element), outline);
+        group.append(...rendered.all.map(({ element }) => element));
         parts.push({
           element: group,
-          place: (scale) => {
-            rendered.all.forEach((part) => part.place(scale));
-            placedOutline.place(scale);
-          },
+          place: (scale) => rendered.all.forEach((part) => part.place(scale)),
           ready: Promise.all(
             rendered.all.flatMap((part) => (part.ready === undefined ? [] : [part.ready])),
           ).then((urls) => urls.flat()),

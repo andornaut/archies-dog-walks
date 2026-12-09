@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { gameData } from "../../data/index.ts";
+import { BUTTON_SIZE } from "../../data/layout.ts";
 import { helpPicture } from "../../help/helpPictures.ts";
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { CARD_LAYOUT, cardRowIn } from "../../presentation/cardLayout.ts";
@@ -142,11 +143,7 @@ it("paints small and held cost plaques and larger type at fractional fit", async
   shown.setLarge(0);
   const heldGroup = element
     .all()
-    .find(
-      (node) =>
-        !node.hidden &&
-        node.children.some((part) => part.classList.contains("adw-choice-held-outline")),
-    )!;
+    .find((node) => !node.hidden && node.classList.contains("adw-choice-held"))!;
   const held = heldGroup.children.find(isCost)!;
   const { backgroundSize, height, width } = held.style;
   expect(backgroundSize).toBe(`${width} ${height}`);
@@ -186,20 +183,11 @@ it.each(["cards", "zones"] as const)(
     expect(groups.some((group) => group.classList.contains("adw-choice-pressed"))).toBe(false);
     shown.setLarge(0);
     expect(groups.every((group) => group.hidden)).toBe(true);
+    // The held view takes no focus, so it has no control to outline or press.
     const held = element
       .all()
-      .find(
-        (node) => node.classList.contains("adw-choice-held-outline") && !node.parentElement?.hidden,
-      )!;
-    const x = Number.parseFloat(held.style.getPropertyValue("left"));
-    const y = Number.parseFloat(held.style.getPropertyValue("top"));
-    const width = Number.parseFloat(held.style.getPropertyValue("width"));
-    const height = Number.parseFloat(held.style.getPropertyValue("height"));
-    expect(held.getAttribute("aria-hidden")).toBe("true");
-    expect(x - 2).toBeGreaterThanOrEqual(0);
-    expect(y - 2).toBeGreaterThanOrEqual(0);
-    expect(x + width + 2).toBeLessThanOrEqual(SCREEN_LAYOUT.screen.width);
-    expect(y + height + 2).toBeLessThanOrEqual(SCREEN_LAYOUT.screen.height);
+      .find((node) => node.classList.contains("adw-choice-held") && !node.hidden)!;
+    expect(held.all().some((node) => node.tagName === "button")).toBe(false);
     shown.setLarge(undefined);
     expect(groups.every((group) => !group.hidden)).toBe(true);
     options[1]!.fire("click", { detail: 0 });
@@ -284,12 +272,11 @@ it("shows only the inert choices in a Help illustration", async () => {
   dialog.fire("keydown", { code: "ArrowLeft", target: dialog });
   expect(doc.activeElement).toBe(active);
   expect(choose).not.toHaveBeenCalled();
-  expect(element.all().some((node) => node.classList.contains("adw-choice-held-outline"))).toBe(
-    false,
-  );
+  expect(element.all().some((node) => node.classList.contains("adw-choice-held"))).toBe(false);
   shown.destroy();
 });
 
+// The two outer pixels hold the focus outline, on a pressed card too.
 it("fits two outer pixels around each choice at every supported card count", () => {
   for (let count = 1; count <= MAX_CARD_OPTIONS; count += 1) {
     const rects = cardRowIn(SCREEN_LAYOUT.walkView, MAX_CARD_OPTIONS, count);
@@ -297,7 +284,9 @@ it("fits two outer pixels around each choice at every supported card count", () 
       expect(rect.x - 2).toBeGreaterThanOrEqual(0);
       expect(rect.y - 2).toBeGreaterThanOrEqual(0);
       expect(rect.x + rect.width + 2).toBeLessThanOrEqual(SCREEN_LAYOUT.screen.width);
-      expect(rect.y + rect.height + 2).toBeLessThanOrEqual(SCREEN_LAYOUT.screen.height);
+      expect(rect.y + rect.height + BUTTON_SIZE.press + 2).toBeLessThanOrEqual(
+        SCREEN_LAYOUT.screen.height,
+      );
       if (index > 0) {
         const previous = rects[index - 1]!;
         expect(previous.x + previous.width + 2).toBeLessThan(rect.x - 2);
