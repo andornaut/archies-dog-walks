@@ -49,7 +49,6 @@ export interface GateDog {
 
 export interface YardShop {
   readonly container: GameObjects.Container;
-  focusFallback?: GameObjects.Graphics;
   iconButton?: IconButton;
   shopBoard?: ShopBoard;
   shopIdle?: ShopIdle;
@@ -189,29 +188,14 @@ export function drawStartShop(
       view.iconButton = shop;
     } else {
       view.container.add(board);
-      const focusFace = addTagImage(
-        scene,
-        SHOP_ART.petShopBoard,
-        "focused",
-        PET_SHOP_BOARD.x,
-        PET_SHOP_BOARD.y,
-      );
-      if (focusFace !== undefined) {
-        view.container.add(focusFace);
-      }
       // The building stays up; only the board presses.
       shop.setPressed(false);
-      view.shopBoard = addShopBoard(board, focusFace);
+      view.shopBoard = addShopBoard(board);
       view.iconButton = view.shopBoard;
     }
     view.iconButton.setPressed(false);
   } else {
-    view.focusFallback = drawPetShopFallback(
-      scene,
-      view.container,
-      PET_SHOP,
-      gameData.homeText.shop.title,
-    );
+    drawPetShopFallback(scene, view.container, PET_SHOP, gameData.homeText.shop.title);
   }
   if (shopAffordable(gameData, save.owned, save.bankCents)) {
     addAffordFrame(scene, view.container, PET_SHOP, currentSettings(scene).reducedMotion);

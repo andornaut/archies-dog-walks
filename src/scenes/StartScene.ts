@@ -958,14 +958,13 @@ export class StartScene extends Scene {
     const dip = (id: string) =>
       pressed?.id === id ? pressDip(pressed.held, now, pressed.startedMs) : 0;
     const shop = this.petShop;
+    // The board's rows from its rest, which the Pet shop's keyboard focus ring follows.
+    let boardY = 0;
     if (shop !== undefined) {
       const down = dip("petShop") > 0;
-      // Arrow keys and native focus both move the focused item, so the yard follows it live.
-      const focused = this.focused()?.kind === "petShop";
       shop.iconButton?.setPressed(down);
-      shop.shopBoard?.setFocused(focused);
-      shop.focusFallback?.setVisible(focused && !down);
-      shop.shopBoard?.place(reduced, now);
+      boardY =
+        shop.shopBoard?.place(reduced, now) ?? (shop.iconButton === undefined ? dip("petShop") : 0);
       shop.shopIdle?.update(
         !reduced &&
           this.overlay === undefined &&
@@ -1003,6 +1002,7 @@ export class StartScene extends Scene {
         refusing: refusing(id),
         x: shakeOffset(reduced, now, this.shakes.get(id)),
       }));
+      view.placeShopRing(scale, boardY);
       const ready = this.startUnavailable(this.sections(this.save())) === undefined;
       const waiting = this.launch.waiting() === "start";
       const down = (dip("start") > 0 && ready) || waiting;

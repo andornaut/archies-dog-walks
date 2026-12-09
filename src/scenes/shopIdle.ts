@@ -12,40 +12,29 @@ export interface ShopIdle extends IconButton {
   update(eligible: boolean): void;
 }
 
-// The Pet shop's board over its building, which bobs while up.
+// The Pet shop's board over its building, which bobs while up. place returns the board's rows
+// from its rest, which the keyboard focus ring follows.
 export interface ShopBoard extends IconButton {
-  place(reducedMotion: boolean, nowMs: number): void;
-  setFocused(focused: boolean): void;
+  place(reducedMotion: boolean, nowMs: number): number;
 }
 
 // The board alone shows the press, with its pressed face; while up it bobs from its resting row
-// as the ready Start walk button does, and the building under it stays still throughout. While
-// focused and up it shows its focused face, when it has one.
-export function addShopBoard(
-  faces: readonly [GameObjects.Image, GameObjects.Image],
-  focusFace?: GameObjects.Image,
-): ShopBoard {
+// as the ready Start walk button does, and the building under it stays still throughout.
+export function addShopBoard(faces: readonly [GameObjects.Image, GameObjects.Image]): ShopBoard {
   const [normal, pressed] = faces;
   const rest = normal.y;
   let down = false;
-  let focused = false;
   const show = () => {
-    const lit = focused && focusFace !== undefined;
-    normal.setVisible(!down && !lit);
-    focusFace?.setVisible(!down && lit);
+    normal.setVisible(!down);
     pressed.setVisible(down);
   };
   show();
   return {
     place(reducedMotion, nowMs) {
-      const y = rest + (down ? 0 : bobOffset(reducedMotion, nowMs, true));
-      normal.setY(y);
-      focusFace?.setY(y);
-      pressed.setY(y);
-    },
-    setFocused(next) {
-      focused = next;
-      show();
+      const bob = down ? 0 : bobOffset(reducedMotion, nowMs, true);
+      normal.setY(rest + bob);
+      pressed.setY(rest + bob);
+      return bob;
     },
     setPressed(next) {
       down = next;

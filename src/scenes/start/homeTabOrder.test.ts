@@ -133,7 +133,7 @@ it("takes native Tab through the Start screen's controls in reading order", () =
   view.dispose();
 });
 
-it("activates the Pet shop's invisible Tab stop as a tap on the shop, and leaves taps to the yard", async () => {
+it("activates the Pet shop's Tab stop as a tap on the shop, and leaves taps to the yard", async () => {
   const doc = new FakeDocument();
   const { layer } = fakeLayer(doc, domScale(1, { height: 560, width: 360, x: 0, y: 0 }));
   const activate = vi.fn();
@@ -149,7 +149,8 @@ it("activates the Pet shop's invisible Tab stop as a tap on the shop, and leaves
   session.replace(view);
   await vi.waitFor(() => expect(session.accepts()).toBe(true));
   const control = view.controls.get("petShop") as unknown as FakeElement;
-  expect(control.style.opacity).toBe("0");
+  // It draws nothing but the focus ring, so it keeps full opacity.
+  expect(control.style.opacity).toBeUndefined();
   expect(control.style.pointerEvents).toBe("none");
   expect(control.getAttribute("aria-label")).toBe(gameData.homeText.shop.title);
   control.fire("click", { detail: 1 });

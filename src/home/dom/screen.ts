@@ -11,6 +11,7 @@ import {
   fillPart,
   placeText,
   setBox,
+  setFocusRingBox,
   spokenText,
 } from "../../ui/dom/index.ts";
 import {
@@ -60,6 +61,8 @@ export interface NativeHomeView {
   readonly gearBadge: ReturnType<typeof createGearBadge> | undefined;
   readonly ready: Promise<readonly string[]>;
   place(scale: DomScale, motion: (id: string) => SelectionMotion): void;
+  // Moves the Pet shop's keyboard focus ring onto its board, boardY rows from its rest.
+  placeShopRing(scale: DomScale, boardY: number): void;
   dispose(): void;
 }
 // The home picker is drawn from its immutable view, independently of world actors and cameras.
@@ -154,8 +157,8 @@ export function createNativeHomeView(
   }
   speechControl.style.pointerEvents = speechButton === undefined ? "none" : "auto";
   element.append(speechControl);
-  // The Pet shop is drawn in the yard, which shows its focus and takes its taps, so its control
-  // is an invisible keyboard stop over its press area.
+  // The Pet shop is drawn in the yard, which takes its taps, so its control is a keyboard stop
+  // over its press area that draws nothing but Game Kit's focus ring around the board.
   const shopButton = createGameButton(doc, {
     admitNativeClick: (event) => event.detail === 0,
     appearance: { className: "adw-button" },
@@ -164,8 +167,9 @@ export function createNativeHomeView(
     skin: "authored",
   });
   const shopControl = shopButton.element;
-  shopControl.style.opacity = "0";
   shopControl.style.pointerEvents = "none";
+  Object.assign(shopButton.face.style, { inset: "0", pointerEvents: "none", position: "absolute" });
+  let shopRingKey = "";
   element.append(shopControl);
   controls.set("petShop", shopControl);
   const slot =
@@ -259,6 +263,23 @@ export function createNativeHomeView(
       for (const [id, control] of selections) {
         control.place(scale, motion(id));
       }
+    },
+    placeShopRing: (scale, boardY) => {
+      const key = [scale.unit, scale.dpr, scale.origin.x, scale.origin.y, boardY].join(":");
+      if (key === shopRingKey) {
+        return;
+      }
+      shopRingKey = key;
+      const hit = gridRect(scale, HOME_LAYOUT.petShop.hit);
+      const board = gridRect(scale, {
+        ...HOME_LAYOUT.petShop.board,
+        y: HOME_LAYOUT.petShop.board.y + boardY,
+      });
+      setFocusRingBox(
+        hit,
+        { ...board, left: board.left - hit.left, top: board.top - hit.top },
+        shopControl,
+      );
     },
     ready: Promise.all([
       sections.ready,
