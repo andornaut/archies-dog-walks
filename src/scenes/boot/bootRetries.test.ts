@@ -1,28 +1,26 @@
 import { RETRY_ROUNDS_MS } from "@andornaut/game-kit/runtime/load/loaderConfig";
 import { watchLoader } from "@andornaut/game-kit/runtime/load/phaser/watchLoader";
 import { createProgressState } from "@andornaut/game-kit/runtime/progressState";
+import { loaderStub } from "@andornaut/game-kit/test/phaser/loaderStub";
+import { sceneStub } from "@andornaut/game-kit/test/phaser/sceneStub";
+import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
-import { fakeLoaderScene } from "../../testing/phaser/fakeLoader.ts";
 import { stopOnceRetried } from "./bootRetries.ts";
 
-// The loader and scene events watchLoader listens for, as Phaser names them.
-vi.mock("phaser", () => ({
-  Loader: {
-    Events: {
-      ADD: "addfile",
-      COMPLETE: "complete",
-      FILE_LOAD: "load",
-      FILE_LOAD_ERROR: "loaderror",
-      START: "start",
-    },
-  },
-  Scenes: { Events: { DESTROY: "destroy", SHUTDOWN: "shutdown" } },
-}));
+vi.mock(
+  "phaser",
+  async () => (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS,
+);
+
+function loaderScene() {
+  const loader = loaderStub();
+  return { loader, scene: sceneStub(vi.fn, { load: loader }) as unknown as Scene };
+}
 
 // Boot's watch over a load whose one file fails its first run, with a fake timer for the rounds.
 function failedOnce() {
-  const fake = fakeLoaderScene();
+  const fake = loaderScene();
   const rounds: { ms: number; run: () => void }[] = [];
   const timer = {
     clearTimeout: () => undefined,
@@ -34,11 +32,10 @@ function failedOnce() {
     fake.scene,
   );
   const image = vi.spyOn(fake.loader, "image");
-  const first = fake.file("art", "/assets/art.webp");
-  fake.add(first);
+  const first = fake.loader.add("image", "art", "/assets/art.webp");
   fake.loader.start();
-  fake.settle(first, false);
-  fake.complete();
+  fake.loader.settle(first, false);
+  fake.loader.complete();
   const done = { recovered: vi.fn(), stop: vi.fn() };
   stopOnceRetried(fake.loader, watch, done);
   // Runs the next round and settles the file it queued again.
@@ -46,16 +43,16 @@ function failedOnce() {
     rounds.at(-1)?.run();
     const queued = [...fake.loader.list].at(-1);
     if (queued !== undefined) {
-      fake.settle(queued, ok);
+      fake.loader.settle(queued, ok);
     }
-    fake.complete();
+    fake.loader.complete();
   };
   return { done, image, retry, rounds, warn };
 }
 
 describe("BootScene once its loads are done", () => {
   it("stops at once when no file failed", () => {
-    const fake = fakeLoaderScene();
+    const fake = loaderScene();
     const watch = watchLoader(
       { console: { warn: vi.fn() }, progress: createProgressState(), timer: globalThis },
       fake.scene,

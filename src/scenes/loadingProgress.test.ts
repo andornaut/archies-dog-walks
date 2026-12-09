@@ -1,24 +1,22 @@
+import { LOADER_CONFIG } from "@andornaut/game-kit/runtime/load/loaderConfig";
 import { watchLoader } from "@andornaut/game-kit/runtime/load/phaser/watchLoader";
 import type { ProgressSnapshot } from "@andornaut/game-kit/runtime/progressState";
+import { loaderStub } from "@andornaut/game-kit/test/phaser/loaderStub";
+import { sceneStub } from "@andornaut/game-kit/test/phaser/sceneStub";
 import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
 import { loadingProgress, waitedLoad } from "../loadingProgress.ts";
-import { fakeLoaderScene } from "../testing/phaser/fakeLoader.ts";
 
-// The loader and scene events watchLoader listens for, as Phaser names them.
-vi.mock("phaser", () => ({
-  Loader: {
-    Events: {
-      ADD: "addfile",
-      COMPLETE: "complete",
-      FILE_LOAD: "load",
-      FILE_LOAD_ERROR: "loaderror",
-      START: "start",
-    },
-  },
-  Scenes: { Events: { DESTROY: "destroy", SHUTDOWN: "shutdown" } },
-}));
+vi.mock(
+  "phaser",
+  async () => (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS,
+);
+
+function loaderScene() {
+  const loader = loaderStub();
+  return { loader, scene: sceneStub(vi.fn, { load: loader }) as unknown as Scene };
+}
 
 function shown(): ProgressSnapshot {
   let snapshot: ProgressSnapshot = { active: false, value: undefined };
@@ -40,49 +38,49 @@ function watch(scene: Scene) {
 
 describe("the loading bar's loads", () => {
   it("shows a load the player waits for, by settled files, never moving back", () => {
-    const { add, complete, file, loader, scene, settle } = fakeLoaderScene();
+    const { loader, scene } = loaderScene();
     const { watch: loads } = watch(scene);
-    const [a, b, c, d] = ["a", "b", "c", "d"].map((key) => file(key, `/${key}.png`));
-    add(a!);
-    add(b!);
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((key) =>
+      loader.file("image", key, `/${key}.png`),
+    );
+    loader.queue(a!);
+    loader.queue(b!);
     loads.waitFor("boot");
     loader.start();
     expect(shown()).toEqual({ active: true, value: 0 });
-    settle(a!, true);
+    loader.settle(a!, true);
     expect(shown().value).toBe(0.5);
     // Two more files join the run: the share keeps what it showed and fills the rest.
-    add(c!);
-    add(d!);
+    loader.queue(c!);
+    loader.queue(d!);
     expect(shown().value).toBe(0.5);
-    settle(b!, true);
+    loader.settle(b!, true);
     const after = shown().value ?? 0;
     expect(after).toBeGreaterThan(0.5);
-    settle(c!, false);
+    loader.settle(c!, false);
     expect(shown().value ?? 0).toBeGreaterThanOrEqual(after);
-    settle(d!, true);
+    loader.settle(d!, true);
     expect(shown().value).toBe(1);
-    complete();
+    loader.complete();
     loads.dispose();
   });
 
   it("gives every queued file the loader's timeout", () => {
-    const { add, file, scene } = fakeLoaderScene();
+    const { loader, scene } = loaderScene();
     const { watch: loads } = watch(scene);
-    const queued = file("a", "/a.png");
-    add(queued);
-    expect(queued.xhrSettings.timeout).toBe(30_000);
+    const queued = loader.add("image", "a", "/a.png");
+    expect(queued.xhrSettings.timeout).toBe(LOADER_CONFIG.timeout);
     loads.dispose();
   });
 
   it("shows no bar for a load nobody waits for", () => {
-    const { add, complete, file, loader, scene, settle } = fakeLoaderScene();
+    const { loader, scene } = loaderScene();
     const { watch: loads } = watch(scene);
-    const queued = file("a", "/a.png");
-    add(queued);
+    const queued = loader.add("image", "a", "/a.png");
     loader.start();
     expect(shown().active).toBe(false);
-    settle(queued, true);
-    complete();
+    loader.settle(queued, true);
+    loader.complete();
     expect(shown().active).toBe(false);
     loads.dispose();
   });
