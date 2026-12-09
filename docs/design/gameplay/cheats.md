@@ -15,7 +15,7 @@ Cheats act on the real save, as normal play does. Cash and unlocks they grant, a
 
 ## Cheats
 
-- **Invincible owners** toggles protection against heart costs from bumps and cards. The change applies immediately during a walk. From Start, it applies to the next walk. The label aligns with the left content edge. A horizontal rule separates the switch row from Start at.
+- **Invincible owners** toggles protection against heart costs from bumps and cards. Its note below the label reads "Owners lose no hearts." The change applies immediately during a walk. From Start, it applies to the next walk. The label aligns with the left content edge. A horizontal rule separates the switch row from Start at.
 - **Start at** shows one button per neighbourhood in game order. From Start, the button sets the starting neighbourhood and route for the next walk. During a walk it immediately selects the chosen neighbourhood within the same walk, including revisits or restarting the current neighbourhood. The walk holds under the new neighbourhood’s banner until that road is ready. Skipped segments give no completion payout.
 - **Unlocks** lists Unlock Walkers, Unlock Dog Slots, Unlock Dogs and Unlock Gear in that order. Each immediately grants the corresponding group in the save.
 - Under **Money**, Add $100, Add $1,000 and Add $10,000 each immediately add their stated amount to the bank on every press.

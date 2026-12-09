@@ -7,6 +7,7 @@ import type { TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 
+import { CHEATS_LABEL_DX } from "../cheats/cheatsView.ts";
 import { gameData } from "../data/index.ts";
 import {
   BADGE_NAME_STYLE,
@@ -38,6 +39,7 @@ import {
   INSTALL_STEPS_FIT,
   installStepsLayout,
   SETTINGS_BUILD_LABEL,
+  SETTINGS_ROW,
   settingsNoteFit,
 } from "../home/settings.ts";
 import { SETTING_ROWS, settingsWords } from "../home/settingsView.ts";
@@ -733,6 +735,7 @@ export function textRoleCases(): TextRoleCase[] {
             "settings switch note",
             "font-body",
             settingsNoteFit(
+              SETTINGS_ROW.note.dx,
               Math.max(
                 ...[row.states.on, row.states.off].map((key) =>
                   inkWidth("font-title", TEXT_STYLE, shownIn("font-title", settings[key])),
@@ -742,6 +745,19 @@ export function textRoleCases(): TextRoleCase[] {
             [settings[row.note]],
           )
         : [],
+    ),
+    ...plainRole(
+      "cheats switch note",
+      "font-body",
+      settingsNoteFit(
+        CHEATS_LABEL_DX,
+        Math.max(
+          ...[settings.on, settings.off].map((word) =>
+            inkWidth("font-title", TEXT_STYLE, shownIn("font-title", word)),
+          ),
+        ),
+      ),
+      [gameData.menuText.cheats.invincibleNote],
     ),
     ...plainRole(
       "settings build label",

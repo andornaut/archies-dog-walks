@@ -174,7 +174,7 @@ export function settingsNoteLines(
   const stateInk = Math.max(
     ...[row.states.on, row.states.off].map((key) => measure.inkWidth("title", words[key])),
   );
-  const { room, style } = settingsNoteFit(stateInk);
+  const { room, style } = settingsNoteFit(NOTE.dx, stateInk);
   return measure.fitBody(style.lines ?? 1, room, words[row.note]);
 }
 

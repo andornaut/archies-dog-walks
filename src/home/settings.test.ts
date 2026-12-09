@@ -89,7 +89,7 @@ const fittedNotes = notedRows.map((row) => {
   const widestState = Math.max(
     ...row.states.map((word) => inkWidth("font-title", { scale: 2 }, word.toUpperCase())),
   );
-  const { room, style } = settingsNoteFit(widestState);
+  const { room, style } = settingsNoteFit(SETTINGS_ROW.note.dx, widestState);
   return fittingText(style, (at, line) => inkWidth("font-body", at, line), room, row.note ?? "");
 });
 const shapes: SettingsRowShape[] = SHIPPED_ROWS.map((row, i) =>

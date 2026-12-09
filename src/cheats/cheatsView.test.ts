@@ -1,4 +1,5 @@
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
+import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
@@ -12,6 +13,7 @@ import { MODAL, modalActionWidth } from "../ui/modal/layout.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import type { PanelMeasure } from "../ui/modal/types.ts";
 import { PAGE_LAYOUT } from "../ui/pageLayout.ts";
+import { PALETTE } from "../ui/palette.ts";
 import { SEPARATOR } from "../ui/separator.ts";
 import {
   ACTION_LABEL_SCALE,
@@ -21,7 +23,7 @@ import {
 } from "../ui/textFit.ts";
 import { cents } from "../units.ts";
 import { BANK_GRANTS, NEXT_WALK_OFF, startZones } from "./cheats.ts";
-import { balancedWords, type CheatsState, cheatsView } from "./cheatsView.ts";
+import { balancedWords, CHEATS_LABEL_DX, type CheatsState, cheatsView } from "./cheatsView.ts";
 
 const MEASURE: PanelMeasure = {
   body: fontFileMetrics("font-body"),
@@ -159,24 +161,37 @@ describe("Cheats layout", () => {
     expect(reset.rect.x).toBe(8 + Math.floor((330 - reset.rect.width) / 2));
   });
 
-  it("lays the invincible switch row out as Settings' switch rows, 2 rows clear of its ink", () => {
+  it("lays the invincible switch row out as Settings' noted switch rows, 2 rows clear of its ink", () => {
     const switches = current.rows.filter(({ kind }) => kind === "switch");
     expect(switches).toHaveLength(1);
     const [invincible] = switches;
     expect(invincible?.action?.kind).toBe("invincible");
-    const { rect } = invincible!;
+    const { note, rect } = invincible!;
     // The target keeps 2 rows between its edges and its ink (art/layout.md#switch-rows).
     const clear = 2;
     const ink = (text: string) => lineInk(gameFont("font-title"), text.toUpperCase());
     const inkBottom = Math.max(
       ...invincible!.texts.map(({ capTop, text }) => capTop + ink(text).bottom),
+      note!.capTop + inkRowsOfLines(MEASURE.body, note!.lines.length) * TEXT_SCALE,
     );
     expect(rect.height).toBe(Math.max(switchRowHeight(MEASURE.title), inkBottom + clear - rect.y));
-    const settings = settingsLayout(MEASURE, [{ kind: "switch", noteLines: 0 }]).rows[0]!;
+    const settings = settingsLayout(MEASURE, [{ kind: "switch", noteLines: 1 }]).rows[0]!;
     const sw = settings.control!;
     const dy = rect.y + clear - settings.rect.y;
     expect(invincible!.texts[0]!.capTop + ink(invincible!.texts[0]!.text).top - rect.y).toBe(clear);
     expect(invincible!.switch).toEqual({ on: false });
+    // The note fits on one line under the label, in Settings' note style and place, and is the
+    // switch's description.
+    expect(invincible!.description).toBe(words.cheats.invincibleNote);
+    expect(note).toEqual({
+      anchor: "ink",
+      capTop: settings.noteY! + dy,
+      colour: PALETTE.darkBrown,
+      font: "body",
+      lines: [words.cheats.invincibleNote],
+      scale: TEXT_SCALE,
+      x: rect.x + CHEATS_LABEL_DX,
+    });
     expect(invincible!.texts[0]).toMatchObject({
       capTop: settings.labelY + dy,
       centre: "left",
@@ -217,6 +232,12 @@ describe("Cheats layout", () => {
       if (before.kind === "switch") {
         const paint = Math.max(
           ...before.texts.map(({ capTop, text }) => capTop + ink(text).bottom),
+          ...(before.note === undefined
+            ? []
+            : [
+                before.note.capTop +
+                  inkRowsOfLines(MEASURE.body, before.note.lines.length) * TEXT_SCALE,
+              ]),
         );
         expect(line.y).toBe(Math.max(above, paint) + SEPARATOR.clear);
         expect(line.y - (before.rect.y + before.rect.height)).toBe(SEPARATOR.clear);

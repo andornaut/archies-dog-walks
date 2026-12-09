@@ -23,6 +23,7 @@ export const MENU_TEXT = {
       unlocks: "Unlocks",
     },
     invincible: "Invincible owners",
+    invincibleNote: "Owners lose no hearts.",
     linkCopied: "Link copied",
     open: "Cheats",
     ownDogSlots: "Unlock Dog Slots",

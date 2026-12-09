@@ -151,6 +151,26 @@ it("accepts a single press on Invincible and the selected neighbourhood during a
   shown.destroy();
 });
 
+it("draws Invincible owners' note under its label and reads it as the switch's description", async () => {
+  const { element, shown, view } = await cheatsScreen();
+  const row = view.rows.find(({ action }) => action?.kind === "invincible")!;
+  expect(row.description).toBe(gameData.menuText.cheats.invincibleNote);
+  const toggle = element.all().find((node) => node.getAttribute("role") === "switch")!;
+  const nodes = toggle.all();
+  const described = (toggle.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => nodes.find((node) => node.id === id)?.textContent);
+  expect(described).toContain(row.description);
+  const drawn = nodes.filter(
+    (node) =>
+      node.classList.contains("adw-font-body") && node.getAttribute("aria-hidden") === "true",
+  );
+  expect(drawn.map(({ textContent }) => textContent)).toEqual(
+    row.note!.lines.map((line) => shownText("body", line)),
+  );
+  shown.destroy();
+});
+
 it("refuses a disabled switch row's press with the cue on the whole row", async () => {
   const { act, element, pointerClick, shown, view } = await cheatsScreen();
   shown.update({

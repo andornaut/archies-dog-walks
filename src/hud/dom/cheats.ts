@@ -28,6 +28,7 @@ import {
   placeText,
   refuse,
   switchFrames,
+  textBlock,
   type UiLayer,
 } from "../../ui/dom/index.ts";
 import { deviceY, type DomScale, gridX, gridY } from "../../ui/index.ts";
@@ -231,11 +232,11 @@ function buttonsPart(
   };
 }
 
-// A switch row: Game Kit's form row (one button, role switch, its label its name and its value
-// its state word), over its face, which carries its focus, press and refusal fills, and its text
-// at the places the row's view lays out; its kit list places it and its switch and draws the
-// ui-switch frames. A refused row plays the refusal cue (refuse) on the whole row, as a Settings
-// row does.
+// A switch row: Game Kit's form row (one button, role switch, its label its name, its note its
+// description and its value its state word), over its face, which carries its focus, press and
+// refusal fills, and its text at the places the row's view lays out, the note drawn as Settings
+// draws its notes; its kit list places it and its switch and draws the ui-switch frames. A refused
+// row plays the refusal cue (refuse) on the whole row, as a Settings row does.
 function settingRowPart(
   doc: Document,
   input: DomCheatsInput,
@@ -248,6 +249,15 @@ function settingRowPart(
   const texts = doc.createElement("span");
   texts.className = "adw-lines";
   texts.setAttribute("aria-hidden", "true");
+  // Drawn for sight only: the kit row reads the note as its description.
+  const note =
+    first.note === undefined
+      ? undefined
+      : textBlock(
+          doc,
+          { fonts: input.fonts, pillColours: () => undefined, spoken: false, tag: "span" },
+          first.note,
+        );
   const view = createGameFormRow(doc, {
     className: "adw-row",
     getAction: () => {
@@ -265,6 +275,7 @@ function settingRowPart(
       value: current().value,
     }),
     label: first.label,
+    ...(first.description === "" ? {} : { note: first.description }),
     onPointerRefusal: () => {
       if (press.accepts()) {
         refuse(input.reducedMotion(), view.element);
@@ -277,7 +288,7 @@ function settingRowPart(
     part.classList.add("ui-visually-hidden");
   }
   element.prepend(face);
-  element.append(texts);
+  element.append(texts, ...(note === undefined ? [] : [note.element]));
   const stopFeedback = bindPanelFeedback(view, press);
   return {
     controls: [element],
@@ -304,6 +315,10 @@ function settingRowPart(
           ? { element: toggle, face: { ...placed.switch, y: headerY } }
           : undefined,
       );
+      if (note !== undefined && row.note !== undefined) {
+        note.update(row.note);
+        note.place(scale, row.rect);
+      }
       view.setLabel(row.label);
       view.refresh();
     },

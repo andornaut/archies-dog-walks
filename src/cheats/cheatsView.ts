@@ -4,6 +4,7 @@
 // text origin is in game pixels.
 import { fillLine, wrapWords } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 
 import type { DebuffId, UpgradeId, ZoneId } from "../data/ids.ts";
@@ -17,6 +18,8 @@ import {
 import {
   MENU_TEXT_FIELDS,
   SETTINGS_SWITCH_GAP,
+  settingsNoteFit,
+  type SettingsText,
   switchRowContent,
   switchRowHeight,
 } from "../home/index.ts";
@@ -79,7 +82,11 @@ type CheatLine =
       readonly enabled: boolean;
       readonly kind: "switch";
       readonly label: string;
+      // The note under the label, which a screen reader reads as the switch's description.
+      readonly note: string;
       readonly on: boolean;
+      // Both state words, which the note's room reserves so toggling never reflows it.
+      readonly states: readonly [string, string];
       readonly value: string;
     }
   | {
@@ -129,12 +136,20 @@ export function cheatRows(
     enabled: true,
     label: addLabel(amount),
   }));
-  const switchRow = (label: string, on: boolean, enabled: boolean, act: CheatAction): CheatRow => ({
+  const switchRow = (
+    label: string,
+    note: string,
+    on: boolean,
+    enabled: boolean,
+    act: CheatAction,
+  ): CheatRow => ({
     action: act,
     enabled,
     kind: "switch",
     label,
+    note,
     on,
+    states: [words.settings.on, words.settings.off],
     value: on ? words.settings.on : words.settings.off,
   });
   const owns: readonly [string, OwnGrant][] = [
@@ -157,7 +172,9 @@ export function cheatRows(
     layout: "pair",
   }));
   return [
-    switchRow(text.invincible, walk?.invincible ?? next.invincible, true, { kind: "invincible" }),
+    switchRow(text.invincible, text.invincibleNote, walk?.invincible ?? next.invincible, true, {
+      kind: "invincible",
+    }),
     { kind: "divider" },
     { kind: "heading", text: text.startAt },
     ...zoneRows,
@@ -187,6 +204,8 @@ const HEADING_HEIGHT = 24;
 // A switch row's target keeps this many rows between its edges and its visible ink, so the focus
 // ring outside the target never touches the ink (art/layout.md#switch-rows).
 const SWITCH_TARGET_CLEARANCE = 2;
+// A switch row carries no icon, so its label and note start at the icon's inset.
+export const CHEATS_LABEL_DX = ROW.icon.dx;
 // The pairs and the Unlocks/Money columns are side-by-side standard buttons.
 const COLUMN_GAP = BUTTON_SIZE.gap;
 
@@ -377,14 +396,7 @@ function placeRows(
       const previous = placed.at(-1)!;
       const rowBottom = y - stackGap;
       const previousPaintBottom =
-        previous.kind === "switch"
-          ? Math.max(
-              ...previous.texts.map(({ capTop, text }) => {
-                const ink = titleLabelInk(measure, [text]);
-                return capTop + ink.top + ink.rows;
-              }),
-            )
-          : rowBottom;
+        previous.kind === "switch" ? switchTextBottom(measure, previous) : rowBottom;
       // Reserve clearance from the full switch face in every state, including its focus fill.
       const above = Math.max(previousPaintBottom, rowBottom);
       const { line, next } = separatorBetween(area, above);
@@ -426,10 +438,14 @@ interface CheatButtonView extends PanelButton {
 export interface CheatRowView {
   readonly action?: CheatAction;
   readonly buttons: readonly CheatButtonView[];
+  // What a screen reader reads as its description: a switch's note, or empty.
+  readonly description: string;
   readonly enabled: boolean;
   readonly kind: CheatLine["kind"];
   // What a screen reader reads it by.
   readonly label: string;
+  // A switch row's note under its label, in Settings' note style.
+  readonly note?: SettingsText;
   readonly rect: Rect;
   // Whether the switch is on; the same compact form row list as Settings places it.
   readonly switch?: { readonly on: boolean };
@@ -464,9 +480,26 @@ function rowText(measure: PanelMeasure, colour: number, rect: Rect, text: string
   };
 }
 
+// The lowest row a switch row's label, state word and note ink.
+function switchTextBottom(
+  measure: PanelMeasure,
+  row: Pick<CheatRowView, "note" | "texts">,
+): number {
+  return Math.max(
+    ...row.texts.map(({ capTop, text }) => {
+      const ink = titleLabelInk(measure, [text]);
+      return capTop + ink.top + ink.rows;
+    }),
+    ...(row.note === undefined
+      ? []
+      : [row.note.capTop + inkRowsOfLines(measure.body, row.note.lines.length) * row.note.scale]),
+  );
+}
+
 function rowView(measure: PanelMeasure, row: CheatLine, rect: Rect): CheatRowView {
   const plain = {
     buttons: [],
+    description: "",
     enabled: true,
     kind: row.kind,
     rect,
@@ -508,16 +541,38 @@ function rowView(measure: PanelMeasure, row: CheatLine, rect: Rect): CheatRowVie
         height: switchRowHeight(measure.title),
         y: rect.y + SWITCH_TARGET_CLEARANCE,
       };
-      const { control, labelY } = switchRowContent(measure, { noteLines: 0 }, content);
+      // The note wraps as Settings' does, in the room left of both state words.
+      const { room } = settingsNoteFit(
+        CHEATS_LABEL_DX,
+        Math.max(...row.states.map((word) => measure.inkWidth("title", word))),
+      );
+      const noteLines = wrapWords((line) => measure.inkWidth("body", line), room, row.note);
+      const { control, labelY, noteY } = switchRowContent(
+        measure,
+        { noteLines: noteLines.length },
+        content,
+      );
       const look = row.enabled ? selectLook("normal") : { ...selectLook("normal"), ...GREYED };
       const colour = PALETTE[look.text];
       const line = { colour, font: "title", line: 0, scale: TEXT_SCALE } as const;
+      const note =
+        noteY === null
+          ? undefined
+          : {
+              anchor: "ink" as const,
+              capTop: noteY,
+              colour: PALETTE.darkBrown,
+              font: "body" as const,
+              lines: noteLines,
+              scale: TEXT_SCALE,
+              x: content.x + CHEATS_LABEL_DX,
+            };
       const texts = [
         {
           ...line,
           capTop: labelY,
           centre: "left",
-          centreX: content.x + ROW.icon.dx,
+          centreX: content.x + CHEATS_LABEL_DX,
           text: row.label,
         },
         {
@@ -530,16 +585,15 @@ function rowView(measure: PanelMeasure, row: CheatLine, rect: Rect): CheatRowVie
       ] as const;
       const inkBottom = Math.max(
         control.y + control.height,
-        ...texts.map(({ capTop, text }) => {
-          const ink = titleLabelInk(measure, [text]);
-          return capTop + ink.top + ink.rows;
-        }),
+        switchTextBottom(measure, { ...(note === undefined ? {} : { note }), texts }),
       );
       return {
         ...plain,
         action: row.action,
+        description: row.note,
         enabled: row.enabled,
         label: row.label,
+        ...(note === undefined ? {} : { note }),
         rect: {
           ...rect,
           height: Math.max(content.height, inkBottom + SWITCH_TARGET_CLEARANCE - rect.y),

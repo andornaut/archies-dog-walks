@@ -155,11 +155,12 @@ export function settingsFooterFaces(
   return { back, ...(leading === undefined ? {} : { install: leading }) };
 }
 
-// Help starts under its label and reserves both switch states so toggling never reflows it.
-export function settingsNoteFit(stateInk: number) {
+// Help starts under its label, dx from the row's left, and reserves both switch states so toggling
+// never reflows it.
+export function settingsNoteFit(dx: number, stateInk: number) {
   const { note, pad, width } = SETTINGS_ROW;
   return {
-    room: width - pad - note.dx - stateInk - ICON_LABEL_GAP,
+    room: width - pad - dx - stateInk - ICON_LABEL_GAP,
     style: textOnLines(note.lines),
   };
 }
