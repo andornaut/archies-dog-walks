@@ -2,6 +2,8 @@
 import type { EarnedStore } from "@andornaut/game-kit/runtime/achievements";
 import type { SaveStore } from "@andornaut/game-kit/runtime/save/saveStore";
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
+import { prefersReducedMotion } from "@andornaut/game-kit/runtime/web/ui/dom/reducedMotion";
 
 import type { AchievementId } from "../../data/ids.ts";
 import type { GameData } from "../../data/index.ts";
@@ -11,28 +13,14 @@ import {
   gameSaveStore,
   type SaveContext,
   type SaveDocument,
-  type SettingsStorage,
 } from "../index.ts";
-
-// The page's localStorage, or undefined where the browser refuses it.
-function pageSettingsStorage(): SettingsStorage | undefined {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
-// Whether the device asks for reduced motion.
-function devicePrefersReducedMotion(): boolean {
-  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-}
 
 let pageSettings: DeviceSettings | undefined;
 
-// Device preferences are available before a progress save or renderer has opened.
+// Device preferences are available before a progress save or renderer has opened: the page's
+// localStorage, and the device's reduced-motion preference as reduced motion's default.
 export function pageDeviceSettings(): DeviceSettings {
-  pageSettings ??= new DeviceSettings(pageSettingsStorage(), devicePrefersReducedMotion());
+  pageSettings ??= new DeviceSettings(pageLocalStore(globalThis), prefersReducedMotion(globalThis));
   return pageSettings;
 }
 

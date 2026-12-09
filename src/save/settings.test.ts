@@ -1,17 +1,21 @@
+import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
 import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  decodeSwitch,
   decodeVolume,
   DEFAULT_SETTINGS,
   DeviceSettings,
+  encodeSetting,
   readSettings,
   type Settings,
   SETTINGS_KEYS,
 } from "./settings.ts";
 
-const blocked = failingLocalStorage({ unavailable: true });
+// A store over entries, as the page's localStorage gives one.
+const stored = (entries?: Map<string, string>) =>
+  pageLocalStore({ localStorage: failingLocalStorage({}, entries) });
+const blocked = pageLocalStore({ localStorage: failingLocalStorage({ unavailable: true }) });
 
 describe("SETTINGS_KEYS", () => {
   it("keeps each setting under its own dotted key, apart from the save", () => {
@@ -25,12 +29,13 @@ describe("SETTINGS_KEYS", () => {
   });
 });
 
-describe("decoding a stored setting", () => {
+describe("coding a stored setting", () => {
   it.each([
-    ["yes", undefined],
-    [null, undefined],
-  ])("reads switch %j as %j", (stored, expected) => {
-    expect(decodeSwitch(stored)).toBe(expected);
+    [true, "on"],
+    [false, "off"],
+    [0.25, "0.25"],
+  ])("stores %j as %j", (value, expected) => {
+    expect(encodeSetting(value)).toBe(expected);
   });
 
   it.each([
@@ -39,15 +44,15 @@ describe("decoding a stored setting", () => {
     ["loud", undefined],
     ["", undefined],
     [null, undefined],
-  ])("reads volume %j as %j, clamped from 0 to 1", (stored, expected) => {
-    expect(decodeVolume(stored)).toBe(expected);
+  ])("reads volume %j as %j, clamped from 0 to 1", (value, expected) => {
+    expect(decodeVolume(value)).toBe(expected);
   });
 });
 
 describe("readSettings", () => {
   it("gives the defaults with nothing stored, reduced motion following the device", () => {
-    expect(readSettings(failingLocalStorage(), false)).toEqual(DEFAULT_SETTINGS);
-    expect(readSettings(failingLocalStorage(), true)).toEqual({
+    expect(readSettings(stored(), false)).toEqual(DEFAULT_SETTINGS);
+    expect(readSettings(stored(), true)).toEqual({
       ...DEFAULT_SETTINGS,
       reducedMotion: true,
     });
@@ -61,7 +66,7 @@ describe("readSettings", () => {
       [SETTINGS_KEYS.reducedMotion, "off"],
       [SETTINGS_KEYS.sfxVolume, "0.5"],
     ]);
-    expect(readSettings(failingLocalStorage({}, entries), true)).toEqual({
+    expect(readSettings(stored(entries), true)).toEqual({
       fpsCounter: true,
       musicVolume: 0.25,
       muted: true,
@@ -70,16 +75,15 @@ describe("readSettings", () => {
     });
   });
 
-  it("gives the defaults where storage is refused or missing", () => {
+  it("gives the defaults where storage is refused", () => {
     expect(readSettings(blocked, false)).toEqual(DEFAULT_SETTINGS);
-    expect(readSettings(undefined, false)).toEqual(DEFAULT_SETTINGS);
   });
 });
 
 describe("DeviceSettings", () => {
   it("writes only the settings that change and tells every listener until it stops", () => {
     const entries = new Map<string, string>();
-    const settings = new DeviceSettings(failingLocalStorage({}, entries), false);
+    const settings = new DeviceSettings(stored(entries), false);
     const listener = vi.fn();
     const off = settings.onChange(listener);
     const quiet: Settings = { ...DEFAULT_SETTINGS, musicVolume: 0, muted: true };
@@ -93,7 +97,7 @@ describe("DeviceSettings", () => {
     off();
     settings.set(DEFAULT_SETTINGS);
     expect(listener).toHaveBeenCalledOnce();
-    expect(new DeviceSettings(failingLocalStorage({}, entries), true).current).toEqual({
+    expect(new DeviceSettings(stored(entries), true).current).toEqual({
       ...DEFAULT_SETTINGS,
       reducedMotion: true,
     });

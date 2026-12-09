@@ -1,4 +1,6 @@
 import { decodePng } from "@andornaut/art-kit/build/png";
+import { pageLocalStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
+import { failingLocalStorage } from "@andornaut/game-kit/test/dom/failingLocalStorage";
 import crashArt from "virtual:adw-crash-art";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -11,17 +13,13 @@ import { topBarGlyphRect, topSectionLayout } from "../ui/topSection.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
+// The device settings' store over entries, as the page's localStorage gives one.
+const storeOf = (entries?: Map<string, string>) =>
+  pageLocalStore({ localStorage: failingLocalStorage({}, entries) });
+
 it("shares pre-profile mute with the device settings, follows external changes and disposes input", () => {
   const entries = new Map<string, string>();
-  const settings = new DeviceSettings(
-    {
-      getItem: (key) => entries.get(key) ?? null,
-      setItem: (key, value) => {
-        entries.set(key, value);
-      },
-    },
-    false,
-  );
+  const settings = new DeviceSettings(storeOf(entries), false);
   const disconnect = vi.fn();
   vi.stubGlobal(
     "ResizeObserver",
@@ -77,7 +75,7 @@ it("shares pre-profile mute with the device settings, follows external changes a
 });
 
 it("ignores the inert loading endpoint when the crash endpoint owns the same window", () => {
-  const settings = new DeviceSettings(undefined, false);
+  const settings = new DeviceSettings(storeOf(), false);
   const changed = vi.fn();
   const stop = settings.onChange(changed);
   vi.stubGlobal(
@@ -110,7 +108,7 @@ it("ignores the inert loading endpoint when the crash endpoint owns the same win
 it.each(["hidden", "inert"] as const)(
   "rechecks a %s standalone endpoint before native activation and restores its current state",
   (barrier) => {
-    const settings = new DeviceSettings(undefined, false);
+    const settings = new DeviceSettings(storeOf(), false);
     const doc = new FakeDocument();
     const parent = Object.assign(doc.createElement("div"), { clientHeight: 560, clientWidth: 360 });
     doc.body.append(parent);
@@ -139,7 +137,7 @@ it.each([
   ["a pointer", { button: 0, isPrimary: true, pointerId: 1 }, "pointerdown", "pointerup"],
   ["Space", { code: "Space", repeat: false }, "keydown", "keyup"],
 ] as const)("holds the top bar's pressed face while %s holds it", (_, event, down, up) => {
-  const settings = new DeviceSettings(undefined, false);
+  const settings = new DeviceSettings(storeOf(), false);
   const doc = new FakeDocument();
   const parent = Object.assign(doc.createElement("div"), { clientHeight: 560, clientWidth: 360 });
   doc.body.append(parent);
@@ -164,7 +162,7 @@ it.each([
 });
 
 it("shows the Sound icon alone and exposes its toggle state", () => {
-  const settings = new DeviceSettings(undefined, false);
+  const settings = new DeviceSettings(storeOf(), false);
   const doc = new FakeDocument();
   const parent = Object.assign(doc.createElement("div"), { clientHeight: 560, clientWidth: 360 });
   doc.body.append(parent);
