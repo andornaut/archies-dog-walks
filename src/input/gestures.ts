@@ -73,11 +73,6 @@ export function swipeDirection(
   return dx < 0 ? -1 : 1;
 }
 
-// Past the distance a tap may move before it stops being a tap.
-export function exceedsTapDistance(maxDistance: number, start: Point, end: Point): boolean {
-  return Math.hypot(end.x - start.x, end.y - start.y) > maxDistance;
-}
-
 // Browser touch coordinates are float32 and then scaled to the game, so travel of exactly a
 // lane-width can read about 1e-5px short of it. Travel within this many pixels of a distance
 // counts as reaching it.

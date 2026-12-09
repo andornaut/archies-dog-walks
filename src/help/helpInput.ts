@@ -2,7 +2,7 @@ import type { Point } from "@andornaut/game-kit/runtime/rect";
 
 import { gameData } from "../data/index.ts";
 import {
-  exceedsTapDistance,
+  exceedsSlop,
   isConfirmKey,
   isPauseKey,
   laneDirectionForKey,
@@ -43,7 +43,7 @@ export function helpActionForPointer(
   if (swipe !== undefined) {
     return swipe === -1 ? { kind: "next" } : { kind: "previous" };
   }
-  if (exceedsTapDistance(read(gameData.tuning, "pixels", "tapMaxDistance"), start, end)) {
+  if (exceedsSlop(read(gameData.tuning, "pixels", "tapMaxDistance"), start, end)) {
     return undefined;
   }
   return helpActionAt(actions, start);

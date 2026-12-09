@@ -1,6 +1,6 @@
 // The public entry of src/input/: modules outside it import only this file.
-export { exceedsTapDistance, type GestureAction, swipeDirection } from "./gestures.ts";
-export { type HoldPress, moveHold, releaseHold, startHold, tickHold } from "./hold.ts";
+export { type GestureAction, swipeDirection } from "./gestures.ts";
+export { exceedsSlop, type HoldPress, moveHold, releaseHold, startHold, tickHold } from "./hold.ts";
 export { holdRule, TILE_SLOP_PX } from "./holdRule.ts";
 export {
   cardNumberForKey,

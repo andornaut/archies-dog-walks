@@ -1,5 +1,6 @@
 export { holdRule, TILE_SLOP_PX } from "./holdRule.ts";
 export {
+  exceedsSlop,
   type HoldPress,
   type HoldRule,
   moveHold,
