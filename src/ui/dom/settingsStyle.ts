@@ -4,7 +4,8 @@
 // separator's colour (tan, CanvasText in forced colours). Settings' and Cheats' rows are Game Kit
 // form rows (kit buttons) in kit lists that place them: switch rows, and Settings' volume rows,
 // kit sliders. Keyboard focus is Game Kit's focus ring outside a whole row, in a clip grown to
-// hold it (placeRingRoom). The kit's icon slot, value stack and lane paint over the row's face.
+// hold it (placeRingRoom); the kit's scroller mark gives each row the ring's depth as its scroll
+// margin. The kit's icon slot, value stack and lane paint over the row's face.
 export const SETTINGS_STYLE = `
 .adw-row{position:relative;box-sizing:border-box;pointer-events:auto;cursor:pointer;
   touch-action:pan-y;-webkit-tap-highlight-color:transparent}
@@ -28,9 +29,6 @@ export const SETTINGS_STYLE = `
 .adw-settings-graphics textarea{position:absolute;bottom:0;left:0;box-sizing:border-box;
   width:100%;resize:none;pointer-events:auto}
 .adw-row:focus-visible{z-index:1}
-/* A row the focus scrolls to comes fully into view with its focus ring outside it. */
-:is(.adw-settings-rows,.adw-scroll-viewport) :is(button,[role=slider]){
-  scroll-margin:calc(var(--ui-focus-ring-1-width,2) * 1px)}
 .adw-row.ui-form-row{background-color:transparent!important}
 .adw-row{--ui-colour-button-pressed-face:var(--adw-cyan);--ui-colour-button-pressed-text:var(--adw-ink)}
 @media (forced-colors:active){

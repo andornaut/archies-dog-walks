@@ -2,6 +2,7 @@ import "@andornaut/game-kit/runtime/web/ui/dom/slider.css";
 
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { bindScroller } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
 
 import { type DomPage, showPage } from "../../home/dom/index.ts";
 import { settingsFormRows } from "../../home/index.ts";
@@ -51,6 +52,8 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
   viewport.setAttribute("role", "region");
   viewport.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(viewport.style, { scrollbarWidth: "none" });
+  // Game Kit marks the list while it overflows, so a row the focus scrolls to keeps its ring.
+  const scroller = bindScroller({}, viewport);
   const content = doc.createElement("div");
   content.className = "adw-framed";
   viewport.append(content);
@@ -131,6 +134,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
           });
         }
       });
+      scroller.fit();
     },
     ready: Promise.all([...rows.map((row) => row.ready), art]).then((urls) => urls.flat(2)),
   };
@@ -190,6 +194,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       steps?.destroy();
       graphics.dispose();
       install?.dispose();
+      scroller.dispose();
       page.destroy();
     },
     footerControlCount: () => footerControls().length + 1,

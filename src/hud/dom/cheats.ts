@@ -5,6 +5,7 @@ import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { createFormHeading, createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { bindScroller } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
 
 import type { CheatAction, CheatRowView, CheatsView } from "../../cheats/index.ts";
 import { type DomPage, showPage } from "../../home/dom/index.ts";
@@ -356,6 +357,8 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
   clip.setAttribute("role", "region");
   clip.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(clip.style, { scrollbarWidth: "none" });
+  // Game Kit marks the list while it overflows, so a row the focus scrolls to keeps its ring.
+  const scroller = bindScroller({}, clip);
   const content = doc.createElement("div");
   content.className = "adw-framed";
   clip.append(content);
@@ -407,6 +410,7 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
         row.place(scale, view, placedRows.get(i));
       }
     });
+    scroller.fit();
   };
   const controls = rows.flatMap((row) => row.controls);
   const resetRow = current.rows.findIndex((row) =>
@@ -442,6 +446,7 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
     capture: () => page.capture(),
     destroy() {
       rows.forEach((row) => row.dispose?.());
+      scroller.dispose();
       page.destroy();
     },
     focusReset() {
