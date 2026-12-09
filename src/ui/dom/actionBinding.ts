@@ -307,18 +307,3 @@ export function bindGameActionRoot(context: GameActionRootContext, root: HTMLEle
     actionRoot.dispose();
   };
 }
-
-// Recovery views build their control before any root: this one binds it and its own root.
-export const bindRecoveryHold: HoldActionBinding = (action) => {
-  const { available, element } = action;
-  const active = () => element.isConnected && available();
-  const unbind = bindGameHoldAction({ ...action, available: active });
-  const stop = bindGameActionRoot(
-    { guard: { gate: { accepts: active, capture: () => active } }, unit: () => 1 },
-    element,
-  );
-  return () => {
-    stop();
-    unbind();
-  };
-};

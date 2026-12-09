@@ -23,11 +23,11 @@ it("installs the kit crash screen in its own words with the game palette and por
   const screen = { stopGameOnCrash: vi.fn() };
   vi.mocked(installCrashScreen).mockReturnValueOnce(screen);
   const { CRASH_SCREEN } = await import("./crashScreen.ts");
-  const { bindRecoveryHold } = await import("../ui/dom/actionBinding.ts");
+  const { bindGameHoldAction } = await import("../ui/dom/actionBinding.ts");
   expect(CRASH_SCREEN).toBe(screen);
   expect(installCrashScreen).toHaveBeenCalledWith(
     {
-      bindHoldAction: bindRecoveryHold,
+      bindHoldAction: bindGameHoldAction,
       buildLabel: expect.any(String),
       colours: {
         background: `#${palette.ink.hex}`,

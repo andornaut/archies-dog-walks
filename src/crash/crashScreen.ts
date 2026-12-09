@@ -16,7 +16,7 @@ import { BUILD_LABEL } from "../buildLabel.ts";
 import { pageSearch } from "../cheats/dom/index.ts";
 import { devInSearch } from "../cheats/index.ts";
 import { pageDeviceSettings } from "../save/dom/index.ts";
-import { bindRecoveryHold, mountMuteControl } from "../ui/dom/index.ts";
+import { bindGameHoldAction, mountMuteControl } from "../ui/dom/index.ts";
 
 const colour = (name: keyof typeof palette) => `#${palette[name].hex}`;
 
@@ -31,7 +31,7 @@ document.documentElement.style.setProperty(
 // Reload uses the same green primary face and forest lip as canvas actions.
 export const CRASH_SCREEN = installCrashScreen(
   {
-    bindHoldAction: bindRecoveryHold,
+    bindHoldAction: bindGameHoldAction,
     buildLabel: BUILD_LABEL,
     colours: {
       background: colour("ink"),
