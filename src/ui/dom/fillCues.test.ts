@@ -649,9 +649,8 @@ describe("control state cues", () => {
         .filter(([, , body]) =>
           /::after|outline:(?!none)|box-shadow:(?!none)[^;]*\d|border:[^;]*solid/.test(body!),
         )
-        // A dialog focused as its fallback target draws the kit modal card's inset ring, and the
-        // Help body draws the same until it takes Game Kit's scroller mark.
-        .filter(([, selector]) => !/(?:\.adw-dialog|\.adw-help-body):focus-visible$/.test(selector!))
+        // A dialog focused as its fallback target draws the kit modal card's inset ring.
+        .filter(([, selector]) => !/\.adw-dialog:focus-visible$/.test(selector!))
         .map(([, selector]) => `${name}: ${selector}`),
     );
     const afterRings = Object.entries(SHEETS).flatMap(([name, sheet]) =>
@@ -674,10 +673,6 @@ describe("control state cues", () => {
         "var(--ui-focus-ring-1-colour,Highlight);" +
         "outline-offset:calc(var(--ui-focus-ring-1-width,2)*-1px)}",
       "ui: .adw-dialog:focus-visible{outline-color:Highlight}",
-      "ui: .adw-help-body:focus-visible{outline:calc(var(--ui-focus-ring-1-width,2)*1px)solid" +
-        "var(--ui-focus-ring-1-colour,Highlight);" +
-        "outline-offset:calc(var(--ui-focus-ring-1-width,2)*-1px)}",
-      "ui: .adw-help-body:focus-visible{outline-color:Highlight}",
       "ui: .adw-row:focus-visible{z-index:1}",
     ]);
   });

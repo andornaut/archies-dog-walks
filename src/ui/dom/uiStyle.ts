@@ -97,13 +97,6 @@ export const UI_STYLE = `
 .adw-dialog:focus-visible{outline:calc(var(--ui-focus-ring-1-width,2) * 1px) solid
   var(--ui-focus-ring-1-colour,Highlight);outline-offset:calc(var(--ui-focus-ring-1-width,2) * -1px)}
 @media (forced-colors:active){.adw-dialog:focus-visible{outline-color:Highlight}}
-/* CLEANUP (added 2026-12-09): remove once the Help body takes Game Kit's scroller mark, which
-   draws the kit's region ring. Until then it draws that ring here, inside its edge, Highlight in
-   forced colours. */
-.adw-help-body:focus-visible{
-  outline:calc(var(--ui-focus-ring-1-width,2) * 1px) solid var(--ui-focus-ring-1-colour,Highlight);
-  outline-offset:calc(var(--ui-focus-ring-1-width,2) * -1px)}
-@media (forced-colors:active){.adw-help-body:focus-visible{outline-color:Highlight}}
 .adw-dialog[hidden]{display:none}
 /* A display mirror's screen, sized to the canvas: what changes in it lays out, styles and paints
    inside it alone. */

@@ -1,7 +1,9 @@
 import "@andornaut/game-kit/runtime/web/ui/dom/pager.css";
 
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
+import { SCROLLS_ATTRIBUTE } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { createPager } from "@andornaut/game-kit/runtime/web/ui/dom/pager";
+import { bindScroller } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
 
 import { gameData } from "../../data/index.ts";
 import { HELP_DOTS, HELP_LAYOUT, type HelpButton, type HelpView } from "../../help/index.ts";
@@ -243,7 +245,6 @@ export function showHelpScreen(layer: UiLayer, input: DomHelpInput): DomQuestion
   body.className = "adw-lines";
   const clip = doc.createElement("div");
   clip.className = "adw-help-body adw-framed";
-  clip.tabIndex = 0;
   clip.setAttribute("role", "region");
   clip.setAttribute("aria-label", view.title.text);
   Object.assign(clip.style, {
@@ -324,8 +325,12 @@ export function showHelpScreen(layer: UiLayer, input: DomHelpInput): DomQuestion
     accepts: () => shown.accepts(),
     burst: (event) => addTapBurst(layer, input.toGame({ x: event.clientX, y: event.clientY })),
   });
+  // Game Kit marks the body while it overflows: a tab stop and the focus ring inside its edge.
+  const scroller = bindScroller({}, clip);
   const bodyPart: DomPart = {
-    controls: [clip],
+    get controls() {
+      return clip.hasAttribute(SCROLLS_ATTRIBUTE) ? [clip] : [];
+    },
     element: page,
     place: (scale) => {
       setBox(clip, gridRect(scale, HELP_LAYOUT.body.viewport));
@@ -344,6 +349,7 @@ export function showHelpScreen(layer: UiLayer, input: DomHelpInput): DomQuestion
       captionText.place(scale);
       titleText.place(scale);
       bodyText.place(scale);
+      scroller.fit();
     },
   };
   let scrollingBody = false;
@@ -398,6 +404,7 @@ export function showHelpScreen(layer: UiLayer, input: DomHelpInput): DomQuestion
     ...shown,
     destroy: () => {
       pager.dispose();
+      scroller.dispose();
       shown.destroy();
     },
     refuse: (index) => {

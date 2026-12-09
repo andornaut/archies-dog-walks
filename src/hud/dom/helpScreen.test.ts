@@ -68,8 +68,7 @@ describe("the HTML help screen", () => {
     expect(dialog?.getAttribute("aria-label")).toBe(gameData.menuText.help.heading);
     const controls = nodes.filter((node) => node.tagName === "button");
     expect(controls).toHaveLength(3);
-    key(dialog!, "Tab");
-    expect(doc.activeElement?.className).toContain("adw-help-body");
+    // The body fits, so Game Kit gives it no tab stop: Tab goes to Next.
     key(dialog!, "Tab");
     expect(doc.activeElement).toBe(controls[1]);
     expect(controls[0]!.tabIndex).toBe(-1);
