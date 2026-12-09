@@ -17,7 +17,7 @@ import { rows, SIDES } from "./chrome.ts";
 // sit on ui-icon-button's navy face: cream holds 9.6:1 there, tan 6.6:1, amber 7.5:1, orange
 // 5.0:1 and pink 5.1:1. The top bar's glyphs (icon-exit, icon-menu, icon-pause and icon-sound) also sit
 // on forced colours' white ButtonFace, so each takes topBarEdge; the others have no outline. The -panel
-// icons sit on the Settings panel's cream, and icon-share and icon-browser-menu on the install steps
+// icons sit on the Settings panel's cream, and icon-share on the install steps
 // card's: dbrown holds 5.85:1 there and plum 9.42:1. The -panel icons have one frame each: the Settings
 // row's switch, state word and slider show its state.
 
@@ -379,17 +379,6 @@ export function shareIcon(): Grid {
     ],
     (ch) => (ch === "f" ? face : shade),
   );
-  return g;
-}
-
-// The browser menu button, for the Chrome for Android and Firefox for Android install steps cards:
-// three round 4x4 dots stacked on the centre line with 2px gaps, lit like icon-share.
-export function browserMenuIcon(): Grid {
-  const [face, shade] = CREAM_PANEL;
-  const g = new Grid(16, 16);
-  for (const top of [0, 6, 12]) {
-    rows(g, 6, top, [".ff.", "fffs", "ffss", ".ss."], (ch) => (ch === "f" ? face : shade));
-  }
   return g;
 }
 

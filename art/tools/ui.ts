@@ -2,8 +2,7 @@
 //
 // Images (16x16 icons unless noted): icon-pause, icon-play, icon-home, icon-help, icon-menu,
 // icon-logbook, icon-settings, icon-exit, icon-share (Safari's Share button, on the iOS install steps
-// card), icon-browser-menu (the browser menu button's three dots, on the Chrome for Android and
-// Firefox for Android install steps cards), icon-update (a green down arrow into a tray, on the home
+// card), icon-update (a green down arrow into a tray, on the home
 // screen's update notice), icon-lock, icon-bill (a green dollar bill with a white $, on an item for
 // sale the bank covers), icon-treat (the treat pickup, its bone and heart as road.ts's treat lays
 // them out at 16x16, for the message strip), icon-stinky; icon-dog-slot (32x32, a pack slot for
@@ -81,7 +80,6 @@ import {
 import { chrome, chromeShape, plate, roundedInside, SIDES } from "./ui/chrome.ts";
 import {
   bill,
-  browserMenuIcon,
   CREAM_PANEL,
   effects,
   exitIcon,
@@ -1461,7 +1459,6 @@ const IMAGES: ReadonlyMap<string, () => RgbaImage> = new Map([
   ["icon-settings", () => flat(settingsIcon())],
   ["icon-exit", () => edgedImage(topBarEdge(exitIcon()))],
   ["icon-share", () => flat(shareIcon())],
-  ["icon-browser-menu", () => flat(browserMenuIcon())],
   ["icon-update", () => edgedImage(updateIcon())],
   ["icon-lock", () => edgedImage(lock())],
   ["icon-bill", () => edgedImage(bill())],
