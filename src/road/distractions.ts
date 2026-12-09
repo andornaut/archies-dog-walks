@@ -1,3 +1,4 @@
+import { progressAt } from "@andornaut/game-kit/runtime/motion";
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
 import { chance, type Random, weightedPick } from "@andornaut/game-kit/runtime/random";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
@@ -472,7 +473,7 @@ function outAt(
   distraction: Distraction,
   share: number,
 ): { inward: boolean; moving: boolean; out: number } {
-  const ease = (from: number, span: number) => clamp01((share - from) / span);
+  const ease = (from: number, span: number) => progressAt(from, span, share);
   if (distraction.pattern === "visit") {
     const { stepIn, waitFrom, waitSpan } = TIMELINE.visit;
     const stand = read(data.tuning, "multipliers", "distractionVisitLingerShare");
