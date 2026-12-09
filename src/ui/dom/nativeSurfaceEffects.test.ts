@@ -68,6 +68,25 @@ it.each([
   expect(doc.activeElement).toBe(controls[0]);
 });
 
+it.each([
+  ["held from a first press here", false],
+  ["held while the surface opened", true],
+] as const)("moves the focus on every repeat of a direction key %s", (_, heldBefore) => {
+  for (const code of [DOWN, "KeyS", TAB]) {
+    const { controls, doc, key } = fixture();
+    if (!heldBefore) {
+      key(code);
+      expect(doc.activeElement).toBe(controls[0]);
+    }
+    const repeats = controls.slice(heldBefore ? 0 : 1).map(() => key(code, { repeat: true }));
+    expect(
+      repeats.every(({ defaultPrevented }) => defaultPrevented),
+      code,
+    ).toBe(true);
+    expect(doc.activeElement, code).toBe(controls[2]);
+  }
+});
+
 it("leaves native confirmation, slider steps, a composed surface's directions and other roots' keys", () => {
   const { active, controls, dialog, doc, key } = fixture({ directionKeys: false });
   controls[0]!.focus();
