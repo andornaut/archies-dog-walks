@@ -60,7 +60,7 @@ function gameArtPaths(manifest: AssetManifest, atlas: AtlasManifest): string[] {
     ART_MANIFEST,
     ...atlas.pages.map(({ file }) => file),
     ...manifest.fonts.flatMap((font) => (own(font) ? [font.fnt, font.png] : [font.fnt])),
-    ...manifest.fonts.flatMap(({ woff }) => (woff === undefined ? [] : [woff])),
+    ...manifest.fonts.flatMap(({ woff2 }) => (woff2 === undefined ? [] : [woff2])),
     ...manifest.images.filter(own).map(({ png }) => png),
     ...manifest.sounds.flatMap(({ m4a, ogg }) => [m4a, ogg]),
     ...manifest.sprites.filter(own).flatMap(({ json, png }) => [json, png]),

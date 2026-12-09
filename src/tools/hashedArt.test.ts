@@ -37,7 +37,7 @@ it("maps each art path, sorted, to its hashed file's URL for the art gallery", (
 const manifest: AssetManifest = {
   fonts: [
     { fnt: "fonts/packed.fnt", key: "packed-font", png: "fonts/packed.png" },
-    { fnt: "fonts/own.fnt", key: "own-font", png: "fonts/own.png", woff: "fonts/own.woff" },
+    { fnt: "fonts/own.fnt", key: "own-font", png: "fonts/own.png", woff2: "fonts/own.woff2" },
   ],
   images: [
     { key: "packed-image", png: "images/packed.png" },
@@ -92,7 +92,7 @@ describe("hashed game art", () => {
       "dom/dom-chrome.webp",
       "fonts/own.fnt",
       "fonts/own.png",
-      "fonts/own.woff",
+      "fonts/own.woff2",
       "fonts/packed.fnt",
       "images/own.png",
       "manifest.json",

@@ -19,7 +19,7 @@ const GROUPS: readonly (readonly [RegExp, string])[] = [
   [/^\/assets\/art\/manifest-[^/]+\.json$/, "art-manifest"],
   [/^\/assets\/art\/atlas\/([a-z]+)-\d+-[^/]+\.webp$/, "atlas-$1"],
   [/^\/assets\/art\/dom\/[^/]+\.(?:json|webp)$/, "dom-sheets"],
-  [/^\/assets\/art\/fonts\/[^/]+\.(?:fnt|woff)$/, "art-fonts"],
+  [/^\/assets\/art\/fonts\/[^/]+\.(?:fnt|woff2)$/, "art-fonts"],
   [/^\/assets\/art\/sounds\/sfx-[^/]+\.(?:m4a|ogg)$/, "sound-effects"],
   [/^\/assets\/art\/sounds\/(music-[a-z-]+)-[\w-]{8}\.(?:m4a|ogg)$/, "$1"],
 ];

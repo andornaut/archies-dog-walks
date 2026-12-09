@@ -40,9 +40,9 @@ export const UI_LAYER_ID = "ui";
 
 // The web fonts the layer's text draws in, by role, as the art manifest lists them.
 export const WEB_FONTS = {
-  body: { family: "ADW Body", path: "fonts/font-body.woff" },
-  display: { family: "ADW Display", path: "fonts/font-display.woff" },
-  title: { family: "ADW Title", path: "fonts/font-title.woff" },
+  body: { family: "ADW Body", path: "fonts/font-body.woff2" },
+  display: { family: "ADW Display", path: "fonts/font-display.woff2" },
+  title: { family: "ADW Title", path: "fonts/font-title.woff2" },
 } as const;
 
 // A browser lays a CSS length out in steps of 1/64 px.
@@ -172,7 +172,7 @@ export function mountUiLayer(
       {
         descriptors: { display: "block" },
         family,
-        source: `url("${artUrl(path)}") format("woff")`,
+        source: `url("${artUrl(path)}") format("woff2")`,
       },
     );
     if (font === undefined) {

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { inflateSync } from "node:zlib";
+import { createRequire } from "node:module";
 
 import { describe, expect, it } from "vitest";
 
@@ -11,18 +11,32 @@ import { readBitmapFont } from "./fontFile.ts";
 
 const UNITS_PER_PIXEL = 128;
 
-// A WOFF 1.0 file's tables, each inflated where it is compressed.
-function woffTables(file: Uint8Array): Map<string, DataView> {
-  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-  const tag = (at: number) => String.fromCharCode(...file.subarray(at, at + 4));
-  expect(tag(0)).toBe("wOFF");
+// wawoff2's decoder, a CommonJS module without types: a WOFF2 file's bytes to its TrueType font's.
+const decompress = createRequire(import.meta.url)("wawoff2/decompress.js") as (
+  file: Uint8Array,
+) => Promise<Uint8Array>;
+
+// The decoder returns a view of memory its next call reuses, so decodes run one at a time and
+// each copies its font out before the next starts.
+let decoding: Promise<unknown> = Promise.resolve();
+
+// A WOFF2 file's tables, from the TrueType font it decodes to.
+async function woff2Tables(file: Uint8Array): Promise<Map<string, DataView>> {
+  const tag = (bytes: Uint8Array, at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+  if (tag(file, 0) !== "wOF2") {
+    throw new Error(`not a WOFF2 file: ${tag(file, 0)}`);
+  }
+  const decoded = decoding.then(async () => new Uint8Array(await decompress(file)));
+  decoding = decoded.catch(() => undefined);
+  const font = await decoded;
+  const view = new DataView(font.buffer);
   const tables = new Map<string, DataView>();
-  for (let i = 0; i < view.getUint16(12); i++) {
-    const at = 44 + i * 20;
-    const offset = view.getUint32(at + 4);
-    const stored = file.subarray(offset, offset + view.getUint32(at + 8));
-    const data = stored.length < view.getUint32(at + 12) ? inflateSync(stored) : stored;
-    tables.set(tag(at), new DataView(data.buffer, data.byteOffset, data.byteLength));
+  for (let i = 0; i < view.getUint16(4); i++) {
+    const at = 12 + i * 16;
+    tables.set(
+      tag(font, at),
+      new DataView(font.buffer, view.getUint32(at + 8), view.getUint32(at + 12)),
+    );
   }
   return tables;
 }
@@ -89,10 +103,18 @@ function kernPairs(kern: DataView | undefined): Map<string, number> {
   return pairs;
 }
 
-describe.each(["font-body", "font-display", "font-title"])("%s.woff", (key) => {
-  const tables = woffTables(
-    readFileSync(new URL(`../../public/art/fonts/${key}.woff`, import.meta.url)),
-  );
+const KEYS = ["font-body", "font-display", "font-title"];
+const TABLES = new Map(
+  await Promise.all(
+    KEYS.map(async (key) => {
+      const file = readFileSync(new URL(`../../public/art/fonts/${key}.woff2`, import.meta.url));
+      return [key, await woff2Tables(file)] as const;
+    }),
+  ),
+);
+
+describe.each(KEYS)("%s.woff2", (key) => {
+  const tables = TABLES.get(key) ?? new Map<string, DataView>();
   const bitmap = readBitmapFont(key);
   const glyphs = cmapGlyphs(table(tables, "cmap"));
   const hhea = table(tables, "hhea");

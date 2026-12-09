@@ -13613,7 +13613,7 @@
       "key": "font-body",
       "png": "fonts/font-body.png",
       "fnt": "fonts/font-body.fnt",
-      "woff": "fonts/font-body.woff"
+      "woff2": "fonts/font-body.woff2"
     },
     {
       "key": "font-comic",
@@ -13624,7 +13624,7 @@
       "key": "font-display",
       "png": "fonts/font-display.png",
       "fnt": "fonts/font-display.fnt",
-      "woff": "fonts/font-display.woff"
+      "woff2": "fonts/font-display.woff2"
     },
     {
       "key": "font-display-cream",
@@ -13635,7 +13635,7 @@
       "key": "font-title",
       "png": "fonts/font-title.png",
       "fnt": "fonts/font-title.fnt",
-      "woff": "fonts/font-title.woff"
+      "woff2": "fonts/font-title.woff2"
     }
   ],
   "images": [

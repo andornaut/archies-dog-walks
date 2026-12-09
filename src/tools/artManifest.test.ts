@@ -59,7 +59,7 @@ describe("generateArtManifest", () => {
       memoryArt({
         "fonts/font-body.fnt": FONT,
         "fonts/font-body.png": "",
-        "fonts/font-body.woff": "",
+        "fonts/font-body.woff2": "",
         "images/card-skip.png": "",
         "manifest.extra.json": JSON.stringify({ sounds: { "music-walk": { loop: true } } }),
         "sounds/music-walk.m4a": "",
@@ -78,7 +78,7 @@ describe("generateArtManifest", () => {
           fnt: "fonts/font-body.fnt",
           key: "font-body",
           png: "fonts/font-body.png",
-          woff: "fonts/font-body.woff",
+          woff2: "fonts/font-body.woff2",
         },
       ],
       images: [{ key: "card-skip", png: "images/card-skip.png" }],
@@ -136,8 +136,8 @@ describe("generateArtManifest", () => {
         name: "a font whose page is not a PNG beside it",
       },
       {
-        error: "fonts/font-comic.woff has no fonts/font-comic.fnt",
-        files: { "fonts/font-comic.woff": "" },
+        error: "fonts/font-comic.woff2 has no fonts/font-comic.fnt",
+        files: { "fonts/font-comic.woff2": "" },
         name: "a web font without its bitmap font",
       },
     ];
