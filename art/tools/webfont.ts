@@ -1,4 +1,4 @@
-// Write a pixel font as a TrueType font in a WOFF 1.0 file, for HTML text that matches a BMFont's
+// Write a pixel font as a TrueType font in a WOFF2 file, for HTML text that matches a BMFont's
 // pixels.
 //
 // Each glyph is its bitmap's lit pixels (alpha above 0) merged into closed outlines along pixel
@@ -11,13 +11,12 @@
 // and kerning pairs (a version 0 kern table) are the BMFont's, in whole design pixels. Glyph 0 is an
 // empty .notdef, which TrueType requires; every other glyph is one of the BMFont's characters.
 //
-// The WOFF compresses each table with node:zlib's deflate, so it needs no dependency. A build is
-// deterministic: the head table's dates are fixed and the deflate level is pinned.
+// art-kit's encodeWoff2 compresses the TrueType file. A build is deterministic: the head table's
+// dates are fixed and the encoder is pinned.
 //
 // Run from the repository root; fonts.ts imports it.
-import { deflateSync } from "node:zlib";
-
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { encodeWoff2 } from "@andornaut/art-kit/build/woff2";
 
 // Font units per design pixel.
 export const UNITS = 128;
@@ -577,47 +576,10 @@ function sfnt(tabs: ReadonlyMap<string, Uint8Array>): Uint8Array {
   return out;
 }
 
-// The tables as a WOFF 1.0 file: each table deflated where that makes it smaller, in tag order.
-function woff(tabs: ReadonlyMap<string, Uint8Array>): Uint8Array {
-  const ttf = sfnt(tabs);
-  const tags = [...tabs.keys()].sort();
-  const view = new DataView(ttf.buffer);
-  // each table as the TrueType file holds it, head with its checkSumAdjustment
-  const original = tags.map((tag, i) => {
-    const offset = view.getUint32(12 + i * 16 + 8);
-    return ttf.slice(offset, offset + tabs.get(tag)!.length);
-  });
-  const packed = original.map((data) => {
-    const deflated = deflateSync(data, { level: 9 });
-    return deflated.length < data.length ? new Uint8Array(deflated) : data;
-  });
-  let offset = 44 + tags.length * 20;
-  const directory = new Bytes();
-  tags.forEach((tag, i) => {
-    const data = original[i]!;
-    directory.tag(tag).u32(offset).u32(packed[i]!.length).u32(data.length).u32(checksum(data));
-    offset += Math.ceil(packed[i]!.length / 4) * 4;
-  });
-  const file = new Bytes()
-    .tag("wOFF")
-    .u32(0x00010000)
-    .u32(offset)
-    .u16(tags.length)
-    .u16(0)
-    .u32(ttf.length)
-    .u16(1)
-    .u16(0)
-    .u32(0)
-    .u32(0)
-    .u32(0)
-    .u32(0)
-    .u32(0)
-    .bytes(directory.done());
-  packed.forEach((data) => file.bytes(data).pad4());
-  return file.done();
-}
-
-// The pixel font as a WOFF 1.0 file.
-export function pixelWoff(font: PixelFont, glyphs: ReadonlyMap<string, PixelGlyph>): Uint8Array {
-  return woff(tables(font, glyphs));
+// The pixel font as a WOFF2 file.
+export function pixelWoff2(
+  font: PixelFont,
+  glyphs: ReadonlyMap<string, PixelGlyph>,
+): Promise<Uint8Array> {
+  return encodeWoff2(sfnt(tables(font, glyphs)));
 }

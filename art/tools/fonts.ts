@@ -38,10 +38,10 @@
 // In-art signs (shop boards, the High Park gate, the Distillery and TTC signs) use the same letters and
 // outline at 1x, with a 1px shadow, through sign().
 //
-// The build also writes WOFF 1.0 web fonts (webfont.ts) from the same glyphs, for HTML text that
-// matches the BMFont pixel for pixel: public/art/fonts/font-body.woff (family "ADW Body") and
-// font-title.woff ("ADW Title"), each with its source font's OFL notice in its name table, and
-// font-display.woff ("ADW Display"), font-display's letters alone: CSS colours the letters and draws
+// The build also writes WOFF2 web fonts (webfont.ts) from the same glyphs, for HTML text that
+// matches the BMFont pixel for pixel: public/art/fonts/font-body.woff2 (family "ADW Body") and
+// font-title.woff2 ("ADW Title"), each with its source font's OFL notice in its name table, and
+// font-display.woff2 ("ADW Display"), font-display's letters alone: CSS colours the letters and draws
 // the ring and shadow as text-shadows, so one web font serves both colourways (the recipe is under
 // Typography in art/style-guide.md). Every web font's em is 8 design pixels (WEB_EM), 1024 units, so
 // one design pixel is 128 units and CSS font-size 8 x k px draws k CSS pixels a design pixel; text
@@ -76,13 +76,13 @@ import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { LETTERS, word, wordSize } from "./fx.ts";
 import { Grid, HEART, K, rgbPng, run, savePng, toImage } from "./pixel.ts";
-import { type PixelFont, pixelWoff } from "./webfont.ts";
+import { type PixelFont, pixelWoff2 } from "./webfont.ts";
 
 const USAGE = `Usage:
   node art/tools/fonts.ts preview OUT.png   a sample of every font but font-comic, scaled up
   node art/tools/fonts.ts build             write public/art/fonts/*.png and *.fnt, and
-                                            font-body.woff, font-display.woff and
-                                            font-title.woff`;
+                                            font-body.woff2, font-display.woff2 and
+                                            font-title.woff2`;
 
 // A glyph: its image (white on clear for a tinted font, baked colours otherwise; none for a space),
 // the offsets of its top-left from the pen and the line's top, and the pen's advance.
@@ -634,15 +634,18 @@ function oflNotice(path: string): Pick<PixelFont, "copyright" | "licence"> {
   return { copyright: lines[0]!, licence: [lines[2]!, lines[4]!] };
 }
 
-function build(): void {
+async function build(): Promise<void> {
+  // Each web font's path and its WOFF2 bytes.
+  const webFonts: Promise<readonly [string, Uint8Array]>[] = [];
+  const webFont = (key: string, font: PixelFont, gl: Glyphs): void => {
+    const path = `public/art/fonts/${key}.woff2`;
+    webFonts.push(pixelWoff2(font, gl).then((bytes) => [path, bytes] as const));
+  };
   for (const [key, [face, path, size]] of FONTS) {
     const { glyphs: gl, metrics } = trueTypeFont(path, size);
     writeFont({ ...metrics, face }, key, gl);
     const family = WEB_FAMILIES.get(key)!;
-    writeFileSync(
-      `public/art/fonts/${key}.woff`,
-      pixelWoff({ ...metrics, ...oflNotice(path), family, size: WEB_EM }, gl),
-    );
+    webFont(key, { ...metrics, ...oflNotice(path), family, size: WEB_EM }, gl);
   }
   const display = {
     base: CAP_TOP + 5 * DISPLAY_SCALE,
@@ -656,18 +659,19 @@ function build(): void {
       displayGlyphs(fillColour),
     );
   }
-  writeFileSync(
-    "public/art/fonts/font-display.woff",
-    pixelWoff(
-      { ...display, family: WEB_FAMILIES.get("font-display")!, size: WEB_EM },
-      displayGlyphs(DISPLAY.get("font-display")!, { lettersOnly: true }),
-    ),
+  webFont(
+    "font-display",
+    { ...display, family: WEB_FAMILIES.get("font-display")!, size: WEB_EM },
+    displayGlyphs(DISPLAY.get("font-display")!, { lettersOnly: true }),
   );
   writeFont(
     { base: COMIC_BASE, face: "Comic", lineHeight: COMIC_LINE, size: 7 },
     COMIC,
     comicGlyphs(),
   );
+  for (const [path, bytes] of await Promise.all(webFonts)) {
+    writeFileSync(path, bytes);
+  }
   console.log("built", [...FONTS.keys(), ...DISPLAY.keys(), COMIC].join(", "));
 }
 
