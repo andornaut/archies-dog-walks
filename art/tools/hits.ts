@@ -25,6 +25,8 @@
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts, the rim, burst, twinkle and heart helpers in
 // fx.ts.
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import * as fx from "./fx.ts";
 import { burst, HEART, SMALL } from "./fx.ts";
 import { Mini, small } from "./mini.ts";
@@ -198,7 +200,7 @@ function hitSkunk(step: number): Drawable {
   for (const [cx, cy, rk, a] of lobes) {
     if (rk >= 3) {
       for (const j of [-2, -1, 0, 1, 2]) {
-        const b = a + j * 0.6 + ((((step + j) % 2) + 2) % 2) * 0.15;
+        const b = a + j * 0.6 + modulo(2, step + j) * 0.15;
         puffs.push([
           cx + Math.cos(b) * rk * 1.1,
           cy + Math.sin(b) * rk * 1.1,

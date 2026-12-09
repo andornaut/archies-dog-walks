@@ -1,5 +1,7 @@
 // Neighbourhood riders, vendors and workers with wheeled equipment.
 
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { CYCLIST_RIDE, swayRows } from "../hazards.ts";
 import { scaled, small } from "../mini.ts";
 import {
@@ -792,7 +794,7 @@ export function iceCreamBike({
   const panel = (x: number, y: number): boolean => {
     const hw = 15 * Math.max(0.05, 1 - ((y - 7.5) / 7) ** 2) ** 0.5;
     const n = Math.floor(((x - 16) / hw + 1) * 3);
-    return ((n % 2) + 2) % 2 === 1;
+    return modulo(2, n) === 1;
   };
   recolour(g, 0, 32, 7.5, panel, { dred: "lgrey", pink: "white", red: "white" });
   g.rect(15.5, 0, 1, 1, "dred");

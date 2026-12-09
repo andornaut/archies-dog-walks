@@ -31,6 +31,7 @@ import {
   resizeNearest,
 } from "@andornaut/art-kit/build/raster";
 import { blankImage, opaqueRect, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import * as bd from "./backdrops.ts";
 import { GAME, PALETTE64, rgbPng, run } from "./pixel.ts";
@@ -155,7 +156,7 @@ function streetView(): RgbaImage {
   let z = 0;
   for (let r = 0; r < rows; r++) {
     const s = 0.5 + 0.5 * Math.min(1, (r + 1) / (rows - 6));
-    const sy = ((Math.trunc(z) % road.height) + road.height) % road.height;
+    const sy = modulo(road.height, Math.trunc(z));
     for (let x = 0; x < VIEW_W; x++) {
       const sx = Math.trunc(road.width / 2 + (x + 0.5 - cx) / s);
       const from = (sy * road.width + Math.min(Math.max(sx, 0), road.width - 1)) * 4;

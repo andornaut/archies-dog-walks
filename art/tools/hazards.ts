@@ -44,6 +44,8 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { Mini, scaled, SCALES, small as miniSmall, STEPS } from "./mini.ts";
 import {
   type Colour,
@@ -392,7 +394,7 @@ function ballBounce(f: number, s = 1, rest = false, rock = 0): Frame {
   const lgrey = K.lgrey!;
   for (let x = left - 2 * gap; x < w; x++) {
     const v = x - left - f * step - rock;
-    if (((v % gap) + gap) % gap < sw) {
+    if (modulo(gap, v) < sw) {
       for (let y = 0; y < h; y++) {
         const c = g.px[y]![x];
         if (c) {

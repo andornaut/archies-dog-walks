@@ -1,3 +1,5 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { dk } from "../pixel.ts";
 import { Canvas } from "../scene.ts";
 import {
@@ -53,7 +55,7 @@ function umbrella(cv: Canvas, cx: number, base: number, a: string, b: string): v
   for (let k = 0; k < 5; k++) {
     for (let x = cx - 8 + k; x < cx + 9 - k; x++) {
       const stripe = Math.floor((x - cx) / 3);
-      cv.fill(x, base - 13 - k, 1, 1, ((stripe % 2) + 2) % 2 ? a : b);
+      cv.fill(x, base - 13 - k, 1, 1, modulo(2, stripe) ? a : b);
     }
   }
 }
@@ -365,7 +367,7 @@ function beaches(): Canvas {
   const crossBoards: Paint = (px, py) => {
     const s = scale(py + 0.5);
     const u = (px + 0.5 - CX) / s;
-    if ((((u % 16) + 16) % 16) * s < 2) {
+    if (modulo(16, u) * s < 2) {
       return "tan";
     }
     return hashed(px, py, 27) ? "tan" : "cream";

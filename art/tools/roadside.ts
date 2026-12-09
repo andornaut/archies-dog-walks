@@ -77,6 +77,8 @@
 // this file instead. Shared tooling is in pixel.ts.
 import { readFileSync, writeFileSync } from "node:fs";
 
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { Mini, scaled, STEPS } from "./mini.ts";
 import {
   build,
@@ -1352,10 +1354,6 @@ function sideOf(
   ]) as unknown as Side;
 }
 
-function floorMod(a: number, m: number): number {
-  return ((a % m) + m) % m;
-}
-
 // The across of a prop's centre, in whole road px, whose frame's inner edge is at inner or beyond.
 function atInner(key: string, inner: number): number {
   return Math.ceil(inner + size(key)[0] / 2);
@@ -1414,8 +1412,8 @@ function lamps([key, inner, every]: Lamp): Pick<Placement, "lots" | "sides"> {
   return {
     lots,
     sides: {
-      left: { ...SIDES.left, lotStart: floorMod(-Math.floor(first / 2), every) },
-      right: { ...SIDES.right, lotStart: floorMod(-Math.floor((right - 1) / 2), every) },
+      left: { ...SIDES.left, lotStart: modulo(every, -Math.floor(first / 2)) },
+      right: { ...SIDES.right, lotStart: modulo(every, -Math.floor((right - 1) / 2)) },
     },
   };
 }
@@ -1580,8 +1578,8 @@ function lotSlots(p: Placement, side: "left" | "right"): [number[], number] {
   for (let n = 0; n < period; n++) {
     const m = n - sd.offset;
     if (
-      floorMod(m, 2) === 0 &&
-      p.lots[floorMod(sd.lotStart + Math.floor(m / 2) * sd.lotStride, p.lots.length)]!.length > 0
+      modulo(2, m) === 0 &&
+      p.lots[modulo(p.lots.length, sd.lotStart + Math.floor(m / 2) * sd.lotStride)]!.length > 0
     ) {
       out.push(n);
     }
@@ -1599,10 +1597,7 @@ function checkLamps(zone: string, p: Placement): void {
   }
   const step = left.length > 0 ? Math.floor(period / left.length) : 0;
   const next = [...left.slice(1), ...left.slice(0, 1)];
-  if (
-    left.length !== right.length ||
-    left.some((a, i) => floorMod(next[i]! - a, period) !== step)
-  ) {
+  if (left.length !== right.length || left.some((a, i) => modulo(period, next[i]! - a) !== step)) {
     throw new Error(`${zone}: the lots' props do not stand at a fixed step on each side`);
   }
   const lagged = left

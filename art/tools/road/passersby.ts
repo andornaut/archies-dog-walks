@@ -1,5 +1,7 @@
 // Road passer-by drawings and their occupation-specific poses.
 
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { type Drawable, edged, raster, rowScaleOf, scaleOf } from "../pixel.ts";
 import {
   backArm,
@@ -38,7 +40,7 @@ function stripes(
   const period = Math.max(2, e(4));
   const anchor = e(20 + b);
   for (let r = e(y0); r < e(y1); r++) {
-    const phase = (((r - anchor) % period) + period) % period;
+    const phase = modulo(period, r - anchor);
     px.rect(
       e(x),
       r,

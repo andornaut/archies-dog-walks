@@ -1,5 +1,7 @@
 // Neighbourhood pedestrians, walking groups and the cart shopper.
 
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { type Drawable, edged, type Point, raster, scaleOf } from "../pixel.ts";
 import {
   type ArmPart,
@@ -257,7 +259,7 @@ function tourPoses(frame: number, lag = 4): TourPose {
     ["l", lag],
     ["r", lag],
   ] as const) {
-    const q = walk[(((frame - k) % walk.length) + walk.length) % walk.length]!;
+    const q = walk[modulo(walk.length, frame - k)]!;
     for (const n of ["lf", "rf", "bob", "arms"] as const) {
       out[`${who}${n}`] = q[n] ?? 0;
     }

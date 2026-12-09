@@ -1,3 +1,5 @@
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { small } from "../mini.ts";
 import * as ob from "../obstacles.ts";
 import {
@@ -43,11 +45,6 @@ function radians(degrees: number): number {
 
 function degrees(rad: number): number {
   return rad * (180 / Math.PI);
-}
-
-// a modulo m, with the sign of m.
-function mod(a: number, m: number): number {
-  return ((a % m) + m) % m;
 }
 
 function range(start: number, stop: number, step = 1): number[] {
@@ -412,7 +409,7 @@ function rollingBarrel({ dust = null, rock = 0, turn = 0 }: BarrelPose = {}): Dr
         c = light > 0.1 ? "walnut" : "clay";
       } else {
         const along = dx * Math.cos(a) + dy * Math.sin(a);
-        c = mod(Math.floor(along), gap) === 0 ? "bark" : "brown";
+        c = modulo(gap, Math.floor(along)) === 0 ? "bark" : "brown";
         // A broad pale repair stave rotates with the head, unlike an ornamental centre mark.
         if (along > -0.5 * r && along < -0.5 * r + Math.max(2, 3.3 * s)) {
           c = "driftwood";
@@ -491,8 +488,8 @@ function barrelEnd(
           c = "bark";
         } else {
           const across = dx + r;
-          c = mod(Math.floor(across / gap), 2) ? "clay" : "brown";
-          if (mod(Math.floor(across), gap) === 0) {
+          c = modulo(2, Math.floor(across / gap)) ? "clay" : "brown";
+          if (modulo(gap, Math.floor(across)) === 0) {
             c = "bark";
           }
         }
@@ -520,7 +517,7 @@ function barrelEnd(
     }
     const off = ([x, y]: readonly [number, number]): number => {
       const a = degrees(Math.atan2(y + 0.5 - cy, x + 0.5 - cx)) - glint;
-      return Math.abs(mod(a + 180, 360) - 180);
+      return Math.abs(modulo(360, a + 180) - 180);
     };
     const keyed = ring.map((p) => [off(p), p] as const);
     keyed.sort((p, q) => p[0] - q[0]);
@@ -815,7 +812,7 @@ function cheeseWheel(
       if (d > rr) {
         continue;
       }
-      const ang = mod(degrees(Math.atan2(dy, dx)) - turn + 90, 360);
+      const ang = modulo(360, degrees(Math.atan2(dy, dx)) - turn + 90);
       if (cut && d > 0.5 && ang < WHEEL_CUT) {
         continue;
       }
@@ -881,9 +878,9 @@ function stinkWisps(
     const y0 = Math.floor((top + (i % 2)) * s);
     const y1 = Math.floor(bottom * s);
     for (let y = y0; y < y1; y++) {
-      const k = mod(y + Math.floor((phase * period) / 4) + Math.floor((i * period) / 2), period);
+      const k = modulo(period, y + Math.floor((phase * period) / 4) + Math.floor((i * period) / 2));
       const dx = [0, 1, 1, 0, 0, -1, -1, 0][Math.floor((k * 8) / period)]!;
-      px.p(Math.floor(cx * s) + dx, y, mod(y - y0, 3) === 2 ? "moss" : "lime");
+      px.p(Math.floor(cx * s) + dx, y, modulo(3, y - y0) === 2 ? "moss" : "lime");
     }
   });
 }
@@ -1267,7 +1264,7 @@ function cargoBike({ jiggle = 0, roll = 0, sway = 0 }: CargoPose = {}): Drawable
   const bottom = Math.floor(46 * s);
   const period = Math.max(3, Math.round(4 * s));
   for (let y = top; y < bottom; y++) {
-    if (mod(y - top - roll, period) === 0) {
+    if (modulo(period, y - top - roll) === 0) {
       for (let x = Math.floor(15 * s); x < Math.ceil(17 * s); x++) {
         if (px.px[y]![x] === K.ink) {
           px.p(x, y, "slate");

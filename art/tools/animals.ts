@@ -51,6 +51,8 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
+
 import { zoomed as dogZoomed } from "./dogs.ts";
 import { CORGI_RUN, limb } from "./hazards.ts";
 import { type Scale, side, small, snap, STEPS } from "./mini.ts";
@@ -422,7 +424,7 @@ function ducklingsHop({ phase }: { phase: number }): Drawable {
       [24, 28],
     ] as const
   ).forEach(([x, y], k) => {
-    ducklingSide(g, x, y, (((phase - (2 - k)) % 4) + 4) % 4);
+    ducklingSide(g, x, y, modulo(4, phase - (2 - k)));
   });
   return lit(g);
 }

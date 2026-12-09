@@ -54,6 +54,7 @@ import { drawBitmapText, measureBitmapText } from "@andornaut/art-kit/build/bitm
 import { rgb } from "@andornaut/art-kit/build/colour";
 import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import { type TextFont, titleFont as fontTitleFont } from "./fonts.ts";
 import {
@@ -1188,7 +1189,7 @@ function celebrateBurst(): Grid {
         continue;
       }
       const turn = (Math.atan2(dy, dx) / (2 * Math.PI)) * points + 0.5;
-      const t = ((turn % 1) + 1) % 1;
+      const t = modulo(1, turn);
       if ((r - 1) * Math.min(rx, ry) <= spike * (1 - Math.abs(2 * t - 1))) {
         g.p(x, y, "amber");
       }

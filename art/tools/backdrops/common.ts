@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 import { type Random, randomPick, randomStream } from "@andornaut/game-kit/runtime/random";
 
 import { sign, signWidth } from "../fonts.ts";
@@ -721,7 +722,7 @@ function crossLine(
   for (let px = 0; px < W; px++) {
     if (dash) {
       const u = (px + 0.5 - CX) / s;
-      if (((u % dash[1]) + dash[1]) % dash[1] >= dash[0]) {
+      if (modulo(dash[1], u) >= dash[0]) {
         continue;
       }
     }
@@ -839,7 +840,7 @@ function sunburst(
       }
       const ang = Math.atan2(px + 0.5 - cx, cy - py - 0.5);
       const ray = Math.floor(ang / (Math.PI / (2 * n)) + 0.5);
-      cv.fill(px, py, 1, 1, ((ray % 2) + 2) % 2 ? a : b);
+      cv.fill(px, py, 1, 1, modulo(2, ray) ? a : b);
     }
   }
 }

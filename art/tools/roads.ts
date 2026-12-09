@@ -31,6 +31,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 import { rgb } from "@andornaut/art-kit/build/colour";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 import {
   type Random,
   randomInt,
@@ -72,7 +73,7 @@ function randint(rnd: Random, lo: number, hi: number): number {
 
 // A pixel that wraps top to bottom, so features crossing the edge stay seamless.
 function wp(g: Grid, x: number, y: number, c: string): void {
-  g.p(x, ((y % H) + H) % H, c);
+  g.p(x, modulo(H, y), c);
 }
 
 function wrect(g: Grid, x: number, y: number, w: number, h: number, c: string): void {

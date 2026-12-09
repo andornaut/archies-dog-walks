@@ -11,6 +11,7 @@ import { rgb as hexRgb } from "@andornaut/art-kit/build/colour";
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { crop, fill, filledImage, opaque, paste } from "@andornaut/art-kit/build/raster";
 import { blankImage, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import {
   GAME,
@@ -271,7 +272,7 @@ export function frame(key: string, tag: string, i = 0): RgbaImage {
   const [img, frames, tags] = sheet(key);
   const t = tags.get(tag)!;
   const n = t.to - t.from + 1;
-  const f = frames[t.from + (((i % n) + n) % n)]!;
+  const f = frames[t.from + modulo(n, i)]!;
   return crop({ height: f.h, width: f.w, x: f.x, y: f.y }, img);
 }
 
