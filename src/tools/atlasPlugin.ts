@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { contentHash } from "@andornaut/game-kit/build/contentHash";
 import { limitConcurrency } from "@andornaut/game-kit/build/mapBounded";
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import type { Plugin, ViteDevServer } from "vite";
 
 import {
@@ -149,22 +150,23 @@ export function atlasPlugin(): Plugin & { api: AtlasPluginApi } {
         [...DOM_SHEETS]
           .sort((a, b) => b.length - a.length)
           .find((sheet) => name === sheet || name.startsWith(`${sheet}-`));
-      const filesOf = (sheet: DomSheet) => {
-        let files = built.get(sheet);
-        if (files === undefined) {
-          files = readArt(ART_MANIFEST).then((bytes) =>
-            buildDomSheet(
-              readArt,
-              parseManifest(JSON.parse(new TextDecoder().decode(bytes))),
-              keys,
-              sheet,
-            ),
-          );
-          files.catch(() => built.delete(sheet));
-          built.set(sheet, files);
-        }
-        return files;
-      };
+      const filesOf = (sheet: DomSheet) =>
+        getOrInsertComputed(
+          sheet,
+          () => {
+            const files = readArt(ART_MANIFEST).then((bytes) =>
+              buildDomSheet(
+                readArt,
+                parseManifest(JSON.parse(new TextDecoder().decode(bytes))),
+                keys,
+                sheet,
+              ),
+            );
+            files.catch(() => built.delete(sheet));
+            return files;
+          },
+          built,
+        );
       server.middlewares.use((request, response, next) => {
         const url = request.url?.split("?")[0] ?? "";
         if (url === `${prefix}${ART_FILES_JSON}`) {
