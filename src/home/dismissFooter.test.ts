@@ -1,6 +1,7 @@
 import { wrapWords } from "@andornaut/game-kit/runtime/lines";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { expect, it } from "vitest";
 
 import { BUILD_LABEL } from "../buildLabel.ts";
@@ -18,7 +19,7 @@ import { badgeWall } from "./badgesView.ts";
 import { detailCardView, type DetailInkMeasure } from "./details/detailCardView.ts";
 import { overlayRegion } from "./homeBar.ts";
 import { installStepsLayout, settingsLayout } from "./settings.ts";
-import { SETTING_ROWS, type SettingsMeasure, settingsView } from "./settingsView.ts";
+import { SETTING_ROWS, type SettingsMeasure, settingsView, settingsWords } from "./settingsView.ts";
 import { SHOP_LAYOUT } from "./shopLayout.ts";
 import { shopPageView } from "./shopPageView.ts";
 import { STATS_LAYOUT } from "./statsLayout.ts";
@@ -65,7 +66,7 @@ it("keeps the install steps above their centred dismiss control", () => {
       buildLabel: BUILD_LABEL,
       layout,
       rows: SETTING_ROWS,
-      words: gameData.menuText.settings,
+      words: settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings),
     },
     {
       dim: SCREEN_LAYOUT.screen,

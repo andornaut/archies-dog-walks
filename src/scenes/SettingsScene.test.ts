@@ -1,3 +1,4 @@
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../buildLabel.ts";
@@ -10,6 +11,7 @@ import {
   type SettingsRow,
   type SettingsView,
   settingsView,
+  settingsWords,
 } from "../home/settingsView.ts";
 import { type DomSettingsInput, showSettings } from "../hud/dom/settings.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
@@ -59,7 +61,7 @@ function fixture(install = false, width = 360, dpr = 1) {
         installable: install,
         layout,
         rows: configuredRows,
-        words: gameData.menuText.settings,
+        words: settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings),
       },
       {
         dim: SCREEN_LAYOUT.screen,

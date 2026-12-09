@@ -1,6 +1,7 @@
 import { fillLine, wrapWords } from "@andornaut/game-kit/runtime/lines";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { inkRowsFromCapTop } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
@@ -25,7 +26,7 @@ import { quipCapsTop, quipTextY } from "./endLayout.ts";
 import { CARD_TEXT_ROOM, detailCardLayout, detailOwner, type DetailRow } from "./homeLayout.ts";
 import { MENU_TEXT_FIELDS } from "./menuText.ts";
 import { SETTINGS_NOTE_GAP, settingsLayout } from "./settings.ts";
-import { SETTING_ROWS } from "./settingsView.ts";
+import { SETTING_ROWS, settingsWords } from "./settingsView.ts";
 import { detailTextTops, STATS_LAYOUT, wallLineTops } from "./statsLayout.ts";
 
 type Font = "font-body" | "font-title";
@@ -67,7 +68,7 @@ const fontClearRows = (pair: Pair) =>
   pair.help - (pair.labelTop + inkRowsFromCapTop(fontFileMetrics(pair.font)) * TEXT_SCALE);
 
 // Settings help also clears the full value stack beside its aligned title.
-const SETTINGS_WORDS = gameData.menuText.settings;
+const SETTINGS_WORDS = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);
 const settingsPairs = SETTING_ROWS.flatMap((setting): Pair[] => {
   if (setting.kind !== "switch" || setting.note === undefined) {
     return [];

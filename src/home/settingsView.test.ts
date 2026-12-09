@@ -1,5 +1,6 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { FORM_ROW_ICON_TEXT_GAP, formRowsGeometry } from "@andornaut/game-kit/runtime/ui/formRow";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { describe, expect, it } from "vitest";
 
 import { DOM_ART_KEYS } from "../assets/domArt.ts";
@@ -31,6 +32,7 @@ import {
   type SettingsMeasure,
   type SettingsState,
   settingsView,
+  settingsWords,
 } from "./settingsView.ts";
 
 const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
@@ -68,7 +70,7 @@ const view = (state: Partial<SettingsState>, installable = true) =>
       installable,
       layout,
       rows,
-      words: gameData.menuText.settings,
+      words: settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings),
     },
     { ...STATE, ...state },
   );
@@ -114,13 +116,13 @@ describe("settingsView", () => {
       const fpsCounter = !reducedMotion;
       const current = view({ settings: { ...DEFAULT_SETTINGS, fpsCounter, muted, reducedMotion } });
       expect(current.rows.find(({ key }) => key === "fpsCounter")).toMatchObject({
-        description: gameData.menuText.settings.fpsCounterNote,
+        description: FPS_COUNTER_TEXT.note,
         icon: { key: "icon-fps-counter-panel", tag: "idle" },
         key: "fpsCounter",
         switch: { on: fpsCounter },
         texts: [
-          { lines: [gameData.menuText.settings.fpsCounter] },
-          { lines: [gameData.menuText.settings.fpsCounterNote] },
+          { lines: [FPS_COUNTER_TEXT.label] },
+          { lines: [FPS_COUNTER_TEXT.note] },
           {
             lines: [
               fpsCounter ? gameData.menuText.settings.shown : gameData.menuText.settings.hidden,

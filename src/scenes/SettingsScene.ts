@@ -1,6 +1,7 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { Scene, Scenes } from "phaser";
 
 import { BUILD_LABEL } from "../buildLabel.ts";
@@ -23,6 +24,7 @@ import {
   type SettingsTarget,
   type SettingsView,
   settingsView,
+  settingsWords,
   setVolumeSteps,
   type SwitchKey,
   type VolumeKey,
@@ -82,6 +84,9 @@ type OpenSteps = InstallStepsLayout & { readonly kind: InstallStepsKind };
 type Row = SettingsRow;
 type Target = SettingsTarget;
 
+// The page's words, the FPS counter's from Game Kit.
+const SETTINGS_WORDS = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);
+
 // How many lines a browser's install steps wrap onto in their card.
 function stepsLines(scene: Scene, steps: string): string[] {
   return withProbe(scene, BODY_TEXT, (probe) => {
@@ -93,7 +98,7 @@ function stepsLines(scene: Scene, steps: string): string[] {
 // Each row's shape: its note, wrapped in its room as render sets it, decides how many lines it
 // takes.
 function rowShapes(scene: Scene, rows: readonly Row[]): SettingsRowShape[] {
-  const words = gameData.menuText.settings;
+  const words = SETTINGS_WORDS;
   const measure = canvasSettingsMeasure(scene);
   return rows.map((row) => {
     if (row.kind === "slider") {
@@ -440,7 +445,7 @@ export class SettingsScene extends Scene {
         installable: this.installable,
         layout: this.layout,
         rows: this.rows,
-        words: gameData.menuText.settings,
+        words: SETTINGS_WORDS,
       },
       {
         dim: this.dim,

@@ -1,6 +1,7 @@
 import { FORM_ROW_MIN_TARGET_CSS_PX } from "@andornaut/game-kit/runtime/ui/formRow";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../../buildLabel.ts";
@@ -20,6 +21,7 @@ import {
   type SettingsMeasure,
   settingsNoteLines,
   settingsView,
+  settingsWords,
 } from "../../home/settingsView.ts";
 import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { DEFAULT_SETTINGS } from "../../save/settings.ts";
@@ -53,6 +55,8 @@ vi.mock("../../ui/dom/domCuts.ts", () => ({
   cutDomFrame: vi.fn(() => Promise.resolve("blob:frame")),
 }));
 
+const WORDS = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);
+
 function fixture(install = false, width = 360, dpr = 1) {
   const configuredRows = SETTING_ROWS;
   const fonts = { body: fontFileMetrics("font-body"), title: fontFileMetrics("font-title") };
@@ -75,7 +79,7 @@ function fixture(install = false, width = 360, dpr = 1) {
         : {
             icon: row.icon,
             kind: row.kind,
-            noteLines: settingsNoteLines(measure, gameData.menuText.settings, row).length,
+            noteLines: settingsNoteLines(measure, WORDS, row).length,
           },
     ),
   );
@@ -88,7 +92,7 @@ function fixture(install = false, width = 360, dpr = 1) {
         installable: install,
         layout,
         rows: configuredRows,
-        words: gameData.menuText.settings,
+        words: WORDS,
       },
       {
         dim: SCREEN_LAYOUT.screen,
@@ -570,7 +574,7 @@ it.each([
           expect(row.getAttribute("aria-describedby")).toBeTruthy();
           expect(
             row.all().find((node) => node.classList.contains("ui-form-row-note"))!.textContent,
-          ).toBe(gameData.menuText.settings.fpsCounterNote);
+          ).toBe(FPS_COUNTER_TEXT.note);
         }
         if (current.key === "muted") {
           expect(note.lines).toHaveLength(1);

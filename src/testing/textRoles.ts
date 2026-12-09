@@ -6,6 +6,7 @@ import { overflowOf } from "@andornaut/game-kit/runtime/text/overflow";
 import type { TextFitStyle } from "@andornaut/game-kit/runtime/text/textFit";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 
 import { gameData } from "../data/index.ts";
 import {
@@ -40,7 +41,7 @@ import {
   SETTINGS_BUILD_LABEL,
   settingsNoteFit,
 } from "../home/settings.ts";
-import { SETTING_ROWS } from "../home/settingsView.ts";
+import { SETTING_ROWS, settingsWords } from "../home/settingsView.ts";
 import { dogRows, gearRows, type ShopRow, slotRows } from "../home/shop.ts";
 import { SHOP_LAYOUT, SHOP_MESSAGE_FIT, shopRowTextRoom } from "../home/shopLayout.ts";
 import { optionMarks } from "../hud/buffMarks.ts";
@@ -656,7 +657,7 @@ export function textRoleCases(): TextRoleCase[] {
     defined(panelBadgeStrip(celebration, 1, BADGE_STRIP.maxNamed).slots[0]).width,
   );
   const { newWalker, zoneDone } = gameData.runText;
-  const { settings } = gameData.menuText;
+  const settings = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);
   return [
     ...cardTitleRoles(),
     ...noticeRole("strip", 2, messageStripLayout(BODY).room, strip),

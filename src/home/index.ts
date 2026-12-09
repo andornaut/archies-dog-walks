@@ -159,6 +159,8 @@ export {
   type SettingsText,
   type SettingsView,
   settingsView,
+  type SettingsWords,
+  settingsWords,
   type SwitchKey,
 } from "./settingsView.ts";
 export {

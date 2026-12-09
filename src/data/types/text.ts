@@ -450,8 +450,6 @@ export interface MenuText {
   };
   readonly settings: {
     readonly effects: string;
-    readonly fpsCounter: string;
-    readonly fpsCounterNote: string;
     // A display control's state words below its switch; behaviour controls use on and off.
     readonly hidden: string;
     // The Install action, shown while installation is available.

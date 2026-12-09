@@ -43,9 +43,24 @@ import {
 // HTML interface draws (src/hud/dom/settings.ts). Every rect and text origin is in game pixels.
 
 export type SwitchKey = "fpsCounter" | "muted" | "reducedMotion";
-export type SettingsWord = Exclude<keyof MenuText["settings"], "volume">;
 
-// A switch's state words below it, as menuText.settings keys: On and Off for a behaviour,
+// Settings' words: menuText.settings, and the FPS counter's label and note, which are Game Kit's
+// shared FPS_COUNTER_TEXT. That lives in a kit DOM module (runtime/web/ui/dom/fpsReadout), so a
+// caller at the Platform edge or above imports it and passes it to settingsWords.
+export type SettingsWords = MenuText["settings"] & {
+  readonly fpsCounter: string;
+  readonly fpsCounterNote: string;
+};
+export type SettingsWord = Exclude<keyof SettingsWords, "volume">;
+
+export function settingsWords(
+  fps: { readonly label: string; readonly note: string },
+  words: MenuText["settings"],
+): SettingsWords {
+  return { ...words, fpsCounter: fps.label, fpsCounterNote: fps.note };
+}
+
+// A switch's state words below it, as SettingsWords keys: On and Off for a behaviour,
 // Shown and Hidden for a display.
 export interface SwitchStates {
   off: SettingsWord;
@@ -55,7 +70,7 @@ const BEHAVIOUR_STATES: SwitchStates = { off: "off", on: "on" };
 const DISPLAY_STATES: SwitchStates = { off: "hidden", on: "shown" };
 
 // Each row carries a 16x16 -panel icon, one frame tagged idle (its switch and state word, or its
-// slider, show the state), and the menuText.settings keys of its label, its note, its button's
+// slider, show the state), and the SettingsWords keys of its label, its note, its button's
 // label and its switch's state words.
 export type SettingsRow =
   | {
@@ -145,7 +160,7 @@ export interface SettingsMeasure extends PanelMeasure {
 // Reserve both state words beside the help so toggling never reflows its description.
 export function settingsNoteLines(
   measure: Pick<SettingsMeasure, "fitBody" | "inkWidth">,
-  words: MenuText["settings"],
+  words: SettingsWords,
   row: Extract<SettingsRow, { kind: "switch" }>,
 ): string[] {
   if (row.note === undefined) {
@@ -260,7 +275,7 @@ export interface SettingsState {
 // switch, with its note wrapped in the available room.
 function controlRow(
   measure: SettingsMeasure,
-  words: MenuText["settings"],
+  words: SettingsWords,
   layout: SettingsLayout["rows"][number],
   row: ControlRow,
   state: SettingsState,
@@ -342,7 +357,7 @@ function controlRow(
 
 // A volume slider: drag along the row to set it. Muted, it is disabled and reads "Muted".
 function sliderRow(
-  words: MenuText["settings"],
+  words: SettingsWords,
   layout: SettingsLayout,
   at: SettingsLayout["rows"][number],
   row: Extract<SettingsRow, { kind: "slider" }>,
@@ -443,7 +458,7 @@ export function settingsView(
     readonly installable?: boolean;
     readonly layout: SettingsLayout;
     readonly rows: readonly SettingsRow[];
-    readonly words: MenuText["settings"];
+    readonly words: SettingsWords;
   },
   state: SettingsState,
 ): SettingsView {

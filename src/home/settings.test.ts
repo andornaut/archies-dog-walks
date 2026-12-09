@@ -6,6 +6,7 @@ import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import { FORM_ROW_ICON_TEXT_GAP } from "@andornaut/game-kit/runtime/ui/formRow";
 import { buildLabel } from "@andornaut/game-kit/runtime/web/buildLabel";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
+import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
@@ -90,8 +91,8 @@ const SHIPPED_ROWS: readonly ShippedRow[] = [
   { kind: "switch", label: words.motion, note: words.motionNote, states: [words.on, words.off] },
   {
     kind: "switch",
-    label: words.fpsCounter,
-    note: words.fpsCounterNote,
+    label: FPS_COUNTER_TEXT.label,
+    note: FPS_COUNTER_TEXT.note,
     states: [words.shown, words.hidden],
   },
 ];
