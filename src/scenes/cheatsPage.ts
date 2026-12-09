@@ -1,4 +1,5 @@
 import { assertNever } from "@andornaut/game-kit/runtime/assertNever";
+import { copyText } from "@andornaut/game-kit/runtime/web/ui/dom/copyText";
 import type { Scene } from "phaser";
 
 import { domArtUrl } from "../assets/files/index.ts";
@@ -140,8 +141,10 @@ export function openCheatsPage(
     const seed = nextWalk(scene).seed ?? randomSeed();
     setNext((next) => ({ ...next, seed }));
     const link = runLink(scene, { ...nextWalk(scene), seed });
-    void globalThis.navigator.clipboard?.writeText(link).catch((error: unknown) => {
-      console.warn("Copy run link: the link was not copied", error);
+    void copyText({ document: globalThis.document }, link).then((result) => {
+      if (result === "manual") {
+        console.warn("Copy run link: the link was not copied");
+      }
     });
   };
   const closeQuestion = () => {
