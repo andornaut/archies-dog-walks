@@ -10,7 +10,7 @@ import {
 } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
 import {
   createPageBackNavigation,
-  type PageBackNavigation,
+  currentPageBackNavigation,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import { watchVisibility } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import {
@@ -58,7 +58,6 @@ export {
   offersInstall,
 } from "@andornaut/game-kit/runtime/web/pwa/installState";
 
-let backNavigation: PageBackNavigation | undefined;
 let installFlow: InstallFlow | undefined;
 let installNudge: InstallNudge | undefined;
 let screenWakeLock: ScreenWakeLock | undefined;
@@ -85,11 +84,14 @@ export function setupPhoneApp(): void {
   // Where the browser allows it, the installed app holds the screen in portrait instead.
   pageFrameWatch();
   lockGameOrientation("portrait", screen);
-  // The page's one Back owner: it reads Exit eligibility before its guard adds a history entry,
-  // takes Back again after a back-forward cache return, and is disposed when the page unloads.
-  // Each Back it keeps on the game dispatches the kit's PAGE_BACK_EVENT on window, so the scenes
-  // decide what back means (pause, close a card, leave a menu).
-  backNavigation ??= createPageBackNavigation({ stateKey: BACK_GUARD_STATE_KEY }, window);
+  // The page's one Back owner (the kit's currentPageBackNavigation): it reads Exit eligibility
+  // before its guard adds a history entry, takes Back again after a back-forward cache return,
+  // and is disposed when the page unloads. Each Back it keeps on the game dispatches the kit's
+  // PAGE_BACK_EVENT on window, so the scenes decide what back means (pause, close a card, leave a
+  // menu).
+  if (currentPageBackNavigation(window) === undefined) {
+    createPageBackNavigation({ stateKey: BACK_GUARD_STATE_KEY }, window);
+  }
   const wakeLock = "wakeLock" in navigator ? navigator.wakeLock : undefined;
   screenWakeLock = createScreenWakeLock(window, document, wakeLock);
   // Held whenever the game is visible until the scenes take over with stopWakeLock and
@@ -99,11 +101,11 @@ export function setupPhoneApp(): void {
 
 // Platform confirmation delegates departure eligibility and execution to the shared guard.
 export function canLeaveFromBack(): boolean {
-  return backNavigation?.canLeave() ?? false;
+  return currentPageBackNavigation(window)?.canLeave() ?? false;
 }
 
 export function leaveFromBack(): Promise<boolean> {
-  return backNavigation?.leave() ?? Promise.resolve(false);
+  return currentPageBackNavigation(window)?.leave() ?? Promise.resolve(false);
 }
 
 // Whether explicit Quit is offered by the home top bar or Q, as read at load:
@@ -112,7 +114,7 @@ export function leaveFromBack(): Promise<boolean> {
 // close, and neither does an installed app that cannot close (an app whose platform never closes,
 // by APP_WINDOW_CLOSES, or whose history holds more than the game's entry).
 export function exitShown(): boolean {
-  return backNavigation?.exitOffered ?? false;
+  return currentPageBackNavigation(window)?.exitOffered ?? false;
 }
 
 let frameWatch: FrameTurnWatch | undefined;

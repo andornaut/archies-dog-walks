@@ -2,16 +2,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import type { StorageState } from "../save/profile.ts";
 
-const { createPageBackNavigation, navigation, requireNewer } = vi.hoisted(() => ({
-  createPageBackNavigation: vi.fn(),
-  navigation: {
-    canLeave: vi.fn(() => true),
-    exitOffered: false,
-    leave: vi.fn(async () => false),
-    setEnabled: vi.fn(),
-  },
-  requireNewer: vi.fn(),
-}));
+const { createPageBackNavigation, currentPageBackNavigation, navigation, requireNewer } =
+  vi.hoisted(() => ({
+    createPageBackNavigation: vi.fn(),
+    currentPageBackNavigation: vi.fn(),
+    navigation: {
+      canLeave: vi.fn(() => true),
+      exitOffered: false,
+      leave: vi.fn(async () => false),
+      setEnabled: vi.fn(),
+    },
+    requireNewer: vi.fn(),
+  }));
 
 vi.mock("./launch.ts", () => ({ requireNewer }));
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/installFlow", () => ({
@@ -25,6 +27,7 @@ vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/wakeLock", () => ({
 }));
 vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation", () => ({
   createPageBackNavigation,
+  currentPageBackNavigation,
 }));
 vi.mock("@andornaut/game-kit/runtime/web/view/dom/watchFrameTurn", () => ({
   lockGameOrientation: () => undefined,
@@ -50,7 +53,12 @@ afterAll(() => {
 
 beforeEach(async () => {
   vi.resetModules();
-  createPageBackNavigation.mockReset().mockReturnValue(navigation);
+  // The kit's registry: the page navigation built last for window, undefined before one is built.
+  createPageBackNavigation.mockReset().mockImplementation(() => {
+    currentPageBackNavigation.mockReturnValue(navigation);
+    return navigation;
+  });
+  currentPageBackNavigation.mockReset().mockReturnValue(undefined);
   navigation.canLeave.mockReset().mockReturnValue(true);
   navigation.leave.mockReset().mockResolvedValue(false);
   navigation.setEnabled.mockClear();
