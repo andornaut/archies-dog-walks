@@ -1,10 +1,10 @@
 import { copyFile, mkdir, readdir, readFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 
+import { limitConcurrency } from "@andornaut/game-kit/build/mapBounded";
 import type { Plugin } from "vite";
 
 import { ART_DIR } from "./artManifest.ts";
-import { limitConcurrency } from "./concurrency.ts";
 import { OPEN_FILE_LIMIT } from "./files.ts";
 
 // The public folder of art exports, which a build also writes, content-hashed, under /assets/art/

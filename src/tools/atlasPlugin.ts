@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { contentHash } from "@andornaut/game-kit/build/contentHash";
+import { limitConcurrency } from "@andornaut/game-kit/build/mapBounded";
 import type { Plugin, ViteDevServer } from "vite";
 
 import {
@@ -20,7 +21,6 @@ import {
 import type { DomSheetJson } from "../ui/dom/index.ts";
 import { ART_DIR, ART_MANIFEST, artManifestText, generateArtManifest } from "./artManifest.ts";
 import { buildAtlases, buildDomSheet, checkDomCopies, WEBP_PAGES } from "./atlas/index.ts";
-import { limitConcurrency } from "./concurrency.ts";
 import { nodeArtFiles, OPEN_FILE_LIMIT, writeIfChanged } from "./files.ts";
 import {
   ART_FILES_JSON,

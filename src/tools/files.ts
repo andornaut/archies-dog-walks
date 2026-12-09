@@ -1,7 +1,8 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { limitConcurrency } from "./concurrency.ts";
+import { limitConcurrency } from "@andornaut/game-kit/build/mapBounded";
+
 import { USAGE_EXIT_CODE } from "./usage.ts";
 
 // The art directory's files, by paths relative to it.
