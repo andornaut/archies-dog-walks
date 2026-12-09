@@ -1,4 +1,3 @@
-import "./focusStyle.css";
 import "./nativeTopSection.css";
 import "./muteControl.css";
 

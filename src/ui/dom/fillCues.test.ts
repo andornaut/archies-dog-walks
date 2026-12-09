@@ -21,7 +21,6 @@ const SHEETS = {
   choice: squeeze(css("../../hud/dom/choiceCards.css")),
   controls: squeeze(css("../../../public/controls.css")),
   crash: squeeze(css("../../crash/crash.css")),
-  focus: squeeze(css("./focusStyle.css")),
   game: squeeze(css("./gameButton.css")),
   logbook: squeeze(css("../../hud/dom/logbook.css")),
   mute: squeeze(css("./muteControl.css")),
@@ -778,7 +777,7 @@ describe("control state cues", () => {
     }
   });
 
-  it("limits control outlines to choice cards and editable fields without focus rings", () => {
+  it("limits control outlines to choice cards", () => {
     const rings = Object.entries(SHEETS).flatMap(([name, sheet]) =>
       [...sheet.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^}]*)\}/g)]
         .filter(([, , body]) =>
@@ -791,12 +790,8 @@ describe("control state cues", () => {
         .filter(([, , body]) => !/content:none/.test(body!))
         .map(([, selector]) => `${name}: ${selector}`),
     );
-    // Keyboard-focused choice cards keep their flush outline; editable fields keep native editing
-    // cues.
-    expect([...rings, ...afterRings]).toEqual([
-      `choice: ${squeeze(CHOICE_FOCUS)}`,
-      "focus: .adw-rowinput:focus-visible",
-    ]);
+    // Keyboard-focused choice cards keep their flush outline.
+    expect([...rings, ...afterRings]).toEqual([`choice: ${squeeze(CHOICE_FOCUS)}`]);
   });
 
   it("routes the crash screen's opt-in Error details focus fill through Kit's slots, cyan under ink", () => {
