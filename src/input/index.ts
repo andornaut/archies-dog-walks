@@ -4,8 +4,6 @@ export { exceedsSlop, type HoldPress, moveHold, releaseHold, startHold, tickHold
 export { holdRule, TILE_SLOP_PX } from "./holdRule.ts";
 export {
   cardNumberForKey,
-  type FocusDirection,
-  focusDirectionForKey,
   isConfirmKey,
   isExitKey,
   isForegroundConfirmKey,
@@ -54,3 +52,7 @@ export {
 export { tapGuardMs } from "./tapGuard.ts";
 export { pressDown, pressUp, type TargetPress } from "./targetPress.ts";
 export { lostTouches } from "./touches.ts";
+export {
+  type FocusDirection,
+  foregroundDirection as focusDirectionForKey,
+} from "@andornaut/game-kit/runtime/ui/focusKeys";

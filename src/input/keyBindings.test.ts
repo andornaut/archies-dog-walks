@@ -4,7 +4,6 @@ import { FakeDocument } from "../testing/fakeDom.ts";
 import type { GestureAction } from "./gestures.ts";
 import {
   cardNumberForKey,
-  focusDirectionForKey,
   isConfirmKey,
   isExitKey,
   isForegroundConfirmKey,
@@ -135,23 +134,14 @@ describe("menuKeyActs", () => {
   });
 });
 
-describe("focusDirectionForKey", () => {
-  it("ignores unrelated physical keys", () => {
-    expect(focusDirectionForKey("ArrowUp")).toBe("up");
-    expect(focusDirectionForKey("ArrowLeft")).toBe("left");
-    expect(focusDirectionForKey("KeyE")).toBeUndefined();
-  });
-});
-
 describe("UI direction aliases and event ownership", () => {
   it.each([
     ["up", ["ArrowUp", "KeyW", "KeyK"]],
     ["down", ["ArrowDown", "KeyS", "KeyJ"]],
     ["left", ["ArrowLeft", "KeyA", "KeyH"]],
     ["right", ["ArrowRight", "KeyD", "KeyL"]],
-  ] as const)("navigates %s with each physical alias", (direction, codes) => {
+  ] as const)("navigates %s with each physical alias", (_direction, codes) => {
     for (const code of codes) {
-      expect(focusDirectionForKey(code)).toBe(direction);
       expect(menuKeyActs(true, code)).toBe(true);
       expect(sceneKeyAllowed({ code, shiftKey: true })).toBe(true);
     }

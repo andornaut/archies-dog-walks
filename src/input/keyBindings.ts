@@ -4,31 +4,10 @@ import {
   type ShortcutTargetEvent,
   type ShortcutTargetRule,
 } from "@andornaut/game-kit/runtime/input/shortcutKeys";
+import { foregroundDirection } from "@andornaut/game-kit/runtime/ui/focusKeys";
 
 import type { LaneDirection } from "../layout/index.ts";
 import type { GestureAction } from "./gestures.ts";
-
-export type FocusDirection = "down" | "left" | "right" | "up";
-
-const KEY_DIRECTIONS: Readonly<Record<string, FocusDirection>> = {
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
-  ArrowUp: "up",
-  KeyA: "left",
-  KeyD: "right",
-  KeyH: "left",
-  KeyJ: "down",
-  KeyK: "up",
-  KeyL: "right",
-  KeyS: "down",
-  KeyW: "up",
-};
-
-// Arrow, WASD and HJKL directions, read from the physical KeyboardEvent.code.
-export function focusDirectionForKey(code: string): FocusDirection | undefined {
-  return KEY_DIRECTIONS[code];
-}
 
 // Keys are matched on KeyboardEvent.code, the key's physical position, so the letter keys sit
 // where a QWERTY keyboard has them on any layout and Shift or Caps Lock changes nothing.
@@ -98,7 +77,7 @@ export function isHelpKey(shiftKey: boolean, code: string): boolean {
 // focus, and any other held key acts once per press, so a key held from the screen before
 // cannot press a button on this one.
 export function menuKeyActs(repeat: boolean, code: string): boolean {
-  return !repeat || focusDirectionForKey(code) !== undefined;
+  return !repeat || foregroundDirection(code) !== undefined;
 }
 
 // Scene routes yield to an earlier owner, composition, shortcuts and native editing controls:
