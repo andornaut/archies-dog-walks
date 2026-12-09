@@ -2,6 +2,7 @@ import "./logbook.css";
 
 import { containsPoint, type Point, type Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { SCROLLS_ATTRIBUTE } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { bindScroller } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
 
 import { textPart } from "../../home/dom/index.ts";
@@ -339,9 +340,6 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
   ];
   const viewport = doc.createElement("div");
   viewport.className = "adw-scroll-viewport adw-framed";
-  // The rows take a tab stop only while their layout overflows; Game Kit leaves a set tabindex.
-  const scrolls = results.ownerRows.contentHeight > results.ownerRows.viewport.height;
-  viewport.tabIndex = scrolls ? 0 : -1;
   viewport.setAttribute("role", "region");
   viewport.setAttribute("aria-label", results.title.text);
   viewport.addEventListener("keydown", (event) => {
@@ -358,10 +356,12 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
   ownerContent.style.overflow = "hidden";
   ownerContent.append(...ownerParts.map(({ element }) => element));
   viewport.append(ownerContent);
-  // Game Kit marks the rows while they overflow: the focus ring inside their edge.
+  // Game Kit marks the rows while they overflow: a tab stop and the focus ring inside their edge.
   const scroller = bindScroller({}, viewport);
   const ownerRows: DomPart = {
-    controls: scrolls ? [viewport] : [],
+    get controls() {
+      return viewport.hasAttribute(SCROLLS_ATTRIBUTE) ? [viewport] : [];
+    },
     element: viewport,
     place: (scale) => {
       const { contentHeight, viewport: rect } = results.ownerRows;
@@ -418,7 +418,9 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     element,
   );
   const content: DomPart = {
-    controls: parts.flatMap((part) => part.controls ?? []),
+    get controls() {
+      return parts.flatMap((part) => part.controls ?? []);
+    },
     element,
     place: (scale) => parts.forEach((part) => part.place(scale)),
     ready: Promise.all(parts.map((part) => part.ready ?? Promise.resolve([]))).then((urls) => {
