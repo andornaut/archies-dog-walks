@@ -5,10 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PHONE_EVENTS } from "./events.ts";
 
+type KitContract = typeof import("@andornaut/game-kit/runtime/web/pwa/buildContract");
 type KitLaunch = typeof import("@andornaut/game-kit/runtime/web/pwa/dom/launch");
 
 const kit = vi.hoisted(() => ({
   bootProgress: vi.fn(),
+  // The build contract the kit's update offer state checks errors against, loaded beside it.
+  contract: (): KitContract => {
+    throw new Error("The launch module was not loaded");
+  },
   options: undefined as LaunchOptions | undefined,
   prepare: vi.fn(),
   requestUpdateCheck: vi.fn(),
@@ -16,21 +21,28 @@ const kit = vi.hoisted(() => ({
   run: vi.fn(),
 }));
 
-// The launch is faked; its failure and notice states are the kit's own.
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal) => ({
-  createLaunch: (_context: unknown, options: LaunchOptions) => {
-    kit.options = options;
-    return {
-      bootProgress: kit.bootProgress,
-      requestUpdateCheck: kit.requestUpdateCheck,
-      requireNewer: kit.requireNewer,
-      run: kit.run,
-    };
-  },
-  createLaunchFailureState: (await importOriginal<KitLaunch>()).createLaunchFailureState,
-  createReplayState: (await importOriginal<KitLaunch>()).createReplayState,
-  prepareBrowserLaunch: kit.prepare,
-}));
+// The launch is faked; its failure, notice and update offer states are the kit's own.
+vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal) => {
+  const { createLaunchFailureState, createReplayState, createUpdateOfferState } =
+    await importOriginal<KitLaunch>();
+  const contract = await import("@andornaut/game-kit/runtime/web/pwa/buildContract");
+  kit.contract = () => contract;
+  return {
+    createLaunch: (_context: unknown, options: LaunchOptions) => {
+      kit.options = options;
+      return {
+        bootProgress: kit.bootProgress,
+        requestUpdateCheck: kit.requestUpdateCheck,
+        requireNewer: kit.requireNewer,
+        run: kit.run,
+      };
+    },
+    createLaunchFailureState,
+    createReplayState,
+    createUpdateOfferState,
+    prepareBrowserLaunch: kit.prepare,
+  };
+});
 
 let launch: typeof import("./launch.ts");
 const dispatched: string[] = [];
@@ -229,8 +241,7 @@ describe("Update now", () => {
 
   it("closes its matching obsolete offer with an idle wait and normal change event", async () => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
-    const { ObsoleteUpdateOfferError } =
-      await import("@andornaut/game-kit/runtime/web/pwa/buildContract");
+    const { ObsoleteUpdateOfferError } = kit.contract();
     const { loadingProgress } = await import("../loadingProgress.ts");
     let reject!: (error: Error) => void;
     const updateNow = vi.fn(
@@ -275,8 +286,7 @@ describe("Update now", () => {
     { name: "a different object for the same version", version: "next" },
   ])("keeps $name actionable when the accepted object becomes obsolete", async ({ version }) => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
-    const { ObsoleteUpdateOfferError } =
-      await import("@andornaut/game-kit/runtime/web/pwa/buildContract");
+    const { ObsoleteUpdateOfferError } = kit.contract();
     const { loadingProgress } = await import("../loadingProgress.ts");
     let reject!: (error: Error) => void;
     const oldUpdateNow = vi.fn(
@@ -309,8 +319,7 @@ describe("Update now", () => {
 
   it("retains the accepted offer when an obsolete error names a different version", async () => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
-    const { ObsoleteUpdateOfferError } =
-      await import("@andornaut/game-kit/runtime/web/pwa/buildContract");
+    const { ObsoleteUpdateOfferError } = kit.contract();
     const { loadingProgress } = await import("../loadingProgress.ts");
     let reject!: (error: Error) => void;
     const updateNow = vi.fn(

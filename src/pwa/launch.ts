@@ -6,16 +6,15 @@
 // rest through src/pwa/index.ts.
 import type { LoadingAttemptState } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
-import {
-  type LaunchResult,
-  type NetworkPlayNotice,
-  ObsoleteUpdateOfferError,
-  type UpdateOffer,
+import type {
+  LaunchResult,
+  NetworkPlayNotice,
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import {
   createLaunch,
   createLaunchFailureState,
   createReplayState,
+  createUpdateOfferState,
   type LaunchFailureSnapshot,
   prepareBrowserLaunch,
   type RequiredUpdateState,
@@ -56,14 +55,26 @@ required.subscribe((state) => {
   reportRequiredUpdate(state);
   dispatchPhoneEvent(window, PHONE_EVENTS.requiredUpdate);
 });
-// The staged update Update now offers, until the player dismisses it.
-let offer: UpdateOffer | undefined;
+// The staged update Update now offers, until the player dismisses it. A failed switch keeps the
+// offer for a retry. Each change fires PHONE_EVENTS.updateReady, with Update now's wait shown on
+// acceptedUpdateProgress from the press until the switch fails.
+const offers = createUpdateOfferState({ failure: "retry" });
 let accepting: ProgressHandle | undefined;
-let acceptFailed = false;
-
-function changedOffer(): void {
+let subscribed = false;
+offers.subscribe((snapshot) => {
+  // The subscription's first, replayed snapshot is the initial hidden one.
+  if (!subscribed) {
+    return;
+  }
+  if (snapshot.accepting) {
+    accepting ??= acceptedUpdateProgress.begin();
+  } else {
+    accepting?.finish();
+    accepting = undefined;
+  }
   dispatchPhoneEvent(window, PHONE_EVENTS.updateReady);
-}
+});
+subscribed = true;
 
 // The production build only: the dev server has no /sw.js, and a router would serve stale
 // modules over hot reloads. Development plays from the network. Production browsers without
@@ -99,11 +110,7 @@ export function startLaunch(
     onNetworkPlay: (notice) => networkPlay.report(notice),
     onProgress: reportLaunchProgress,
     onRequireNewer: (state) => required.report(state),
-    onUpdateReady: (next) => {
-      offer = next;
-      acceptFailed = false;
-      changedOffer();
-    },
+    onUpdateReady: (next) => offers.offer(next),
     // Background staging never shows Loading failed or interrupts play; only a required update's
     // staging fills the loading line.
     onUpdateState: reportRequiredStaging,
@@ -207,54 +214,31 @@ export function requiredUpdate(): RequiredUpdateState | undefined {
 // Whether Update now is offered: a staged update finished downloading this session and the
 // player has not dismissed it. PHONE_EVENTS.updateReady fires on each change.
 export function updateOffered(): boolean {
-  return offer !== undefined;
+  return offers.current().visible;
 }
 
 // Whether Update now is saving and switching, from the press until the next document replaces
 // this one.
 export function updateAccepting(): boolean {
-  return accepting !== undefined;
+  return offers.current().accepting;
 }
 
 // Whether the last Update now could not switch; the prompt says so and offers it again.
 export function updateAcceptanceFailed(): boolean {
-  return acceptFailed;
+  return offers.current().acceptFailed;
 }
 
 // Update now: waits for save, then activates the staged build and reloads into it with no
-// download. An obsolete accepted offer closes only its own prompt; other failures keep retry.
+// download. Refused while a newer save requires an update. An obsolete accepted offer closes only
+// its own prompt; other failures keep the offer for a retry.
 export function acceptUpdate(save: () => Promise<void>): void {
-  const current = offer;
-  if (current === undefined || accepting !== undefined || required.current() !== undefined) {
-    return;
+  if (required.current() === undefined) {
+    offers.accept(save);
   }
-  accepting = acceptedUpdateProgress.begin();
-  acceptFailed = false;
-  changedOffer();
-  current.updateNow(save).catch((error: unknown) => {
-    accepting?.finish();
-    accepting = undefined;
-    if (error instanceof ObsoleteUpdateOfferError) {
-      if (error.version === current.version && offer === current) {
-        offer = undefined;
-        acceptFailed = false;
-      }
-    } else {
-      console.warn("Update now could not switch builds.", error);
-      acceptFailed = true;
-    }
-    changedOffer();
-  });
 }
 
 // Dismissing the prompt continues play on this build; the next launch applies the update
-// silently, before the save opens.
+// silently, before the save opens. Ignored while Update now switches.
 export function dismissUpdate(): void {
-  if (offer === undefined || accepting !== undefined) {
-    return;
-  }
-  offer.dismiss();
-  offer = undefined;
-  acceptFailed = false;
-  changedOffer();
+  offers.dismiss();
 }
