@@ -64,14 +64,15 @@ const CUE_SHEETS = {
 };
 
 const TOP_FOCUSED_CONTENT =
-  "button.adw-top-section-button.ui-standard-button:focus-visible" +
+  "button.adw-top-section-button.ui-standard-button:not(.ui-close-button):focus-visible" +
   " > .ui-button-face > .adw-top-section-content";
 // A focused standard button's label, which must outrank Kit's focused artwork opacity.
 const STANDARD_FOCUSED_LABEL =
-  'button.adw-standard-button.ui-standard-button:focus-visible > .ui-button-face > [aria-hidden="true"]';
+  "button.adw-standard-button.ui-standard-button:not(.ui-close-button):focus-visible" +
+  ' > .ui-button-face > [aria-hidden="true"]';
 // Kit's focused artwork opacity, which the opaque top-bar content must outrank.
 const KIT_FOCUSED_ARTWORK =
-  'button.ui-standard-button:focus-visible > .ui-button-face > [aria-hidden="true"]';
+  'button.ui-standard-button:not(.ui-close-button):focus-visible > .ui-button-face > [aria-hidden="true"]';
 
 // A refusal's red phase on a standard button, a Settings or Cheats row and a choice card,
 // whatever its state.
@@ -640,11 +641,26 @@ describe("control state cues", () => {
     );
   });
 
-  it("keeps a focused standard button's label at full opacity over Kit's focused artwork", () => {
-    expect(rule(SHEETS.game, STANDARD_FOCUSED_LABEL)).toContain("opacity:1");
-    expect(
-      ranks(specificity(STANDARD_FOCUSED_LABEL), specificity(KIT_FOCUSED_ARTWORK)),
-    ).toBeGreaterThan(0);
+  it.each([
+    ["a standard button's label", "game", STANDARD_FOCUSED_LABEL],
+    [
+      "a Start tile's face",
+      "tile",
+      '.adw-selection-tile.ui-standard-button:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden="true"]',
+    ],
+    [
+      "the slot sign's face",
+      "tile",
+      '.adw-slot-sign.ui-standard-button:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden="true"]',
+    ],
+    [
+      "Settings Copy diagnostics' label",
+      "ui",
+      ".adw-settings-graphics.adw-settings-copy:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden=true]",
+    ],
+  ] as const)("keeps %s at full opacity over Kit's focused artwork", (_name, sheet, selector) => {
+    expect(rule(SHEETS[sheet], selector)).toContain("opacity:1");
+    expect(ranks(specificity(selector), specificity(KIT_FOCUSED_ARTWORK))).toBeGreaterThan(0);
   });
 
   // Each other rule in the sheet that sets the declaration on a part the selector ends with (a
@@ -761,7 +777,7 @@ describe("control state cues", () => {
 
   it("outranks Kit's focused artwork opacity with the top-bar glyph slot", () => {
     expect(squeeze(KIT_CONTROLS)).toContain(`${squeeze(KIT_FOCUSED_ARTWORK)}{`);
-    expect(specificity(KIT_FOCUSED_ARTWORK)).toEqual([0, 4, 1]);
+    expect(specificity(KIT_FOCUSED_ARTWORK)).toEqual([0, 5, 1]);
     expect(
       ranks(specificity(TOP_FOCUSED_CONTENT), specificity(KIT_FOCUSED_ARTWORK)),
     ).toBeGreaterThan(0);

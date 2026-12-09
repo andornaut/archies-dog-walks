@@ -34,7 +34,8 @@ export const SETTINGS_STYLE = `
   --adw-copy-underline-focus:1;outline:none}
 .adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face{
   forced-color-adjust:auto;background:transparent;color:inherit}
-.adw-settings-graphics .adw-settings-copy:focus-visible>.ui-button-face>[aria-hidden=true]{opacity:1}
+.adw-settings-graphics .adw-settings-copy:not(.ui-close-button):focus-visible>.ui-button-face>[aria-hidden=true]{
+  opacity:1}
 .adw-settings-graphics .game-kit-graphics-status{position:relative;height:100%}
 .adw-settings-graphics .game-kit-graphics-status:has(textarea:not([hidden])) .game-kit-graphics-row{visibility:hidden}
 .adw-settings-graphics .game-kit-graphics-status>[role=status]:not(:empty){
