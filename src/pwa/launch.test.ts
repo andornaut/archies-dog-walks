@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PHONE_EVENTS } from "./events.ts";
 
+type KitLaunch = typeof import("@andornaut/game-kit/runtime/web/pwa/dom/launch");
+
 const kit = vi.hoisted(() => ({
   bootProgress: vi.fn(),
   options: undefined as LaunchOptions | undefined,
@@ -14,7 +16,8 @@ const kit = vi.hoisted(() => ({
   run: vi.fn(),
 }));
 
-vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", () => ({
+// The launch is faked; its failure state is the kit's own.
+vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", async (importOriginal) => ({
   createLaunch: (_context: unknown, options: LaunchOptions) => {
     kit.options = options;
     return {
@@ -24,6 +27,7 @@ vi.mock("@andornaut/game-kit/runtime/web/pwa/dom/launch", () => ({
       run: kit.run,
     };
   },
+  createLaunchFailureState: (await importOriginal<KitLaunch>()).createLaunchFailureState,
   prepareBrowserLaunch: kit.prepare,
 }));
 
@@ -106,7 +110,7 @@ describe("startLaunch", () => {
     expect(options().soundFormat).toBe("m4a");
   });
 
-  it("shows a first install's Loading failed with Retry until the launch plays", async () => {
+  it("shows a first install's Loading failed with its latest Retry until play", async () => {
     let resolveRun!: (result: "play") => void;
     kit.run.mockReturnValue(
       new Promise((resolve) => {
@@ -115,16 +119,28 @@ describe("startLaunch", () => {
     );
     const view = { dispose: vi.fn(), update: vi.fn() };
     let pressRetry!: () => void;
-    const started = launch.startLaunch((retry) => {
+    const mount = vi.fn((retry: () => void) => {
       pressRetry = retry;
       return view;
-    }, onUnsupported);
-    const retry = vi.fn();
-    options().onFailure({ reason: "network", retry });
+    });
+    const started = launch.startLaunch(mount, onUnsupported);
+    const first = vi.fn();
+    const second = vi.fn();
+    options().onFailure({ reason: "network", retry: first });
     expect(view.update).toHaveBeenLastCalledWith({ attempt: 1, error: "network", kind: "failed" });
     pressRetry();
-    expect(retry).toHaveBeenCalledOnce();
     expect(view.update).toHaveBeenLastCalledWith({ attempt: 1, kind: "loading" });
+    options().onFailure({ reason: "verification", retry: second });
+    expect(view.update).toHaveBeenLastCalledWith({
+      attempt: 2,
+      error: "verification",
+      kind: "failed",
+    });
+    pressRetry();
+    expect(mount).toHaveBeenCalledOnce();
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+    expect(view.update).toHaveBeenLastCalledWith({ attempt: 2, kind: "loading" });
     resolveRun("play");
     await expect(started).resolves.toBe("play");
     expect(view.dispose).toHaveBeenCalledOnce();

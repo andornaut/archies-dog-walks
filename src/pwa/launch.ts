@@ -7,7 +7,6 @@
 import type { LoadingAttemptState } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
 import {
-  type LaunchFailure,
   type LaunchResult,
   type NetworkPlayNotice,
   ObsoleteUpdateOfferError,
@@ -15,6 +14,8 @@ import {
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import {
   createLaunch,
+  createLaunchFailureState,
+  type LaunchFailureSnapshot,
   prepareBrowserLaunch,
   type RequiredUpdateState,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
@@ -66,7 +67,8 @@ function changedOffer(): void {
 // The production build only: the dev server has no /sw.js, and a router would serve stale
 // modules over hot reloads. Development plays from the network. Production browsers without
 // Service Worker or Cache Storage support show the shared unsupported screen. A
-// first install that fails on the network or verification shows mountFailure's Loading failed;
+// first install that fails on the network or verification shows mountFailure's Loading failed,
+// fed by the kit's launch failure state (attempts, Retry's loading state and stale-Retry guard);
 // Retry resumes the install from the files already stored, and the launch resolves once it
 // succeeds. Where the device cannot install (the router cannot register, or storage is full) the
 // game plays from the network and the start screen says why (networkPlayReason); the next
@@ -87,19 +89,16 @@ export function startLaunch(
     });
     return Promise.resolve("unsupported" as const);
   }
+  const failures = createLaunchFailureState();
   let failure: LaunchFailureView | undefined;
-  let attempt = 0;
-  let retry: () => void = () => undefined;
+  let latest: LaunchFailureSnapshot | undefined;
+  const unsubscribe = failures.subscribe((snapshot) => {
+    latest = snapshot;
+    failure ??= mountFailure(() => void latest?.retry());
+    failure.update(snapshot.state);
+  });
   const started = createLaunch(prepared.context, {
-    onFailure: (next: LaunchFailure) => {
-      attempt += 1;
-      retry = next.retry;
-      failure ??= mountFailure(() => {
-        failure?.update({ attempt, kind: "loading" });
-        retry();
-      });
-      failure.update({ attempt, error: next.reason, kind: "failed" });
-    },
+    onFailure: failures.reportFailure,
     onNetworkPlay: ({ reason }) => {
       networkPlay = reason;
     },
@@ -120,6 +119,8 @@ export function startLaunch(
   });
   launch = started;
   return started.run().then((result) => {
+    unsubscribe();
+    failures.dispose();
     failure?.dispose();
     failure = undefined;
     if (result === "play") {
