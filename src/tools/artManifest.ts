@@ -1,4 +1,5 @@
 import { decodePng } from "@andornaut/art-kit/build/png";
+import { crop } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { opaqueBoundsOfRgba } from "@andornaut/game-kit/runtime/opaqueBounds";
 import * as v from "valibot";
@@ -110,13 +111,9 @@ export function measureAnchor(image: RgbaImage, json: unknown, key: string): Spr
   if (frame === undefined) {
     throw new Error(`${key} has no frames`);
   }
-  const { height, width, x, y } = frame.from;
-  const rgba = new Uint8Array(width * height * 4);
-  for (let row = 0; row < height; row++) {
-    const start = ((y + row) * image.width + x) * 4;
-    rgba.set(image.data.subarray(start, start + width * 4), row * width * 4);
-  }
-  return spriteAnchor(opaqueBoundsOfRgba(width, height, rgba), width, height);
+  const { height, width } = frame.from;
+  const { data } = crop(frame.from, image);
+  return spriteAnchor(opaqueBoundsOfRgba(width, height, data), width, height);
 }
 
 // decoded caches each PNG decoded, by its path, for a caller that decodes them again.
