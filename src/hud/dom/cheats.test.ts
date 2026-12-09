@@ -16,7 +16,7 @@ import { showCheats } from "./cheats.ts";
 
 vi.mock("../../ui/dom/domCuts.ts", () => ({
   cutDomArt: vi.fn(() => Promise.resolve("blob:cut")),
-  cutDomFrame: vi.fn(() => Promise.resolve("blob:frame")),
+  cutDomFrames: vi.fn(() => Promise.resolve({ dimmed: {}, lit: {}, urls: ["blob:frame"] })),
 }));
 
 async function cheatsScreen(

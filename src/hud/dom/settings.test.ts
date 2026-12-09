@@ -52,7 +52,7 @@ import { placeSettingsFields } from "./settingsFields.ts";
 
 vi.mock("../../ui/dom/domCuts.ts", () => ({
   cutDomArt: vi.fn(() => Promise.resolve("blob:cut")),
-  cutDomFrame: vi.fn(() => Promise.resolve("blob:frame")),
+  cutDomFrames: vi.fn(() => Promise.resolve({ dimmed: {}, lit: {}, urls: ["blob:frame"] })),
 }));
 
 const WORDS = settingsWords(FPS_COUNTER_TEXT, gameData.menuText.settings);

@@ -1,3 +1,4 @@
+import { cutFrameSkin, type FrameSkin } from "@andornaut/game-kit/runtime/web/ui/dom/buttonSkin";
 import { cutFrame } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { domArtPath } from "../../assets/index.ts";
@@ -10,6 +11,7 @@ import { type DomSheetJson, sheetFrame } from "./sheetFrames.ts";
 // cut lasts for the page; a failed one is cut again on the next request.
 
 const cuts = new Map<string, Promise<string>>();
+const skins = new Map<string, Promise<FrameSkin>>();
 
 // The URL of a key's sheet's JSON, without the fragment that names the key.
 const sheetJsonUrl = (source: DomArtSource, kind: "image" | "sheet", key: string) =>
@@ -44,27 +46,37 @@ export function cutDomArt(
   return cut;
 }
 
-// One frame of a key's sprite sheet by its tag (its first frame where the sheet has no such tag),
-// cut into a file of its own, for CSS that draws a whole file per state.
-export function cutDomFrame(
+// Frames of DOM sprite sheets as one Game Kit frame skin (cutFrameSkin), for CSS that draws a
+// whole file per state: each named frame one frame of a key's sheet by its tag (its first frame
+// where the sheet has no such tag), cut into a file of its own and set as --<name>-image. A set
+// fails whole when any of its frames fails to load or cut. Each set lasts for the page; a failed
+// one is cut again on the next request.
+export function cutDomFrames(
   doc: Document,
   source: DomArtSource,
-  key: string,
-  tag: string,
-): Promise<string> {
-  const url = source.artUrl(domArtPath("sheet", key, "png"));
-  const id = `${url}#${key}#${tag}`;
-  let cut = cuts.get(id);
-  if (cut === undefined) {
-    cut = Promise.all([
-      source.loadSheet(source.artUrl(domArtPath("sheet", key, "json"))),
-      decodeDomImage(doc, url),
-    ]).then(([json, image]) => {
-      const { height, width, x, y } = sheetFrame(json, tag);
-      return cutFrame(doc, image, { height, width, x, y });
-    });
-    cut.catch(() => cuts.delete(id));
-    cuts.set(id, cut);
+  frames: readonly (readonly [name: string, key: string, tag: string])[],
+): Promise<FrameSkin> {
+  const sheets = frames.map(([name, key, tag]) => ({
+    json: source.artUrl(domArtPath("sheet", key, "json")),
+    name,
+    png: source.artUrl(domArtPath("sheet", key, "png")),
+    tag,
+  }));
+  const id = JSON.stringify(sheets);
+  let skin = skins.get(id);
+  if (skin === undefined) {
+    skin = Promise.all(
+      sheets.map(async ({ json, name, png, tag }) => {
+        const [sheet, image] = await Promise.all([
+          source.loadSheet(json),
+          decodeDomImage(doc, png),
+        ]);
+        const { height, width, x, y } = sheetFrame(sheet, tag);
+        return { name, rect: { height, width, x, y }, source: image };
+      }),
+    ).then((parts) => cutFrameSkin(doc, {}, parts));
+    skin.catch(() => skins.delete(id));
+    skins.set(id, skin);
   }
-  return cut;
+  return skin;
 }

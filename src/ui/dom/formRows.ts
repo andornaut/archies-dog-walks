@@ -6,6 +6,7 @@ import type {
   FormRowsView,
   PlacedFormRowEntry,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
+import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
 import {
   artPixel,
@@ -18,7 +19,7 @@ import {
   lineInk,
 } from "../index.ts";
 import type { DomArtSource } from "./artElements.ts";
-import { cutDomFrame } from "./domCuts.ts";
+import { cutDomFrames } from "./domCuts.ts";
 import { type DomTextLine, shownText } from "./pixelLine.ts";
 
 // Place the switch face and the state ink independently against the fixed value edge.
@@ -70,28 +71,28 @@ export function placeFormRows(
   return geometry;
 }
 
-// Sets each custom property on element to its sheet frame by tag, once cut: the cuts' URLs, none
-// for a cut that fails.
+// Sets each custom property (--<name>-image) on element to its sheet frame by tag, once the set
+// is cut (cutDomFrames): the cuts' URLs, or none, and no property, where any frame fails.
 export function cutFrameProperties(
   doc: Document,
   source: DomArtSource,
   element: HTMLElement,
-  frames: readonly (readonly [property: string, key: string, tag: string])[],
+  frames: readonly (readonly [property: `--${string}-image`, key: string, tag: string])[],
 ): Promise<readonly string[]> {
-  return Promise.all(
-    frames.map(([property, key, tag]) =>
-      cutDomFrame(doc, source, key, tag).then(
-        (url) => {
-          element.style.setProperty(property, `url("${url}")`);
-          return [url];
-        },
-        (error: unknown) => {
-          console.error(`The ${key} ${tag} frame was not cut from its sheet.`, error);
-          return [];
-        },
-      ),
-    ),
-  ).then((urls) => urls.flat());
+  const named = frames.map(
+    ([property, key, tag]) => [property.slice(2, -"-image".length), key, tag] as const,
+  );
+  return cutDomFrames(doc, source, named).then(
+    (skin) => {
+      writeLayoutProperties(skin.lit, element);
+      return skin.urls;
+    },
+    (error: unknown) => {
+      const names = named.map(([, key, tag]) => `${key} ${tag}`).join(", ");
+      console.error(`The ${names} frames were not cut from their sheets.`, error);
+      return [];
+    },
+  );
 }
 
 // A row's icon for the kit's icon slot, which sizes and places it: one frame of key by its tag,
