@@ -26,6 +26,7 @@ import {
   CheatsScene,
   createRequiredUi,
   EndScene,
+  followUpdates,
   followWorldCameras,
   HelpPictureScene,
   HelpScene,
@@ -44,7 +45,6 @@ import {
   stopResuming,
   TapBurstScene,
   UpdateScene,
-  watchUpdateOffer,
   ZoneCelebrationScene,
 } from "./scenes/index.ts";
 import {
@@ -220,7 +220,7 @@ function bootGame(context: GameStartup): Game {
 
   game.events.once(Core.Events.POST_RENDER, () => startupLoad.finish());
   // A staged update's Update now prompt opens over whatever screen shows once boot has handed over.
-  watchUpdateOffer(game);
+  followUpdates(game);
   return game;
 }
 

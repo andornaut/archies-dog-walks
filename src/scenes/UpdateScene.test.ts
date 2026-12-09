@@ -1,14 +1,25 @@
 import { EventEmitter } from "node:events";
 
+import {
+  ObsoleteUpdateOfferError,
+  type UpdateOffer,
+} from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import {
+  createUpdateOfferState,
+  type UpdateOfferState,
+} from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 import type { Game } from "phaser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PHONE_EVENTS } from "../pwa/events.ts";
+import { gameData } from "../data/index.ts";
 import { FakeDocument } from "../testing/fakeDom.ts";
 import type { CardEntry } from "./questionPanel.ts";
 import { SCENE_KEYS, TAP_BURST_SCENE_KEY } from "./sceneKeys.ts";
 
-const state = vi.hoisted(() => ({ accepting: false, booted: false, offered: false }));
+const state = vi.hoisted(() => ({
+  booted: false,
+  offers: undefined as UpdateOfferState | undefined,
+}));
 const native = vi.hoisted(() => ({
   destroy: vi.fn(),
   entries: [] as readonly CardEntry[],
@@ -21,21 +32,27 @@ vi.mock("phaser", () => ({
   Scene: class {},
   Scenes: { Events: { SHUTDOWN: "shutdown" } },
 }));
-vi.mock("../pwa/index.ts", async (original) => ({
-  ...(await original<typeof import("../pwa/index.ts")>()),
-  acceptUpdate: vi.fn((save: () => Promise<void>) => {
-    void save();
-    state.accepting = true;
-    window.dispatchEvent(new Event(PHONE_EVENTS.updateReady));
-  }),
-  dismissUpdate: vi.fn(() => {
-    state.offered = false;
-    window.dispatchEvent(new Event(PHONE_EVENTS.updateReady));
-  }),
-  updateAcceptanceFailed: () => false,
-  updateAccepting: () => state.accepting,
-  updateOffered: () => state.offered,
-}));
+// The launch's offer, as a fresh kit offer state per test.
+vi.mock("../pwa/index.ts", async (original) => {
+  const offers = (): UpdateOfferState => {
+    if (state.offers === undefined) {
+      throw new Error("No offer state");
+    }
+    return state.offers;
+  };
+  return {
+    ...(await original<typeof import("../pwa/index.ts")>()),
+    updateOffers: {
+      accept: (save: () => Promise<void>) => offers().accept(save),
+      current: () => offers().current(),
+      dismiss: () => offers().dismiss(),
+      dispose: () => offers().dispose(),
+      offer: (offer: UpdateOffer) => offers().offer(offer),
+      subscribe: (listener: Parameters<UpdateOfferState["subscribe"]>[0]) =>
+        offers().subscribe(listener),
+    },
+  };
+});
 vi.mock("../pwa/launch.ts", async (original) => ({
   ...(await original<typeof import("../pwa/launch.ts")>()),
   bootFinished: () => state.booted,
@@ -63,34 +80,52 @@ vi.mock("./questionPanel.ts", () => ({
   ) => {
     native.entries = entries;
     native.mount();
-    return { destroy: native.destroy };
+    return { accepts: () => true, destroy: native.destroy };
   },
 }));
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.booted = false;
+  state.offers = createUpdateOfferState({ failure: "retry" });
+});
 afterEach(() => vi.unstubAllGlobals());
 
-const { UpdateScene, holdPlay, watchUpdateOffer } = await import("./UpdateScene.ts");
+const { UpdateScene, followUpdates, holdPlay } = await import("./UpdateScene.ts");
+
+// Offers a staged update, returning how its switch is settled.
+function offer(version = "next") {
+  let fail!: (error: Error) => void;
+  const updateNow = vi.fn(
+    () =>
+      new Promise<void>((_resolve, reject) => {
+        fail = reject;
+      }),
+  );
+  state.offers?.offer({ dismiss: vi.fn(), updateNow, version });
+  return { fail: (error: Error) => fail(error), updateNow };
+}
 
 // A scene manager with the given scenes running, and the walk's hold if a walk is one of them.
 function fakeGame(running: readonly string[]) {
   const paused = new Set<string>();
   const releaseWalk = vi.fn();
   const holdForUpdate = vi.fn(() => ({ opened: true, release: releaseWalk }));
-  const steps: (() => void)[] = [];
+  const prompt = { accepts: () => true, setEnabled: vi.fn(), setTitle: vi.fn() };
   const scene = {
-    getScene: () => ({ holdForUpdate }),
+    getScene: (key: string) => (key === SCENE_KEYS.update ? prompt : { holdForUpdate }),
     getScenes: () =>
       running.filter((key) => !paused.has(key)).map((key) => ({ sys: { settings: { key } } })),
-    isActive: (key: string) => running.includes(key) && !paused.has(key),
+    isActive: (key: string) =>
+      key === SCENE_KEYS.update || (running.includes(key) && !paused.has(key)),
     isPaused: (key: string) => paused.has(key),
     pause: vi.fn((key: string) => paused.add(key)),
     resume: vi.fn((key: string) => paused.delete(key)),
     run: vi.fn(),
+    stop: vi.fn(),
   };
-  const game = {
-    events: { on: (_event: string, step: () => void) => steps.push(step) },
-    scene,
-  } as unknown as Game;
-  return { game, holdForUpdate, paused, releaseWalk, scene, step: () => steps.forEach((s) => s()) };
+  const events = new EventEmitter();
+  const game = { events, scene } as unknown as Game;
+  return { game, holdForUpdate, paused, releaseWalk, scene, step: () => events.emit("poststep") };
 }
 
 describe("holdPlay", () => {
@@ -119,36 +154,39 @@ describe("holdPlay", () => {
   });
 });
 
-describe("watchUpdateOffer", () => {
-  beforeEach(() => {
-    state.booted = false;
-    state.offered = false;
-  });
-
-  it("opens once per offer, never over the loading screen", () => {
+describe("followUpdates", () => {
+  it("opens once per offer, never over the loading screen, and holds play while it shows", () => {
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("document", new FakeDocument());
     const f = fakeGame([SCENE_KEYS.start]);
-    watchUpdateOffer(f.game);
-    state.offered = true;
+    offer();
+    followUpdates(f.game);
     f.step();
     expect(f.scene.run).not.toHaveBeenCalled();
     state.booted = true;
     f.step();
     f.step();
-    expect(f.scene.run).toHaveBeenCalledExactlyOnceWith(SCENE_KEYS.update);
-    state.offered = false;
-    f.step();
-    state.offered = true;
-    f.step();
+    expect(f.scene.run).toHaveBeenCalledExactlyOnceWith(SCENE_KEYS.update, {
+      follower: expect.anything(),
+      pauseOpening: false,
+      title: gameData.homeText.update.title,
+    });
+    expect([...f.paused]).toEqual([SCENE_KEYS.start]);
+    const [, { follower }] = f.scene.run.mock.calls[0] as [
+      string,
+      { follower: { dismiss(): void } },
+    ];
+    follower.dismiss();
+    expect(f.scene.stop).toHaveBeenCalledExactlyOnceWith(SCENE_KEYS.update);
+    expect(f.paused.size).toBe(0);
+    offer("later");
     expect(f.scene.run).toHaveBeenCalledTimes(2);
   });
 });
 
 it.each([false, true])(
   "restores the legitimate underlying target only after the obsolete or successor prompt releases (successor:%s)",
-  (successor) => {
-    vi.clearAllMocks();
-    state.offered = true;
-    state.accepting = false;
+  async (successor) => {
     const doc = new FakeDocument();
     const underlying = doc.createElement("div");
     const invoker = doc.createElement("button");
@@ -156,20 +194,22 @@ it.each([false, true])(
     underlying.append(invoker);
     doc.body.append(underlying, fallback);
     invoker.focus();
-    const page = new EventTarget();
-    vi.stubGlobal("window", page);
+    vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("document", doc);
     vi.stubGlobal("location", { reload: native.reload });
     const events = new EventEmitter();
     const render = new EventEmitter();
     const paused = new Set<string>();
-    let stopPending = false;
+    let running = false;
     const resume = vi.fn((key: string) => {
       paused.delete(key);
     });
+    const isActive = (key: string) =>
+      key === SCENE_KEYS.update ? running : key === SCENE_KEYS.start && !paused.has(key);
     const manager = {
+      getScene: () => update,
       getScenes: () => [{ sys: { settings: { key: SCENE_KEYS.start } } }],
-      isActive: (key: string) => key === SCENE_KEYS.start && !paused.has(key),
+      isActive,
       isPaused: (key: string) => paused.has(key),
       pause: (key: string) => {
         paused.add(key);
@@ -177,43 +217,51 @@ it.each([false, true])(
         fallback.focus();
       },
       resume,
+      run: (_key: string, data: Parameters<InstanceType<typeof UpdateScene>["create"]>[0]) => {
+        running = true;
+        update.create(data);
+      },
+      stop: vi.fn(() => {
+        running = false;
+        events.emit("shutdown");
+      }),
     };
-    const stop = vi.fn(() => {
-      stopPending = true;
-    });
     const update = Object.assign(new UpdateScene(), {
       events,
       game: { events: render, scene: manager },
       input: { enabled: true, keyboard: new EventEmitter() },
-      scene: { isActive: manager.isActive, isPaused: manager.isPaused, resume, stop },
-      sys: { isActive: () => !stopPending },
+      scene: { isActive },
+      sys: { isActive: () => running },
     });
     native.destroy.mockImplementation(() => fallback.focus());
     const settle = () => {
-      if (stopPending) {
-        events.emit("shutdown");
-        stopPending = false;
-      }
       underlying.inert = paused.size > 0;
       render.emit("postrender");
     };
-    update.create();
+    const accepted = offer();
+    state.booted = true;
+    followUpdates(update.game as unknown as Game);
+    render.emit("poststep");
     expect(paused.has(SCENE_KEYS.start)).toBe(true);
     expect(native.mount).toHaveBeenCalledOnce();
     native.entries[1]!.press();
+    expect(accepted.updateNow).toHaveBeenCalledOnce();
     expect(native.destroy).toHaveBeenCalledOnce();
-    state.accepting = false;
-    state.offered = successor;
-    page.dispatchEvent(new Event(PHONE_EVENTS.updateReady));
     if (successor) {
-      expect(stop).not.toHaveBeenCalled();
+      offer("later");
+    }
+    accepted.fail(new ObsoleteUpdateOfferError("next"));
+    await Promise.resolve();
+    await Promise.resolve();
+    if (successor) {
+      expect(manager.stop).not.toHaveBeenCalled();
       expect(native.mount).toHaveBeenCalledTimes(2);
       settle();
       expect(paused.has(SCENE_KEYS.start)).toBe(true);
       expect(doc.activeElement).not.toBe(invoker);
       native.entries[0]!.press();
     }
-    expect(stop).toHaveBeenCalledOnce();
+    expect(manager.stop).toHaveBeenCalledOnce();
     expect(doc.activeElement).not.toBe(invoker);
     settle();
     expect(resume).toHaveBeenCalledExactlyOnceWith(SCENE_KEYS.start);

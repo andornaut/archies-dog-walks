@@ -6,8 +6,7 @@ export const PHONE_EVENTS = {
   appVisible: "app-visible",
   // The update a newer save requires changed state: requiredUpdate says which.
   requiredUpdate: "required-update",
-  // A staged update's Update now prompt opened, changed state or closed: updateOffered,
-  // updateAccepting and updateAcceptanceFailed say which.
+  // A staged update's offer opened, changed state or closed: updateOffers.current() says which.
   updateReady: "update-ready",
 } as const;
 

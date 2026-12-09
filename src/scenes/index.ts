@@ -20,6 +20,6 @@ export { ShopScene } from "./ShopScene.ts";
 export { StartScene } from "./StartScene.ts";
 export { StatsScene } from "./StatsScene.ts";
 export { TapBurstScene } from "./TapBurstScene.ts";
-export { UpdateScene, watchUpdateOffer } from "./UpdateScene.ts";
+export { followUpdates, UpdateScene } from "./UpdateScene.ts";
 export { followWorldCameras } from "./worldCamera.ts";
 export { ZoneCelebrationScene } from "./ZoneCelebrationScene.ts";

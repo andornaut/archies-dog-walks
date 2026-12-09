@@ -40,14 +40,11 @@ import { requireNewer } from "./launch.ts";
 export { browserSoundFormat } from "../audio/dom/index.ts";
 export { PHONE_EVENTS } from "./events.ts";
 export {
-  acceptUpdate,
-  dismissUpdate,
   networkPlayReason,
   requiredUpdate,
   type RequiredUpdateState,
-  updateAcceptanceFailed,
   updateAccepting,
-  updateOffered,
+  updateOffers,
 } from "./launch.ts";
 export {
   type AudioKeeper,

@@ -1,23 +1,20 @@
+import {
+  followUpdateOffer,
+  type UpdateOfferFollowContext,
+  type UpdateOfferFollower,
+} from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Core, type Game, Scene, Scenes } from "phaser";
 
 import { gameData } from "../data/index.ts";
 import { overlayRegion, updateModalLayout } from "../home/index.ts";
 import { isPauseKey, menuKeyActs, screenArea } from "../input/index.ts";
-import {
-  acceptUpdate,
-  bootFinished,
-  dismissUpdate,
-  PHONE_EVENTS,
-  updateAcceptanceFailed,
-  updateAccepting,
-  updateOffered,
-} from "../pwa/index.ts";
+import { bootFinished, updateOffers } from "../pwa/index.ts";
 import type { DomQuestionPanel } from "../ui/dom/index.ts";
 import { barTitleRoom, cardTitleRow, closeControl } from "../ui/index.ts";
 import { measureModalTitle, modalTextWidth } from "./modalMeasure.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
-import { listenOutsideTap, nativeSceneAccepts, onBackPressed, onWindowEvent } from "./overlay.ts";
+import { listenOutsideTap, nativeSceneAccepts } from "./overlay.ts";
 import { profileWritesSettled } from "./profileStore.ts";
 import { addHtmlModalCard } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
@@ -63,63 +60,40 @@ export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(
 }
 
 // Update now's prompt over whatever screen shows: the update modal (homeText.update) in the
-// region under the top bar, over the dimmed screen, with play held still under it. Update now
-// saves (the walk's checkpoint, then every pending write) and switches to the staged build.
-// Cancel, its close control, a tap outside, back, P and Escape dismiss it, and play continues on
-// this build until the next launch applies the update. While Update now switches, the card
-// closes and the loading line travels; a failed switch shows the card again with the failure
+// region under the top bar, over the dimmed screen, the card the kit's followUpdateOffer opens
+// and closes (followUpdates). Update now passes the follower's save on; Cancel, its close
+// control, a tap outside, P and Escape dismiss the offer, as back does through the follower.
+// While Update now switches the card hides; a failed switch shows it again with the failure
 // title.
 export class UpdateScene extends Scene {
   private card: DomQuestionPanel | undefined;
   private awaitingPause = false;
-  private release: (() => void) | undefined;
+  private enabled = true;
+  private follower: UpdateOfferFollower | undefined;
+  // Whether the card has had its first chance to mount, so a title or enabled change remounts it.
+  private placed = false;
+  private title = "";
   private walking = false;
 
   constructor() {
     super(SCENE_KEYS.update);
   }
 
-  create(): void {
-    this.awaitingPause = false;
+  create({ follower, pauseOpening, title }: UpdateSceneData): void {
+    this.follower = follower;
+    this.title = title;
+    this.enabled = true;
+    this.placed = false;
     this.walking = this.scene.isActive(SCENE_KEYS.run);
-    const invoking =
-      typeof document === "undefined" || document.activeElement === document.body
-        ? null
-        : (document.activeElement as HTMLElement | null);
-    const hold = holdPlay(this.game);
-    this.release = () => {
-      if (this.scene.isPaused(SCENE_KEYS.pause)) {
-        this.scene.resume(SCENE_KEYS.pause);
-      }
-      hold.release();
-    };
     this.events.once(Scenes.Events.SHUTDOWN, () => {
       this.card?.destroy();
       this.card = undefined;
-      this.release?.();
-      this.release = undefined;
-      if (invoking !== null && !updateOffered() && !updateAccepting()) {
-        // Resumed native views restore admission at their existing render boundary.
-        this.game.events.once(Core.Events.POST_RENDER, () => {
-          if (
-            !updateOffered() &&
-            !updateAccepting() &&
-            !invoking.ownerDocument.hidden &&
-            invoking.isConnected &&
-            !invoking.closest("[inert], [hidden]") &&
-            invoking.ownerDocument.activeElement !== invoking
-          ) {
-            focusTarget(invoking);
-          }
-        });
-      }
     });
-    onWindowEvent(this, PHONE_EVENTS.updateReady, () => this.sync());
-    onBackPressed(this, () => this.dismiss());
+    const dismiss = () => follower.dismiss();
     listenOutsideTap(
       this,
       () => (this.card === undefined ? undefined : screenArea([this.layout().panel])),
-      () => this.dismiss(),
+      dismiss,
     );
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
       if (
@@ -127,13 +101,13 @@ export class UpdateScene extends Scene {
         menuKeyActs(event.repeat, event.code) &&
         isPauseKey(event.code)
       ) {
-        this.dismiss();
+        dismiss();
       }
     });
     addRampDim(this);
     // The card goes over a pause menu the hold opened, so it mounts once that menu's panel takes
     // input (update), and the menu then dims and stills under it as other screens do.
-    this.awaitingPause = hold.pauseOpening;
+    this.awaitingPause = pauseOpening;
     if (!this.awaitingPause) {
       mountNativeOverlay(this, () => this.mountCard());
     }
@@ -148,43 +122,35 @@ export class UpdateScene extends Scene {
     }
   }
 
-  private dismiss(): void {
-    if (this.card !== undefined) {
-      dismissUpdate();
+  // Whether the card shows and takes input.
+  accepts(): boolean {
+    return this.card?.accepts() ?? false;
+  }
+
+  // Hides the card while Update now switches, and shows it again.
+  setEnabled(enabled: boolean): void {
+    if (enabled !== this.enabled) {
+      this.enabled = enabled;
+      this.remount();
     }
   }
 
-  private acceptPressed(): void {
-    acceptUpdate(async () => {
-      if (this.scene.isActive(SCENE_KEYS.run)) {
-        await (this.scene.get(SCENE_KEYS.run) as RunScene).checkpointForUpdate();
-      }
-      await profileWritesSettled(this);
-    });
+  setTitle(title: string): void {
+    if (title !== this.title) {
+      this.title = title;
+      this.remount();
+    }
   }
 
-  // Follows the offer: gone closes the prompt, a switch under way hides the card, and a failed
-  // one shows it again with the failure title.
-  private sync(): void {
-    if (!updateOffered()) {
-      this.scene.stop();
-      return;
-    }
-    this.card?.destroy();
-    this.card = undefined;
-    if (!updateAccepting()) {
+  private remount(): void {
+    if (this.placed) {
       this.mountCard();
     }
   }
 
-  private title(): string {
-    const text = gameData.homeText.update;
-    return updateAcceptanceFailed() ? text.failure : text.title;
-  }
-
   private layout() {
     const { button } = gameData.homeText.update;
-    const title = this.title();
+    const { title } = this;
     const area = overlayRegion(this.walking ? "walk" : "home");
     const ink = {
       action: modalTextWidth(this, "title", [button]),
@@ -202,29 +168,124 @@ export class UpdateScene extends Scene {
       : updateModalLayout(area, { ...ink, titleExtraHeight: extraHeight });
   }
 
+  // Mounts the card while enabled, replacing any shown; true once mounted or hidden.
   private mountCard(): boolean {
-    const { button, cancel, panel } = this.layout();
-    const text = gameData.homeText.update;
-    const dismiss = () => this.dismiss();
-    const entries = [
-      { label: gameData.homeText.shop.confirmCancel, press: dismiss, primary: false, rect: cancel },
-      { label: text.button, press: () => this.acceptPressed(), primary: true, rect: button },
-    ];
-    this.card = addHtmlModalCard(this, panel, this.title(), entries, dismiss, dismiss);
-    return this.card !== undefined;
+    this.card?.destroy();
+    this.card = undefined;
+    const follower = this.follower;
+    if (this.enabled && follower !== undefined) {
+      const { button, cancel, panel } = this.layout();
+      const dismiss = () => follower.dismiss();
+      const entries = [
+        {
+          label: gameData.homeText.shop.confirmCancel,
+          press: dismiss,
+          primary: false,
+          rect: cancel,
+        },
+        {
+          label: gameData.homeText.update.button,
+          press: () => follower.accept(),
+          primary: true,
+          rect: button,
+        },
+      ];
+      this.card = addHtmlModalCard(this, panel, this.title, entries, dismiss, dismiss);
+    }
+    this.placed = !this.enabled || this.card !== undefined;
+    return this.placed;
   }
 }
 
-// Opens the prompt once per offer over whatever screen shows, once boot has handed over, so it
-// never covers the loading screen.
-export function watchUpdateOffer(game: Game): void {
-  let opened = false;
-  game.events.on(Core.Events.POST_STEP, () => {
-    if (!updateOffered()) {
-      opened = false;
-    } else if (!opened && bootFinished()) {
-      opened = true;
-      game.scene.run(SCENE_KEYS.update);
+// What the follower opens the prompt with: the follower, the offer's title, and whether the hold
+// opened the walk's pause menu.
+interface UpdateSceneData {
+  readonly follower: UpdateOfferFollower;
+  readonly pauseOpening: boolean;
+  readonly title: string;
+}
+
+function updateScene(game: Game): UpdateScene {
+  return game.scene.getScene(SCENE_KEYS.update) as UpdateScene;
+}
+
+// The control focused before the prompt, or null for none.
+function focusedControl(): HTMLElement | null {
+  return typeof document === "undefined" || document.activeElement === document.body
+    ? null
+    : (document.activeElement as HTMLElement | null);
+}
+
+// Focuses invoking again once the screens it held have rendered, unless another prompt opened
+// meanwhile or the control can no longer take focus. Resumed native views restore admission at
+// their existing render boundary.
+function restoreFocusAfterRender(game: Game, invoking: HTMLElement, open: () => boolean): void {
+  game.events.once(Core.Events.POST_RENDER, () => {
+    if (
+      !open() &&
+      !invoking.ownerDocument.hidden &&
+      invoking.isConnected &&
+      !invoking.closest("[inert], [hidden]") &&
+      invoking.ownerDocument.activeElement !== invoking
+    ) {
+      focusTarget(invoking);
     }
   });
+}
+
+// The prompt the kit's followUpdateOffer follows: it holds play still (holdPlay) while the offer
+// shows, then resumes it and restores the focus the prompt took. Update now saves (the walk's
+// checkpoint, then every pending write) and switches to the staged build.
+function offerContext(game: Game): UpdateOfferFollowContext {
+  let follower: UpdateOfferFollower | undefined;
+  let pauseOpening = false;
+  return {
+    back: window,
+    card: (created) => {
+      follower = created;
+      return {
+        accepts: () => game.scene.isActive(SCENE_KEYS.update) && updateScene(game).accepts(),
+        close: () => game.scene.stop(SCENE_KEYS.update),
+        open: (title) => {
+          const data: UpdateSceneData = { follower: created, pauseOpening, title };
+          game.scene.run(SCENE_KEYS.update, data);
+        },
+        setEnabled: (enabled) => updateScene(game).setEnabled(enabled),
+        setTitle: (title) => updateScene(game).setTitle(title),
+      };
+    },
+    pause: () => {
+      const invoking = focusedControl();
+      const hold = holdPlay(game);
+      pauseOpening = hold.pauseOpening;
+      return () => {
+        if (game.scene.isPaused(SCENE_KEYS.pause)) {
+          game.scene.resume(SCENE_KEYS.pause);
+        }
+        hold.release();
+        if (invoking !== null) {
+          restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
+        }
+      };
+    },
+    save: async () => {
+      if (game.scene.isActive(SCENE_KEYS.run)) {
+        await (game.scene.getScene(SCENE_KEYS.run) as RunScene).checkpointForUpdate();
+      }
+      await profileWritesSettled(updateScene(game));
+    },
+    text: gameData.homeText.update,
+  };
+}
+
+// Follows the staged update's offer once boot has handed over, so the prompt never covers the
+// loading screen; an offer already made then opens it at once.
+export function followUpdates(game: Game): void {
+  const start = () => {
+    if (bootFinished()) {
+      game.events.off(Core.Events.POST_STEP, start);
+      followUpdateOffer(offerContext(game), updateOffers);
+    }
+  };
+  game.events.on(Core.Events.POST_STEP, start);
 }

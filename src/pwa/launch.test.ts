@@ -256,22 +256,22 @@ describe("Update now", () => {
         }),
     );
     offer(updateNow);
-    expect(launch.updateOffered()).toBe(true);
+    expect(launch.updateOffers.current().visible).toBe(true);
     expect(dispatched).toContain(PHONE_EVENTS.updateReady);
     const save = vi.fn(() => Promise.resolve());
-    launch.acceptUpdate(save);
-    launch.acceptUpdate(save);
+    launch.updateOffers.accept(save);
+    launch.updateOffers.accept(save);
     expect(updateNow).toHaveBeenCalledExactlyOnceWith(save);
     expect(launch.updateAccepting()).toBe(true);
     expect(snapshot(loadingProgress).active).toBe(true);
-    launch.dismissUpdate();
-    expect(launch.updateOffered()).toBe(true);
+    launch.updateOffers.dismiss();
+    expect(launch.updateOffers.current().visible).toBe(true);
     fail(new Error("no longer staged"));
     await Promise.resolve();
     await Promise.resolve();
     expect(launch.updateAccepting()).toBe(false);
-    expect(launch.updateAcceptanceFailed()).toBe(true);
-    expect(launch.updateOffered()).toBe(true);
+    expect(launch.updateOffers.current().acceptFailed).toBe(true);
+    expect(launch.updateOffers.current().visible).toBe(true);
     expect(snapshot(loadingProgress).active).toBe(false);
   });
 
@@ -279,10 +279,10 @@ describe("Update now", () => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
     const updateNow = vi.fn(() => Promise.resolve());
     const dismiss = offer(updateNow);
-    launch.dismissUpdate();
+    launch.updateOffers.dismiss();
     expect(dismiss).toHaveBeenCalledOnce();
-    expect(launch.updateOffered()).toBe(false);
-    launch.acceptUpdate(() => Promise.resolve());
+    expect(launch.updateOffers.current().visible).toBe(false);
+    launch.updateOffers.accept(() => Promise.resolve());
     expect(updateNow).not.toHaveBeenCalled();
   });
 
@@ -299,7 +299,7 @@ describe("Update now", () => {
     );
     const dismiss = offer(updateNow);
     const save = vi.fn(() => Promise.resolve());
-    launch.acceptUpdate(save);
+    launch.updateOffers.accept(save);
     expect(snapshot(loadingProgress).active).toBe(true);
     const observed: { accepting: boolean; failed: boolean; loading: boolean; offered: boolean }[] =
       [];
@@ -310,9 +310,9 @@ describe("Update now", () => {
         if (event.type === PHONE_EVENTS.updateReady) {
           observed.push({
             accepting: launch.updateAccepting(),
-            failed: launch.updateAcceptanceFailed(),
+            failed: launch.updateOffers.current().acceptFailed,
             loading: snapshot(loadingProgress).active,
-            offered: launch.updateOffered(),
+            offered: launch.updateOffers.current().visible,
           });
         }
       },
@@ -323,7 +323,7 @@ describe("Update now", () => {
     expect(observed).toEqual([{ accepting: false, failed: false, loading: false, offered: false }]);
     expect(dispatched).toEqual([PHONE_EVENTS.updateReady]);
     expect(dismiss).not.toHaveBeenCalled();
-    launch.acceptUpdate(save);
+    launch.updateOffers.accept(save);
     expect(updateNow).toHaveBeenCalledExactlyOnceWith(save);
     expect(kit.requestUpdateCheck).not.toHaveBeenCalled();
   });
@@ -344,22 +344,22 @@ describe("Update now", () => {
     );
     const oldDismiss = offer(oldUpdateNow);
     const save = vi.fn(() => Promise.resolve());
-    launch.acceptUpdate(save);
+    launch.updateOffers.accept(save);
     const replacement = vi.fn(() => Promise.resolve());
     const replacementDismiss = offer(replacement, version);
     dispatched.length = 0;
     reject(new ObsoleteUpdateOfferError("next"));
     await Promise.resolve();
     await Promise.resolve();
-    expect(launch.updateOffered()).toBe(true);
+    expect(launch.updateOffers.current().visible).toBe(true);
     expect(launch.updateAccepting()).toBe(false);
-    expect(launch.updateAcceptanceFailed()).toBe(false);
+    expect(launch.updateOffers.current().acceptFailed).toBe(false);
     expect(snapshot(loadingProgress).active).toBe(false);
     expect(dispatched).toEqual([PHONE_EVENTS.updateReady]);
     expect(oldDismiss).not.toHaveBeenCalled();
     expect(replacementDismiss).not.toHaveBeenCalled();
     expect(replacement).not.toHaveBeenCalled();
-    launch.acceptUpdate(save);
+    launch.updateOffers.accept(save);
     expect(replacement).toHaveBeenCalledExactlyOnceWith(save);
     expect(oldUpdateNow).toHaveBeenCalledExactlyOnceWith(save);
   });
@@ -377,19 +377,19 @@ describe("Update now", () => {
     );
     const dismiss = offer(updateNow);
     const save = vi.fn(() => Promise.resolve());
-    launch.acceptUpdate(save);
+    launch.updateOffers.accept(save);
     dispatched.length = 0;
     reject(new ObsoleteUpdateOfferError("other"));
     await Promise.resolve();
     await Promise.resolve();
-    expect(launch.updateOffered()).toBe(true);
+    expect(launch.updateOffers.current().visible).toBe(true);
     expect(launch.updateAccepting()).toBe(false);
-    expect(launch.updateAcceptanceFailed()).toBe(false);
+    expect(launch.updateOffers.current().acceptFailed).toBe(false);
     expect(snapshot(loadingProgress).active).toBe(false);
     expect(dispatched).toEqual([PHONE_EVENTS.updateReady]);
     expect(dismiss).not.toHaveBeenCalled();
     expect(updateNow).toHaveBeenCalledExactlyOnceWith(save);
-    launch.acceptUpdate(save);
+    launch.updateOffers.accept(save);
     expect(updateNow).toHaveBeenCalledTimes(2);
   });
 
@@ -406,7 +406,7 @@ describe("Update now", () => {
     expect(snapshot(requiredUpdateProgress)).toEqual({ active: true, value: 0.4 });
     const updateNow = vi.fn(() => Promise.resolve());
     offer(updateNow);
-    launch.acceptUpdate(() => Promise.resolve());
+    launch.updateOffers.accept(() => Promise.resolve());
     expect(updateNow).not.toHaveBeenCalled();
     options().onUpdateState({ phase: "failed", version: "next" });
     options().onRequireNewer?.("unavailable");

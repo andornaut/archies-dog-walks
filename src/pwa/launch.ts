@@ -19,6 +19,7 @@ import {
   type LaunchFailureSnapshot,
   prepareBrowserLaunch,
   type RequiredUpdateState,
+  type UpdateOfferState,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 import { watchPageTeardown } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 
@@ -184,34 +185,22 @@ export function requiredUpdate(): RequiredUpdateState | undefined {
   return required.current();
 }
 
-// Whether Update now is offered: a staged update finished downloading this session and the
-// player has not dismissed it. PHONE_EVENTS.updateReady fires on each change.
-export function updateOffered(): boolean {
-  return offers.current().visible;
-}
-
 // Whether Update now is saving and switching, from the press until the next document replaces
 // this one.
 export function updateAccepting(): boolean {
   return offers.current().accepting;
 }
 
-// Whether the last Update now could not switch; the prompt says so and offers it again.
-export function updateAcceptanceFailed(): boolean {
-  return offers.current().acceptFailed;
-}
-
-// Update now: waits for save, then activates the staged build and reloads into it with no
-// download. Refused while a newer save requires an update. An obsolete accepted offer closes only
-// its own prompt; other failures keep the offer for a retry.
-export function acceptUpdate(save: () => Promise<void>): void {
-  if (required.current() === undefined) {
-    offers.accept(save);
-  }
-}
-
-// Dismissing the prompt continues play on this build; the next launch applies the update
-// silently, before the save opens. Ignored while Update now switches.
-export function dismissUpdate(): void {
-  offers.dismiss();
-}
+// The staged update's offer for the prompt to follow (the kit's followUpdateOffer). Update now
+// waits for save, then activates the staged build and reloads into it with no download; it is
+// refused while a newer save requires an update. An obsolete accepted offer closes only its own
+// prompt; other failures keep the offer for a retry. Dismissing it continues play on this build,
+// and the next launch applies the update silently, before the save opens.
+export const updateOffers: UpdateOfferState = {
+  ...offers,
+  accept(save) {
+    if (required.current() === undefined) {
+      offers.accept(save);
+    }
+  },
+};
