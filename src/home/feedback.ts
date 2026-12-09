@@ -1,3 +1,5 @@
+import { frameAtMs } from "@andornaut/game-kit/runtime/art/aseprite";
+
 import { refuseOffset } from "../ui/index.ts";
 
 // The home screen's tap feedback, from the art style guide: offsets in pixels and animation frames,
@@ -56,24 +58,15 @@ export function settleDelay(nowMs: number, startedMs: number): number {
 }
 
 // The frame a looping tag, such as ui-afford's glint, shows at nowMs given each frame's
-// duration; the first frame with reduced motion.
+// duration (frameAtMs); the first frame with reduced motion or before the tag's frames load.
 export function loopFrame(
   reducedMotion: boolean,
   durationsMs: readonly number[],
   nowMs: number,
 ): number {
-  const total = durationsMs.reduce((sum, ms) => sum + ms, 0);
-  if (reducedMotion || total <= 0) {
-    return 0;
-  }
-  let into = nowMs % total;
-  for (const [i, ms] of durationsMs.entries()) {
-    if (into < ms) {
-      return i;
-    }
-    into -= ms;
-  }
-  return 0;
+  return reducedMotion || durationsMs.length === 0
+    ? 0
+    : frameAtMs({ repeat: "loop" }, durationsMs, nowMs);
 }
 
 // The ready Start walk button's rise: -1 on alternate beats, 0 while pressed or not ready.
