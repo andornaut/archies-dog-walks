@@ -176,6 +176,37 @@ describe("startLaunch", () => {
     expect(kit.bootProgress).toHaveBeenCalledExactlyOnceWith(0, 1);
   });
 
+  it.each([
+    { held: 0.4, reported: 0.4 },
+    { held: 0, reported: undefined },
+  ])(
+    "holds the launch's run at $held while Loading failed shows, and Retry carries it on",
+    async ({ held, reported }) => {
+      // The install never succeeds.
+      kit.run.mockReturnValue(new Promise(() => {}));
+      let pressRetry!: () => void;
+      void launch.startLaunch((retry) => {
+        pressRetry = retry;
+        return { dispose() {}, update() {} };
+      }, onUnsupported);
+      const { launchProgress } = await import("./launchProgress.ts");
+      const retry = vi.fn();
+      if (reported !== undefined) {
+        options().onProgress({
+          phase: "installing",
+          receivedBytes: 0,
+          totalBytes: 0,
+          value: reported,
+        });
+      }
+      options().onFailure({ reason: "network", retry });
+      expect(snapshot(launchProgress)).toEqual({ active: true, value: held });
+      pressRetry();
+      expect(retry).toHaveBeenCalledOnce();
+      expect(snapshot(launchProgress)).toEqual({ active: true, value: held });
+    },
+  );
+
   it.each(["quota", "unsupported"] as const)(
     "plays from the network when the device cannot install (%s), with no Loading failed",
     async (reason) => {

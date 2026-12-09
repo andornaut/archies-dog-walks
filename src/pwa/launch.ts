@@ -82,10 +82,11 @@ subscribed = true;
 // Service Worker or Cache Storage support show the shared unsupported screen. A
 // first install that fails on the network or verification shows mountFailure's Loading failed,
 // fed by the kit's launch failure state (attempts, Retry's loading state and stale-Retry guard);
-// Retry resumes the install from the files already stored, and the launch resolves once it
-// succeeds. Where the device cannot install (the router cannot register, or storage is full) the
-// game plays from the network and the start screen says why (networkPlayReason); the next
-// launch tries the install again.
+// the launch's run holds its last value on the loading bar while it shows (0 before any report).
+// Retry resumes the install from the files already stored, its run carrying on from that value,
+// and the launch resolves once it succeeds. Where the device cannot install (the router cannot
+// register, or storage is full) the game plays from the network and the start screen says why
+// (networkPlayReason); the next launch tries the install again.
 export function startLaunch(
   mountFailure: (retry: () => void) => LaunchFailureView,
   onUnsupported: () => void,
@@ -107,7 +108,7 @@ export function startLaunch(
     failure.update(snapshot.state);
   });
   const started = createLaunch(prepared.context, {
-    onFailure: failures.reportFailure,
+    onFailure: launchSink.onFailure(failures.reportFailure),
     onNetworkPlay: (notice) => networkPlay.report(notice),
     onProgress: (next) => launchSink.report(next),
     onRequireNewer: (state) => required.report(state),
