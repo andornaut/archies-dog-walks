@@ -19,7 +19,6 @@ export {
   createContentSeparator,
   placeContentSeparator,
 } from "./contentSeparator.ts";
-export { createControlGlyph } from "./controlGlyph.ts";
 export { cutDomArt } from "./domCuts.ts";
 export {
   cutFrameProperties,

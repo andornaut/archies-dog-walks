@@ -1,5 +1,6 @@
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
+import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
 import { BUTTON_SIZE, SCREEN_CONFIG } from "../../data/index.ts";
@@ -12,7 +13,6 @@ import {
   bindGameAction,
   bindPanelFeedback,
   type CloseLabel,
-  createControlGlyph,
   createGameButton,
   createPanelButton,
   createTextLine,

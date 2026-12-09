@@ -1,4 +1,8 @@
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import {
+  type ControlGlyph,
+  createControlGlyph,
+} from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import { PENDING_ATTRIBUTE } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 import { describe, expect, it, vi } from "vitest";
 
@@ -16,7 +20,6 @@ import { domScale, fontPixel, gridRect } from "../domScale.ts";
 import { PALETTE } from "../palette.ts";
 import { TOP_BAR_FACE, TOP_BAR_TRIM, TOP_BAR_WELL } from "../topBarTrim.ts";
 import { topSectionLayout } from "../topSection.ts";
-import { type ControlGlyph, createControlGlyph } from "./controlGlyph.ts";
 import { createNativeTopSection, type NativeTopSection } from "./nativeTopSection.ts";
 import { followModalUnderlay } from "./rampDim.ts";
 const labels = {

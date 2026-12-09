@@ -1,5 +1,9 @@
 import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { containsPoint, type Point, type Rect } from "@andornaut/game-kit/runtime/rect";
+import {
+  type ControlGlyph,
+  createControlGlyph,
+} from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 
 import { BUTTON_SIZE } from "../../data/index.ts";
 import {
@@ -13,7 +17,6 @@ import {
 } from "../index.ts";
 import { containGameButtonClicks } from "./actionBinding.ts";
 import type { imageArt } from "./artElements.ts";
-import { type ControlGlyph, createControlGlyph } from "./controlGlyph.ts";
 import { createGameButton } from "./gameButton.ts";
 import { placeBox, setBox } from "./pixelLine.ts";
 
