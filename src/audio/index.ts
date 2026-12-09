@@ -8,7 +8,7 @@ export {
   stopAllMusic,
   trackVolume,
 } from "./music.ts";
-export { shouldResumeAudio } from "./resume.ts";
+export { settingsAllowSound } from "./resume.ts";
 export {
   admitContactPlay,
   admitPlay,

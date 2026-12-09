@@ -47,7 +47,8 @@ export {
   updateOffered,
 } from "./launch.ts";
 export {
-  AUDIO_UNLOCK_EVENTS,
+  type AudioKeeper,
+  keepAudioRunning,
   unlockAudioOnFirstGesture,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/audioUnlock";
 export type { InstallOutcome } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";

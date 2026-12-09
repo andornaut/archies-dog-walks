@@ -13,7 +13,7 @@ import {
   NO_MUSIC,
   playMusic,
   type RecentPlays,
-  shouldResumeAudio,
+  settingsAllowSound,
   type SoundCue,
   soundKeyFor,
   soundKeysOf,
@@ -21,7 +21,7 @@ import {
   trackVolume,
   type Volumes,
 } from "../audio/index.ts";
-import { AUDIO_UNLOCK_EVENTS, PHONE_EVENTS } from "../pwa/index.ts";
+import { type AudioKeeper, keepAudioRunning } from "../pwa/index.ts";
 import type { DeviceSettings, Settings } from "../save/index.ts";
 import { deviceSettingsOf } from "./sceneSettings.ts";
 
@@ -31,6 +31,7 @@ type AdjustableSound = Sound.BaseSound & { setVolume(value: number): unknown };
 // The game's one sound player, shared by every scene so the music outlives scene changes.
 // A key that did not load is skipped and logged once; no method throws.
 class Soundboard {
+  private readonly audio: AudioKeeper<AudioContext>;
   private readonly game: Game;
   private mix: Mix = INITIAL_MIX;
   private music: MusicDeck = NO_MUSIC;
@@ -40,16 +41,17 @@ class Soundboard {
 
   constructor(settings: DeviceSettings, game: Game) {
     this.game = game;
+    this.audio = this.audioKeeper();
     const apply = ({ musicVolume, muted, sfxVolume }: Settings) => {
       this.setVolumes({ music: musicVolume, sfx: sfxVolume });
       this.setMuted(muted);
     };
     apply(settings.current);
     game.events.once(Core.Events.DESTROY, settings.onChange(apply));
+    game.events.once(Core.Events.DESTROY, () => this.audio.dispose());
     game.events.on(Core.Events.STEP, (_time: number, delta: number) => this.step(delta));
     game.events.on(Core.Events.HIDDEN, () => this.setHidden(true));
     game.events.on(Core.Events.VISIBLE, () => this.setHidden(false));
-    this.resumeWhenAllowed();
   }
 
   play(cue: SoundCue): void {
@@ -106,16 +108,17 @@ class Soundboard {
   setVolumes(volumes: Volumes): void {
     const clamped = { music: clampVolume(volumes.music), sfx: clampVolume(volumes.sfx) };
     this.updateMix({ volumes: clamped });
-    this.resumeAudio();
+    this.audio.resume();
   }
 
   private setHidden(hidden: boolean): void {
     this.updateMix({ hidden });
   }
 
+  // Unmuting is a tap in the settings, so its gesture resumes a context left stopped while muted.
   setMuted(muted: boolean): void {
     this.updateMix({ muted });
-    this.resumeAudio();
+    this.audio.resume();
   }
 
   setPaused(paused: boolean): void {
@@ -160,28 +163,26 @@ class Soundboard {
 
   // Phaser unlocks Web Audio on the first gesture, but a phone can stop the context again (a
   // call, Siri, switching apps), and iOS can leave it interrupted after Phaser's own resume on
-  // return. So each return to the foreground and each later gesture resume it too. iOS counts
-  // touchend, not touchstart or pointerdown, as a gesture that may start audio.
-  private resumeWhenAllowed(): void {
-    window.addEventListener(PHONE_EVENTS.appVisible, () => this.resumeAudio());
-    for (const type of AUDIO_UNLOCK_EVENTS) {
-      window.addEventListener(type, () => this.resumeAudio(), { capture: true, passive: true });
-    }
-  }
-
-  // Also called on unmute, which is a tap in the settings, so its gesture resumes a context
-  // left stopped while muted.
-  private resumeAudio(): void {
-    const { sound } = this.game;
-    if (
-      !(sound instanceof Sound.WebAudioSoundManager) ||
-      !shouldResumeAudio(this.mix, sound.context.state)
-    ) {
-      return;
-    }
-    sound.context.resume().catch((error: unknown) => {
-      this.reportOnce("resume", "The audio context did not resume.", error);
-    });
+  // return. So each return to the foreground and each later gesture resume a suspended or
+  // interrupted context (the kit's keepAudioRunning) while the settings allow sound; a game the
+  // settings silence leaves its context stopped.
+  private audioKeeper(): AudioKeeper<AudioContext> {
+    return keepAudioRunning(
+      {
+        allowed: () => settingsAllowSound(this.mix),
+        onResumeError: (error) =>
+          this.reportOnce("resume", "The audio context did not resume.", error),
+        source: {
+          get: () => {
+            const { sound } = this.game;
+            return sound instanceof Sound.WebAudioSoundManager ? sound.context : undefined;
+          },
+          kind: "existing",
+        },
+        visibility: document,
+      },
+      window,
+    );
   }
 
   private guard(action: string, run: () => void): void {
