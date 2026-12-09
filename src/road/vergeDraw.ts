@@ -8,7 +8,6 @@ import {
   markFrom,
   marksOnRow,
   noiseByte,
-  noiseRow,
   ROUGH_PATCH_BLOCK,
   ROUGH_PATCH_REACH,
   roughPatches,
@@ -264,7 +263,7 @@ export function drawVergeDetails(
   if (dots.length > 0) {
     // Each dot holds a cell of road at least as long as the row's span, so it moves down
     // with the road rather than reshuffle on rows that cover more road than they show.
-    const rowNoise = noiseRow(Math.floor(z) >> row.dotLevel);
+    const dotRow = Math.floor(z) >> row.dotLevel;
     for (let d = 0; d < dots.length; d++) {
       const band = dots[d];
       if (band === undefined) {
@@ -272,8 +271,8 @@ export function drawVergeDetails(
       }
       const from = splitAt(row, band.from);
       const to = splitAt(row, band.to);
-      drawDots(out, offset, roadX, rowNoise, band.words, to[0], from[0]);
-      drawDots(out, offset, roadX, rowNoise, band.words, from[1], to[1]);
+      drawDots(out, offset, roadX, dotRow, band.words, to[0], from[0]);
+      drawDots(out, offset, roadX, dotRow, band.words, from[1], to[1]);
     }
   }
 
@@ -351,18 +350,18 @@ export function keepBackdropVerge(
 }
 
 // A dotted band's columns from to to (excluded) on a row: each pixel's noise, seeded on its
-// road x and the row's noise row, picks its dot word, if any.
+// road x and the row's dot row, picks its dot word, if any.
 function drawDots(
   out: Uint32Array,
   offset: number,
   roadX: Int16Array,
-  rowNoise: number,
+  dotRow: number,
   words: Uint32Array,
   from: number,
   to: number,
 ): void {
   for (let i = from; i < to; i++) {
-    const word = words[noiseByte(rowNoise, roadX[i] ?? 0)] ?? 0;
+    const word = words[noiseByte(dotRow, roadX[i] ?? 0)] ?? 0;
     if (word !== 0) {
       out[offset + i] = word;
     }
