@@ -84,7 +84,9 @@
   padding-bottom: calc(2 * var(--display-ink-drop));
 }
 
-.crash .crash-button:is(:active:not(:disabled), :disabled) {
+/* A press sinks the label, a touch as soon as it lands: the kit marks a touched button
+   data-ui-pressed, since a touch shows no :active before it lifts. */
+.crash .crash-button:is(:active:not(:disabled), [data-ui-pressed], :disabled) {
   padding-top: calc(2 * var(--button-press));
   padding-bottom: calc(2 * var(--display-ink-drop));
 }
