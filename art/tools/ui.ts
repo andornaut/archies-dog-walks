@@ -192,10 +192,11 @@ function iconButton(state: string): Grid {
 }
 
 // 32x16, for the Settings panel's cream: a plum-rimmed track with the cream knob at the right and a
-// white tick on forest when on, at the left with a white cross on slate when off, so the state reads
-// by knob side and glyph as well as colour.
+// white tick on forest when on, at the left with a plum cross on tan when off, the volume slider's
+// filled and empty colours. The tracks differ 3.71:1 in luminance, so the state reads by lightness,
+// knob side and glyph as well as hue.
 function toggle(on: boolean): Grid {
-  const [track, sh] = on ? ["forest", "teal"] : ["slate", "dslate"];
+  const [track, sh, mark] = on ? ["forest", "teal", "white"] : ["tan", "brown", "plum"];
   const g = new Grid(32, 16);
   for (let dy = 0; dy < 16; dy++) {
     const inset = Math.abs(dy - 7.5) < 8 ? Math.round(8 - Math.sqrt(64 - (dy - 7.5) ** 2)) : 8;
@@ -220,12 +221,12 @@ function toggle(on: boolean): Grid {
       [10, 6],
       [11, 5],
     ] as const) {
-      g.rect(x, y, 1, 2, "white");
+      g.rect(x, y, 1, 2, mark);
     }
   } else {
     for (let i = 0; i < 5; i++) {
-      g.rect(19 + i, 5 + i, 1, 2, "white");
-      g.rect(23 - i, 5 + i, 1, 2, "white");
+      g.rect(19 + i, 5 + i, 1, 2, mark);
+      g.rect(23 - i, 5 + i, 1, 2, mark);
     }
   }
   return g;
