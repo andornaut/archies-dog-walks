@@ -7,15 +7,19 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_CONFIG } from "../data/screen.ts";
+import { BASE_VIEW, REFERENCE_PHONE } from "../testing/views.ts";
 import { deviceX, domScale } from "./domScale.ts";
 import { logicalWorldPoint, shownWorldRect, worldViewBox } from "./worldFit.ts";
 
+// #game's box on each layout view: the frame less its safe-area insets (src/main.css).
+const GAME_BOXES = [BASE_VIEW, REFERENCE_PHONE].map(({ dpr, insets, viewport }) => ({
+  dpr,
+  height: viewport.height - insets.top - insets.bottom,
+  width: viewport.width - insets.left - insets.right,
+}));
+
 describe("the world's logical view inside a device-resolution canvas", () => {
-  it.each([
-    { dpr: 1, height: 894, width: 575 },
-    { dpr: 2, height: 820, width: 390 },
-    { dpr: 2.625, height: 560, width: 960 },
-  ])(
+  it.each(GAME_BOXES)(
     "keeps canvas hits and DOM controls in the same logical view at $width/$height DPR$dpr",
     (css) => {
       const r = renderScale(MAX_RENDER_SCALE, css.dpr);
