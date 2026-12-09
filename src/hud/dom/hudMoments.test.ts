@@ -12,7 +12,10 @@ function setup(scale = domScale(1, { height: 560, width: 360, x: 0, y: 0 })) {
       first: { duration: 60, frame: { h: 16, w: 16, x: 0, y: 0 } },
       last: { duration: 80, frame: { h: 16, w: 16, x: 16, y: 0 } },
     },
-    meta: { frameTags: [{ from: 0, name: "play", to: 1 }], size: { h: 16, w: 32 } },
+    meta: {
+      frameTags: [{ direction: "forward", from: 0, name: "play", to: 1 }],
+      size: { h: 16, w: 32 },
+    },
   };
   const source = {
     artUrl: (path: string) => `/art/${path}`,

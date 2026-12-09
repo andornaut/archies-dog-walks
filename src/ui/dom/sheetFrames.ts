@@ -1,6 +1,12 @@
 // A key's frames as its Aseprite JSON lists them, in the DOM sheet a build packs it on, for the
 // HTML interface to show one frame of the sheet as a background.
 
+import {
+  type AnimationFrame,
+  type AsepriteSheet,
+  sheetTags,
+} from "@andornaut/game-kit/runtime/art/aseprite";
+
 export interface SheetFrame {
   readonly height: number;
   // The sheet's size, in art pixels.
@@ -212,55 +218,52 @@ export function loadedSheet(url: string): unknown {
   return loaded.get(url);
 }
 
-// A frame of a tag as it plays: its rect in the sheet and how long it shows.
-export interface TagFrame extends SheetFrame {
-  readonly durationMs: number;
-}
+// A frame of a tag as it plays: its name and how long it shows, with its rect in the sheet.
+export interface TagFrame extends AnimationFrame, SheetFrame {}
 
-// The frames of the sheet's tag in the order it plays them forward, each with its duration, as
-// its Aseprite JSON lists them; none where the sheet lacks the tag. Throws on a file that is not
+const tagFrames = new WeakMap<object, ReadonlyMap<string, readonly TagFrame[]>>();
+
+// The sheet's tags by name, each tag's frames in play order (Game Kit's sheetTags) with their
+// rects; a tag the sheet lacks has no entry. Kept per parsed sheet. Throws on a file that is not
 // such a sheet.
-export function sheetTagFrames(json: unknown, tag: string): TagFrame[] {
-  const sheet = json as {
-    frames?: Record<string, { duration?: unknown; frame?: unknown }>;
-    meta?: {
-      frameTags?: { from?: unknown; name?: unknown; to?: unknown }[];
-      size?: { h?: unknown; w?: unknown };
-    };
-  };
-  const named = sheet.meta?.frameTags?.find(({ name }) => name === tag);
-  const size = { h: sheet.meta?.size?.h, w: sheet.meta?.size?.w };
-  if (!isNumber(size.h) || !isNumber(size.w)) {
+export function sheetTagFrames(json: unknown): ReadonlyMap<string, readonly TagFrame[]> {
+  const sheet = json as { frames?: unknown; meta?: { size?: unknown } } | null;
+  if (
+    typeof sheet !== "object" ||
+    sheet === null ||
+    typeof sheet.frames !== "object" ||
+    sheet.frames === null ||
+    !isSize(sheet.meta?.size)
+  ) {
     throw new Error("Not an Aseprite sheet");
   }
-  if (named === undefined || !isNumber(named.from) || !isNumber(named.to)) {
-    return [];
+  let tags = tagFrames.get(sheet);
+  if (tags === undefined) {
+    tags = new Map(
+      [...sheetTags(sheet as AsepriteSheet)].map(([tag, frames]) => [
+        tag,
+        frames.map(({ duration, frame }) => {
+          if (!isNumber(duration)) {
+            throw new Error("Not an Aseprite sheet");
+          }
+          return { duration, frame, ...sheetFrameNamed(sheet, frame) };
+        }),
+      ]),
+    );
+    tagFrames.set(sheet, tags);
   }
-  const frames = Object.values(sheet.frames ?? {}).slice(named.from, named.to + 1);
-  return frames.map(({ duration, frame }) => {
-    if (!isRect(frame) || !isNumber(duration)) {
-      throw new Error("Not an Aseprite sheet");
-    }
-    return {
-      durationMs: duration,
-      height: frame.h,
-      sheet: { height: size.h as number, width: size.w as number },
-      width: frame.w,
-      x: frame.x,
-      y: frame.y,
-    };
-  });
+  return tags;
 }
 
 // The index of the frame a tag playing once shows elapsedMs after it starts, or undefined once
 // it has played.
 export function playingFrame(
-  frames: readonly Pick<TagFrame, "durationMs">[],
+  frames: readonly Pick<AnimationFrame, "duration">[],
   elapsedMs: number,
 ): number | undefined {
   let end = 0;
-  for (const [i, { durationMs }] of frames.entries()) {
-    end += durationMs;
+  for (const [i, { duration }] of frames.entries()) {
+    end += duration;
     if (elapsedMs < end) {
       return i;
     }

@@ -54,7 +54,10 @@ it.each<[string, Partial<SheetArtPlace>, Record<string, string>]>([
       first: { duration: 100, frame: { h: 6, w: 4, x: 0, y: 0 } },
       second: { duration: 100, frame: { h: 6, w: 4, x: 8, y: 0 } },
     },
-    meta: { frameTags: [{ from: 0, name: "pulse", to: 1 }], size: { h: 6, w: 12 } },
+    meta: {
+      frameTags: [{ direction: "forward", from: 0, name: "pulse", to: 1 }],
+      size: { h: 6, w: 12 },
+    },
   };
   const source = { artUrl: (path: string) => path, loadSheet: vi.fn().mockResolvedValue(json) };
   const part = sheetArt(new FakeDocument() as unknown as Document, source, "fires");

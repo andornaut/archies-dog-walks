@@ -1,3 +1,4 @@
+import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
@@ -207,7 +208,8 @@ export function createHudMoments(
           return { dispose: unmount, ready: Promise.resolve([]) };
         }
         const sheet = sheetArt(doc, source, art.key);
-        let frames: TagFrame[] = [];
+        let frames: readonly TagFrame[] = [];
+        let duration = 0;
         const artClock = art.clock ?? clock;
         const began = time[artClock];
         let completed = false;
@@ -216,11 +218,11 @@ export function createHudMoments(
         const ready = source
           .loadSheet(source.artUrl(domArtPath("sheet", art.key, "json")))
           .then((json) => {
-            for (const tag of art.tags ?? ["idle"]) {
-              frames = sheetTagFrames(json, tag);
-              if (frames.length > 0) {
-                break;
-              }
+            const tags = sheetTagFrames(json);
+            const tag = (art.tags ?? ["idle"]).find((name) => (tags.get(name)?.length ?? 0) > 0);
+            if (tag !== undefined) {
+              frames = tags.get(tag)!;
+              duration = tagMs(tags, tag);
             }
             paint();
             return frames;
@@ -232,7 +234,6 @@ export function createHudMoments(
             if (removed) {
               return;
             }
-            const duration = frames.reduce((sum, frame) => sum + frame.durationMs, 0);
             const elapsed = Math.max(0, time[artClock] - began);
             const index = art.still
               ? (art.frameIndex ?? (art.last ? frames.length - 1 : 0))

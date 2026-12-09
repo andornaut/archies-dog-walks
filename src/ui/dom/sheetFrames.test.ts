@@ -46,15 +46,15 @@ describe("sheetTagFrames", () => {
       ),
     ) as {
       frames: Record<string, { duration: number; frame: { x: number } }>;
-      meta: { frameTags: { from: number; name: string; to: number }[] };
+      meta: { frameTags: { from: number; name: string; to: number }[]; size: object };
     };
     const tag = json.meta.frameTags.find(({ name }) => name === "play");
     const listed = Object.values(json.frames).slice(tag?.from, (tag?.to ?? 0) + 1);
-    const frames = sheetTagFrames(json, "play");
-    expect(frames.map(({ durationMs, x }) => [durationMs, x])).toEqual(
+    const tags = sheetTagFrames(json);
+    expect(tags.get("play")?.map(({ duration, x }) => [duration, x])).toEqual(
       listed.map(({ duration, frame }) => [duration, frame.x]),
     );
-    expect(sheetTagFrames(json, "absent")).toEqual([]);
+    expect(tags.has("absent")).toBe(false);
   });
 
   it.each([
@@ -64,7 +64,7 @@ describe("sheetTagFrames", () => {
     [159, 1],
     [160, undefined],
   ])("shows, %d ms into a play of two 80 ms frames, frame %s", (elapsedMs, frame) => {
-    expect(playingFrame([{ durationMs: 80 }, { durationMs: 80 }], elapsedMs)).toBe(frame);
+    expect(playingFrame([{ duration: 80 }, { duration: 80 }], elapsedMs)).toBe(frame);
   });
 });
 
@@ -116,9 +116,26 @@ it("reads each key's frames from its DOM sheet's JSON, fetched once for every ke
   ]);
   expect(fetch).toHaveBeenCalledExactlyOnceWith("/frames-once.json");
   expect(sheet).toBe(DOM_SHEET);
-  expect(sheetTagFrames(dog, "run")).toEqual([
-    { durationMs: 100, height: 6, sheet: { height: 8, width: 20 }, width: 4, x: 10, y: 0 },
-    { durationMs: 200, height: 6, sheet: { height: 8, width: 20 }, width: 4, x: 14, y: 0 },
+  const sheetSize = { height: 8, width: 20 };
+  expect(sheetTagFrames(dog).get("run")).toEqual([
+    {
+      duration: 100,
+      frame: "ui-dog 0.aseprite",
+      height: 6,
+      sheet: sheetSize,
+      width: 4,
+      x: 10,
+      y: 0,
+    },
+    {
+      duration: 200,
+      frame: "ui-dog 1.aseprite",
+      height: 6,
+      sheet: sheetSize,
+      width: 4,
+      x: 14,
+      y: 0,
+    },
   ]);
   expect(sheetFrameNamed(dog, "ui-dog 1.aseprite")).toMatchObject({ x: 14 });
   expect(sheetFrame(well, undefined)).toEqual({

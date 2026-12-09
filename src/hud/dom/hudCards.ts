@@ -1,3 +1,4 @@
+import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
@@ -122,12 +123,15 @@ export function createHudCards(
         cleanups.push(off);
       });
   let lossFrames: readonly TagFrame[] = [];
+  let lossMs = 0;
   let lossSettled = false;
   const lossReady = source
     .loadSheet(source.artUrl(domArtPath("sheet", "ui-dog-card", "json")))
     .then(
       (json) => {
-        lossFrames = sheetTagFrames(json, LOSS_TAG);
+        const tags = sheetTagFrames(json);
+        lossFrames = tags.get(LOSS_TAG) ?? [];
+        lossMs = tags.has(LOSS_TAG) ? tagMs(tags, LOSS_TAG) : 0;
       },
       () => undefined,
     )
@@ -182,7 +186,7 @@ export function createHudCards(
       ready.push(art.ready);
       source.loadSheet(source.artUrl(domArtPath("sheet", key, "json"))).then(
         (json) => {
-          frames = sheetTagFrames(json, tag);
+          frames = sheetTagFrames(json).get(tag) ?? [];
         },
         () => undefined,
       );
@@ -191,7 +195,7 @@ export function createHudCards(
           frames[
             loopFrame(
               clock.reducedMotion,
-              frames.map(({ durationMs }) => durationMs),
+              frames.map(({ duration }) => duration),
               Math.max(0, clock.now - started),
             )
           ];
@@ -336,9 +340,8 @@ export function createHudCards(
     return {
       draw(scale, clock) {
         draws.forEach((draw) => draw(scale, clock));
-        const duration = lossFrames.reduce((sum, { durationMs }) => sum + durationMs, 0);
         if (lossSettled) {
-          slot.flashes = slot.flashes.filter(({ start }) => clock.momentNow - start < duration);
+          slot.flashes = slot.flashes.filter(({ start }) => clock.momentNow - start < lossMs);
         }
         for (const [flash, art] of flashParts) {
           if (!slot.flashes.includes(flash)) {

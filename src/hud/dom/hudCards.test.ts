@@ -222,9 +222,9 @@ describe("native HUD cards", () => {
     view.update(clock(1000), run);
     unlock();
     await view.revealed;
-    const durations = sheetTagFrames(json("sprites/ui-dog-card.json"), "heart-loss").map(
-      ({ durationMs }) => durationMs,
-    );
+    const durations = (
+      sheetTagFrames(json("sprites/ui-dog-card.json")).get("heart-loss") ?? []
+    ).map(({ duration }) => duration);
     view.flashCard({ now: 1000, reducedMotion: false }, 0);
     expect(cards()[0]?.style.transform).toBe(`translateX(${FEEDBACK.heart.shakeDx[0]}px)`);
     view.update(clock(1000, 5000), run);

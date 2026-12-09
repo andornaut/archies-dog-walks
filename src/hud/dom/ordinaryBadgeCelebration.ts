@@ -1,3 +1,4 @@
+import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 
 import { domArtPath, ownerFaceKey } from "../../assets/index.ts";
@@ -30,7 +31,8 @@ function cheeringFace(
 ): DomPart & { rise(value: number): void; stop(): void } {
   const key = ownerFaceKey(gameData, dog);
   const art = sheetArt(layer.element.ownerDocument, input, key);
-  let frames: TagFrame[] = [];
+  let tags: ReadonlyMap<string, readonly TagFrame[]> = new Map();
+  let frames: readonly TagFrame[] = [];
   let scale: DomScale | undefined;
   let rise = 0;
   const startsAt = input.now();
@@ -38,7 +40,7 @@ function cheeringFace(
     if (scale === undefined || frames.length === 0) {
       return;
     }
-    const duration = frames.reduce((sum, frame) => sum + frame.durationMs, 0);
+    const duration = tagMs(tags, "happy");
     const elapsed = duration === 0 ? 0 : (input.now() - startsAt) % duration;
     const frame = frames[reduced ? 0 : (playingFrame(frames, elapsed) ?? 0)];
     if (frame !== undefined) {
@@ -46,7 +48,8 @@ function cheeringFace(
     }
   };
   const ready = input.loadSheet(input.artUrl(domArtPath("sheet", key, "json"))).then((json) => {
-    frames = sheetTagFrames(json, "happy");
+    tags = sheetTagFrames(json);
+    frames = tags.get("happy") ?? [];
     show();
     return art.ready;
   });

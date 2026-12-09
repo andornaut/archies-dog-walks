@@ -26,7 +26,7 @@ it("matches the visible union of every Start portrait, perk and gear icon", () =
     const png = decodePng(readFileSync(`${path}.png`));
     const json: unknown = portrait ? JSON.parse(readFileSync(`${path}.json`, "utf8")) : undefined;
     const frames = portrait
-      ? ["neutral", "happy"].flatMap((tag) => sheetTagFrames(json, tag))
+      ? ["neutral", "happy"].flatMap((tag) => sheetTagFrames(json).get(tag) ?? [])
       : [{ height: png.height, width: png.width, x: 0, y: 0 }];
     let left = png.width;
     let top = png.height;

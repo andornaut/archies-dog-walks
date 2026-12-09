@@ -1,3 +1,4 @@
+import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 
 import { domArtPath } from "../../assets/index.ts";
@@ -49,11 +50,14 @@ function placedFrame(json: unknown, art: SheetArtPlace): SheetFrame {
     return sheetFrameNamed(json, art.frame);
   }
   if (art.playMs !== undefined && art.tag !== undefined) {
-    const frames = sheetTagFrames(json, art.tag);
-    const total = frames.reduce((sum, { durationMs }) => sum + durationMs, 0);
-    const playing = frames[total > 0 ? (playingFrame(frames, art.playMs % total) ?? 0) : 0];
-    if (playing !== undefined) {
-      return playing;
+    const tags = sheetTagFrames(json);
+    const frames = tags.get(art.tag);
+    if (frames !== undefined) {
+      const total = tagMs(tags, art.tag);
+      const playing = frames[total > 0 ? (playingFrame(frames, art.playMs % total) ?? 0) : 0];
+      if (playing !== undefined) {
+        return playing;
+      }
     }
   }
   return sheetFrame(json, art.tag);

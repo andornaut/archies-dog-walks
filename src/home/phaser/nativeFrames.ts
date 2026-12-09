@@ -1,27 +1,20 @@
 import { domArtUrl } from "../../assets/files/index.ts";
 import { domArtPath } from "../../assets/index.ts";
-import { loadedSheet, type SheetFrame, sheetTagFrames, type TagFrame } from "../../ui/dom/index.ts";
+import { loadedSheet, type SheetFrame, sheetTagFrames } from "../../ui/dom/index.ts";
 import { loopFrame } from "../index.ts";
 
 // Native pictures use the authored tags and the scene clock used by the yard's feedback.
 export function nativeFrames() {
-  const tags = new Map<string, { json: unknown; frames: TagFrame[] }>();
   return (key: string, tag: string, reduced: boolean, now: number): SheetFrame | undefined => {
-    const url = domArtUrl(domArtPath("sheet", key, "json"));
-    const json = loadedSheet(url);
+    const json = loadedSheet(domArtUrl(domArtPath("sheet", key, "json")));
     if (json === undefined) {
       return undefined;
     }
-    const id = `${key}:${tag}`;
-    let cached = tags.get(id);
-    if (cached?.json !== json) {
-      cached = { frames: sheetTagFrames(json, tag), json };
-      tags.set(id, cached);
-    }
-    return cached.frames[
+    const frames = sheetTagFrames(json).get(tag) ?? [];
+    return frames[
       loopFrame(
         reduced,
-        cached.frames.map(({ durationMs }) => durationMs),
+        frames.map(({ duration }) => duration),
         now,
       )
     ];

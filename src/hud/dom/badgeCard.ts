@@ -61,7 +61,7 @@ export function confettiPart(
   element.style.visibility = "hidden";
   element.style.backgroundImage = `url("${input.artUrl(domArtPath("sheet", CONFETTI.key, "png"))}")`;
   let start = startsAt;
-  let frames: TagFrame[] = [];
+  let frames: readonly TagFrame[] = [];
   let scale: DomScale | undefined;
   let shown = -1;
   const show = () => {
@@ -100,7 +100,7 @@ export function confettiPart(
     .loadSheet(input.artUrl(domArtPath("sheet", CONFETTI.key, "json")))
     .then(
       (json) => {
-        frames = sheetTagFrames(json, CONFETTI.tag);
+        frames = sheetTagFrames(json).get(CONFETTI.tag) ?? [];
         show();
       },
       (error: unknown) => console.error(`The ${CONFETTI.key} sheet did not load.`, error),
