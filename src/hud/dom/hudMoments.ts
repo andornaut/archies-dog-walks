@@ -1,4 +1,4 @@
-import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
+import { frameAtMs, tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
@@ -10,7 +10,6 @@ import {
   imageArt,
   imageNineSlice,
   placeBox,
-  playingFrame,
   ringPart,
   sheetArt,
   type SheetArtPlace,
@@ -231,14 +230,17 @@ export function createHudMoments(
           sheet.element,
           ready.then(() => sheet.ready),
           (scale) => {
-            if (removed) {
+            if (removed || frames.length === 0) {
               return;
             }
             const elapsed = Math.max(0, time[artClock] - began);
             const index = art.still
               ? (art.frameIndex ?? (art.last ? frames.length - 1 : 0))
-              : (playingFrame(frames, art.loop && duration > 0 ? elapsed % duration : elapsed) ??
-                frames.length - 1);
+              : frameAtMs(
+                  { repeat: art.loop ? "loop" : "hold" },
+                  frames.map(({ duration: ms }) => ms),
+                  elapsed,
+                );
             const frame = frames[index];
             if (frame === undefined) {
               return;

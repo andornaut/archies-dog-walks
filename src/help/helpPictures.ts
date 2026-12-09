@@ -1,5 +1,5 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
-import { animationKey } from "@andornaut/game-kit/runtime/art/aseprite";
+import { animationKey, frameAtMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import { modulo } from "@andornaut/game-kit/runtime/numbers";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { pixels } from "@andornaut/game-kit/runtime/units";
@@ -267,19 +267,6 @@ export function stillDragMoment(loop: DragLoop): DragMoment {
   };
 }
 
-// Which frame of a tag whose frames last frameMs plays at ms into it, from 0, its last frame
-// holding past its end.
-function frameAt(frameMs: readonly number[], ms: number): number {
-  let end = 0;
-  for (const [index, duration] of frameMs.entries()) {
-    end += duration;
-    if (ms < end) {
-      return index;
-    }
-  }
-  return frameMs.length - 1;
-}
-
 // The ms into the swipe at which the pack glides: from the start of the first frame whose drag
 // reaches the walk's first lane step, swipeStart px, over glideFrames frames.
 export function dragGlide(
@@ -318,7 +305,7 @@ export function dragMomentAt(
         : { duration, elapsed, from, kind: "moving", to };
   return {
     motion,
-    touch: { index: frameAt(frameMs, into), tag: right ? "right" : "left" },
+    touch: { index: frameAtMs({ repeat: "hold" }, frameMs, into), tag: right ? "right" : "left" },
   };
 }
 

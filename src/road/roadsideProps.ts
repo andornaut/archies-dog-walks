@@ -1,4 +1,5 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { frameAtMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
@@ -201,18 +202,11 @@ export function idleFrame(
   phase: number,
   ms: number,
 ): number {
-  const total = durationsMs.reduce((sum, duration) => sum + duration, 0);
-  if (still || !(total > 0)) {
+  if (still) {
     return 0;
   }
-  let into = modulo(total, ms + phase * total);
-  for (const [i, duration] of durationsMs.entries()) {
-    if (into < duration) {
-      return i;
-    }
-    into -= duration;
-  }
-  return 0;
+  const total = durationsMs.reduce((sum, duration) => sum + duration, 0);
+  return frameAtMs({ repeat: "loop" }, durationsMs, ms + phase * total);
 }
 
 // Where a prop is drawn: its key, its feet on screen, its projected scale, the colour of its

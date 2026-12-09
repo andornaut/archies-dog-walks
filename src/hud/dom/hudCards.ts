@@ -1,4 +1,4 @@
-import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
+import { frameAtMs, tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
@@ -16,7 +16,6 @@ import {
   imageArt,
   placeBackedText,
   placeText,
-  playingFrame,
   setBox,
   sheetArt,
   sheetTagFrames,
@@ -351,7 +350,14 @@ export function createHudCards(
         }
         let dx = 0;
         for (const flash of slot.flashes) {
-          const selected = playingFrame(lossFrames, Math.max(0, clock.momentNow - flash.start));
+          const selected =
+            lossFrames.length === 0
+              ? undefined
+              : frameAtMs(
+                  { repeat: "end" },
+                  lossFrames.map(({ duration }) => duration),
+                  clock.momentNow - flash.start,
+                );
           if (selected === undefined) {
             continue;
           }

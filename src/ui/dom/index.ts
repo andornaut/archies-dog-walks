@@ -91,7 +91,6 @@ export {
   type DomSheetJson,
   loadedSheet,
   loadSheet,
-  playingFrame,
   type SheetFrame,
   sheetFrame,
   sheetTagFrames,

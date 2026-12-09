@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   loadSheet,
   onSheetReady,
-  playingFrame,
   sheetFrame,
   sheetFrameNamed,
   sheetTagFrames,
@@ -55,16 +54,6 @@ describe("sheetTagFrames", () => {
       listed.map(({ duration, frame }) => [duration, frame.x]),
     );
     expect(tags.has("absent")).toBe(false);
-  });
-
-  it.each([
-    [0, 0],
-    [79, 0],
-    [80, 1],
-    [159, 1],
-    [160, undefined],
-  ])("shows, %d ms into a play of two 80 ms frames, frame %s", (elapsedMs, frame) => {
-    expect(playingFrame([{ duration: 80 }, { duration: 80 }], elapsedMs)).toBe(frame);
   });
 });
 

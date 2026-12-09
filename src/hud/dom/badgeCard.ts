@@ -1,3 +1,5 @@
+import { frameAtMs } from "@andornaut/game-kit/runtime/art/aseprite";
+
 import { domArtPath } from "../../assets/index.ts";
 import { textPart } from "../../home/dom/index.ts";
 import { type BadgeCardView, CONFETTI } from "../../home/index.ts";
@@ -7,7 +9,6 @@ import {
   fillPart,
   framelessView,
   panelFramePart,
-  playingFrame,
   setBox,
   sheetTagFrames,
   type TagFrame,
@@ -70,7 +71,11 @@ export function confettiPart(
     }
     const index = confetti.still
       ? Math.min(CONFETTI.stillFrame, frames.length - 1)
-      : playingFrame(frames, input.now() - start);
+      : frameAtMs(
+          { repeat: "end" },
+          frames.map(({ duration }) => duration),
+          input.now() - start,
+        );
     const frame = index === undefined ? undefined : frames[index];
     if (frame === undefined) {
       element.style.visibility = "hidden";

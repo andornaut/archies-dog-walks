@@ -254,19 +254,3 @@ export function sheetTagFrames(json: unknown): ReadonlyMap<string, readonly TagF
   }
   return tags;
 }
-
-// The index of the frame a tag playing once shows elapsedMs after it starts, or undefined once
-// it has played.
-export function playingFrame(
-  frames: readonly Pick<AnimationFrame, "duration">[],
-  elapsedMs: number,
-): number | undefined {
-  let end = 0;
-  for (const [i, { duration }] of frames.entries()) {
-    end += duration;
-    if (elapsedMs < end) {
-      return i;
-    }
-  }
-  return undefined;
-}

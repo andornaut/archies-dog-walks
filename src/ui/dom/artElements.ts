@@ -1,4 +1,4 @@
-import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
+import { frameAtMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import {
   deviceGrid,
@@ -10,13 +10,7 @@ import { nineSliceElements } from "@andornaut/game-kit/runtime/web/ui/dom/sheetF
 import { domArtPath } from "../../assets/index.ts";
 import { artPixel, type DomScale, frameRect, gridRect, gridX, gridY } from "../index.ts";
 import { setBox } from "./pixelLine.ts";
-import {
-  playingFrame,
-  type SheetFrame,
-  sheetFrame,
-  sheetFrameNamed,
-  sheetTagFrames,
-} from "./sheetFrames.ts";
+import { type SheetFrame, sheetFrame, sheetFrameNamed, sheetTagFrames } from "./sheetFrames.ts";
 
 // Art the HTML interface draws as backgrounds of its key's DOM sheet: an image's one frame, or
 // one frame of a sprite sheet by its tag. Art projection keeps whole authored pixels; layout
@@ -55,11 +49,16 @@ function placedFrame(json: unknown, art: SheetArtPlace): SheetFrame {
     return sheetFrameNamed(json, art.frame);
   }
   if (art.playMs !== undefined && art.tag !== undefined) {
-    const tags = sheetTagFrames(json);
-    const frames = tags.get(art.tag);
-    if (frames !== undefined) {
-      const total = tagMs(tags, art.tag);
-      const playing = frames[total > 0 ? (playingFrame(frames, art.playMs % total) ?? 0) : 0];
+    const frames = sheetTagFrames(json).get(art.tag);
+    if (frames !== undefined && frames.length > 0) {
+      const playing =
+        frames[
+          frameAtMs(
+            { repeat: "loop" },
+            frames.map(({ duration }) => duration),
+            art.playMs,
+          )
+        ];
       if (playing !== undefined) {
         return playing;
       }

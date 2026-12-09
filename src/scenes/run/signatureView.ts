@@ -1,8 +1,8 @@
-import { animationKey } from "@andornaut/game-kit/runtime/art/aseprite";
+import { animationKey, frameAtMs } from "@andornaut/game-kit/runtime/art/aseprite";
 
 import { moverBodyTag } from "../../assets/index.ts";
 import { playTag, showAtDepth, spriteMetrics } from "../../assets/phaser/index.ts";
-import { animationPhaseAt, project } from "../../layout/index.ts";
+import { project } from "../../layout/index.ts";
 import {
   facesLeft,
   inMotion,
@@ -58,7 +58,8 @@ export function drawSignatureTrail(
       const animation = sprite.anims.currentAnim;
       if (animation !== null) {
         const phase = frame.still ? 0 : (progress / route.scrollSpeed) * 1000;
-        const index = animationPhaseAt(
+        const index = frameAtMs(
+          { repeat: "loop" },
           animation.frames.map(({ duration }) => (duration > 0 ? duration : animation.msPerFrame)),
           phase,
         );

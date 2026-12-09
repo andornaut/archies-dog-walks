@@ -1,5 +1,4 @@
 // The public entry of src/layout/: modules outside it import only this file.
-export { animationPhaseAt } from "./animationPhase.ts";
 export {
   BUFF_POP,
   CARD_CHARMS_HEIGHT,
