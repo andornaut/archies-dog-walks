@@ -2,6 +2,7 @@ import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { frameAtMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { modulo } from "@andornaut/game-kit/runtime/numbers";
+import { cellHash } from "@andornaut/game-kit/runtime/random";
 
 import table from "../../shared/roadside.json" with { type: "json" };
 import { project, type RoadProjection } from "../layout/index.ts";
@@ -183,15 +184,12 @@ function visitSlot(
   }
 }
 
-// The share of its idle loop's length a prop starts at, in [0, 1): the murmur3 finalizer over
-// where it stands, its road distance from the walk's start and its across, signed by its side
-// (left negative), each rounded. So it keeps its phase as the road scrolls, and its neighbours
-// of the same kind take others. It draws no random numbers.
+// The share of its idle loop's length a prop starts at, in [0, 1): the cell hash of where it
+// stands, its road distance from the walk's start and its across, signed by its side (left
+// negative), each rounded. So it keeps its phase as the road scrolls, and its neighbours of the
+// same kind take others. It draws no random numbers.
 export function roadsidePhase(distance: number, across: number): number {
-  let hash = Math.imul(Math.round(distance), 0x9e3779b1) ^ Math.round(across);
-  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
-  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
-  return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
+  return cellHash(0, Math.round(distance), Math.round(across)) / 2 ** 32;
 }
 
 // The frame of its idle loop a prop shows ms into the walk, by the loop's frame durations: the
