@@ -1,4 +1,5 @@
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { keysOf } from "@andornaut/game-kit/runtime/records";
 
 // The device settings: the FPS counter, the two volumes, mute and reduced motion. Each is kept in localStorage
 // under its own key, apart from the versioned save, so a save reset leaves them as they are. A
@@ -30,7 +31,7 @@ export const SETTINGS_KEYS: Readonly<Record<keyof Settings, string>> = {
   sfxVolume: "archies-dog-walks.sfx-volume",
 };
 
-const SETTING_NAMES = Object.keys(SETTINGS_KEYS) as (keyof Settings)[];
+const SETTING_NAMES = keysOf(SETTINGS_KEYS);
 const OFF = "off";
 const ON = "on";
 

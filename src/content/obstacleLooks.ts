@@ -1,3 +1,5 @@
+import { keysOf } from "@andornaut/game-kit/runtime/records";
+
 import type { MinorObstacleId, SkinId } from "../data/ids.ts";
 import type { GameData, MinorLookId } from "../data/index.ts";
 
@@ -6,7 +8,7 @@ type LookData = Pick<GameData, "minorObstacles">;
 // An obstacle's skins in the data's order, or none for an obstacle with one look.
 export function obstacleSkins(data: LookData, obstacle: MinorObstacleId): SkinId[] {
   const entry = data.minorObstacles[obstacle];
-  return "skins" in entry ? (Object.keys(entry.skins) as SkinId[]) : [];
+  return "skins" in entry ? keysOf<SkinId>(entry.skins) : [];
 }
 
 // The skins of an obstacle that name a zone.

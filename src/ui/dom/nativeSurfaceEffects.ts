@@ -1,4 +1,5 @@
 import type { Point } from "@andornaut/game-kit/runtime/rect";
+import { stepFocus } from "@andornaut/game-kit/runtime/ui/focusKeys";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
 import {
@@ -122,17 +123,15 @@ export function bindDialogKeys(
       if (controls.length === 0) {
         return;
       }
-      const at = controls.indexOf(doc.activeElement as HTMLElement);
       const backwards = direction === "up" || direction === "left";
-      const next =
-        at === -1
-          ? backwards
-            ? controls.length - 1
-            : 0
-          : (at + (backwards ? controls.length - 1 : 1)) % controls.length;
+      const next = stepFocus(
+        controls,
+        doc.activeElement as HTMLElement,
+        backwards ? "previous" : "next",
+      );
       event.preventDefault();
       event.stopImmediatePropagation();
-      controls[next]!.focus();
+      next!.focus();
     },
     { capture: true },
   );
@@ -160,14 +159,14 @@ export function bindDialogKeys(
     if (!accepts() || event.code !== "Tab" || !sceneKeyAllowed(event)) {
       return;
     }
-    const controls = visible();
-    const at = controls.indexOf(doc.activeElement as HTMLElement);
-    const step = event.shiftKey ? controls.length - 1 : 1;
     // From the dialog itself, Tab enters at the first button and Shift+Tab at the close control.
-    const next =
-      at === -1 ? (event.shiftKey ? controls.length - 1 : 0) : (at + step) % controls.length;
+    const next = stepFocus(
+      visible(),
+      doc.activeElement as HTMLElement,
+      event.shiftKey ? "previous" : "next",
+    );
     event.preventDefault();
-    (controls[next] ?? dialog).focus();
+    (next ?? dialog).focus();
   });
   return () => doc.removeEventListener("keydown", escape, true);
 }

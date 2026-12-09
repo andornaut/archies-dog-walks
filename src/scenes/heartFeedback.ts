@@ -1,3 +1,4 @@
+import { signedText } from "@andornaut/game-kit/runtime/lines";
 import { insetRect, type Point, type Rect, ringRects } from "@andornaut/game-kit/runtime/rect";
 import type { Scene, Tweens } from "phaser";
 
@@ -229,7 +230,7 @@ export class HeartFeedback {
     frame: Point;
     rect: Rect;
   } {
-    const text = `${label.amount < 0 ? "−" : "+"}${Math.abs(label.amount)}`;
+    const text = signedText(label.amount, String(Math.abs(label.amount)));
     const { bottom, left, right, top } = lineInk(
       this.hooks.painter.fonts.title,
       plainMarks(text),

@@ -1,3 +1,4 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import {
   type FontMetrics,
@@ -122,9 +123,7 @@ const BUBBLE_GUTTER = MOMENT_PARTS.bubbleGutter;
 
 // The left edge of a bubble width wide centred on centreX, kept inside the screen's gutter.
 export function bubbleX(screenWidth: number, centreX: number, width: number): number {
-  return Math.round(
-    Math.min(Math.max(BUBBLE_GUTTER, centreX - width / 2), screenWidth - width - BUBBLE_GUTTER),
-  );
+  return Math.round(clamp(BUBBLE_GUTTER, screenWidth - width - BUBBLE_GUTTER, centreX - width / 2));
 }
 
 // Fired lines' bubbles all sit on one row, over the owners' faces. One opening beside
