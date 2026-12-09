@@ -56,7 +56,6 @@ export function createTopSectionControl(
   const doc = root.ownerDocument;
   const content = doc.createElement("span");
   content.style.display = "contents";
-  let pressed = false;
   let startedAt: number | undefined;
   let clickAt: number | undefined;
   let via: NativeTopSectionPress["via"] = "keyboard";
@@ -84,6 +83,8 @@ export function createTopSectionControl(
           }
         : null,
     getState: () => ({ ...(id === "mute" ? { toggled: !muted() } : {}) }),
+    // The Kit holds the pressed state while a pointer or Enter or Space press is down.
+    pressFeedback: "owned",
     skin: "authored",
   });
   const button = view.element;
@@ -105,6 +106,7 @@ export function createTopSectionControl(
   content.append(glyphRoot);
   let drawnGlyph: ControlGlyph | undefined;
   const place = (scale: DomScale) => {
+    const pressed = button.hasAttribute("data-ui-pressed");
     const bottom = inputBottom();
     placeBox(
       scale,
@@ -155,11 +157,14 @@ export function createTopSectionControl(
       drawnGlyph = glyph;
     }
   };
+  // The face, fill and glyph follow the Kit's pressed state, whichever press set it.
   const setPressed = (value: boolean) => {
-    pressed = value;
     view.setPressed(value);
     place(readScale());
   };
+  const Observer = doc.defaultView?.MutationObserver;
+  const pressWatch = Observer === undefined ? undefined : new Observer(() => place(readScale()));
+  pressWatch?.observe(button, { attributeFilter: ["data-ui-pressed"] });
   const record: BarControl = {
     active,
     button,
@@ -188,7 +193,6 @@ export function createTopSectionControl(
       if (button.hasPointerCapture(event.pointerId)) {
         button.releasePointerCapture(event.pointerId);
       }
-      setPressed(true);
     },
     observeClick: (event) => {
       via = event.detail === 0 ? "keyboard" : "pointer";
@@ -209,14 +213,7 @@ export function createTopSectionControl(
       event.stopPropagation();
       if (event.repeat) {
         event.preventDefault();
-      } else if (active()) {
-        setPressed(true);
       }
-    }
-  });
-  button.addEventListener("keyup", (event) => {
-    if (event.code === "Enter" || event.code === "Space") {
-      setPressed(false);
     }
   });
   const updateIcon = () => {
@@ -232,5 +229,13 @@ export function createTopSectionControl(
     place(readScale());
   };
   root.append(button);
-  return { dispose: view.dispose, place, record, updateIcon };
+  return {
+    dispose: () => {
+      pressWatch?.disconnect();
+      view.dispose();
+    },
+    place,
+    record,
+    updateIcon,
+  };
 }

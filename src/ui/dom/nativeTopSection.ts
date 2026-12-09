@@ -185,7 +185,6 @@ export function createNativeTopSection(
           },
         },
         holdUnit: () => layer.scale().unit,
-        move: (event) => held?.setPressed(held.contains(event)),
         observeClick: (event) =>
           records.find(({ button }) => button.contains(event.target as Node))?.observeClick(event),
         subscribe: (listener) =>
@@ -196,7 +195,6 @@ export function createNativeTopSection(
           }),
         up: (event, cancelled) => {
           const original = held;
-          held?.setPressed(false);
           held = undefined;
           // Implicit capture can keep the old target after the pointer leaves its hit box.
           return cancelled || original === undefined || !original.contains(event);
