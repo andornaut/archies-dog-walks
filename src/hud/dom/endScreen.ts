@@ -141,7 +141,7 @@ function linesPart(
   if (spoken) {
     for (const text of spoken === true ? [lines.map(({ text }) => text).join(" ")] : spoken) {
       const words = doc.createElement("span");
-      words.className = "visually-hidden";
+      words.className = "ui-visually-hidden";
       words.textContent = text;
       parent.append(words);
     }

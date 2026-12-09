@@ -175,7 +175,7 @@ it("names the interactive speech button and leaves static speech out of Tab orde
   const decoration = view.speech.element as unknown as FakeElement;
   const name = control
     .all()
-    .find((node) => node.className === "visually-hidden" && !decoration.contains(node));
+    .find((node) => node.className === "ui-visually-hidden" && !decoration.contains(node));
   expect(name?.textContent).toBe(speech.lines.map(spokenText).join(" "));
   expect(decoration.getAttribute("aria-hidden")).toBe("true");
   view.dispose();

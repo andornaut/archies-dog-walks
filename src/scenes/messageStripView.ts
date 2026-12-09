@@ -129,7 +129,7 @@ function draw(painter: HudMomentPainter, depth: number, bars: number, line: Stri
   });
   if (owner !== undefined && lead !== undefined) {
     const speaker = view.element.ownerDocument.createElement("span");
-    speaker.className = "visually-hidden";
+    speaker.className = "ui-visually-hidden";
     speaker.textContent = `${gameData.dogs[owner.dog].owner.name}: `;
     view.element.append(speaker);
     view.panel(lead.frame, undefined, { border: PALETTE.ink, fill: PALETTE.tan });

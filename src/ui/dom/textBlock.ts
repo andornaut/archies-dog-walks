@@ -145,7 +145,7 @@ function draw<F extends DomTextBlock["font"]>(
     return span;
   });
   const spoken = doc.createElement("span");
-  spoken.className = "visually-hidden";
+  spoken.className = "ui-visually-hidden";
   spoken.textContent = `${block.lines.map((line) => spokenText(shownText(block.font, line))).join(" ")} `;
   element.replaceChildren(...pills, ...runs, ...(input.spoken ? [spoken] : []));
   return { bitmap, block, pills, runs };

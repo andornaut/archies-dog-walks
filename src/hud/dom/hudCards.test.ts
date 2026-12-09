@@ -106,7 +106,7 @@ describe("native HUD cards", () => {
         ?.all()
         .some(
           (node) =>
-            node.className === "visually-hidden" && node.textContent === gameData.runText.lead,
+            node.className === "ui-visually-hidden" && node.textContent === gameData.runText.lead,
         ),
     ).toBe(false);
     expect(
@@ -114,7 +114,7 @@ describe("native HUD cards", () => {
         ?.all()
         .some(
           (node) =>
-            node.className === "visually-hidden" && node.textContent === gameData.runText.lead,
+            node.className === "ui-visually-hidden" && node.textContent === gameData.runText.lead,
         ),
     ).toBe(true);
     const face = shown[1]
@@ -299,7 +299,9 @@ it("speaks intact owner names once while keeping their visual lines hidden", asy
     expect(fragments).toHaveLength(1);
     expect(fragments.every((node) => node.getAttribute("aria-hidden") === "true")).toBe(true);
     expect(
-      nodes.filter((node) => node.className === "visually-hidden" && node.textContent === original),
+      nodes.filter(
+        (node) => node.className === "ui-visually-hidden" && node.textContent === original,
+      ),
     ).toHaveLength(1);
     expect(fragments.map((node) => node.textContent).join(" ")).toBe(original);
   });

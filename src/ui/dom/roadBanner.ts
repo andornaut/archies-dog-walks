@@ -67,7 +67,7 @@ export function mountRoadBanner(
     element.setAttribute("aria-hidden", "true");
   }
   const status = doc.createElement("span");
-  status.className = "visually-hidden";
+  status.className = "ui-visually-hidden";
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
   status.setAttribute("aria-atomic", "true");

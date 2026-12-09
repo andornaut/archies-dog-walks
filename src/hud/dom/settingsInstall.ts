@@ -26,7 +26,7 @@ const ORIGIN = { x: 0, y: 0 } as const;
 // the row draws its text in the game's pixel font at the places its view lays out.
 export function hideKitText(...parts: readonly HTMLElement[]): void {
   for (const part of parts) {
-    part.classList.add("visually-hidden");
+    part.classList.add("ui-visually-hidden");
   }
 }
 

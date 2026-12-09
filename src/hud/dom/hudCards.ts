@@ -255,7 +255,7 @@ export function createHudCards(
       holder.append(flashHost);
       if (index === lead) {
         const spoken = doc.createElement("span");
-        spoken.className = "visually-hidden";
+        spoken.className = "ui-visually-hidden";
         spoken.textContent = data.runText.lead;
         holder.append(spoken);
         const art = imageArt(doc, source, "ui-lead-tag");
@@ -304,7 +304,7 @@ export function createHudCards(
         false,
       );
       const ownerName = doc.createElement("span");
-      ownerName.className = "visually-hidden";
+      ownerName.className = "ui-visually-hidden";
       ownerName.textContent = dog.owner.name;
       holder.append(ownerName);
       if (fired) {

@@ -62,7 +62,7 @@ describe("owner-led native notices", () => {
     const lines = texts.flatMap(({ lines }) => lines);
     expect(lines.length).toBeGreaterThan(2);
     expect(lines.join(" ")).toBe(text);
-    expect(view.children[0]?.className).toBe("visually-hidden");
+    expect(view.children[0]?.className).toBe("ui-visually-hidden");
     expect(view.children[0]?.textContent).toBe(`${owner}: `);
     expect(art).toHaveBeenCalledWith({
       at: { x: lead.frame.x + 1, y: lead.frame.y + 1 },

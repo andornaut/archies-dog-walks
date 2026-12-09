@@ -276,7 +276,7 @@ function settingRowPart(
   });
   const { element } = view;
   for (const part of [view.label, view.note, view.state]) {
-    part.classList.add("visually-hidden");
+    part.classList.add("ui-visually-hidden");
   }
   element.prepend(face);
   element.append(texts);

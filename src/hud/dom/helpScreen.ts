@@ -121,7 +121,7 @@ function pagerPart(
     active: page.accepts,
     appearance: {
       className: "adw-reset-button adw-standard-button adw-button adw-secondary",
-      contentClassName: "adw-standard-button-content visually-hidden",
+      contentClassName: "adw-standard-button-content ui-visually-hidden",
       face: { className: "adw-standard-button-face adw-face" },
       layout: "caller",
     },
@@ -306,7 +306,7 @@ export function showHelpScreen(layer: UiLayer, input: DomHelpInput): DomQuestion
     [body, view.body.lines.join(" ")],
   ] as const) {
     const spoken = doc.createElement("span");
-    spoken.className = "visually-hidden";
+    spoken.className = "ui-visually-hidden";
     spoken.textContent = text;
     element.append(spoken);
   }

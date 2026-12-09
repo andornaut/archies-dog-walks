@@ -76,8 +76,9 @@ html[data-frame-turn] #game > canvas {
   display: none;
 }
 
-/* Read by screen readers, not shown: the game's controls, which the canvas cannot expose, and the
-   HTML interface's spoken text. */
+/* Read by screen readers, not shown: the page's static description of the game's controls, which
+   the canvas cannot expose. It is styled from first paint, before the kit's DOM stylesheet loads;
+   the HTML interface's spoken text takes the kit's .ui-visually-hidden. */
 .visually-hidden {
   position: absolute;
   width: 1px;

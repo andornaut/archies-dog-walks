@@ -135,7 +135,7 @@ export function createNativeHomeView(
   const speechButton = snapshot.bubbleInteractive ? interactiveSpeech() : undefined;
   function interactiveSpeech() {
     const spoken = doc.createElement("span");
-    spoken.className = "visually-hidden";
+    spoken.className = "ui-visually-hidden";
     spoken.textContent = speechName;
     speech.element.setAttribute("aria-hidden", "true");
     return createGameButton(doc, {
