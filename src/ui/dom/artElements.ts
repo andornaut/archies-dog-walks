@@ -5,6 +5,7 @@ import {
   nineSliceParts,
   type SliceInsets,
 } from "@andornaut/game-kit/runtime/ui/nineSlice";
+import { nineSliceElements } from "@andornaut/game-kit/runtime/web/ui/dom/sheetFrames";
 
 import { domArtPath } from "../../assets/index.ts";
 import { artPixel, type DomScale, frameRect, gridRect, gridX, gridY } from "../index.ts";
@@ -331,26 +332,17 @@ function slicePainter(
     }
     previous = current;
     element.replaceChildren(
-      ...nineSliceParts(
-        deviceGrid(scale),
-        box,
-        frame,
-        slices,
-        art.projection === "layout" ? art : undefined,
-      ).map(({ box: part, from }) => {
-        const span = doc.createElement("span");
-        span.className = "adw-art";
-        setBox(span, part);
-        const across = part.width / from.width;
-        const down = part.height / from.height;
-        Object.assign(span.style, {
-          backgroundImage: `url("${url}")`,
-          backgroundPosition: `${-(frame.x + from.x) * across}px ${-(frame.y + from.y) * down}px`,
-          backgroundSize: `${frame.sheet.width * across}px ${frame.sheet.height * down}px`,
-        });
-
-        return span;
-      }),
+      ...nineSliceElements(
+        doc,
+        { frame, sheet: frame.sheet, url },
+        nineSliceParts(
+          deviceGrid(scale),
+          box,
+          frame,
+          slices,
+          art.projection === "layout" ? art : undefined,
+        ),
+      ),
     );
   };
 }
