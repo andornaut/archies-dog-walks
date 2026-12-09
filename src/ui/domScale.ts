@@ -1,4 +1,5 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import { renderScale } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import { SCREEN_CONFIG } from "../data/index.ts";
 import { scrollbarArt, type ScrollbarRects } from "./scrollbar.ts";
@@ -30,7 +31,7 @@ export interface DeviceRect {
 // non-finite or non-positive ratio counts as 1.
 export function domScale(dpr: number, canvas: Rect): DomScale {
   return {
-    dpr: Number.isFinite(dpr) && dpr > 0 ? dpr : 1,
+    dpr: renderScale(Infinity, dpr),
     origin: { x: canvas.x, y: canvas.y },
     unit: canvas.width / SCREEN_CONFIG.width,
   };

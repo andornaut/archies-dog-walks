@@ -1,5 +1,6 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { animationKey } from "@andornaut/game-kit/runtime/art/aseprite";
+import { modulo } from "@andornaut/game-kit/runtime/numbers";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { pixels } from "@andornaut/game-kit/runtime/units";
 
@@ -302,7 +303,7 @@ export function dragMomentAt(
   seconds: number,
 ): DragMoment {
   const swipe = frameMs.reduce((sum, ms) => sum + ms, 0);
-  const ms = (((seconds * 1000) % (2 * swipe)) + 2 * swipe) % (2 * swipe);
+  const ms = modulo(2 * swipe, seconds * 1000);
   const right = ms < swipe;
   const into = right ? ms : ms - swipe;
   const [from, to] = right ? [loop.fromLane, loop.toLane] : [loop.toLane, loop.fromLane];
