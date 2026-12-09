@@ -13,7 +13,7 @@ import {
   bindGameAction,
   bindPanelFeedback,
   type CloseLabel,
-  createGameButton,
+  createGameCloseButton,
   createPanelButton,
   createTextLine,
   type DomQuestionPanel,
@@ -261,22 +261,16 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
     const icon = createControlGlyph(doc, "close");
     Object.assign(icon.style, { height: "100%", width: "100%" });
     glyph.append(icon);
-    const closeView = createGameButton(doc, {
-      appearance: {
-        className: "adw-close",
-        face: { className: "adw-close-face" },
-        role: "navigation",
-      },
-      content: {
-        icon: glyph,
-        kind: "icon",
-        name: closeName(
-          input.closeLabel,
-          actions.map(({ button }) => button.label),
-          titleName,
-        ),
-      },
+    const closeView = createGameCloseButton(doc, {
+      className: "adw-close",
+      faceClassName: "adw-close-face",
       getAction: () => (accepts() ? { activate: press } : null),
+      glyph,
+      name: closeName(
+        input.closeLabel,
+        actions.map(({ button }) => button.label),
+        titleName,
+      ),
     });
     const closeArt = closeFace(view.close);
     const { element, face } = closeView;

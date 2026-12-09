@@ -28,7 +28,7 @@ export {
   switchFrames,
 } from "./formRows.ts";
 export { mountFpsCounter } from "./fpsCounter.ts";
-export { createGameButton, createGameFormRow } from "./gameButton.ts";
+export { createGameButton, createGameCloseButton, createGameFormRow } from "./gameButton.ts";
 export { mountLaunchFailure } from "./launchFailure.ts";
 export { type LoadingErrorView, mountLoadingError } from "./loadingError.ts";
 export {

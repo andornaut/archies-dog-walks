@@ -7,6 +7,11 @@ import {
   type ButtonView,
   createButton,
 } from "@andornaut/game-kit/runtime/web/ui/dom/button";
+import { setButtonRole } from "@andornaut/game-kit/runtime/web/ui/dom/buttonLayout";
+import {
+  type CloseButtonOptions,
+  createCloseButton,
+} from "@andornaut/game-kit/runtime/web/ui/dom/closeButton";
 import {
   createFormRow,
   type FormRowOptions,
@@ -23,6 +28,49 @@ export type GameButtonOptions = Omit<ButtonOptions, "appearance" | "pressFeedbac
   readonly skin?: "authored";
   readonly pressFeedback?: "manual" | "owned";
 };
+
+// The game's admission and hold rule around a Kit button's action and refusal callbacks.
+type GameAdmission = Pick<ButtonOptions, "getAction" | "onPointerRefusal" | "onUnavailable">;
+
+function admitted(view: () => Pick<ButtonView, "element">, options: GameAdmission) {
+  return {
+    getAction: (element: HTMLButtonElement) =>
+      gameButtonAccepts(element) ? options.getAction(element) : null,
+    ...(options.onPointerRefusal === undefined
+      ? {}
+      : {
+          onPointerRefusal: () => {
+            if (gameButtonAccepts(view().element)) {
+              options.onPointerRefusal!();
+            }
+          },
+        }),
+    ...(options.onUnavailable === undefined
+      ? {}
+      : {
+          onUnavailable: (reason: string) => {
+            if (gameButtonAccepts(view().element)) {
+              options.onUnavailable!(reason);
+            }
+          },
+        }),
+    rule: holdRule(gameData.tuning, TILE_SLOP_PX),
+  };
+}
+
+// Registers a Kit button built with the game's admission, so its root dispatches its holds.
+function registered<View extends Parameters<typeof registerGameButton>[0] & { dispose(): void }>(
+  view: View,
+): View {
+  const unregister = registerGameButton(view);
+  return {
+    ...view,
+    dispose() {
+      unregister();
+      view.dispose();
+    },
+  };
+}
 
 // The game supplies its skin and placement; the kit owns construction and native activation.
 export function createGameButton(document: Document, options: GameButtonOptions): ButtonView {
@@ -55,35 +103,29 @@ export function createGameButton(document: Document, options: GameButtonOptions)
       },
       layout: "caller",
     },
-    getAction: (element) => (gameButtonAccepts(element) ? options.getAction(element) : null),
-    ...(options.onPointerRefusal === undefined
-      ? {}
-      : {
-          onPointerRefusal: () => {
-            if (gameButtonAccepts(view.element)) {
-              options.onPointerRefusal!();
-            }
-          },
-        }),
-    ...(options.onUnavailable === undefined
-      ? {}
-      : {
-          onUnavailable: (reason: string) => {
-            if (gameButtonAccepts(view.element)) {
-              options.onUnavailable!(reason);
-            }
-          },
-        }),
-    rule: holdRule(gameData.tuning, TILE_SLOP_PX),
+    ...admitted(() => view, options),
   });
-  const unregister = registerGameButton(view);
-  return {
-    ...view,
-    dispose() {
-      unregister();
-      view.dispose();
-    },
-  };
+  return registered(view);
+}
+
+// The Kit close control in the game's standard navigation skin: the skin, not closeButton.css,
+// paints its focus and press, so the face keeps the standard button's states and press dip.
+export function createGameCloseButton(
+  document: Document,
+  options: Omit<CloseButtonOptions, "pressFeedback" | "rule" | "shape">,
+): ButtonView {
+  const view: ButtonView = createCloseButton(document, {
+    ...options,
+    className: ["adw-reset-button adw-standard-button", options.className]
+      .filter(Boolean)
+      .join(" "),
+    faceClassName: ["adw-standard-button-face", options.faceClassName].filter(Boolean).join(" "),
+    pressFeedback: "owned",
+    shape: "square",
+    ...admitted(() => view, options),
+  });
+  setButtonRole("navigation", view.element);
+  return registered(view);
 }
 
 // A form row (one kit button) in the game's reset skin, admitted and held as a standard button
@@ -99,24 +141,7 @@ export function createGameFormRow(
     ...row,
     ...(pressFeedback === "manual" ? {} : { pressFeedback: "owned" as const }),
     className: ["adw-reset-button", options.className].filter(Boolean).join(" "),
-    getAction: (element) => (gameButtonAccepts(element) ? options.getAction(element) : null),
-    ...(options.onPointerRefusal === undefined
-      ? {}
-      : {
-          onPointerRefusal: () => {
-            if (gameButtonAccepts(view.element)) {
-              options.onPointerRefusal!();
-            }
-          },
-        }),
-    rule: holdRule(gameData.tuning, TILE_SLOP_PX),
+    ...admitted(() => view, options),
   });
-  const unregister = registerGameButton(view);
-  return {
-    ...view,
-    dispose() {
-      unregister();
-      view.dispose();
-    },
-  };
+  return registered(view);
 }
