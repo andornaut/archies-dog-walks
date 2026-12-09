@@ -184,6 +184,9 @@ export function cheatRows(
 const { compact, stackGap } = BUTTON_SIZE;
 const ROW = SETTINGS_CARD.row;
 const HEADING_HEIGHT = 24;
+// A switch row's target keeps this many rows between its edges and its visible ink, so the focus
+// ring outside the target never touches the ink (art/layout.md#switch-rows).
+const SWITCH_TARGET_CLEARANCE = 2;
 // The pairs and the Unlocks/Money columns are side-by-side standard buttons.
 const COLUMN_GAP = BUTTON_SIZE.gap;
 
@@ -311,6 +314,9 @@ function firstPaintOffset(measure: PanelMeasure, row: CheatRow): number {
         ? row.groups.map(({ label }) => label)
         : [];
   const rect = { height: HEADING_HEIGHT, width: 0, x: 0, y: 0 };
+  if (row.kind === "switch") {
+    return SWITCH_TARGET_CLEARANCE;
+  }
   return headings.length === 0
     ? 0
     : Math.min(
@@ -495,34 +501,51 @@ function rowView(measure: PanelMeasure, row: CheatLine, rect: Rect): CheatRowVie
       };
     }
     case "switch": {
-      const hit = { ...rect, height: switchRowHeight(measure.title) };
-      const { control, labelY } = switchRowContent(measure, { noteLines: 0 }, hit);
+      // The label and switch sit the clearance under the target's top, and the target ends the
+      // clearance under the lowest ink.
+      const content = {
+        ...rect,
+        height: switchRowHeight(measure.title),
+        y: rect.y + SWITCH_TARGET_CLEARANCE,
+      };
+      const { control, labelY } = switchRowContent(measure, { noteLines: 0 }, content);
       const look = row.enabled ? selectLook("normal") : { ...selectLook("normal"), ...GREYED };
       const colour = PALETTE[look.text];
       const line = { colour, font: "title", line: 0, scale: TEXT_SCALE } as const;
+      const texts = [
+        {
+          ...line,
+          capTop: labelY,
+          centre: "left",
+          centreX: content.x + ROW.icon.dx,
+          text: row.label,
+        },
+        {
+          ...line,
+          capTop: labelY + control.height + SETTINGS_SWITCH_GAP,
+          centre: "left",
+          centreX: control.x + control.width - measure.inkWidth("title", row.value),
+          text: row.value,
+        },
+      ] as const;
+      const inkBottom = Math.max(
+        control.y + control.height,
+        ...texts.map(({ capTop, text }) => {
+          const ink = titleLabelInk(measure, [text]);
+          return capTop + ink.top + ink.rows;
+        }),
+      );
       return {
         ...plain,
         action: row.action,
         enabled: row.enabled,
         label: row.label,
-        rect: hit,
+        rect: {
+          ...rect,
+          height: Math.max(content.height, inkBottom + SWITCH_TARGET_CLEARANCE - rect.y),
+        },
         switch: { on: row.on },
-        texts: [
-          {
-            ...line,
-            capTop: labelY,
-            centre: "left",
-            centreX: hit.x + ROW.icon.dx,
-            text: row.label,
-          },
-          {
-            ...line,
-            capTop: labelY + control.height + SETTINGS_SWITCH_GAP,
-            centre: "left",
-            centreX: control.x + control.width - measure.inkWidth("title", row.value),
-            text: row.value,
-          },
-        ],
+        texts,
         value: row.value,
       };
     }

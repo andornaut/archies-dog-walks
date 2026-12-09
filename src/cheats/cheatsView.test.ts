@@ -159,16 +159,23 @@ describe("Cheats layout", () => {
     expect(reset.rect.x).toBe(8 + Math.floor((330 - reset.rect.width) / 2));
   });
 
-  it("lays the invincible switch row out as Settings' switch rows, as tall as one", () => {
+  it("lays the invincible switch row out as Settings' switch rows, 2 rows clear of its ink", () => {
     const switches = current.rows.filter(({ kind }) => kind === "switch");
     expect(switches).toHaveLength(1);
     const [invincible] = switches;
     expect(invincible?.action?.kind).toBe("invincible");
     const { rect } = invincible!;
-    expect(rect.height).toBe(switchRowHeight(MEASURE.title));
+    // The target keeps 2 rows between its edges and its ink (art/layout.md#switch-rows).
+    const clear = 2;
+    const ink = (text: string) => lineInk(gameFont("font-title"), text.toUpperCase());
+    const inkBottom = Math.max(
+      ...invincible!.texts.map(({ capTop, text }) => capTop + ink(text).bottom),
+    );
+    expect(rect.height).toBe(Math.max(switchRowHeight(MEASURE.title), inkBottom + clear - rect.y));
     const settings = settingsLayout(MEASURE, [{ kind: "switch", noteLines: 0 }]).rows[0]!;
     const sw = settings.control!;
-    const dy = rect.y - settings.rect.y;
+    const dy = rect.y + clear - settings.rect.y;
+    expect(invincible!.texts[0]!.capTop + ink(invincible!.texts[0]!.text).top - rect.y).toBe(clear);
     expect(invincible!.switch).toEqual({ on: false });
     expect(invincible!.texts[0]).toMatchObject({
       capTop: settings.labelY + dy,
