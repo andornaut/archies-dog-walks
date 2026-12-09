@@ -2,7 +2,7 @@
   "id": "/play/",
   "name": "Archie's Dog Walks",
   "short_name": "Archie's Dog Walks",
-  "description": "%INSTALL_DESCRIPTION%",
+  "description": "%HOME_DESCRIPTION%",
   "start_url": "/play/",
   "scope": "/",
   "display": "fullscreen",

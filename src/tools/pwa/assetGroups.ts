@@ -1,10 +1,3 @@
-import {
-  bundleDependencies,
-  type BundleFile,
-  rootRelativeUrls,
-  staticBundleDependencies,
-} from "@andornaut/game-kit/build/precacheList";
-
 // The build's update groups, by URL: each listed file's group, named for what it holds so that
 // an unchanged group keeps its archive across releases and an installed game reuses it. Files
 // that change together share a group; Phaser, each atlas and each music track change apart from
@@ -32,43 +25,4 @@ export function updateGroup(url: string): string {
     }
   }
   throw new Error(`no update group for ${url}`);
-}
-
-type OutputFile =
-  | (BundleFile & { type: "chunk"; isEntry: boolean })
-  | (BundleFile & { type: "asset"; source: string | Uint8Array });
-
-// The build output files only the installed game requests, which the kit serves from the group
-// archives alone: the code only the game's dynamic import reaches, and the art under
-// /assets/art/ that no built page or stylesheet names. Everything else a page loads directly
-// stays a file: each page, the static imports of every entry, and the art the site's pages and
-// stylesheets name, such as the home page's backdrop.
-export function gameOnlyFiles(bundle: Readonly<Record<string, OutputFile>>): Set<string> {
-  const decoder = new TextDecoder();
-  const linked = new Set<string>();
-  const entries: string[] = [];
-  for (const [fileName, file] of Object.entries(bundle)) {
-    if (file.type === "chunk") {
-      if (file.isEntry) {
-        entries.push(fileName);
-      }
-      continue;
-    }
-    if (fileName.endsWith(".html")) {
-      entries.push(fileName);
-    }
-    if (/\.(?:css|html)$/.test(fileName)) {
-      const text = typeof file.source === "string" ? file.source : decoder.decode(file.source);
-      for (const url of rootRelativeUrls(text)) {
-        linked.add(url.slice(1));
-      }
-    }
-  }
-  const roots = [...entries, ...linked];
-  const direct = new Set(staticBundleDependencies(bundle, roots));
-  const lazy = bundleDependencies(bundle, roots).filter((fileName) => !direct.has(fileName));
-  const art = Object.keys(bundle).filter(
-    (fileName) => fileName.startsWith("assets/art/") && !direct.has(fileName),
-  );
-  return new Set([...lazy, ...art].map((fileName) => `/${fileName}`));
 }

@@ -9,7 +9,6 @@ export { CRASH_FONT_TEXT } from "./crashFontText.ts";
 export { generatedFilesPlugin } from "./generatedFilesPlugin.ts";
 export { inlineStyleCheckPlugin } from "./headers/inlineStyleCheckPlugin.ts";
 export { securityHeadersPlugin } from "./headers/securityHeadersPlugin.ts";
-export { originWorkerPlugin } from "./originWorkerPlugin.ts";
 export { PHASER_BUILD } from "./phaserBuild.ts";
 export { HASHED_ICONS } from "./pwa/icons.ts";
 export { precachePlugin } from "./pwa/precachePlugin.ts";

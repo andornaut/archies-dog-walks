@@ -8,7 +8,7 @@ const HEADING =
   "blocks.";
 
 // The kit's security headers plugin with its GAME_BASE_DIRECTIVES and the game's rules
-// (securityPolicy.ts): writes dist/_headers with the file rules and a Content-Security-Policy per
+// (securityPolicy.ts): writes the site's _headers with the file rules and a Content-Security-Policy per
 // page rule. Fails the build for an unhashed file under /assets/ and for two file rules that set
 // the same header on one path.
 export function securityHeadersPlugin(): Plugin {

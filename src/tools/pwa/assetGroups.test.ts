@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { gameOnlyFiles, updateGroup } from "./assetGroups.ts";
+import { updateGroup } from "./assetGroups.ts";
 
 describe("updateGroup", () => {
   it.each([
@@ -29,39 +29,5 @@ describe("updateGroup", () => {
     expect(() => updateGroup("/assets/art/images/logo-abcdefgh.png")).toThrow(
       "no update group for /assets/art/images/logo-abcdefgh.png",
     );
-  });
-});
-
-describe("gameOnlyFiles", () => {
-  const chunk = (imports: string[], extra: object = {}) => ({
-    code: "",
-    imports,
-    isEntry: false,
-    type: "chunk" as const,
-    ...extra,
-  });
-  const asset = (source = "") => ({ source, type: "asset" as const });
-  const bundle = {
-    "assets/art/dom/dom-chrome-a.webp": asset(),
-    "assets/art/manifest-a.json": asset(),
-    "assets/game-a.js": chunk(["assets/shared-a.js"], {
-      viteMetadata: { importedAssets: new Set(["assets/worker-a.js"]), importedCss: new Set() },
-    }),
-    "assets/play-a.js": chunk(["assets/shared-a.js"], {
-      dynamicImports: ["assets/game-a.js"],
-      isEntry: true,
-    }),
-    "assets/shared-a.js": chunk([]),
-    "assets/worker-a.js": asset(),
-    "nav.css": asset("nav { background: url(/assets/art/dom/dom-chrome-a.webp); }"),
-    "play/index.html": asset(`<script type="module" src="/assets/play-a.js"></script>`),
-  };
-
-  it("keeps each page, its static imports and the art a stylesheet names out of the archives", () => {
-    expect([...gameOnlyFiles(bundle)].sort()).toEqual([
-      "/assets/art/manifest-a.json",
-      "/assets/game-a.js",
-      "/assets/worker-a.js",
-    ]);
   });
 });

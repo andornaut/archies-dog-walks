@@ -1,9 +1,13 @@
-import { precachePlugin as kitPrecachePlugin } from "@andornaut/game-kit/build/precachePlugin";
+import { staticBundleDependencies } from "@andornaut/game-kit/build/precacheList";
+import {
+  bundleRoots,
+  precachePlugin as kitPrecachePlugin,
+} from "@andornaut/game-kit/build/precachePlugin";
 import type { Plugin } from "vite";
 
 import type { ArtFileMap } from "../../assets/index.ts";
 import { CACHE_POLICY } from "../../pwa/cachePolicy.ts";
-import { gameOnlyFiles, updateGroup } from "./assetGroups.ts";
+import { updateGroup } from "./assetGroups.ts";
 import { artHashedFiles, bootFiles } from "./precacheArt.ts";
 
 interface PrecachePluginOptions {
@@ -21,38 +25,47 @@ interface PrecachePluginOptions {
 // builds the router /sw.js and writes the build's manifest (/.game-kit/manifest-<version>.json,
 // every file the complete build needs offline), its pointer (/.game-kit/build.json) and one
 // static archive per group and sound format, which both a first install and an update download.
-// The files only the installed game requests (gameOnlyFiles) ship only inside the archives; the
-// game's Worker (src/pwa/originWorker.ts) serves them at their URLs to a visitor who has not
-// installed. The first plugin reads the final bundle just before the kit's, which then prunes it.
+// The files only the installed game requests ship only inside the archives: every file the site
+// reaches only through a dynamic import (the game, which loads after the install), and the art
+// under /assets/art/ that no page or statically reached stylesheet names. The game's Worker
+// (src/pwa/originWorker.ts) serves them at their URLs to a visitor who has not installed. The
+// first plugin reads the final bundle just before the kit's, which then prunes it.
 export function precachePlugin({
   buildId,
   getArtFiles,
   pageHtmlFile,
   serviceWorkerSource,
 }: PrecachePluginOptions): Plugin[] {
-  let gameOnly: ReadonlySet<string> | undefined;
+  let archivedArt: ReadonlySet<string> | undefined;
   return [
     {
       apply: "build",
       enforce: "post",
       generateBundle: {
-        handler(_options, bundle) {
-          gameOnly = gameOnlyFiles(bundle as Parameters<typeof gameOnlyFiles>[0]);
+        handler(_options, output) {
+          const bundle = output as Parameters<typeof bundleRoots>[0];
+          const direct = new Set(staticBundleDependencies(bundle, bundleRoots(bundle)));
+          archivedArt = new Set(
+            Object.keys(bundle)
+              .filter((fileName) => fileName.startsWith("assets/art/") && !direct.has(fileName))
+              .map((fileName) => `/${fileName}`),
+          );
         },
         order: "post",
       },
-      name: "archies-dog-walks-game-only-files",
+      name: "archies-dog-walks-archived-art",
     },
     kitPrecachePlugin({
       boot: bootFiles,
       buildId,
       groupedFirstInstall: {
         archiveOnly: (url) => {
-          if (gameOnly === undefined) {
-            throw new Error("precache: the game-only files are not known yet");
+          if (archivedArt === undefined) {
+            throw new Error("precache: the archived art is not known yet");
           }
-          return gameOnly.has(url);
+          return archivedArt.has(url);
         },
+        deferDynamicImports: true,
       },
       hashedFiles: artHashedFiles(getArtFiles),
       pageHtmlFile,

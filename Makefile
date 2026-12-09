@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := check
 
 CHECK_TASKS := lint test build
-BUILD_OUTPUTS := dist
+BUILD_OUTPUTS := .cloudflare/output/v1
 TEST_OUTPUTS :=
 CONTAINER_BUILD_ARGS := NODE_VERSION=$(patsubst v%,%,$(shell cat .nvmrc))
 CHECK_ADMISSION := tests/container/admit

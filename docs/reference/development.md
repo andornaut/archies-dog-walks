@@ -6,7 +6,7 @@ The project gate is `make check`. Make uses the shared launcher in `tests/contai
 
 | Command                                              | Does                                                                                                   |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `make build`                                         | Export data, build `dist/`, verify deterministic art, then replace the ignored host `dist/` output     |
+| `make build`                                         | Export data, build `.cloudflare/output/v1/`, verify deterministic art, then replace the host copy      |
 | `make check`                                         | Run lint, test and build in isolated snapshots, without exporting generated files                      |
 | `make exec COMMAND='npm run format'`                 | Run an explicit writable checkout command; its marker blocks snapshot checks until execution is closed |
 | `make lint`                                          | TypeScript, ShellCheck, Prettier, ESLint and Markdownlint                                              |
@@ -29,7 +29,7 @@ Development and art utilities retain their npm commands:
 | `npm run export:data -- --check`  | Check generated data exports                                                    |
 | `npm run format`                  | Apply Prettier and ESLint fixes                                                 |
 | `npm run planner:acceptance`      | Run the approved planner acceptance batch ([source guide](../../src/README.md)) |
-| `npm run preview`                 | Build, then serve through Wrangler                                              |
+| `npm run preview`                 | Build, then serve the Build Output in the Workers runtime (`vite preview`)      |
 | `npm run simulate -- --help`      | Describe simulator options                                                      |
 | `npm run test:game-kit`           | Run the game-owned game-kit consumer checks                                     |
 

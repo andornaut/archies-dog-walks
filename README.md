@@ -5,7 +5,7 @@
 
 Archie's Dog Walks is a cozy pixel-art lane runner where you walk a pack of dogs through the neighbourhood, and every bump in the road counts: a plain bump costs an owner's heart, and a card obstacle turns into a choice. Built with [Phaser](https://phaser.io/) and TypeScript, and served as static files from [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/).
 
-Play at <https://archie.tristamittermayer.com/play/>. The custom domain is configured in [`wrangler.jsonc`](wrangler.jsonc).
+Play at <https://archie.tristamittermayer.com/play/>. The custom domains are configured in [`cloudflare.config.ts`](cloudflare.config.ts).
 
 ## Documentation
 

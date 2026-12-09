@@ -247,7 +247,7 @@ function bandConfig({ group, row }) {
 export default defineConfig(
   {
     // Task worktrees and generated output are checked separately.
-    ignores: [".claude/", ".worktrees/", ".wrangler/", "dist/", "node_modules/"],
+    ignores: [".claude/", ".cloudflare/", ".worktrees/", ".wrangler/", "node_modules/"],
   },
   js.configs.recommended,
   ts.configs.recommended,

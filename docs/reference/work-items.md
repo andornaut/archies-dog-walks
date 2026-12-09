@@ -39,7 +39,7 @@ or pending checks.
 - Work files are public: no session IDs, hostnames, local home-directory paths or quoted
   conversation, only short approval references.
 - See [Development](development.md#verification-and-ci) for CI's `docs/`-only classification.
-  The deployment serves `dist/`, which excludes `docs/`.
+  The deployment serves the built site, which excludes `docs/`.
 
 ## Navigation
 

@@ -770,12 +770,12 @@ describe("control state cues", () => {
     expect(override.body).toContain("background:ButtonText");
   });
 
-  it("outranks Kit's focused artwork opacity with the top-bar glyph slot", () => {
-    expect(squeeze(KIT_CONTROLS)).toContain(`${squeeze(KIT_FOCUSED_ARTWORK)}{`);
-    expect(specificity(KIT_FOCUSED_ARTWORK)).toEqual([0, 5, 1]);
-    expect(
-      ranks(specificity(TOP_FOCUSED_CONTENT), specificity(KIT_FOCUSED_ARTWORK)),
-    ).toBeGreaterThan(0);
+  it("dims Kit's focused artwork only under the focus fill attribute", () => {
+    const dimming = rules(squeeze(KIT_CONTROLS)).filter(({ body }) => body.includes("opacity:"));
+    expect(dimming).not.toEqual([]);
+    for (const { selector } of dimming) {
+      expect(selector.startsWith("[data-ui-focus-fill]"), selector).toBe(true);
+    }
   });
 
   it("limits control outlines to choice cards and editable fields without focus rings", () => {
@@ -799,9 +799,13 @@ describe("control state cues", () => {
     ]);
   });
 
-  it("fills the crash screen's focused Error details row cyan under ink through Kit's focus slots", () => {
-    const summary = rule(squeeze(KIT_CRASH), ".crash-details summary:focus-visible");
-    expect(summary).toContain("outline:none");
+  it("routes the crash screen's opt-in Error details focus fill through Kit's slots, cyan under ink", () => {
+    const kit = squeeze(KIT_CRASH);
+    expect(rule(kit, ".crash-details summary:focus-visible")).toContain("outline:none");
+    const summary = rule(
+      kit,
+      "[data-ui-focus-fill] .crash-details summary:focus-visible:not(:active)",
+    );
     expect(summary).toContain("background-color:var(--ui-colour-button-focus-face");
     expect(summary).toContain("color:var(--ui-colour-button-focus-text");
     const details = rule(SHEETS.crash, ".crash .crash-details");

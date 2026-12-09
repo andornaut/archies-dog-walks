@@ -29,7 +29,7 @@ export default gameViteConfig<typeof ConfigModules>({
   // hashedIconsPlugin writes each icon under a content-hashed name in /assets/ and points the
   // built pages and /manifest.webmanifest there (HASHED_ICONS in src/tools/pwa/icons.ts).
   // webManifestPlugin writes menuText.settings.installDescription in place of the manifest's one
-  // "%INSTALL_DESCRIPTION%" string, in dev and in the manifest hashedIconsPlugin writes, before
+  // "%HOME_DESCRIPTION%" string, in dev and in the manifest hashedIconsPlugin writes, before
   // precachePlugin reads it.
   // publicFilesPlugin, in a build only, writes the public files the build uses in place of Vite's
   // copy of public/: /og-image.png, which the home page names only by absolute URL, and each
@@ -43,8 +43,6 @@ export default gameViteConfig<typeof ConfigModules>({
   // generatedStylesheetModulePlugin serves the HTML interface's stylesheet, UI_STYLESHEET in
   // src/ui/dom/uiStylesheet.ts, as the CSS module virtual:adw-ui.css, so the build links it as a
   // file the CSP's style-src 'self' allows.
-  // originWorkerPlugin builds the Worker that serves the archive-only files at their URLs to a
-  // page with no installed build (src/pwa/originWorker.ts).
   plugins: (modules, repoPath, metadata) => {
     const atlas = modules.atlasPlugin();
     return [
@@ -55,10 +53,7 @@ export default gameViteConfig<typeof ConfigModules>({
       modules.generatedFilesPlugin({ repoRoot: repoPath(".") }),
       modules.phaserBuildPlugin(modules.PHASER_BUILD),
       modules.hashedIconsPlugin({ icons: modules.HASHED_ICONS }),
-      modules.webManifestPlugin({
-        token: '"%INSTALL_DESCRIPTION%"',
-        value: modules.gameData.menuText.settings.installDescription,
-      }),
+      modules.webManifestPlugin({ value: modules.gameData.menuText.settings.installDescription }),
       modules.publicFilesPlugin({
         always: ["/og-image.png"],
         scan: { files: /\.(?:css|html)$/, urls: modules.rootRelativeUrls },
@@ -76,7 +71,6 @@ export default gameViteConfig<typeof ConfigModules>({
         id: "virtual:adw-ui.css",
         source: repoPath("src/ui/dom/uiStylesheet.ts"),
       }),
-      modules.originWorkerPlugin(repoPath("src/pwa/originWorker.ts")),
     ];
   },
   previewHost: PREVIEW_HOST,

@@ -350,7 +350,9 @@ describe("an HTML detail card that takes no presses", () => {
     const [dialog] = layerViews(element);
     const nodes = dialog?.all() ?? [];
     expect(dialog?.className).toContain("adw-passive");
-    expect(dialog?.listeners.has("mousedown")).toBe(false);
+    const preventDefault = vi.fn();
+    dialog?.fire("mousedown", { preventDefault, stopPropagation: () => undefined });
+    expect(preventDefault).not.toHaveBeenCalled();
     expect(nodes.some((node) => node.tagName === "button")).toBe(false);
     expect(nodes.some((node) => node.className.includes("adw-close"))).toBe(false);
     dialog?.fire("keydown", { code: "Tab", preventDefault: () => undefined, shiftKey: false });
