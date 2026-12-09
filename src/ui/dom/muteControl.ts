@@ -7,7 +7,7 @@ import crashArt from "virtual:adw-crash-art";
 import { BUTTON_SIZE, SCREEN_CONFIG } from "../../data/index.ts";
 import { MENU_TEXT } from "../../data/menuText.ts";
 import { cssHex, PALETTE, TOP_BAR_FACE, topBarGlyphRect, topSectionLayout } from "../index.ts";
-import { bindGameActionHolds } from "./actionBinding.ts";
+import { bindGameActionRoot } from "./actionBinding.ts";
 import { createGameButton } from "./gameButton.ts";
 
 // Renderer failure uses the same device preference as Phaser's soundboard.
@@ -109,10 +109,11 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
       toggle();
     }
   };
-  const stopHold = bindGameActionHolds(
+  // The control's root admits it only while it is shown on a visible page.
+  const admits = () => active() && !doc.hidden;
+  const stopHold = bindGameActionRoot(
     {
-      cancelPress: () => undefined,
-      guard: { gate: { accepts: active, capture: () => active } },
+      guard: { gate: { accepts: admits, capture: () => admits } },
       unit: () =>
         Math.min(
           parent.clientWidth / SCREEN_CONFIG.width,

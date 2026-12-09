@@ -134,13 +134,11 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     },
     ready: Promise.all([...rows.map((row) => row.ready), art]).then((urls) => urls.flat(2)),
   };
-  const graphics = settingsGraphics(
-    doc,
-    () => page.accepts(),
-    input.graphics,
-    () => current.graphicsViewport,
-    { build, font: input.fonts.body, text: () => current.build },
-  );
+  const graphics = settingsGraphics(doc, input.graphics, () => current.graphicsViewport, {
+    build,
+    font: input.fonts.body,
+    text: () => current.build,
+  });
   const install =
     current.install === undefined
       ? undefined

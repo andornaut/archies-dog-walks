@@ -7,7 +7,7 @@ import {
 import { mountLoadingFailure } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
 import { createModalLayer } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
 
-import { bindGameAction } from "./actionBinding.ts";
+import { bindGameHoldAction } from "./actionBinding.ts";
 import { loadingFailurePresentation } from "./loadingFailureStyle.ts";
 import { guardNativeInput } from "./modalLifecycle.ts";
 import type { UiLayer } from "./uiLayer.ts";
@@ -44,11 +44,8 @@ export function mountLoadingError(
   // Retry's one game binding wraps the kit action, so holds keep its one-retry-at-a-time guard.
   const failure = mountLoadingFailure(
     {
-      bindHoldAction: ({ activate, available, element }) =>
-        bindGameAction(
-          { activate, available: () => accepts() && available(), nativeClick: true },
-          element,
-        ),
+      bindHoldAction: (action) =>
+        bindGameHoldAction({ ...action, available: () => accepts() && action.available() }),
       onRetry: () => (accepts() ? context.retry() : undefined),
       presentation: presentation(),
     },

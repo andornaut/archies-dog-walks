@@ -6,7 +6,7 @@ import {
 
 import { MIN_PRESS, SCREEN_CONFIG } from "../../data/index.ts";
 import {
-  bindGameAction,
+  bindGameHoldAction,
   type DomPart,
   type DomTextLine,
   placeBox,
@@ -28,12 +28,9 @@ import type { DomSettingsInput } from "./settingsTypes.ts";
 
 // The footer's build label, graphics status and Copy diagnostics, the kit's underlined text action,
 // placed over the full copy target with its label's ink where the footer's layout puts it. Copy
-// acts only while the page accepts input: the kit's default action has no such gate.
-// CLEANUP (added 2026-12-09): replace createCopyAction with the kit's default copy action and its
-// admission option once the Game Kit pin includes them.
+// is bound root-free, so it acts only while the page's action root admits it.
 export function settingsGraphics(
   doc: Document,
-  accepts: () => boolean,
   graphics: DomSettingsInput["graphics"],
   viewport: () => DomSettingsInput["view"]["graphicsViewport"],
   version: {
@@ -47,17 +44,8 @@ export function settingsGraphics(
   let lastScale: Parameters<DomPart["place"]>[0] | undefined;
   const status = mountGraphicsStatus(
     {
+      bindHoldAction: bindGameHoldAction,
       build: version.build,
-      createCopyAction: (action) => {
-        const button = doc.createElement("button");
-        button.type = "button";
-        button.textContent = action.label;
-        const dispose = bindGameAction(
-          { activate: () => action.activate(), available: accepts },
-          button,
-        );
-        return { dispose, element: button };
-      },
       getContext: graphics.getContext,
     },
     element,

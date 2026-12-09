@@ -40,7 +40,6 @@ import {
   placeText,
   refusalPlaying,
   refuse,
-  registerScenePointer,
   ringPart,
   sheetArt,
   type UiLayer,
@@ -448,6 +447,7 @@ export function showChoiceCards(
           getAction: () =>
             shown.accepts() && input.accepts() ? { activate: () => input.choose(index) } : null,
           getState: () => ({ availability: { kind: entry.enabled ? "available" : "refused" } }),
+          pointer: "caller",
           refusal,
           skin: "authored",
         });
@@ -457,8 +457,6 @@ export function showChoiceCards(
       element.setAttribute("aria-label", name);
       element.setAttribute("aria-disabled", String(!entry.enabled));
     }
-    const releasePointer =
-      option === undefined ? () => undefined : registerScenePointer(option.element);
     Object.assign(element.style, {
       pointerEvents: input.picture ? "none" : "auto",
       position: "absolute",
@@ -488,7 +486,6 @@ export function showChoiceCards(
       ...rendered,
       destroy: () => {
         rendered.destroy();
-        releasePointer();
         option?.dispose();
       },
       element: group,

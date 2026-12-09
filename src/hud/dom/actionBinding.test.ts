@@ -1,5 +1,6 @@
 import { createModalInputGate } from "@andornaut/game-kit/runtime/input/modalInput";
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { gameData } from "../../data/index.ts";
@@ -7,7 +8,7 @@ import { MENU_TEXT } from "../../data/menuText.ts";
 import { read } from "../../rules/units.ts";
 import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom.ts";
 import { gameFont } from "../../testing/fontInk.ts";
-import { bindGameAction, bindGameActionHolds } from "../../ui/dom/actionBinding.ts";
+import { bindGameActionRoot } from "../../ui/dom/actionBinding.ts";
 import { createPanelButton } from "../../ui/dom/index.ts";
 import { guardNativeInput } from "../../ui/dom/modalLifecycle.ts";
 import { domScale } from "../../ui/domScale.ts";
@@ -126,8 +127,8 @@ it("does not dispatch an old panel action after modal ownership or foreground is
 
 it("uses only the nearest input root when a native row is inside a modal", () => {
   const view = fixture();
-  const stop = bindGameActionHolds(
-    { cancelPress: vi.fn(), guard: { gate: view.gate }, unit: () => 1 },
+  const stop = bindGameActionRoot(
+    { guard: { gate: view.gate }, unit: () => 1 },
     view.button as unknown as HTMLElement,
   );
   view.down();
@@ -138,31 +139,11 @@ it("uses only the nearest input root when a native row is inside a modal", () =>
   view.stop();
 });
 
-it("requires one registration and preserves an explicitly owned different hold", () => {
+it("requires one action binding per control", () => {
   const view = fixture();
   expect(() =>
-    bindGameAction(
-      { activate: vi.fn(), available: () => true },
-      view.button as unknown as HTMLElement,
-    ),
+    bindAction({ activate: vi.fn(), available: () => true }, view.button as unknown as HTMLElement),
   ).toThrow("one action binding");
-  const explicit = view.doc.createElement("button");
-  view.element.append(explicit);
-  const action = vi.fn();
-  bindGameAction(
-    {
-      activate: action,
-      available: () => true,
-      hold: { external: "home-selection-detail" },
-      pointer: "release",
-    },
-    explicit as unknown as HTMLElement,
-  );
-  view.element.fire("pointerdown", view.pointer("pointerdown", explicit));
-  vi.advanceTimersByTime(duration);
-  expect(action).not.toHaveBeenCalled();
-  explicit.fire("click", { detail: 0 });
-  expect(action).toHaveBeenCalledOnce();
   view.stop();
 });
 
@@ -172,7 +153,7 @@ it("keeps an explicitly different native hold separate from its tap action", () 
   view.element.append(control);
   const tap = vi.fn();
   const detail = vi.fn();
-  bindGameAction(
+  bindAction(
     { activate: tap, available: () => true, hold: detail },
     control as unknown as HTMLElement,
   );

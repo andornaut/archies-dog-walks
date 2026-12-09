@@ -4,8 +4,10 @@ import { join } from "node:path";
 import ts from "typescript";
 import { expect, it } from "vitest";
 
-// Discrete game actions cannot acquire an independent click path outside the shared binding.
-it("routes game click handlers through the action binding while preserving capture-only admission", () => {
+// Discrete game actions cannot acquire an independent click or hold path outside the Kit action
+// root: every root is the game's (bindGameActionRoot), and controls bind through the Kit.
+it("binds game actions through the Kit action root while preserving capture-only admission", () => {
+  const binding = "src/ui/dom/actionBinding.ts";
   const bypasses: string[] = [];
   const captures: string[] = [];
   const files = readdirSync("src", { recursive: true, withFileTypes: true })
@@ -20,6 +22,8 @@ it("routes game click handlers through the action binding while preserving captu
       ts.ScriptTarget.Latest,
       true,
     );
+    const at = (node: ts.Node) =>
+      `${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
     const visit = (node: ts.Node): void => {
       if (
         ts.isCallExpression(node) &&
@@ -29,24 +33,35 @@ it("routes game click handlers through the action binding while preserving captu
         ts.isStringLiteral(node.arguments[0]) &&
         node.arguments[0].text === "click"
       ) {
-        if (path === "src/ui/dom/actionBinding.ts") {
-          // The binding owns the one native action listener.
+        if (path === binding) {
+          // Click containment, which never dispatches an action.
         } else if (
           path === "src/ui/dom/modalLifecycle.ts" &&
           node.arguments[2]?.kind === ts.SyntaxKind.TrueKeyword
         ) {
           captures.push(path);
         } else {
-          bypasses.push(`${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+          bypasses.push(at(node));
         }
       }
       if (
         ts.isImportDeclaration(node) &&
         ts.isStringLiteral(node.moduleSpecifier) &&
         node.moduleSpecifier.text.endsWith("/holdActions") &&
-        path !== "src/ui/dom/actionBinding.ts"
+        node.importClause?.isTypeOnly !== true &&
+        node.importClause?.namedBindings !== undefined &&
+        ts.isNamedImports(node.importClause.namedBindings) &&
+        node.importClause.namedBindings.elements.some((element) => !element.isTypeOnly)
       ) {
-        bypasses.push(`${path}:independent hold dispatcher`);
+        bypasses.push(`${at(node)}:independent hold dispatcher`);
+      }
+      if (
+        ts.isIdentifier(node) &&
+        node.text === "createActionRoot" &&
+        ts.isCallExpression(node.parent) &&
+        path !== binding
+      ) {
+        bypasses.push(`${at(node)}:action root without the game's hold time and router`);
       }
       if (
         ts.isBinaryExpression(node) &&

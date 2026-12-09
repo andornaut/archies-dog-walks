@@ -1,10 +1,11 @@
 import { createModalInputGate } from "@andornaut/game-kit/runtime/input/modalInput";
 import { KEY_PRESS_CUE_MS } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
+import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { gameData } from "../../data/index.ts";
 import { FakeDocument } from "../../testing/fakeDom.ts";
-import { bindGameAction, bindGameActionHolds, bindGameForegroundInput } from "./actionBinding.ts";
+import { bindGameActionRoot, bindGameForegroundInput } from "./actionBinding.ts";
 import { createGameButton } from "./gameButton.ts";
 import { guardNativeInput } from "./modalLifecycle.ts";
 import { bindPanelFeedback } from "./panelButton.ts";
@@ -55,8 +56,8 @@ function fixture(override = false, unavailable: boolean | "pointer" = false, for
           { cancel: cancelPress, gate, subscribe: gate.subscribe },
           root as unknown as HTMLElement,
         )
-      : bindGameActionHolds(
-          { cancelPress, guard: { gate }, subscribe: gate.subscribe, unit: () => 2 },
+      : bindGameActionRoot(
+          { beforeHold: cancelPress, guard: { gate }, subscribe: gate.subscribe, unit: () => 2 },
           root as unknown as HTMLElement,
         );
   const pointer = (type: string) => ({
@@ -99,10 +100,8 @@ function fixture(override = false, unavailable: boolean | "pointer" = false, for
   };
 }
 
-it("fails closed without its input root and rechecks readiness for native activation", () => {
+it("acts through the readiness of the action root above it, bound before or after it", () => {
   const current = fixture();
-  current.click();
-  expect(current.activate).not.toHaveBeenCalled();
   const stop = current.bind();
   current.click();
   expect(current.activate).toHaveBeenCalledOnce();
@@ -113,8 +112,9 @@ it("fails closed without its input root and rechecks readiness for native activa
   current.click();
   expect(current.activate).toHaveBeenCalledTimes(2);
   stop();
+  // A root-free control under no live root acts on its own, as the Kit's bindings do.
   current.click();
-  expect(current.activate).toHaveBeenCalledTimes(2);
+  expect(current.activate).toHaveBeenCalledTimes(3);
 });
 
 it("uses the focused button's action once for a foreground key without intercepting native Enter", () => {
@@ -188,10 +188,8 @@ it("supplies the actual button to action and state resolvers through native admi
   const button = view.element as unknown as ReturnType<FakeDocument["createElement"]>;
   root.append(button);
   expect(getState).toHaveBeenCalledWith(view.element);
-  button.fire("click", { detail: 0 });
-  expect(getAction).not.toHaveBeenCalled();
-  const stop = bindGameActionHolds(
-    { cancelPress: vi.fn(), guard: { gate: createModalInputGate() }, unit: () => 1 },
+  const stop = bindGameActionRoot(
+    { guard: { gate: createModalInputGate() }, unit: () => 1 },
     root as unknown as HTMLElement,
   );
   button.fire("click", { detail: 0 });
@@ -234,10 +232,10 @@ it("keeps an explicit hold override and unregisters it when disposed", () => {
   stop();
 });
 
-it("rejects a parallel legacy click binding on a standard button", () => {
+it("rejects a second action binding on a standard button", () => {
   const current = fixture();
   expect(() =>
-    bindGameAction({ activate: vi.fn(), available: () => true }, current.view.element),
+    bindAction({ activate: vi.fn(), available: () => true }, current.view.element),
   ).toThrow("A control must have one action binding");
   current.view.dispose();
 });
@@ -261,8 +259,6 @@ it("keeps the Kit action host and caller classes on an authored face", () => {
 
 it("keeps refusal feedback behind the same readiness guard as successful actions", () => {
   const current = fixture(false, true);
-  current.click();
-  expect(current.refuse).not.toHaveBeenCalled();
   const stop = current.bind();
   current.click();
   expect(current.refuse).toHaveBeenCalledOnce();
@@ -276,8 +272,6 @@ it("keeps refusal feedback behind the same readiness guard as successful actions
 
 it("keeps pointer-only refusal out of keyboard activation and covered input", () => {
   const current = fixture(false, "pointer");
-  current.click(1);
-  expect(current.refuse).not.toHaveBeenCalled();
   const stop = current.bind(true);
   expect(current.button.tabIndex).toBe(-1);
   expect(current.button.getAttribute("aria-describedby")).toBeNull();
@@ -506,8 +500,8 @@ it("routes shared keyboard paint through the focused control's nearest ready roo
     getAction: () => ({ activate: vi.fn() }),
   });
   sibling.append(other.element as unknown as ReturnType<FakeDocument["createElement"]>);
-  const stopSibling = bindGameActionHolds(
-    { cancelPress: vi.fn(), guard: { gate: current.gate }, unit: () => 1 },
+  const stopSibling = bindGameActionRoot(
+    { guard: { gate: current.gate }, unit: () => 1 },
     sibling as unknown as HTMLElement,
   );
   current.button.focus();

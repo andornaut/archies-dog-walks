@@ -2,6 +2,7 @@ import "@andornaut/game-kit/runtime/web/ui/dom/controls.css";
 import "./buttonReset.css";
 import "./gameButton.css";
 
+import { type ActionView, bindActionView } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import {
   type ButtonOptions,
   type ButtonView,
@@ -25,64 +26,49 @@ import {
 
 import { gameData } from "../../data/index.ts";
 import { holdRule, TILE_SLOP_PX } from "../../input/index.ts";
-import { gameButtonAccepts, registerGameButton } from "./actionBinding.ts";
+import { bindViewAlternates } from "./actionBinding.ts";
 
-export type GameButtonOptions = Omit<ButtonOptions, "appearance" | "pressFeedback" | "rule"> & {
-  readonly appearance?: Omit<NonNullable<ButtonOptions["appearance"]>, "layout">;
-  // A caller with authored art supplies the complete face and content; Kit focus still applies.
-  readonly skin?: "authored";
-  readonly pressFeedback?: "manual" | "owned";
-};
-
-// The game's admission and hold rule around a Kit button's action and refusal callbacks.
-type GameAdmission = Pick<ButtonOptions, "getAction" | "onPointerRefusal" | "onUnavailable">;
-
-function admitted(view: () => Pick<ButtonView, "element">, options: GameAdmission) {
-  return {
-    getAction: (element: HTMLButtonElement) =>
-      gameButtonAccepts(element) ? options.getAction(element) : null,
-    ...(options.onPointerRefusal === undefined
-      ? {}
-      : {
-          onPointerRefusal: () => {
-            if (gameButtonAccepts(view().element)) {
-              options.onPointerRefusal!();
-            }
-          },
-        }),
-    ...(options.onUnavailable === undefined
-      ? {}
-      : {
-          onUnavailable: (reason: string) => {
-            if (gameButtonAccepts(view().element)) {
-              options.onUnavailable!(reason);
-            }
-          },
-        }),
-    rule: holdRule(gameData.tuning, TILE_SLOP_PX),
-  };
+// Who takes a control's pointer taps and holds: its nearest action root (the default) or the
+// caller's own gesture, as the Kit's bindActionView options say. Keys stay the control's.
+interface PointerOwner {
+  readonly pointer?: "caller";
 }
 
-// Registers a Kit button built with the game's admission, so its root dispatches its holds.
-function registered<View extends Parameters<typeof registerGameButton>[0] & { dispose(): void }>(
+export type GameButtonOptions = Omit<ButtonOptions, "appearance" | "pressFeedback" | "rule"> &
+  PointerOwner & {
+    readonly appearance?: Omit<NonNullable<ButtonOptions["appearance"]>, "layout">;
+    // A caller with authored art supplies the complete face and content; Kit focus still applies.
+    readonly skin?: "authored";
+    readonly pressFeedback?: "manual" | "owned";
+  };
+
+// Binds a Kit control root-free: at each press the nearest live action root above it admits it
+// and dispatches its holds and keys.
+function bound<View extends ActionView & { dispose(): void }>(
+  owner: PointerOwner,
   view: View,
 ): View {
-  const unregister = registerGameButton(view);
+  const unbind =
+    owner.pointer === undefined
+      ? bindActionView(view)
+      : bindActionView({ pointer: owner.pointer }, view);
+  const stopAlternates = bindViewAlternates(view);
   return {
     ...view,
     dispose() {
-      unregister();
+      stopAlternates();
+      unbind();
       view.dispose();
     },
   };
 }
 
-// The game's skin, admission and registration around a Kit button that create builds.
+// The game's skin and binding around a Kit button that create builds.
 function gameButton<View extends ButtonView>(
   create: (options: Omit<ButtonOptions, "content">) => View,
   options: Omit<GameButtonOptions, "content">,
 ): View {
-  const { pressFeedback, skin, ...button } = options;
+  const { pointer, pressFeedback, skin, ...button } = options;
   const standard = skin !== "authored";
   const view: View = create({
     ...button,
@@ -111,9 +97,9 @@ function gameButton<View extends ButtonView>(
       },
       layout: "caller",
     },
-    ...admitted(() => view, options),
+    rule: holdRule(gameData.tuning, TILE_SLOP_PX),
   });
-  return registered(view);
+  return bound(pointer === undefined ? {} : { pointer }, view);
 }
 
 // The game supplies its skin and placement; the kit owns construction and native activation.
@@ -144,15 +130,15 @@ export function createGameCloseButton(
       .join(" "),
     faceClassName: ["adw-standard-button-face", options.faceClassName].filter(Boolean).join(" "),
     pressFeedback: "owned",
+    rule: holdRule(gameData.tuning, TILE_SLOP_PX),
     shape: "square",
-    ...admitted(() => view, options),
   });
   setButtonRole("navigation", view.element);
-  return registered(view);
+  return bound({}, view);
 }
 
-// A form row (one kit button) in the game's reset skin, admitted and held as a standard button
-// is: the game places its parts and draws its art; the kit owns its role, state and activation.
+// A form row (one kit button) in the game's reset skin, bound as a standard button is: the game
+// places its parts and draws its art; the kit owns its role, state and activation.
 export function createGameFormRow(
   document: Document,
   options: Omit<FormRowOptions, "pressFeedback" | "rule"> & {
@@ -164,7 +150,7 @@ export function createGameFormRow(
     ...row,
     ...(pressFeedback === "manual" ? {} : { pressFeedback: "owned" as const }),
     className: ["adw-reset-button", options.className].filter(Boolean).join(" "),
-    ...admitted(() => view, options),
+    rule: holdRule(gameData.tuning, TILE_SLOP_PX),
   });
-  return registered(view);
+  return bound({}, view);
 }

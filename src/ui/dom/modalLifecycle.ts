@@ -2,12 +2,13 @@ import type { ModalInputGate, ModalInputScope } from "@andornaut/game-kit/runtim
 import { followOnePress } from "@andornaut/game-kit/runtime/input/onePress";
 import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom/canvasPresses";
 import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
-import { guardClicks, type PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
+import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
+import type { PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { PENDING_ATTRIBUTE, type Reveal } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 
 import { sceneKeyAllowed } from "../../input/index.ts";
-import { bindGameAction, bindGameActionHolds } from "./actionBinding.ts";
+import { bindGameActionRoot } from "./actionBinding.ts";
 import type { UiLayer } from "./uiLayer.ts";
 
 export interface NativeInputGuard {
@@ -164,8 +165,7 @@ export function guardNativeInput(guard: NativeInputGuard, root: HTMLElement): ()
     }
     guard.observeClick?.(event);
   };
-  let stopClicks: () => void;
-  let stopHolds: () => void;
+  let stopRoot: () => void;
   const holdGate: PressGate = {
     accepts: () => contact !== undefined && captured?.() === true && guard.gate.accepts(),
     capture: () => {
@@ -181,23 +181,22 @@ export function guardNativeInput(guard: NativeInputGuard, root: HTMLElement): ()
     doc.addEventListener("pointerdown", freshDown, true);
     // A hold may start only after this root has admitted and claimed the native contact.
     root.addEventListener("pointerdown", down, true);
-    stopHolds = bindGameActionHolds(
+    // The action root also guards this root's clicks with the gate captured at each press.
+    stopRoot = bindGameActionRoot(
       {
-        acceptsClick: () => guard.gate.accepts(),
-        cancelPress: () => {
+        beforeHold: () => {
           heldAction = true;
           completed = false;
           handledClick = true;
           guard.cancel?.();
         },
-        foregroundGuard: { gate: guard.gate },
-        guard: { gate: holdGate },
+        guard: { gate: guard.gate },
+        holdGuard: { gate: holdGate },
         subscribe: guard.subscribe,
         unit: guard.holdUnit ?? (() => 1),
       },
       root,
     );
-    stopClicks = guardClicks(guard, root);
     root.addEventListener("click", click, true);
     doc.addEventListener("pointermove", move, true);
     doc.addEventListener("pointerup", end, true);
@@ -205,8 +204,7 @@ export function guardNativeInput(guard: NativeInputGuard, root: HTMLElement): ()
   };
   const unlisten = () => {
     doc.removeEventListener("pointerdown", freshDown, true);
-    stopHolds();
-    stopClicks();
+    stopRoot();
     root.removeEventListener("click", click, true);
     root.removeEventListener("pointerdown", down, true);
     doc.removeEventListener("pointermove", move, true);
@@ -489,13 +487,12 @@ export function mountModalLifecycle(
   const stopBackdrop =
     parts === undefined
       ? () => undefined
-      : bindGameAction(
+      : bindAction(
           {
-            activate: (origin) => {
-              if (origin.kind === "click") {
-                origin.event.stopPropagation();
-              }
-              options.backgroundCancel?.();
+            activate: () => options.backgroundCancel?.(),
+            admitClick: (event) => {
+              event.stopPropagation();
+              return true;
             },
             available: accepts,
           },

@@ -1,6 +1,7 @@
 import { fillLine } from "@andornaut/game-kit/runtime/lines";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom/canvasPresses";
+import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import { createControlGlyph } from "@andornaut/game-kit/runtime/web/ui/dom/controlGlyph";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
@@ -11,7 +12,6 @@ import {
   addTapBurst,
   artUrls,
   bindDialogKeys,
-  bindGameAction,
   bindPanelFeedback,
   type CloseLabel,
   createGameCloseButton,
@@ -341,18 +341,16 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
   );
   if (input.dismiss !== undefined) {
     const dismiss = input.dismiss;
-    bindGameAction(
+    bindAction(
       {
-        activate: (origin) => {
-          if (
-            origin.kind === "hold" ||
-            !focusables().some((control) => control.contains(origin.event.target as Node))
-          ) {
-            if (origin.kind === "click") {
-              origin.event.stopPropagation();
-            }
-            dismiss();
+        activate: dismiss,
+        // A click on one of the dialog's controls is that control's, not a dismissal.
+        admitClick: (event) => {
+          if (focusables().some((control) => control.contains(event.target as Node))) {
+            return false;
           }
+          event.stopPropagation();
+          return true;
         },
         available: accepts,
       },

@@ -4,12 +4,14 @@ import {
   type ForegroundInputBinding,
   type ForegroundSurface,
 } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
+import type { HoldActionBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import {
-  bindHoldActions,
-  type HoldActionBinding,
-} from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
-import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
-import type { ButtonView } from "@andornaut/game-kit/runtime/web/ui/dom/button";
+  type ActionRoot,
+  actionRootOf,
+  type ActionView,
+  bindHoldAction,
+  createActionRoot,
+} from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import type { PressGuard } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 
@@ -22,36 +24,6 @@ import {
   sceneKeyAllowed,
   TILE_SLOP_PX,
 } from "../../input/index.ts";
-
-export type ActionOrigin =
-  | { readonly kind: "click"; readonly event: MouseEvent }
-  | { readonly kind: "hold"; readonly timeStamp: number };
-
-export type ExistingHold = "end-badge-detail" | "home-selection-detail" | "shop-item-detail";
-
-export interface GameAction {
-  readonly activate: (origin: ActionOrigin) => void;
-  readonly available: () => boolean;
-  // Release and down actions already own pointer taps; this binding owns their native keys.
-  readonly pointer?: "click" | "down" | "release";
-  readonly hold?: { readonly external: ExistingHold } | ((origin: ActionOrigin) => void);
-  // Published native controls retain their existing click handler and single-flight state.
-  readonly nativeClick?: boolean;
-}
-
-const actions = new WeakMap<HTMLElement, GameAction>();
-// A kit control the root dispatches holds to: a standard button or a form row.
-type HoldControl = Pick<ButtonView, "element" | "foregroundAction" | "holdAction">;
-
-const buttons = new WeakMap<HTMLElement, HoldControl>();
-// Kit controls whose scene reads their pointer presses, taps and holds, through its own gesture.
-const scenePointers = new WeakSet<HTMLElement>();
-interface InputRoot {
-  readonly accepts: () => boolean;
-  readonly foregroundGuard: PressGuard;
-}
-
-const roots = new WeakMap<HTMLElement, InputRoot>();
 
 const isForegroundAlias = (code: string) => isForegroundConfirmKey(code) && !isConfirmKey(code);
 
@@ -92,32 +64,18 @@ export function bindGameForegroundInput(doc: Document): () => void {
   };
 }
 
-function nearestInputRoot(element: HTMLElement | null): HTMLElement | undefined {
-  for (let at = element; at !== null; at = at.parentElement) {
-    if (roots.has(at)) {
-      return at;
-    }
-  }
-  return undefined;
+// The foreground action of the owned-feedback Kit control at target, as the action root that owns
+// it admits it.
+function ownedForeground(
+  root: ActionRoot | undefined,
+  target: EventTarget,
+): ForegroundAction | null {
+  const action = root?.resolveForeground(target) ?? null;
+  return action?.element.getAttribute("data-ui-press-feedback") === "owned" ? action : null;
 }
 
-// The foreground action of the owned-feedback Kit control at target under its nearest input root.
-function resolveButton(target: EventTarget): ForegroundAction | null {
-  for (let at = target as HTMLElement | null; at !== null; at = at.parentElement) {
-    const view = buttons.get(at);
-    if (view !== undefined) {
-      return scenePointers.has(at) ||
-        at.getAttribute("data-ui-press-feedback") !== "owned" ||
-        !gameButtonAccepts(at)
-        ? null
-        : view.foregroundAction();
-    }
-    if (roots.has(at)) {
-      return null;
-    }
-  }
-  return null;
-}
+const foregroundAt = (target: EventTarget) =>
+  ownedForeground(actionRootOf(target as HTMLElement), target);
 
 // The router leaves every key but an admitted confirmation of a focused owned-feedback control
 // to the control's native handling and the existing routes.
@@ -135,68 +93,49 @@ function preservesKey(
   );
 }
 
-function bindButtonForeground(
-  context: {
-    readonly accepts: () => boolean;
-    readonly guard: PressGuard;
-    readonly subscribe?: (listener: () => void) => () => void;
-  },
-  root: HTMLElement,
+// The root's owned-feedback confirmations on the Kit router while focus is under it.
+function registerRootForeground(
+  subscribe: ((listener: () => void) => () => void) | undefined,
+  root: ActionRoot,
 ): () => void {
-  const doc = root.ownerDocument;
+  const { element } = root;
+  const doc = element.ownerDocument;
   const router = foregrounds.get(doc);
   // Isolated callers without the game startup retain the existing native adapter.
   if (router === undefined) {
     return () => undefined;
   }
-  const resolve = (target: EventTarget) => {
-    let at = target as HTMLElement | null;
-    while (at !== null && root.contains(at)) {
-      if (at !== root && roots.has(at)) {
-        return null;
-      }
-      const view = buttons.get(at);
-      if (view !== undefined) {
-        if (
-          scenePointers.has(at) ||
-          at.getAttribute("data-ui-press-feedback") !== "owned" ||
-          !gameButtonAccepts(at)
-        ) {
-          return null;
-        }
-        return view.foregroundAction();
-      }
-      if (at === root) {
-        break;
-      }
-      at = at.parentElement;
-    }
-    return null;
-  };
+  const accepts = () => root.guard.gate.accepts();
+  const resolve = (target: EventTarget) => ownedForeground(root, target);
   const unregister = router.register({
-    active: () =>
-      root.isConnected &&
-      nearestInputRoot(doc.activeElement as HTMLElement | null) === root &&
-      context.accepts(),
-    guard: context.guard,
+    active: () => {
+      const focused = doc.activeElement as HTMLElement | null;
+      return (
+        element.isConnected &&
+        focused !== null &&
+        actionRootOf(focused)?.element === element &&
+        accepts()
+      );
+    },
+    guard: root.guard,
     preserveKey: (event) => preservesKey(resolve, event),
-    ready: context.accepts,
+    ready: accepts,
     resolve,
     resolveKey: resolve,
-    root,
+    root: element,
   });
-  const stopChanges = context.subscribe?.(() => router.refresh());
+  const stopChanges = subscribe?.(() => router.refresh());
   return () => {
     stopChanges?.();
     unregister();
   };
 }
 
-// A dialog outside any input root admits its keys through its own readiness alone.
+// A dialog outside any action root admits its keys through its own readiness alone.
 const OPEN_GUARD: PressGuard = { gate: { accepts: () => true, capture: () => () => true } };
 
 // A dialog's keys on the Kit router, over the page surfaces: its focus moves, Tab trap and Escape,
-// and the confirmations of the owned-feedback controls under its input roots. The dialog's input
+// and the confirmations of the owned-feedback controls under its action roots. The dialog's action
 // root, read at each key, supplies the press guard.
 export function registerGameDialog(
   surface: Pick<
@@ -213,16 +152,15 @@ export function registerGameDialog(
   return router.register({
     ...surface,
     get guard(): PressGuard {
-      const root = nearestInputRoot(dialog);
-      return root === undefined ? OPEN_GUARD : roots.get(root)!.foregroundGuard;
+      return actionRootOf(dialog)?.guard ?? OPEN_GUARD;
     },
     layer: "modal",
     // Confirmations keep the page surfaces' rule; the dialog's own keys stay with the router.
     preserveKey: (event) =>
       surface.preserveKey?.(event) === true ||
-      (usesForegroundConfirm(event) && preservesKey(resolveButton, event)),
-    resolve: resolveButton,
-    resolveKey: resolveButton,
+      (usesForegroundConfirm(event) && preservesKey(foregroundAt, event)),
+    resolve: foregroundAt,
+    resolveKey: foregroundAt,
     root: dialog,
   });
 }
@@ -231,13 +169,33 @@ function executableButton(element: HTMLElement): boolean {
   return !element.matches(":disabled") && element.getAttribute("aria-disabled") !== "true";
 }
 
-// A foreground alias uses the existing native click, including its refusal and lifetime guards.
-// Secondary clicks use that path only for an available control.
-function bindActionAlternates(
-  accepts: () => boolean,
-  canSecondaryClick: () => boolean,
+// Whether element shows and the action root that owns it admits it now. A control under no root
+// acts on its own, as the Kit's root-free bindings do.
+function admitted(element: HTMLElement): boolean {
+  if (element.ownerDocument.hidden || !element.isConnected) {
+    return false;
+  }
+  for (let node: HTMLElement | null = element; node !== null; node = node.parentElement) {
+    if (
+      node.hidden ||
+      node.inert ||
+      node.style.display === "none" ||
+      node.style.visibility === "hidden"
+    ) {
+      return false;
+    }
+  }
+  return actionRootOf(element)?.guard.gate.accepts() ?? true;
+}
+
+// Game policy on a bound native button: a foreground alias uses its native click, including its
+// refusal and lifetime guards, a repeated confirmation key does nothing, and a secondary click
+// uses the native click while secondary allows it.
+function bindAlternates(
+  context: { readonly available: () => boolean; readonly secondary: () => boolean },
   element: HTMLElement,
 ): () => void {
+  const accepts = () => admitted(element) && context.available();
   const keydown = (event: KeyboardEvent) => {
     const native = isConfirmKey(event.code);
     if (
@@ -261,7 +219,7 @@ function bindActionAlternates(
       event.defaultPrevented ||
       !sceneKeyAllowed({ code: "", target: event.target }) ||
       !accepts() ||
-      !canSecondaryClick()
+      !context.secondary()
     ) {
       return;
     }
@@ -278,134 +236,85 @@ function bindActionAlternates(
   };
 }
 
-// A standard control needs its nearest live input root before it accepts native clicks.
-export function gameButtonAccepts(element: HTMLElement): boolean {
-  if (element.ownerDocument.hidden || !element.isConnected) {
-    return false;
-  }
-  for (let node: HTMLElement | null = element; node !== null; node = node.parentElement) {
-    if (
-      node.hidden ||
-      node.inert ||
-      node.style.display === "none" ||
-      node.style.visibility === "hidden"
-    ) {
-      return false;
-    }
-    const root = roots.get(node);
-    if (root !== undefined) {
-      return root.accepts();
-    }
-  }
-  return false;
-}
-
-// The kit owns the native click handler; the existing root owns hold dispatch.
-export function registerGameButton(view: HoldControl): () => void {
+// The game's alias keys and secondary click on a Kit control bound to its nearest action root.
+export function bindViewAlternates(view: ActionView): () => void {
   const { element } = view;
-  if (actions.has(element) || buttons.has(element)) {
-    throw new Error("A control must have one action binding");
-  }
-  buttons.set(element, view);
-  const unbind = bindActionAlternates(
-    () => gameButtonAccepts(element),
-    () => {
-      const action = view.holdAction();
-      return action?.available() === true && executableButton(element);
+  return bindAlternates(
+    {
+      available: () => true,
+      secondary: () => view.holdAction()?.available() === true && executableButton(element),
     },
     element,
   );
-  return () => {
-    if (buttons.get(element) === view) {
-      buttons.delete(element);
-      unbind();
-    }
-  };
 }
 
-// The scene owns a registered Kit control's pointer presses: the shared hold handling claims no
-// tap or hold on it, so the kit's action takes only its native keys. The scene's gesture handles
-// the pointer contact, and its click with it.
-export function registerScenePointer(element: HTMLElement): () => void {
-  if (!buttons.has(element)) {
-    throw new Error("A scene pointer requires a registered Kit control");
-  }
-  scenePointers.add(element);
+// The Kit's root-free hold binding for a control a Kit factory builds before its root, with the
+// game's alias keys and secondary click on a button.
+export const bindGameHoldAction: HoldActionBinding = (action) => {
+  const { element } = action;
+  const unbind = bindHoldAction(action);
+  const stopAlternates =
+    element.tagName.toLowerCase() === "button" || element.getAttribute("role") === "button"
+      ? bindAlternates(
+          { available: action.available, secondary: () => executableButton(element) },
+          element,
+        )
+      : () => undefined;
   return () => {
-    scenePointers.delete(element);
+    stopAlternates();
+    unbind();
   };
-}
+};
 
 // Keep containment on the control through a closing action's target dispatch.
 // The listener has the button's lifetime and never dispatches an action.
 export function containGameButtonClicks(element: HTMLElement): void {
-  if (!buttons.has(element)) {
-    throw new Error("Click containment requires a registered Kit control");
-  }
   element.addEventListener("click", (event) => event.stopPropagation());
 }
 
-function actionAvailable(action: GameAction, element: HTMLElement): boolean {
-  if (element.ownerDocument.hidden || !action.available()) {
-    return false;
-  }
-  for (let node: HTMLElement | null = element; node !== null; node = node.parentElement) {
-    if (
-      node.hidden ||
-      node.inert ||
-      node.style.display === "none" ||
-      node.style.visibility === "hidden"
-    ) {
-      return false;
-    }
-  }
-  return true;
+export interface GameActionRootContext {
+  // Runs as a hold fires, before its action, such as to cancel the root's own press.
+  readonly beforeHold?: () => void;
+  // Captured at pointerdown and held to release: clicks, foreground keys and the root's admission.
+  readonly guard: PressGuard;
+  // Holds only, where the root admits a contact separately. Defaults to guard.
+  readonly holdGuard?: PressGuard;
+  readonly subscribe?: (listener: () => void) => () => void;
+  // CSS px per game px, which scales the tile slop.
+  readonly unit: () => number;
 }
 
-// Register the action once: a discrete hold inherits its callback unless explicitly overridden.
-export function bindGameAction(action: GameAction, element: HTMLElement): () => void {
-  if (actions.has(element) || buttons.has(element)) {
-    throw new Error("A control must have one action binding");
-  }
-  actions.set(element, action);
-  const click = (event: MouseEvent) => {
-    if (
-      actionAvailable(action, element) &&
-      (event.detail === 0 || (action.pointer ?? "click") === "click")
-    ) {
-      action.activate({ event, kind: "click" });
-    }
-  };
-  if (action.nativeClick !== true) {
-    element.addEventListener("click", click);
-  }
-  const unbind =
-    element.tagName.toLowerCase() === "button" || element.getAttribute("role") === "button"
-      ? bindActionAlternates(
-          () => gameButtonAccepts(element) && actionAvailable(action, element),
-          () => executableButton(element),
-          element,
-        )
-      : undefined;
-  return () => {
-    if (actions.get(element) === action) {
-      actions.delete(element);
-      element.removeEventListener("click", click);
-      unbind?.();
-    }
-  };
-}
-
-// Recovery views already bind native clicks to these same semantic actions.
-export const bindRecoveryHold: HoldActionBinding = ({ activate, available, element }) => {
-  const active = () => element.isConnected && available();
-  const unbind = bindGameAction({ activate, available: active, nativeClick: true }, element);
-  const stop = bindGameActionHolds(
+// A Kit action root with the game's hold time, read when it is bound, and tile slop, and its
+// owned-feedback confirmations on the foreground router. Every control bound under root, by a
+// root or root-free, acts through the nearest live root above it at each press.
+export function bindGameActionRoot(context: GameActionRootContext, root: HTMLElement): () => void {
+  const actionRoot = createActionRoot(
     {
-      cancelPress: () => undefined,
-      guard: { gate: { accepts: active, capture: () => active } },
-      unit: () => 1,
+      ...(context.beforeHold === undefined ? {} : { beforeHold: context.beforeHold }),
+      // The guard's gate is the root's whole admission.
+      current: () => true,
+      guard: context.guard,
+      ...(context.holdGuard === undefined ? {} : { holdGuard: context.holdGuard }),
+      holdMs: holdRule(gameData.tuning, 0).holdMs,
+      slopPx: () => TILE_SLOP_PX * context.unit(),
+      ...(context.subscribe === undefined ? {} : { subscribe: context.subscribe }),
     },
+    root,
+  );
+  const stopForeground = registerRootForeground(context.subscribe, actionRoot);
+  return () => {
+    stopForeground();
+    actionRoot.dispose();
+  };
+}
+
+// Recovery views build their control before any root: this one binds it and its own root.
+export const bindRecoveryHold: HoldActionBinding = (action) => {
+  const { available, element } = action;
+  const active = () => element.isConnected && available();
+  const unbind = bindGameHoldAction({ ...action, available: active });
+  const stop = bindGameActionRoot(
+    { guard: { gate: { accepts: active, capture: () => active } }, unit: () => 1 },
     element,
   );
   return () => {
@@ -413,140 +322,3 @@ export const bindRecoveryHold: HoldActionBinding = ({ activate, available, eleme
     unbind();
   };
 };
-
-// The existing root admission owns captures and leases; the kit owns hold timing and suppression.
-export function bindGameActionHolds(
-  context: {
-    // Native activation may follow the end of an admitted pointer contact.
-    readonly acceptsClick?: () => boolean;
-    readonly cancelPress: () => void;
-    readonly foregroundGuard?: PressGuard;
-    readonly guard: PressGuard;
-    readonly subscribe?: (listener: () => void) => () => void;
-    readonly unit: () => number;
-  },
-  root: HTMLElement,
-): () => void {
-  const doc = root.ownerDocument;
-  if (roots.has(root)) {
-    throw new Error("An input root must have one action dispatcher");
-  }
-  // One hold duration per root, read when the root is bound.
-  const { holdMs } = holdRule(gameData.tuning, 0);
-  const owner: InputRoot = {
-    accepts: () => context.acceptsClick?.() ?? context.guard.gate.accepts(),
-    foregroundGuard: context.foregroundGuard ?? context.guard,
-  };
-  roots.set(root, owner);
-  const stopForeground = bindButtonForeground(
-    {
-      accepts: owner.accepts,
-      guard: owner.foregroundGuard,
-      ...(context.subscribe === undefined ? {} : { subscribe: context.subscribe }),
-    },
-    root,
-  );
-  const install = () =>
-    bindHoldActions(
-      {
-        guard: context.guard,
-        resolve: (target) => {
-          let at = target as HTMLElement | null;
-          while (at !== null && root.contains(at)) {
-            if (roots.has(at)) {
-              if (at !== root) {
-                return null;
-              }
-              break;
-            }
-            at = at.parentElement;
-          }
-          let element = target as HTMLElement | null;
-          while (element !== null && root.contains(element)) {
-            const button = buttons.get(element);
-            if (button !== undefined) {
-              if (scenePointers.has(element)) {
-                return null;
-              }
-              const action = button.holdAction();
-              if (action === null) {
-                return null;
-              }
-              const control = element;
-              const dispatch = (activate: () => void) => {
-                context.cancelPress();
-                if (gameButtonAccepts(control) && action.available()) {
-                  activate();
-                }
-              };
-              return {
-                ...action,
-                activate: () => dispatch(action.activate),
-                ...(action.hold === undefined ? {} : { hold: () => dispatch(action.hold!) }),
-                rule: { holdMs, slopPx: TILE_SLOP_PX * context.unit() },
-              };
-            }
-            const action = actions.get(element);
-            if (action !== undefined) {
-              if (
-                action.pointer === "down" ||
-                (action.hold !== undefined && typeof action.hold !== "function")
-              ) {
-                return null;
-              }
-              const control = element;
-              const dispatch = (activate: GameAction["activate"]) => {
-                context.cancelPress();
-                if (
-                  !root.isConnected ||
-                  !control.isConnected ||
-                  !context.guard.gate.accepts() ||
-                  !actionAvailable(action, control)
-                ) {
-                  return;
-                }
-                const origin = {
-                  kind: "hold",
-                  timeStamp: doc.defaultView!.performance.now(),
-                } as const;
-                activate(origin);
-              };
-              const override = typeof action.hold === "function" ? action.hold : undefined;
-              return {
-                activate: () => dispatch(action.activate),
-                available: () => actionAvailable(action, control),
-                element,
-                ...(override === undefined ? {} : { hold: () => dispatch(override) }),
-                rule: { holdMs, slopPx: TILE_SLOP_PX * context.unit() },
-              };
-            }
-            if (element.tagName?.toLowerCase() === "button" || element === root) {
-              return null;
-            }
-            element = element.parentElement;
-          }
-          return null;
-        },
-      },
-      root,
-    );
-  let alive = true;
-  let dispose = install();
-  const visibility = () => {
-    if (!alive) {
-      return;
-    }
-    dispose();
-    dispose = doc.hidden ? Object.assign(() => undefined, { cancel: () => undefined }) : install();
-  };
-  const stopVisibility = watchVisibilitySignals({ visibilityTarget: doc }, visibility);
-  return () => {
-    alive = false;
-    stopForeground();
-    stopVisibility();
-    dispose();
-    if (roots.get(root) === owner) {
-      roots.delete(root);
-    }
-  };
-}

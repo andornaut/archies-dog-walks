@@ -13,7 +13,7 @@ import { MODAL } from "../modalGeometry.ts";
 import { PALETTE } from "../palette.ts";
 import { PAPER_PANEL } from "../paperPanel.ts";
 import { ACTION_LABEL_SCALE, TEXT_SCALE } from "../textFit.ts";
-import { bindGameActionHolds } from "./actionBinding.ts";
+import { bindGameActionRoot } from "./actionBinding.ts";
 import { mountLaunchFailure } from "./launchFailure.ts";
 import { mountLoadingError } from "./loadingError.ts";
 import { loadingFailurePresentation } from "./loadingFailureStyle.ts";
@@ -196,9 +196,8 @@ it("holds Retry through the kit action, never calling retry around its one-retry
   const retry = vi.fn();
   const view = mountLoadingError({ layer, retry }, parent as unknown as HTMLElement);
   view.show({ attempt: 1, error: "503", kind: "failed" });
-  const stopHolds = bindGameActionHolds(
+  const stopHolds = bindGameActionRoot(
     {
-      cancelPress: vi.fn(),
       guard: { gate: { accepts: () => true, capture: () => () => true } },
       unit: () => 1,
     },

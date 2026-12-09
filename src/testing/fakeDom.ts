@@ -33,9 +33,18 @@ export interface FakeEvent {
 
 export class FakeTarget {
   readonly listeners = new Map<string, Listener[]>();
+  // The listeners added for the capture phase, among listeners.
+  readonly captures = new Set<Listener>();
 
-  addEventListener(type: string, listener: Listener): void {
+  addEventListener(
+    type: string,
+    listener: Listener,
+    options?: boolean | { readonly capture?: boolean },
+  ): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+    if (options === true || (typeof options === "object" && options.capture === true)) {
+      this.captures.add(listener);
+    }
   }
 
   removeEventListener(type: string, listener: Listener): void {
@@ -43,6 +52,7 @@ export class FakeTarget {
       type,
       (this.listeners.get(type) ?? []).filter((each) => each !== listener),
     );
+    this.captures.delete(listener);
   }
 
   fire(type: string, event: FakeEvent = {}): void {
@@ -148,6 +158,40 @@ export class FakeElement extends FakeTarget {
     this.ownerDocument = ownerDocument;
     this.tagName = tagName;
     this.tabIndex = tagName.toLowerCase() === "button" ? 0 : -1;
+  }
+
+  // A click on a connected element first reaches the document's capture listeners, as a browser
+  // dispatches it, and stops there when one of them stops its propagation.
+  override fire(type: string, event: FakeEvent = {}): void {
+    if (type === "click" && this.isConnected) {
+      const doc = this.ownerDocument;
+      const original = event.stopImmediatePropagation;
+      let stopped = false;
+      event.preventDefault ??= () => undefined;
+      event.stopPropagation ??= () => undefined;
+      event.target ??= this;
+      event.stopImmediatePropagation = () => {
+        stopped = true;
+        original?.();
+      };
+      try {
+        for (const listener of doc.listeners.get(type) ?? []) {
+          if (doc.captures.has(listener) && !stopped) {
+            listener(event);
+          }
+        }
+      } finally {
+        if (original === undefined) {
+          delete event.stopImmediatePropagation;
+        } else {
+          event.stopImmediatePropagation = original;
+        }
+      }
+      if (stopped) {
+        return;
+      }
+    }
+    super.fire(type, event);
   }
 
   append(...nodes: FakeElement[]): void {
