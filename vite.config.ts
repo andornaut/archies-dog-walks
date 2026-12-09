@@ -38,8 +38,9 @@ export default gameViteConfig<typeof ConfigModules>({
   // securityHeadersPlugin writes /_headers, the response headers with each page's CSP.
   // inlineStyleCheckPlugin fails the build for a style element or attribute that CSP would block
   // in a built script or page.
-  // uiStylePlugin serves the HTML interface's stylesheet as the CSS module virtual:adw-ui.css, so
-  // the build links it as a file the CSP's style-src 'self' allows.
+  // generatedStylesheetModulePlugin serves the HTML interface's stylesheet, UI_STYLESHEET in
+  // src/ui/dom/uiStylesheet.ts, as the CSS module virtual:adw-ui.css, so the build links it as a
+  // file the CSP's style-src 'self' allows.
   // originWorkerPlugin builds the Worker that serves the archive-only files at their URLs to a
   // page with no installed build (src/pwa/originWorker.ts).
   plugins: (modules, repoPath, metadata) => {
@@ -62,7 +63,11 @@ export default gameViteConfig<typeof ConfigModules>({
       }),
       modules.securityHeadersPlugin(),
       modules.inlineStyleCheckPlugin(),
-      modules.uiStylePlugin({ source: repoPath("src/ui/dom/uiStylesheet.ts") }),
+      modules.generatedStylesheetModulePlugin({
+        exportName: "UI_STYLESHEET",
+        id: "virtual:adw-ui.css",
+        source: repoPath("src/ui/dom/uiStylesheet.ts"),
+      }),
       modules.originWorkerPlugin(repoPath("src/pwa/originWorker.ts")),
     ];
   },

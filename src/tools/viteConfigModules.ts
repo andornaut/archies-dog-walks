@@ -15,6 +15,6 @@ export { HASHED_ICONS } from "./pwa/icons.ts";
 export { precachePlugin } from "./pwa/precachePlugin.ts";
 export { webManifestPlugin } from "./pwa/webManifestPlugin.ts";
 export { siteArtSourcePlugin } from "./siteArt.ts";
-export { uiStylePlugin } from "./uiStylePlugin.ts";
+export { generatedStylesheetModulePlugin } from "@andornaut/game-kit/build/generatedStylesheetPlugin";
 export { hashedIconsPlugin } from "@andornaut/game-kit/build/hashedIconsPlugin";
 export { phaserBuildPlugin } from "@andornaut/game-kit/build/phaserBuildPlugin";

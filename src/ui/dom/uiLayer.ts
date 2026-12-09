@@ -1,5 +1,5 @@
-// The layer's stylesheet, served by uiStylePlugin (src/tools/uiStylePlugin.ts) and linked as a
-// file, since the page's CSP blocks a <style> a script adds.
+// The layer's stylesheet, served by the generated stylesheet module plugin (vite.config.ts) and
+// linked as a file, since the page's CSP blocks a <style> a script adds.
 import "@andornaut/game-kit/runtime/web/ui/dom/ui.css";
 import "virtual:adw-ui.css";
 import "./focusStyle.css";
