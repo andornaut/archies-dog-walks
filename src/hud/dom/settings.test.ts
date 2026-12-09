@@ -34,6 +34,7 @@ import {
   fontInkRows,
   gameFont,
 } from "../../testing/fontInk.ts";
+import { FOCUS_RING_ART_PIXELS } from "../../ui/dom/focusRing.ts";
 import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
 import {
@@ -339,7 +340,8 @@ it("keeps the page's chrome fixed while revealing whole focused rows in its nati
       small,
     ).rowsContentHeight - rect.height,
   );
-  expect(viewport.style.height).toBe(`${rect.height}px`);
+  // The clip holds the rows' focus ring on every side.
+  expect(viewport.style.height).toBe(`${rect.height + 2 * FOCUS_RING_ART_PIXELS}px`);
   // The overflowing rows show the pages' scrollbar beside the body, in the scrollbar's room.
   const track = element.all().find((part) => part.className === "adw-scroll-track")!;
   const bar = element.all().find((part) => part.children.includes(track))!;

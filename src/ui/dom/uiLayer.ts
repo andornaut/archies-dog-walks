@@ -29,6 +29,7 @@ import { SLICES } from "../../data/index.ts";
 import { createPressAdmission, type PressAdmission } from "../../pressAdmission.ts";
 import { artPixel, type DomScale, domScale, PALETTE, sliceLengths } from "../index.ts";
 import { cutDomArt } from "./domCuts.ts";
+import { FOCUS_RING_ART_PIXELS } from "./focusRing.ts";
 import { type RequiredAsset, requiredAssets, type RequiredAssetStatus } from "./requiredAssets.ts";
 import { loadSheet, onSheetReady } from "./sheetFrames.ts";
 
@@ -44,10 +45,6 @@ export const WEB_FONTS = {
   display: { family: "ADW Display", path: "fonts/font-display.woff2" },
   title: { family: "ADW Title", path: "fonts/font-title.woff2" },
 } as const;
-
-// Keyboard focus's ring on every control, Game Kit's one band: cyan, this many art pixels thick
-// directly outside the control's visible edge (art/controls.md#focus-and-press).
-const FOCUS_RING_ART_PIXELS = 2;
 
 // A browser lays a CSS length out in steps of 1/64 px.
 const LAYOUT_STEP = 64;

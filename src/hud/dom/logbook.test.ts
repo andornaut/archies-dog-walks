@@ -8,6 +8,7 @@ import { shopPageView } from "../../home/shopPageView.ts";
 import { STATS_TABS, statsTabRects } from "../../home/statsLayout.ts";
 import { FakeDocument, type FakeElement, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
 import { fontFileMetrics, gameFont } from "../../testing/fontInk.ts";
+import { FOCUS_RING_ART_PIXELS } from "../../ui/dom/focusRing.ts";
 import { deviceY, domScale } from "../../ui/domScale.ts";
 import { scrollPlace } from "../../ui/index.ts";
 import { modalTitleInk } from "../../ui/modal/titleRole.ts";
@@ -243,7 +244,14 @@ it("keeps standard tab controls stable and dispatches each native click once whi
   expect(tab.className).toContain("adw-standard-button");
   const badge = root.all().find((element) => element.className.includes("adw-logbook-badge"))!;
   root.fire("focusin", { target: badge });
-  expect(focus).toHaveBeenCalledWith({ height: 40, width: 300, x: 24, y: 200 });
+  // The row comes into view with its focus ring outside it.
+  const ring = FOCUS_RING_ART_PIXELS;
+  expect(focus).toHaveBeenCalledWith({
+    height: 40 + 2 * ring,
+    width: 300 + 2 * ring,
+    x: 24 - ring,
+    y: 200 - ring,
+  });
   expect(badge.className).not.toContain("adw-standard-button");
   expect(badge.className).not.toContain("adw-button");
   const colours = badge

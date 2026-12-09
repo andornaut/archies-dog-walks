@@ -1,7 +1,6 @@
 import "./logbook.css";
 
 import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
-import { setFocusRingInset } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { type DomPage, showPage, textPart } from "../../home/dom/index.ts";
 import {
@@ -19,6 +18,7 @@ import {
   fillPart,
   framedBoxPart,
   type NativeGesture,
+  ringOuter,
   setBox,
   type UiLayer,
 } from "../../ui/dom/index.ts";
@@ -65,7 +65,6 @@ export function showLogbook(layer: UiLayer, input: DomLogbookInput): DomLogbook 
   // The list's view, and in it the content laid out from the dialog's corner.
   const clip = doc.createElement("div");
   clip.className = "adw-clip";
-  setFocusRingInset(true, clip);
   clip.style.pointerEvents = "auto";
   const scrolled = doc.createElement("div");
   scrolled.className = "adw-scrolled";
@@ -226,7 +225,8 @@ export function showLogbook(layer: UiLayer, input: DomLogbookInput): DomLogbook 
       clip.scrollTop = 0;
       const badge = index === undefined ? undefined : badges[index - tabCount];
       if (badge !== undefined) {
-        input.navigation.focus(badge.row.rect);
+        // The row with its focus ring comes into view.
+        input.navigation.focus(ringOuter(badge.row.rect));
       }
     },
     tab: (index) => input.navigation.activate({ tab: index }),

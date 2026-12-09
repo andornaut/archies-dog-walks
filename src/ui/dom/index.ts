@@ -15,6 +15,7 @@ export {
   placeContentSeparator,
 } from "./contentSeparator.ts";
 export { cutDomArt } from "./domCuts.ts";
+export { FOCUS_RING_ART_PIXELS, placeRingRoom, ringOuter } from "./focusRing.ts";
 export {
   cutFrameProperties,
   placeFormRows,

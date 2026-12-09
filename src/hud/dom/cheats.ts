@@ -5,7 +5,6 @@ import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
 import { createActionGroup } from "@andornaut/game-kit/runtime/web/ui/dom/actionGroup";
 import { createFormHeading, createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
-import { setFocusRingInset } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import type { CheatAction, CheatRowView, CheatsView } from "../../cheats/index.ts";
 import { type DomPage, showPage } from "../../home/dom/index.ts";
@@ -20,10 +19,10 @@ import {
   type DomPart,
   type DomQuestionPanel,
   type DomQuestionPanelInput,
-  placeBox,
   placeContentSeparator,
   placeFormRows,
   placeFrame,
+  placeRingRoom,
   placeSwitchState,
   placeText,
   refuse,
@@ -56,8 +55,6 @@ export interface DomCheats extends Pick<
   // Shows view as it now stands, every row in its place, the scroll kept.
   update(view: CheatsView): void;
 }
-
-const ORIGIN = { x: 0, y: 0 } as const;
 
 // A row's element and its parts, drawn again from the row's view as it changes.
 interface RowPart {
@@ -356,7 +353,6 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
   const origin = { x: input.view.layout.viewport.x, y: input.view.layout.viewport.y };
   const clip = doc.createElement("div");
   clip.className = "adw-scroll-viewport adw-framed";
-  setFocusRingInset(true, clip);
   clip.setAttribute("role", "region");
   clip.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(clip.style, { scrollbarWidth: "none" });
@@ -391,11 +387,12 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
   );
   const placeRows = (scale: DomScale) => {
     const viewport = viewportRect();
-    placeBox(scale, ORIGIN, clip, viewport);
-    content.style.width = "100%";
-    content.style.height = `${
-      gridY(scale, viewport.y + current.layout.contentHeight) - gridY(scale, viewport.y)
-    }px`;
+    placeRingRoom(
+      scale,
+      { clip, content },
+      viewport,
+      gridY(scale, viewport.y + current.layout.contentHeight) - gridY(scale, viewport.y),
+    );
     const placedRows = new Map<number, PlacedFormRow>();
     for (const { indexes, view } of lists) {
       const { placed } = placeFormRows(scale, origin, view, {

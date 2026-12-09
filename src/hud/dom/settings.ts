@@ -2,7 +2,6 @@ import "@andornaut/game-kit/runtime/web/ui/dom/slider.css";
 
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { createFormRows } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
-import { setFocusRingInset } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import { type DomPage, showPage } from "../../home/dom/index.ts";
 import { settingsFormRows } from "../../home/index.ts";
@@ -14,8 +13,9 @@ import {
   cutFrameProperties,
   type DomPart,
   type DomQuestionPanel,
-  placeBox,
   placeFormRows,
+  placeRingRoom,
+  ringOuter,
   switchFrames,
   type UiLayer,
 } from "../../ui/dom/index.ts";
@@ -39,8 +39,6 @@ export type { DomSettings, DomSettingsInput } from "./settingsTypes.ts";
 // keyboard's focus; every other key goes through to it, which moves its focus and the page's with
 // it. The install steps' card opens over the page as a modal.
 
-const ORIGIN = { x: 0, y: 0 } as const;
-
 // The Settings page in layer, shown and its dialog focused.
 export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettings {
   const doc = layer.element.ownerDocument;
@@ -50,7 +48,6 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     addTapBurst(layer, input.toGame({ x: event.clientX, y: event.clientY }));
   const viewport = doc.createElement("div");
   viewport.className = "adw-settings-rows adw-framed";
-  setFocusRingInset(true, viewport);
   viewport.setAttribute("role", "region");
   viewport.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(viewport.style, { scrollbarWidth: "none" });
@@ -87,13 +84,13 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     if (row === undefined) {
       return;
     }
+    // The row with its focus ring, inside the list's clip grown to hold the ring.
     const scale = layer.scale();
-    const top = gridY(scale, row.rect.y) - gridY(scale, current.rowsViewport.y);
-    const bottom =
-      gridY(scale, row.rect.y + row.rect.height) - gridY(scale, current.rowsViewport.y);
-    const height =
-      gridY(scale, current.rowsViewport.y + current.rowsViewport.height) -
-      gridY(scale, current.rowsViewport.y);
+    const ring = ringOuter(row.rect);
+    const outer = ringOuter(current.rowsViewport);
+    const top = gridY(scale, ring.y) - gridY(scale, outer.y);
+    const bottom = gridY(scale, ring.y + ring.height) - gridY(scale, outer.y);
+    const height = gridY(scale, outer.y + outer.height) - gridY(scale, outer.y);
     // The browser clamps scrollTop to the body's own scroll range.
     const scroll = listScroll(Number.POSITIVE_INFINITY, viewport.scrollTop || 0);
     viewport.scrollTop = scrollToShow({ height, y: 0 }, { height: bottom - top, y: top }, scroll).y;
@@ -103,12 +100,13 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
     element: viewport,
     place: (scale) => {
       current = placeSettingsFields({ fonts: input.fonts, scale }, source);
-      placeBox(scale, ORIGIN, viewport, current.rowsViewport);
-      content.style.height = `${
+      placeRingRoom(
+        scale,
+        { clip: viewport, content },
+        current.rowsViewport,
         gridY(scale, current.rowsViewport.y + current.rowsContentHeight) -
-        gridY(scale, current.rowsViewport.y)
-      }px`;
-      content.style.width = "100%";
+          gridY(scale, current.rowsViewport.y),
+      );
       const { placed } = placeFormRows(scale, current.rowsViewport, rowList, {
         rect: current.rows[0]!.rect,
         rows: current.rows.map((row, i) => ({

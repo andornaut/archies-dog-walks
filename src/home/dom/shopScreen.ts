@@ -1,7 +1,6 @@
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { focusDefault } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
-import { setFocusRingInset } from "@andornaut/game-kit/runtime/web/ui/dom/uiTheme";
 
 import {
   type DomArtSource,
@@ -114,7 +113,6 @@ export function showShopScreen(
   const doc = layer.element.ownerDocument;
   const clip = doc.createElement("div");
   clip.className = "adw-clip";
-  setFocusRingInset(true, clip);
   clip.style.pointerEvents = "auto";
   const scrolled = doc.createElement("div");
   scrolled.className = "adw-scrolled";
