@@ -1,4 +1,5 @@
 import { createModalInputGate } from "@andornaut/game-kit/runtime/input/modalInput";
+import { KEY_PRESS_CUE_MS } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { gameData } from "../../data/index.ts";
@@ -375,6 +376,7 @@ it.each(["Enter", "Space"])(
     const repeat = send("keydown", true);
     expect(repeat.preventDefault).toHaveBeenCalledOnce();
     send("keyup");
+    vi.advanceTimersByTime(KEY_PRESS_CUE_MS);
     expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
     if (code === "Space") {
       current.click();
@@ -457,6 +459,7 @@ it.each([
     current.doc.defaultView.fire("keydown", { ...event, key: "a", repeat: true, shiftKey: false });
     expect(current.activate).toHaveBeenCalledOnce();
     current.doc.defaultView.fire("keyup", { ...event, type: "keyup" });
+    vi.advanceTimersByTime(KEY_PRESS_CUE_MS);
     expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
     stop();
     current.view.dispose();
@@ -523,6 +526,7 @@ it("routes shared keyboard paint through the focused control's nearest ready roo
   expect(current.button.hasAttribute("data-ui-pressed")).toBe(true);
   expect(other.element.hasAttribute("data-ui-pressed")).toBe(false);
   current.doc.defaultView.fire("keyup", { ...event, type: "keyup" });
+  vi.advanceTimersByTime(KEY_PRESS_CUE_MS);
   expect(current.button.hasAttribute("data-ui-pressed")).toBe(false);
   stopSibling();
   other.dispose();
