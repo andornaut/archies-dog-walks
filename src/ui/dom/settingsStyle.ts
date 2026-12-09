@@ -3,9 +3,10 @@
 // Game Kit's theme state slots set once on .adw-row and once in forced colours; and every content
 // separator's colour (tan, CanvasText in forced colours). Settings' and Cheats' rows are Game Kit
 // form rows (kit buttons) in kit lists that place them: switch rows, and Settings' volume rows,
-// kit sliders. Keyboard focus is Game Kit's focus ring outside a whole row, in a clip grown to
-// hold it (placeRingRoom); the kit's scroller mark gives each row the ring's depth as its scroll
-// margin. The kit's icon slot, value stack and lane paint over the row's face.
+// kit sliders. Keyboard focus is Game Kit's focus ring outside a whole row, inside the ring room
+// the kit's scroller keeps around each list (bindScroller ringRoom), which also gives each row the
+// ring's depth as its scroll margin. The kit's icon slot, value stack and lane paint over the
+// row's face.
 export const SETTINGS_STYLE = `
 .adw-row{position:relative;box-sizing:border-box;pointer-events:auto;cursor:pointer;
   touch-action:pan-y;-webkit-tap-highlight-color:transparent}
@@ -13,7 +14,7 @@ export const SETTINGS_STYLE = `
 .adw-row>:is(.ui-form-row-icon,.ui-form-row-value){position:relative}
 .adw-row>.adw-row-face{width:100%;height:100%}
 .adw-form-rows>.adw-row>.adw-standard-button-face{position:relative;inset:auto}
-.adw-settings-rows,.adw-scroll-viewport{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+.adw-settings-rows,.adw-scroll-viewport{position:absolute;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   pointer-events:auto;
   touch-action:pan-y;scrollbar-width:thin}
 .adw-settings-graphics{overflow:visible;overscroll-behavior:contain;

@@ -23,7 +23,7 @@ import {
   placeContentSeparator,
   placeFormRows,
   placeFrame,
-  placeRingRoom,
+  placeListView,
   placeSwitchState,
   placeText,
   refuse,
@@ -353,14 +353,15 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
   const viewportRect = (): Rect => current.layout.viewport;
   const origin = { x: input.view.layout.viewport.x, y: input.view.layout.viewport.y };
   const clip = doc.createElement("div");
-  clip.className = "adw-scroll-viewport adw-framed";
+  clip.className = "adw-scroll-viewport";
   clip.setAttribute("role", "region");
   clip.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(clip.style, { scrollbarWidth: "none" });
-  // Game Kit marks the list while it overflows, so a row the focus scrolls to keeps its ring.
-  const scroller = bindScroller({}, clip);
+  // Game Kit keeps the focus ring's depth as room around the list's view and marks the list while
+  // it overflows, so the browser scrolls a focused row into view with its whole ring.
+  const scroller = bindScroller({ ringRoom: true }, clip);
   const content = doc.createElement("div");
-  content.className = "adw-framed";
+  content.style.position = "relative";
   clip.append(content);
   const press = {
     accepts: () => page.accepts(),
@@ -389,13 +390,7 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
     }),
   );
   const placeRows = (scale: DomScale) => {
-    const viewport = viewportRect();
-    placeRingRoom(
-      scale,
-      { clip, content },
-      viewport,
-      gridY(scale, viewport.y + current.layout.contentHeight) - gridY(scale, viewport.y),
-    );
+    placeListView(scale, { content, viewport: clip }, viewportRect(), current.layout.contentHeight);
     const placedRows = new Map<number, PlacedFormRow>();
     for (const { indexes, view } of lists) {
       const { placed } = placeFormRows(scale, origin, view, {

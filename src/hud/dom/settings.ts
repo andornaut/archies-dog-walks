@@ -6,7 +6,6 @@ import { bindScroller } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
 
 import { type DomPage, showPage } from "../../home/dom/index.ts";
 import { settingsFormRows } from "../../home/index.ts";
-import { listScroll, scrollToShow } from "../../input/index.ts";
 import {
   addTapBurst,
   createContentSeparator,
@@ -15,8 +14,7 @@ import {
   type DomPart,
   type DomQuestionPanel,
   placeFormRows,
-  placeRingRoom,
-  ringOuter,
+  placeListView,
   switchFrames,
   type UiLayer,
 } from "../../ui/dom/index.ts";
@@ -48,14 +46,15 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
   const burst = (event: PointerEvent) =>
     addTapBurst(layer, input.toGame({ x: event.clientX, y: event.clientY }));
   const viewport = doc.createElement("div");
-  viewport.className = "adw-settings-rows adw-framed";
+  viewport.className = "adw-settings-rows";
   viewport.setAttribute("role", "region");
   viewport.setAttribute("aria-label", input.view.page.title.map(({ text }) => text).join(" "));
   Object.assign(viewport.style, { scrollbarWidth: "none" });
-  // Game Kit marks the list while it overflows, so a row the focus scrolls to keeps its ring.
-  const scroller = bindScroller({}, viewport);
+  // Game Kit keeps the focus ring's depth as room around the list's view and marks the list while
+  // it overflows, so the browser scrolls a focused row into view with its whole ring.
+  const scroller = bindScroller({ ringRoom: true }, viewport);
   const content = doc.createElement("div");
-  content.className = "adw-framed";
+  content.style.position = "relative";
   viewport.append(content);
   const rows = current.rows.map((_, i) =>
     rowPart(
@@ -82,34 +81,12 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
   const separators = current.separators.map(() => createContentSeparator(doc));
   const build = createTextLine(doc, current.build);
   content.append(rowList.element, ...separators);
-  const revealRow = (index: number | undefined) => {
-    const row = index === undefined ? undefined : current.rows[index];
-    if (row === undefined) {
-      return;
-    }
-    // The row with its focus ring, inside the list's clip grown to hold the ring.
-    const scale = layer.scale();
-    const ring = ringOuter(row.rect);
-    const outer = ringOuter(current.rowsViewport);
-    const top = gridY(scale, ring.y) - gridY(scale, outer.y);
-    const bottom = gridY(scale, ring.y + ring.height) - gridY(scale, outer.y);
-    const height = gridY(scale, outer.y + outer.height) - gridY(scale, outer.y);
-    // The browser clamps scrollTop to the body's own scroll range.
-    const scroll = listScroll(Number.POSITIVE_INFINITY, viewport.scrollTop || 0);
-    viewport.scrollTop = scrollToShow({ height, y: 0 }, { height: bottom - top, y: top }, scroll).y;
-  };
   const list: DomPart = {
     controls: rows.map((row) => row.element),
     element: viewport,
     place: (scale) => {
       current = placeSettingsFields({ fonts: input.fonts, scale }, source);
-      placeRingRoom(
-        scale,
-        { clip: viewport, content },
-        current.rowsViewport,
-        gridY(scale, current.rowsViewport.y + current.rowsContentHeight) -
-          gridY(scale, current.rowsViewport.y),
-      );
+      placeListView(scale, { content, viewport }, current.rowsViewport, current.rowsContentHeight);
       const { placed } = placeFormRows(scale, current.rowsViewport, rowList, {
         rect: current.rows[0]!.rect,
         rows: current.rows.map((row, i) => ({
@@ -161,10 +138,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
         viewport: current.rowsViewport,
       }),
     },
-    onFocus: (index) => {
-      revealRow(index);
-      input.onFocus(index ?? null);
-    },
+    onFocus: (index) => input.onFocus(index ?? null),
     overlays: [graphics],
     toGame: input.toGame,
   });
@@ -243,7 +217,6 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
         page.setDimmed(dimmed);
       }
       if (steps === undefined) {
-        revealRow(focus ?? undefined);
         page.focusControl(focus ?? undefined);
       }
     },

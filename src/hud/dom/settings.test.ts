@@ -2,6 +2,7 @@ import { FORM_ROW_MIN_TARGET_CSS_PX } from "@andornaut/game-kit/runtime/ui/formR
 import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/ui/fpsCounter";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
+import { SCROLL_RING_ROOM_ATTRIBUTE } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
 import { GRAPHICS_STATUS_CLASSES } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
 import { expect, it, vi } from "vitest";
 
@@ -34,7 +35,6 @@ import {
   fontInkRows,
   gameFont,
 } from "../../testing/fontInk.ts";
-import { FOCUS_RING_ART_PIXELS } from "../../ui/dom/focusRing.ts";
 import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
 import {
@@ -313,7 +313,7 @@ it("holds a Settings switch through a touch lost to hiding and flips it once by 
   expect(layer.press.canvasAllowed()).toBe(true);
 });
 
-it("keeps the page's chrome fixed while revealing whole focused rows in its native body", () => {
+it("keeps the page's chrome fixed over its native body, which keeps the focus ring's room", () => {
   const { element, shown, view } = fixture(true);
   const current = view();
   const viewport = element.all().find((part) => part.className.includes("adw-settings-rows"))!;
@@ -330,18 +330,21 @@ it("keeps the page's chrome fixed while revealing whole focused rows in its nati
     )!;
   const footerTop = footer.style.top;
   shown.update(small, last);
-  const scroll = (viewport as unknown as HTMLElement).scrollTop;
-  expect(scroll).toBe(
-    placeSettingsFields(
-      {
-        fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
-        scale: domScale(1, SCREEN_LAYOUT.screen),
-      },
-      small,
-    ).rowsContentHeight - rect.height,
+  // The body takes the rows' view, and Game Kit grows it outward by the focus ring's room.
+  expect(viewport.style.height).toBe(`${rect.height}px`);
+  expect(viewport.hasAttribute(SCROLL_RING_ROOM_ATTRIBUTE)).toBe(true);
+  const content = viewport.children[0]!;
+  expect(content.style.height).toBe(
+    `${
+      placeSettingsFields(
+        {
+          fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+          scale: domScale(1, SCREEN_LAYOUT.screen),
+        },
+        small,
+      ).rowsContentHeight
+    }px`,
   );
-  // The clip holds the rows' focus ring on every side.
-  expect(viewport.style.height).toBe(`${rect.height + 2 * FOCUS_RING_ART_PIXELS}px`);
   // The overflowing rows show the pages' scrollbar beside the body, in the scrollbar's room.
   const track = element.all().find((part) => part.className === "adw-scroll-track")!;
   const bar = element.all().find((part) => part.children.includes(track))!;
@@ -351,8 +354,6 @@ it("keeps the page's chrome fixed while revealing whole focused rows in its nati
   );
   expect(lists[0]!.style.top).toBe("0px");
   expect(footer.style.top).toBe(footerTop);
-  shown.update(small, 0);
-  expect((viewport as unknown as HTMLElement).scrollTop).toBe(0);
   shown.destroy();
 });
 

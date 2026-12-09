@@ -165,6 +165,23 @@ export function placeBox(scale: DomScale, origin: Origin, element: HTMLElement, 
   });
 }
 
+// Places a scrolling list's viewport over view, its edges on the grid, from the screen's corner,
+// and its content in flow inside it, as wide as the view and contentHeight game units tall. A
+// viewport with the kit's ring room (bindScroller ringRoom) grows outward by the room itself.
+export function placeListView(
+  scale: DomScale,
+  parts: { readonly content: HTMLElement; readonly viewport: HTMLElement },
+  view: Rect,
+  contentHeight: number,
+): void {
+  const box = gridRect(scale, view);
+  setBox(parts.viewport, box);
+  Object.assign(parts.content.style, {
+    height: `${gridY(scale, view.y + contentHeight) - gridY(scale, view.y)}px`,
+    width: `${box.width}px`,
+  });
+}
+
 // Places element over rect as a frame (frameRect), in device pixels from its container's corner
 // at origin.
 export function placeFrame(
