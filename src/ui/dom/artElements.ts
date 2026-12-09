@@ -1,5 +1,10 @@
 import { tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
+import {
+  deviceGrid,
+  nineSliceParts,
+  type SliceInsets,
+} from "@andornaut/game-kit/runtime/ui/nineSlice";
 
 import { domArtPath } from "../../assets/index.ts";
 import { artPixel, type DomScale, frameRect, gridRect, gridX, gridY } from "../index.ts";
@@ -11,7 +16,6 @@ import {
   sheetFrameNamed,
   sheetTagFrames,
 } from "./sheetFrames.ts";
-import { sliceParts } from "./sliceParts.ts";
 
 // Art the HTML interface draws as backgrounds of its key's DOM sheet: an image's one frame, or
 // one frame of a sprite sheet by its tag. Art projection keeps whole authored pixels; layout
@@ -291,13 +295,6 @@ export function imageThreeSlice(
   };
 }
 
-interface SliceInsets {
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-}
-
 // Both image and sheet panels use one corner/stretch projection.
 function slicePainter(
   doc: Document,
@@ -334,22 +331,26 @@ function slicePainter(
     }
     previous = current;
     element.replaceChildren(
-      ...sliceParts(scale, box, frame, slices, art.projection === "layout" ? art : undefined).map(
-        ({ box: part, from }) => {
-          const span = doc.createElement("span");
-          span.className = "adw-art";
-          setBox(span, part);
-          const across = part.width / from.width;
-          const down = part.height / from.height;
-          Object.assign(span.style, {
-            backgroundImage: `url("${url}")`,
-            backgroundPosition: `${-(frame.x + from.x) * across}px ${-(frame.y + from.y) * down}px`,
-            backgroundSize: `${frame.sheet.width * across}px ${frame.sheet.height * down}px`,
-          });
+      ...nineSliceParts(
+        deviceGrid(scale),
+        box,
+        frame,
+        slices,
+        art.projection === "layout" ? art : undefined,
+      ).map(({ box: part, from }) => {
+        const span = doc.createElement("span");
+        span.className = "adw-art";
+        setBox(span, part);
+        const across = part.width / from.width;
+        const down = part.height / from.height;
+        Object.assign(span.style, {
+          backgroundImage: `url("${url}")`,
+          backgroundPosition: `${-(frame.x + from.x) * across}px ${-(frame.y + from.y) * down}px`,
+          backgroundSize: `${frame.sheet.width * across}px ${frame.sheet.height * down}px`,
+        });
 
-          return span;
-        },
-      ),
+        return span;
+      }),
     );
   };
 }
