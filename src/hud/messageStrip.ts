@@ -1,4 +1,4 @@
-import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { progressAt } from "@andornaut/game-kit/runtime/motion";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { type FontMetrics, inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
@@ -345,6 +345,5 @@ export function lineAlpha(
   timing: Pick<MessageTiming, "fadeMs" | "lifeMs">,
   line: ShownLine,
 ): number {
-  const left = (timing.lifeMs - line.ageMs) / timing.fadeMs;
-  return clamp01(left);
+  return 1 - progressAt(timing.lifeMs - timing.fadeMs, timing.fadeMs, line.ageMs);
 }
