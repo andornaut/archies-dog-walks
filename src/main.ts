@@ -1,5 +1,5 @@
-// Turns the page frame on a touch screen in landscape before any script runs; main.css reads its
-// --inset-* safe-area insets.
+// Turns the page frame on a touch screen in landscape before any script runs; its --inset-*
+// safe-area insets place the screen at the safe top (src/ui/worldFit.ts).
 import "@andornaut/game-kit/runtime/web/view/frameTurnPortraitGame.css";
 import "./main.css";
 
@@ -17,7 +17,7 @@ import { CRASH_SCREEN } from "./crash/index.ts";
 import { SCREEN_CONFIG } from "./data/index.ts";
 import { lostTouches, noteKeyPress } from "./input/index.ts";
 import { bindPressAdmission, createCanvasPressAdmission } from "./input/phaser/index.ts";
-import { pageFrameWatch, setupPhoneApp } from "./pwa/index.ts";
+import { pageFrameWatch, pageInsets, setupPhoneApp } from "./pwa/index.ts";
 import { pageDeviceSettings } from "./save/dom/index.ts";
 import {
   BootScene,
@@ -82,8 +82,9 @@ function bootGame(context: GameStartup): Game {
     loader: LOADER_CONFIG,
     parent: GAME_PARENT_ID,
     pixelArt: true,
-    // The kit owns the device-resolution backing. Scene cameras preserve the logical screen
-    // at the top, centred across; the HTML layer follows that same view rather than its bars.
+    // The kit owns the device-resolution backing over the whole page frame. Scene cameras show the
+    // logical screen at the safe top, centred across (worldViewport); the HTML layer follows that
+    // same view rather than the bands around it.
     scale: { autoCenter: Scale.CENTER_HORIZONTALLY, mode: Scale.NONE },
     // Scenes draw in this order. The Logbook and help, which the home top bar opens over the Pet
     // shop, come after it, help's pictures after help, the Menu and the settings, modals that
@@ -147,7 +148,7 @@ function bootGame(context: GameStartup): Game {
     const layer = mountUiLayer(
       document,
       game.canvas,
-      (box) => worldViewBox(game.scale, box),
+      (box) => worldViewBox(pageInsets(), game.scale, box),
       press,
     );
     setUiLayer(layer);

@@ -1,8 +1,10 @@
 // The game as an installed phone app: the screen wake lock, the back gesture, visibility events,
-// the page frame's turn and the orientation lock, audio unlock, the install offer, persistent
+// the page frame's turn, its safe-area insets and the orientation lock, audio unlock, the install offer, persistent
 // storage and the launch's update state (src/pwa/launch.ts). setupPhoneApp runs once from
 // main.ts; the scenes listen for PHONE_EVENTS on window and call the functions below.
+import type { EdgeBox } from "@andornaut/game-kit/runtime/rect";
 import type { FrameTurn } from "@andornaut/game-kit/runtime/view/pagePoint";
+import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import {
   type InstallFlow,
   type InstallOutcome,
@@ -23,6 +25,7 @@ import type {
 } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { requestPersistentStorage } from "@andornaut/game-kit/runtime/web/pwa/storagePersistence";
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { followFrameInsets } from "@andornaut/game-kit/runtime/web/view/dom/frameAxes";
 import {
   type FrameTurnWatch,
   lockGameOrientation,
@@ -133,6 +136,46 @@ export function pageFrameTurn(): FrameTurn {
 // Calls listener on each change of the page frame's turn, until the returned function is called.
 export function onFrameTurnChange(listener: (turn: FrameTurn) => void): () => void {
   return pageFrameWatch().onChange(listener);
+}
+
+interface InsetsFollow {
+  insets: EdgeBox;
+  readonly listeners: Set<() => void>;
+}
+
+let insetsFollow: InsetsFollow | undefined;
+
+// The page frame's safe-area insets, followed from their first use for the page's life (the kit's
+// followFrameInsets: rechecked on each resize and frame turn). A page whose --inset-* do not
+// compute to CSS px, without registered custom properties, keeps no insets.
+function followedInsets(): InsetsFollow {
+  if (insetsFollow === undefined) {
+    const follow: InsetsFollow = { insets: NO_INSETS, listeners: new Set() };
+    insetsFollow = follow;
+    try {
+      followFrameInsets(document, (insets) => {
+        follow.insets = insets;
+        for (const listener of [...follow.listeners]) {
+          listener();
+        }
+      });
+    } catch {
+      follow.insets = NO_INSETS;
+    }
+  }
+  return insetsFollow;
+}
+
+// The safe-area insets on the page frame's own edges now, in CSS px.
+export function pageInsets(): EdgeBox {
+  return followedInsets().insets;
+}
+
+// Calls listener on each change of pageInsets(), until the returned function is called.
+export function onPageInsetsChange(listener: () => void): () => void {
+  const { listeners } = followedInsets();
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 // Keep the screen on while the game is visible.

@@ -1,22 +1,51 @@
-import type { Rect } from "@andornaut/game-kit/runtime/rect";
+import type { EdgeBox, Rect } from "@andornaut/game-kit/runtime/rect";
+import {
+  logicalView,
+  type PlayArea,
+  playView,
+  safeInsets,
+  viewScale,
+} from "@andornaut/game-kit/runtime/view/playView";
 import {
   type CameraFitScale,
   readCameraFit,
+  type RenderFit,
   topCentredViewport,
 } from "@andornaut/game-kit/runtime/view/renderScale";
 
 import { SCREEN_CONFIG } from "../data/index.ts";
 
-// The HTML layer uses the camera's actual logical view, excluding the native canvas's bars.
-// box is the unturned canvas layout rect relative to the page body, supplied by the UI layer.
-export function worldViewBox(scale: CameraFitScale, box: Rect): Rect {
+// The screen sits at the safe top: its top on the top safe-area inset rounded up to a whole game
+// pixel, so a band of the page's ink sits above it under the cutout and the rest below; centred
+// across.
+const PLAY_AREA: PlayArea = { align: "safeTop", base: SCREEN_CONFIG };
+
+// The screen in the logical view of a css box (CSS px) with the page frame's safe-area insets
+// (CSS px), in game pixels: playView's game area.
+function screenArea(insets: EdgeBox, css: Readonly<Pick<Rect, "height" | "width">>): Rect {
+  const view = logicalView(SCREEN_CONFIG, css);
+  return playView(PLAY_AREA, safeInsets(viewScale(SCREEN_CONFIG, css), insets), view);
+}
+
+// The screen's viewport in the canvas's device pixels: screenArea's top on the nearest device
+// row, across as topCentredViewport places it. Without insets the screen sits at the backing's
+// top.
+export function worldViewport(insets: EdgeBox, fit: RenderFit): Rect {
+  const { backing, r } = fit;
+  const area = screenArea(insets, { height: backing.height / r, width: backing.width / r });
+  return { ...topCentredViewport(fit), y: Math.round(area.y * fit.zoom) };
+}
+
+// The HTML layer uses the camera's actual logical view, excluding the canvas's bands. box is the
+// unturned canvas layout rect relative to the page body, supplied by the UI layer.
+export function worldViewBox(insets: EdgeBox, scale: CameraFitScale, box: Rect): Rect {
   const fit = readCameraFit(SCREEN_CONFIG, scale);
-  const view = topCentredViewport(fit);
+  const view = worldViewport(insets, fit);
   return {
     height: (view.height * box.height) / fit.backing.height,
     width: (view.width * box.width) / fit.backing.width,
     x: box.x + (view.x * box.width) / fit.backing.width,
-    y: box.y,
+    y: box.y + (view.y * box.height) / fit.backing.height,
   };
 }
 

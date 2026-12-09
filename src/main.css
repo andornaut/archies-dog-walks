@@ -1,6 +1,7 @@
-/* The game page's layout: the game in one screen. On a touch screen in landscape the kit's
-   frameTurnPortraitGame.css turns body onto its side, so the safe-area insets here are its
-   --inset-* ones, on the turned frame's own edges. */
+/* The game page's layout: the canvas covers the whole page frame, safe-area insets included. On a
+   touch screen in landscape the kit's frameTurnPortraitGame.css turns body onto its side. The
+   screen sits in the canvas at the safe top (src/ui/worldFit.ts), and only edge controls keep
+   clear of the insets (the kit's --ui-edge-offset-*). */
 
 /* Noneditable text, the HTML overlays and counters included, cannot be selected or long-pressed
    into a callout; text fields keep native selection. */
@@ -12,8 +13,9 @@ html,
 body {
   margin: 0;
   overflow: hidden;
-  /* Ink around the game, set apart from the top bars' plum. The manifest and the theme-color
-     meta match it (src/pwa/pageColours.test.ts). */
+  /* Ink around the game, set apart from the top bars' plum; the canvas's bands around the screen
+     clear to it too (src/main.ts). The manifest and the theme-color meta match it
+     (src/pwa/pageColours.test.ts). */
   background: #181425;
   touch-action: none;
   overscroll-behavior: none;
@@ -26,24 +28,17 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  /* The game clears the status bar and notch. */
-  padding-top: var(--inset-top);
-  box-sizing: border-box;
 }
 
-/* Margins rather than padding: Phaser sizes and centres the canvas in the parent's
-   border box, padding included. Phaser re-measures the parent only every 500 ms of game
-   time, so a canvas sized for a taller parent stays clipped to the game area. */
 #game {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  margin: 0 var(--inset-right) var(--inset-bottom) var(--inset-left);
 }
 
-/* In the turned frame Phaser leaves the canvas's placement to the page: at #game's top, centred
-   across, as Phaser places it upright. */
+/* In the turned frame Phaser leaves the canvas's placement to the page: at #game's top, as Phaser
+   places it upright. */
 html[data-frame-turn] #game > canvas {
   display: block;
   margin: 0 auto;

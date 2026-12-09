@@ -6,20 +6,28 @@ import {
   type Rect,
 } from "@andornaut/game-kit/runtime/rect";
 import { type FrameTurn, pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
+import {
+  MAX_RENDER_SCALE,
+  readCameraFit,
+  type RenderFit,
+  renderScale,
+  viewPoint,
+} from "@andornaut/game-kit/runtime/view/renderScale";
 import { type LayoutView, layoutViews, NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
 import { describe, expect, it } from "vitest";
 
 import { LANE_COUNT, SCREEN_CONFIG } from "../data/screen.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
+import { worldViewport } from "../ui/worldFit.ts";
 import { type GestureContext, pointerDown, pointerMove } from "./gestures.ts";
 import { walkPagePoint } from "./pageTap.ts";
 
-// The game page: #game is the frame less its safe-area insets (body's padding-top and #game's
-// margins in src/main.css, from the kit's --inset-* properties), and the camera's logical view
-// fills it as src/main.ts fits it: the largest zoom that fits, fractional included, at #game's
-// top, centred across. The frame is the viewport, or on a touch screen in landscape the viewport
-// turned onto its side by turn (the kit's frameTurnPortraitGame.css), so a portrait frame as tall
-// as the viewport is wide, its --inset-* the device's insets moved round with it.
+// The game page: the canvas covers the whole frame (src/main.css), and the camera shows the
+// screen in it as src/main.ts fits it: the largest zoom that fits, fractional included, at the
+// safe top, centred across (worldViewport). The frame is the viewport, or on a touch screen in
+// landscape the viewport turned onto its side by turn (the kit's frameTurnPortraitGame.css), so a
+// portrait frame as tall as the viewport is wide, its --inset-* the device's insets moved round
+// with it.
 
 const [BASE_VIEW, PHONE] = layoutViews("portrait", SCREEN_CONFIG);
 const PAGES = {
@@ -40,11 +48,40 @@ function frameInsets(turn: FrameTurn, { bottom, left, right, top }: EdgeBox): Ed
     : { bottom, left, right, top };
 }
 
-// Boxes in the frame's own pixels, which are the client's on an unturned page.
+// Boxes in the frame's own pixels, which are the client's on an unturned page: the canvas over
+// the whole frame and the screen in it, zoom CSS px per game pixel.
 interface PageBoxes {
   canvas: Rect;
-  game: Rect;
+  fit: RenderFit;
+  insets: EdgeBox;
+  screen: Rect;
+  viewport: Rect;
   zoom: number;
+}
+
+function pageBoxes(page: Page): PageBoxes {
+  const { turn, view } = PAGES[page];
+  const insets = frameInsets(turn, view.insets);
+  const frame = turn === 0 ? view.css : { height: view.css.width, width: view.css.height };
+  const r = renderScale(MAX_RENDER_SCALE, view.devicePixelRatio);
+  const fit = readCameraFit(SCREEN_CONFIG, {
+    gameSize: { height: Math.round(frame.height * r), width: Math.round(frame.width * r) },
+    zoom: 1 / r,
+  });
+  const viewport = worldViewport(insets, fit);
+  return {
+    canvas: { ...frame, x: 0, y: 0 },
+    fit,
+    insets,
+    screen: {
+      height: viewport.height / r,
+      width: viewport.width / r,
+      x: viewport.x / r,
+      y: viewport.y / r,
+    },
+    viewport,
+    zoom: fit.fit,
+  };
 }
 
 // A point in the frame's pixels in the client's: body turned about its top-left corner, then moved
@@ -67,48 +104,41 @@ function canvasClientBox(page: Page): Rect {
   return { height: Math.max(a.y, b.y) - y, width: Math.max(a.x, b.x) - x, x, y };
 }
 
-// A point in the frame's pixels in game pixels, through the turn as src/scenes/pagePresses.ts maps
-// it.
+// A point in the frame's pixels in game pixels: through the turn onto the canvas's backing, as
+// src/scenes/pagePresses.ts maps it, then into the screen's view (src/input/phaser/logicalPointer.ts).
 function framePointInGame(page: Page, point: Point): Point {
-  const client = toClient(page, point);
-  return pageToGame(PAGES[page].turn, canvasClientBox(page), SCREEN_LAYOUT.screen, client);
+  const { fit, viewport } = pageBoxes(page);
+  const backing = pageToGame(
+    PAGES[page].turn,
+    canvasClientBox(page),
+    fit.backing,
+    toClient(page, point),
+  );
+  return viewPoint(fit, { x: backing.x / fit.zoom, y: backing.y / fit.zoom }, viewport);
 }
 
-function pageBoxes(page: Page): PageBoxes {
-  const { turn, view } = PAGES[page];
-  const insets = frameInsets(turn, view.insets);
-  const frame = turn === 0 ? view.css : { height: view.css.width, width: view.css.height };
-  const game = {
-    height: frame.height - insets.top - insets.bottom,
-    width: frame.width - insets.left - insets.right,
-    x: insets.left,
-    y: insets.top,
-  };
-  const zoom = Math.min(game.width / SCREEN_CONFIG.width, game.height / SCREEN_CONFIG.height);
-  const width = SCREEN_CONFIG.width * zoom;
-  const x = game.x + (game.width - width) / 2;
-  return { canvas: { height: SCREEN_CONFIG.height * zoom, width, x, y: game.y }, game, zoom };
-}
-
-// Each page's zoom, the canvas filling #game's width or height, and its top in the frame: #game's,
-// under the top inset. The turned phone's island sits at the frame's top and bottom, and its home
+// Each page's zoom, the screen filling the frame's width or height, and its top in the frame: at
+// the top inset rounded up to a whole game pixel, so it clears the cutout, and its bottom clears
+// the home indicator. The turned phone's island sits at the frame's top and bottom, and its home
 // indicator at one side.
 describe("the game page's canvas", () => {
   it.each([
     ["base view", 1, 0],
-    ["reference phone", 402 / 360, 62],
-    ["reference phone turned -90", 381 / 360, 62],
-    ["reference phone turned 90", 381 / 360, 62],
+    ["reference phone", 402 / 360, 62.5],
+    ["reference phone turned -90", 402 / 360, 62.5],
+    ["reference phone turned 90", 402 / 360, 62.5],
   ] satisfies readonly [Page, number, number][])(
-    "%s: zoom %f, filling #game's width or height, top at %d",
+    "%s: zoom %f, the screen filling the frame's width or height, top at %s",
     (page, zoom, top) => {
-      const { canvas, game } = pageBoxes(page);
+      const { canvas, insets, screen } = pageBoxes(page);
       expect(pageBoxes(page).zoom).toBeCloseTo(zoom, 6);
-      expect(canvas.width).toBeLessThanOrEqual(game.width + 1e-9);
-      expect(canvas.height).toBeLessThanOrEqual(game.height + 1e-9);
-      expect(Math.max(canvas.width / game.width, canvas.height / game.height)).toBeCloseTo(1, 9);
-      expect(canvas.y).toBe(game.y);
-      expect(canvas.y).toBe(top);
+      expect(Math.max(screen.width / canvas.width, screen.height / canvas.height)).toBeCloseTo(
+        1,
+        2,
+      );
+      expect(screen.y).toBe(top);
+      expect(screen.y).toBeGreaterThanOrEqual(insets.top);
+      expect(screen.y + screen.height).toBeLessThanOrEqual(canvas.height - insets.bottom);
     },
   );
 });
@@ -140,40 +170,40 @@ describe("where a walk press lands", () => {
     }
     return actions[0]?.direction === -1 ? "taps left" : "taps right";
   };
-  // A point at game pixels on the canvas, in the frame's pixels.
-  const onCanvas = ({ canvas, zoom }: PageBoxes, x: number, y: number) => ({
-    x: canvas.x + x * zoom,
-    y: canvas.y + y * zoom,
+  // A point at game pixels on the screen, in the frame's pixels.
+  const onScreen = ({ screen, zoom }: PageBoxes, x: number, y: number) => ({
+    x: screen.x + x * zoom,
+    y: screen.y + y * zoom,
   });
   // Where each probe lands on a page, in the frame's pixels.
   const PROBES = {
-    "#game's bottom row, a quarter across": ({ canvas, game }: PageBoxes) => ({
-      x: canvas.x + canvas.width / 4,
-      y: game.y + game.height - 1,
+    "a dog card": (boxes: PageBoxes) => onScreen(boxes, 180, 520),
+    "the frame's bottom row, a quarter across": ({ canvas }: PageBoxes) => ({
+      x: canvas.width / 4,
+      y: canvas.height - 1,
     }),
-    "#game's left edge beside the road": ({ canvas, game }: PageBoxes) => ({
-      x: game.x,
-      y: canvas.y + canvas.height / 2,
+    "the frame's left edge beside the road": ({ screen }: PageBoxes) => ({
+      x: 0,
+      y: screen.y + screen.height / 2,
     }),
-    "#game's left edge beside the walk bar": (boxes: PageBoxes) => ({
-      ...onCanvas(boxes, 0, 20),
-      x: boxes.game.x,
+    "the frame's left edge beside the walk bar": (boxes: PageBoxes) => ({
+      ...onScreen(boxes, 0, 20),
+      x: 0,
     }),
-    "#game's right edge beside the road": ({ canvas, game }: PageBoxes) => ({
-      x: game.x + game.width - 1,
-      y: canvas.y + canvas.height / 2,
+    "the frame's right edge beside the road": ({ canvas, screen }: PageBoxes) => ({
+      x: canvas.width - 1,
+      y: screen.y + screen.height / 2,
     }),
-    "a dog card": (boxes: PageBoxes) => onCanvas(boxes, 180, 520),
-    "the road's left half": (boxes: PageBoxes) => onCanvas(boxes, 60, 300),
-    "the walk bar": (boxes: PageBoxes) => onCanvas(boxes, 180, 20),
+    "the road's left half": (boxes: PageBoxes) => onScreen(boxes, 60, 300),
+    "the walk bar": (boxes: PageBoxes) => onScreen(boxes, 180, 20),
   } as const;
   type Probe = keyof typeof PROBES;
   const EVERY_PAGE: Record<Probe, string> = {
-    "#game's bottom row, a quarter across": "taps left",
-    "#game's left edge beside the road": "taps left",
-    "#game's left edge beside the walk bar": "the walk bar's",
-    "#game's right edge beside the road": "taps right",
     "a dog card": "taps on release",
+    "the frame's bottom row, a quarter across": "taps left",
+    "the frame's left edge beside the road": "taps left",
+    "the frame's left edge beside the walk bar": "the walk bar's",
+    "the frame's right edge beside the road": "taps right",
     "the road's left half": "taps left",
     "the walk bar": "the walk bar's",
   };
@@ -185,6 +215,18 @@ describe("where a walk press lands", () => {
     const point = framePointInGame(page, PROBES[probe](pageBoxes(page)));
     expect(outcome(landed(point))).toBe(expected);
   });
+
+  // The band above the screen on the phone, under the cutout, is the canvas's: a press there does
+  // nothing, as one beside the walk bar does.
+  it.each(["reference phone", "reference phone turned -90", "reference phone turned 90"] as const)(
+    "%s, the band above the screen: nothing",
+    (page) => {
+      const { canvas, screen } = pageBoxes(page);
+      const point = framePointInGame(page, { x: canvas.width / 4, y: screen.y / 2 });
+      expect(point.y).toBeLessThan(0);
+      expect(outcome(landed(point))).toBe("nothing");
+    },
+  );
 
   // In game pixels beside the screen, as a page wider than the game leaves margins.
   it.each([
@@ -212,11 +254,11 @@ describe("where a walk press lands", () => {
     ["reference phone turned -90", { x: 74, y: 700 }, { x: 144, y: 700 }, [1]],
     ["reference phone turned 90", { x: 274, y: 700 }, { x: 204, y: 700 }, [-1]],
   ] satisfies readonly [Page, Point, Point, number[]][])(
-    "%s: a drag from #game's bottom row steers",
+    "%s: a drag from the frame's bottom rows steers",
     (page, from, to, steps) => {
       const boxes = pageBoxes(page);
-      const start = landed(framePointInGame(page, onCanvas(boxes, from.x, from.y)));
-      const end = framePointInGame(page, onCanvas(boxes, to.x, to.y));
+      const start = landed(framePointInGame(page, onScreen(boxes, from.x, from.y)));
+      const end = framePointInGame(page, onScreen(boxes, to.x, to.y));
       expect(dragSteps(start, end)).toEqual(steps);
     },
   );

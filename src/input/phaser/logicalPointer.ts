@@ -4,6 +4,8 @@ import { readCameraFit, viewPoint } from "@andornaut/game-kit/runtime/view/rende
 import type { Input, Scene } from "phaser";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
+import { pageInsets } from "../../pwa/index.ts";
+import { worldViewport } from "../../ui/index.ts";
 import { canvasPressAllowed } from "./pressAdmission.ts";
 
 export type LogicalPointer = Point &
@@ -11,13 +13,18 @@ export type LogicalPointer = Point &
 
 // DOM adapters already supply logical coordinates. Only native canvas events cross this
 // boundary, in backing pixels; the native pointer remains unchanged for Phaser's own camera and
-// hit testing. The screen stays top-aligned and horizontally centred in the backing.
+// hit testing. The screen sits in the backing at worldViewport, so a press on the bands above and
+// below it gives a point outside the screen.
 export function logicalPoint(scene: Pick<Scene, "scale">, point: Point): Point {
   if (!gameCamerasFollowed(scene.scale)) {
     return point;
   }
   const fit = readCameraFit(SCREEN_CONFIG, scene.scale);
-  return viewPoint(fit, { x: point.x / fit.zoom, y: point.y / fit.zoom });
+  return viewPoint(
+    fit,
+    { x: point.x / fit.zoom, y: point.y / fit.zoom },
+    worldViewport(pageInsets(), fit),
+  );
 }
 
 export function logicalPointer(

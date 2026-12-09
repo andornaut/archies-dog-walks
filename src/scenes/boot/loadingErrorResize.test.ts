@@ -1,3 +1,4 @@
+import { NO_INSETS } from "@andornaut/game-kit/runtime/view/playView";
 import { afterEach, expect, it, vi } from "vitest";
 
 import {
@@ -70,7 +71,7 @@ it("refits the existing native error frame on canvas resize while required failu
   const layer = mountUiLayer(
     page as unknown as Document,
     canvas as unknown as HTMLCanvasElement,
-    (box) => worldViewBox(scale, box),
+    (box) => worldViewBox(NO_INSETS, scale, box),
   )!;
   loads.forEach((load) => load.reject());
   await Promise.resolve();

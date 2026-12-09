@@ -149,5 +149,5 @@ export {
   topSectionCurrencyText,
   topSectionLayout,
 } from "./topSection.ts";
-export { shownWorldRect, worldViewBox } from "./worldFit.ts";
+export { shownWorldRect, worldViewBox, worldViewport } from "./worldFit.ts";
 export { cssHex } from "@andornaut/game-kit/runtime/colour";
