@@ -2,6 +2,10 @@
    frameTurnPortraitGame.css turns body onto its side, so the safe-area insets here are its
    --inset-* ones, on the turned frame's own edges. */
 
+/* Noneditable text, the HTML overlays and counters included, cannot be selected or long-pressed
+   into a callout; text fields keep native selection. */
+@import "@andornaut/game-kit/runtime/web/ui/dom/textSelection.css";
+
 /* The kit's frameTurnPortraitGame.css sizes the page: html no taller than the visible area
    (--page-height), and body filling it, or turned onto its side across it. */
 html,
@@ -13,28 +17,9 @@ body {
   background: #181425;
   touch-action: none;
   overscroll-behavior: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-}
-
-/* Apply to the game page's HTML overlays and counters too, including mobile long presses. */
-body * {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-
-/* Text fields keep native editing and selection, including nested editable content. */
-input,
-textarea,
-:read-write {
-  -webkit-user-select: text;
-  user-select: text;
-  -webkit-touch-callout: default;
 }
 
 body {
