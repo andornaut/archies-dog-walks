@@ -38,9 +38,6 @@ type OutputFile =
   | (BundleFile & { type: "chunk"; isEntry: boolean })
   | (BundleFile & { type: "asset"; source: string | Uint8Array });
 
-// Root-relative url(...) references in a stylesheet.
-const CSS_URL = /url\(\s*(["']?)(\/[^"')\s]+)\1\s*\)/g;
-
 // The build output files only the installed game requests, which the kit serves from the group
 // archives alone: the code only the game's dynamic import reaches, and the art under
 // /assets/art/ that no built page or stylesheet names. Everything else a page loads directly
@@ -57,15 +54,13 @@ export function gameOnlyFiles(bundle: Readonly<Record<string, OutputFile>>): Set
       }
       continue;
     }
-    const text = typeof file.source === "string" ? file.source : decoder.decode(file.source);
     if (fileName.endsWith(".html")) {
       entries.push(fileName);
+    }
+    if (/\.(?:css|html)$/.test(fileName)) {
+      const text = typeof file.source === "string" ? file.source : decoder.decode(file.source);
       for (const url of rootRelativeUrls(text)) {
         linked.add(url.slice(1));
-      }
-    } else if (fileName.endsWith(".css")) {
-      for (const [, , url] of text.matchAll(CSS_URL)) {
-        linked.add(url!.slice(1));
       }
     }
   }
