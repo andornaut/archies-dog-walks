@@ -2,17 +2,13 @@
 // static asset. securityHeadersPlugin adds the hashes of each page's inline <script> and
 // <style> blocks to its rule's policy, so this module names only the sources a page loads.
 import type { Directives, HeaderList, PageRule } from "@andornaut/game-kit/build/securityHeaders";
-import { BUILD_POINTER_URL } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 
 // Where the build writes its content-hashed files, as a _headers path pattern.
 export const HASHED_ASSET_PATH = "/assets/*";
 
-// The kit's build manifests (buildManifestUrl), as a _headers path pattern.
-export const BUILD_MANIFEST_PATH = "/.game-kit/manifest-*";
-
-// On every response. No Cache-Control: every file but FILE_RULES' hashed build output, build
-// manifests and build pointer keeps the platform default (max-age=0, must-revalidate), so the
-// browser sees a new /sw.js on the next launch.
+// On every response. No Cache-Control: every file but FILE_RULES' hashed build output and the
+// kit's transport files under /.game-kit/ keeps the platform default (max-age=0, must-revalidate),
+// so the browser sees a new /sw.js on the next launch.
 export const COMMON_RULE = {
   comment:
     "Every response. The game requests fullscreen and a screen wake lock; the clipboard (Cheats " +
@@ -29,7 +25,10 @@ export const COMMON_RULE = {
   path: "/*",
 } as const;
 
-// Headers for files rather than pages. Cloudflare sets a header a rule names, replacing its own.
+// Headers for files rather than pages. Cloudflare sets a header a rule names, replacing its own,
+// and joins a header two matching rules name, so no two rules, these or the kit's
+// TRANSPORT_FILE_RULES for the files under /.game-kit/ that securityHeadersPlugin adds, set the
+// same header on one path.
 export const FILE_RULES = [
   {
     comment: "Playable HTML revalidates and must not be transformed by an intermediary.",
@@ -52,18 +51,6 @@ export const FILE_RULES = [
       "needs revalidating.",
     headers: [["Cache-Control", "public, max-age=31536000, immutable"]] satisfies HeaderList,
     path: HASHED_ASSET_PATH,
-  },
-  {
-    comment:
-      "The build pointer, which every launch and resume reads to find the deployed build: no " +
-      "CDN or browser cache may keep it.",
-    headers: [["Cache-Control", "no-store"]] satisfies HeaderList,
-    path: BUILD_POINTER_URL,
-  },
-  {
-    comment: "Build manifests: a version names one manifest's content.",
-    headers: [["Cache-Control", "public, max-age=31536000, immutable"]] satisfies HeaderList,
-    path: BUILD_MANIFEST_PATH,
   },
 ] as const;
 

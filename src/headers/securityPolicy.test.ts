@@ -1,5 +1,16 @@
-import { pageRules, pathMatches, servedPath } from "@andornaut/game-kit/build/securityHeaders";
-import { buildManifestUrl } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+import {
+  pageRules,
+  pathMatches,
+  servedPath,
+  TRANSPORT_FILE_RULES,
+} from "@andornaut/game-kit/build/securityHeaders";
+import {
+  BUILD_POINTER_URL,
+  buildArchivePartUrl,
+  buildGroupUrl,
+  buildManifestUrl,
+  buildPackUrl,
+} from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import { isHashedAssetUrl } from "@andornaut/game-kit/runtime/web/pwa/cachePolicy";
 import { describe, expect, it } from "vitest";
 
@@ -8,13 +19,25 @@ import { hashedArtFileName } from "../tools/hashedArt.ts";
 import { BASE_DIRECTIVES, FILE_RULES, PAGE_RULES } from "./securityPolicy.ts";
 
 describe("FILE_RULES", () => {
-  // The headers the file rules set on a path, as Cloudflare applies them.
-  const headersAt = (path: string) =>
-    Object.fromEntries(
-      FILE_RULES.filter((rule) => pathMatches(rule.path, path)).flatMap(({ headers }) => headers),
-    );
+  // The headers the file rules and the kit's transport rules set on a path, as
+  // securityHeadersPlugin writes them. Cloudflare joins a header two matching rules name, so a
+  // repeated name fails.
+  const headersAt = (path: string) => {
+    const headers = [...FILE_RULES, ...TRANSPORT_FILE_RULES]
+      .filter((rule) => pathMatches(rule.path, path))
+      .flatMap((rule) => rule.headers);
+    const names = headers.map(([name]) => name);
+    expect(names, path).toEqual([...new Set(names)]);
+    return Object.fromEntries(headers);
+  };
   const immutable = { "Cache-Control": "public, max-age=31536000, immutable" };
+  const transport = {
+    "Cache-Control": "public, max-age=31536000, immutable, no-transform",
+    "Content-Type": "application/octet-stream",
+  };
   const xml = { "Content-Type": "text/xml; charset=utf-8" };
+  const digest = "0123456789abcdef".repeat(4);
+  const archive = { byteSize: 1, schema: 1, sha256: digest } as const;
 
   const hashedArt = (path: string) => `/${hashedArtFileName(path, "Bq3x_9-Z")}`;
 
@@ -29,11 +52,14 @@ describe("FILE_RULES", () => {
     ["/art/manifest.json", {}],
     ["/play/", { "Cache-Control": "public, max-age=0, must-revalidate, no-transform" }],
     ["/sw.js", {}],
-    ["/.game-kit/build.json", { "Cache-Control": "no-store" }],
+    [BUILD_POINTER_URL, { "Cache-Control": "no-store" }],
     [buildManifestUrl("0123456789abcdef"), immutable],
+    [buildPackUrl(digest), transport],
+    [buildGroupUrl({ ...archive, encodedByteSize: 1, encoding: "gzip" }), transport],
+    [buildArchivePartUrl(archive, 0), transport],
   ];
 
-  it("caches hashed output and manifests for a year, never the build pointer, and types fonts", () => {
+  it("caches hashed output and transport files for a year, never the build pointer, and types fonts", () => {
     for (const [path, headers] of expected) {
       expect(headersAt(path), path).toEqual(headers);
     }
