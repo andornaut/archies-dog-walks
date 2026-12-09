@@ -24,8 +24,6 @@ export default gameViteConfig<typeof ConfigModules>({
   // (src/tools/crashFontText.ts), and fails for a character of it the font lacks.
   // generatedFilesPlugin, on the dev server only, rewrites public/art/manifest.json and
   // shared/export/ as the art and src/ change. npm run build writes shared/export/ first.
-  // publicFilesPlugin, in a build only, copies public/ in place of Vite's copy, leaving out the
-  // art exports under public/art/ that no page or stylesheet names by URL.
   // phaserBuildPlugin, in a build only, bundles Phaser from its source without the namespaces the
   // game does not use and without the Canvas renderer (PHASER_BUILD in src/tools/phaserBuild.ts).
   // hashedIconsPlugin writes each icon under a content-hashed name in /assets/ and points the
@@ -33,6 +31,9 @@ export default gameViteConfig<typeof ConfigModules>({
   // webManifestPlugin writes menuText.settings.installDescription in place of the manifest's one
   // "%INSTALL_DESCRIPTION%" string, in dev and in the manifest hashedIconsPlugin writes, before
   // precachePlugin reads it.
+  // publicFilesPlugin, in a build only, writes the public files the build uses in place of Vite's
+  // copy of public/: /og-image.png, which the home page names only by absolute URL, and each
+  // public file a built or shipped page or stylesheet names by root-relative URL.
   // precachePlugin writes /sw.js, the router that serves the installed game offline, the build
   // manifest and pointer, and the group archives a first install and an update download, reading
   // the map of hashed art atlasPlugin writes (src/tools/pwa/precachePlugin.ts).
@@ -52,12 +53,15 @@ export default gameViteConfig<typeof ConfigModules>({
       modules.crashArtPlugin(),
       modules.crashFontPlugin(modules.CRASH_FONT_TEXT, repoPath("art/fonts/tiny5/Tiny5.ttf")),
       modules.generatedFilesPlugin({ repoRoot: repoPath(".") }),
-      modules.publicFilesPlugin(),
       modules.phaserBuildPlugin(modules.PHASER_BUILD),
       modules.hashedIconsPlugin({ icons: modules.HASHED_ICONS }),
       modules.webManifestPlugin({
         token: '"%INSTALL_DESCRIPTION%"',
         value: modules.gameData.menuText.settings.installDescription,
+      }),
+      modules.publicFilesPlugin({
+        always: ["/og-image.png"],
+        scan: { files: /\.(?:css|html)$/, urls: modules.rootRelativeUrls },
       }),
       modules.precachePlugin({
         buildId: metadata.buildId,

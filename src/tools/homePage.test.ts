@@ -1,5 +1,6 @@
 import { access, readFile } from "node:fs/promises";
 
+import { rootRelativeUrls } from "@andornaut/game-kit/build/precacheList";
 import { installStepsDialogHtml } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
@@ -66,6 +67,16 @@ describe("the game homepage", () => {
       access(new URL("../../public/art/manifest.json", import.meta.url)),
     ).resolves.toBeUndefined();
   });
+
+  // A build skips a named public file that is missing (publicFilesPlugin), so this catches it.
+  it.each(["index.html", "play/index.html"])(
+    "names only art public/art/ holds in pages/%s",
+    async (page) => {
+      const html = await readFile(new URL(`../../pages/${page}`, import.meta.url), "utf8");
+      const art = rootRelativeUrls(html).filter((url) => url.startsWith("/art/"));
+      await Promise.all(art.map((url) => access(new URL(`../../public${url}`, import.meta.url))));
+    },
+  );
 
   it("exposes gameplay and menu controls as semantic Action and Input tables", async () => {
     const html = await readFile(HOME_PAGE, "utf8");

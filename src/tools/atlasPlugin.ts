@@ -62,8 +62,8 @@ interface AtlasPluginApi {
 // content-hashed name (src/tools/hashedArt.ts), and the game reads the names from the
 // ART_FILES_MODULE map. The dev server's map is empty. The map is also written as
 // /art/art-files.json (ART_FILES_JSON), where the art gallery reads it; the dev server serves
-// it empty. Of the files under public/art/, a build copies only the pages and the files the
-// site's pages name (publicFilesPlugin).
+// it empty. Of the files under public/art/, a build writes only those the site's pages and
+// stylesheets name (the kit's publicFilesPlugin).
 export function atlasPlugin(): Plugin & { api: AtlasPluginApi } {
   let artFiles: ArtFileMap = new Map();
   let siteArt: SiteArt | undefined;
