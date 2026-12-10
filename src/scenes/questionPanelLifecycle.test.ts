@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 
-import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
+import { routePageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import type { Scene } from "phaser";
 import { expect, it, vi } from "vitest";
 
@@ -95,14 +95,14 @@ it("blocks page back until the scene's native panel admits input", () => {
     followScene(scene, panel);
     onBackPressed(scene, back);
     expect(nativeSceneAccepts(scene)).toBe(false);
-    page.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    routePageBack(page);
     expect(back).not.toHaveBeenCalled();
     state.enabled = true;
     expect(nativeSceneAccepts(scene)).toBe(true);
-    page.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    routePageBack(page);
     expect(back).toHaveBeenCalledOnce();
     events.emit("shutdown");
-    page.dispatchEvent(new Event(PAGE_BACK_EVENT));
+    routePageBack(page);
     expect(back).toHaveBeenCalledOnce();
   } finally {
     vi.unstubAllGlobals();
