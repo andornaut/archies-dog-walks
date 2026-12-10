@@ -75,11 +75,11 @@ vi.mock("./questionPanel.ts", () => ({
   addHtmlModalCard: (
     _scene: unknown,
     _rect: unknown,
-    _title: string,
+    title: string,
     entries: readonly CardEntry[],
   ) => {
     native.entries = entries;
-    native.mount();
+    native.mount(title);
     return { accepts: () => true, destroy: native.destroy };
   },
 }));
@@ -110,7 +110,7 @@ function fakeGame(running: readonly string[]) {
   const paused = new Set<string>();
   const releaseWalk = vi.fn();
   const holdForUpdate = vi.fn(() => ({ opened: true, release: releaseWalk }));
-  const prompt = { accepts: () => true, setEnabled: vi.fn(), setTitle: vi.fn() };
+  const prompt = { accepts: () => true, setTitle: vi.fn() };
   const scene = {
     getScene: (key: string) => (key === SCENE_KEYS.update ? prompt : { holdForUpdate }),
     getScenes: () =>
@@ -184,9 +184,15 @@ describe("followUpdates", () => {
   });
 });
 
-it.each([false, true])(
-  "restores the legitimate underlying target only after the obsolete or successor prompt releases (successor:%s)",
-  async (successor) => {
+const { failure, title } = gameData.homeText.update;
+
+it.each([
+  { error: new Error("activate"), name: "a failure kept for a retry", reopened: failure },
+  { error: new ObsoleteUpdateOfferError("next"), name: "an obsolete offer", reopened: undefined },
+  { error: new ObsoleteUpdateOfferError("next"), name: "a successor", reopened: title },
+])(
+  "closes the card while Update now switches, then after $name restores focus once no prompt shows",
+  async ({ error, name, reopened }) => {
     const doc = new FakeDocument();
     const underlying = doc.createElement("div");
     const invoker = doc.createElement("button");
@@ -201,9 +207,6 @@ it.each([false, true])(
     const render = new EventEmitter();
     const paused = new Set<string>();
     let running = false;
-    const resume = vi.fn((key: string) => {
-      paused.delete(key);
-    });
     const isActive = (key: string) =>
       key === SCENE_KEYS.update ? running : key === SCENE_KEYS.start && !paused.has(key);
     const manager = {
@@ -216,7 +219,7 @@ it.each([false, true])(
         underlying.inert = true;
         fallback.focus();
       },
-      resume,
+      resume: (key: string) => paused.delete(key),
       run: (_key: string, data: Parameters<InstanceType<typeof UpdateScene>["create"]>[0]) => {
         running = true;
         update.create(data);
@@ -242,29 +245,32 @@ it.each([false, true])(
     state.booted = true;
     followUpdates(update.game as unknown as Game);
     render.emit("poststep");
-    expect(paused.has(SCENE_KEYS.start)).toBe(true);
-    expect(native.mount).toHaveBeenCalledOnce();
+    expect(native.mount).toHaveBeenCalledExactlyOnceWith(title);
     native.entries[1]!.press();
     expect(accepted.updateNow).toHaveBeenCalledOnce();
+    expect(manager.stop).toHaveBeenCalledOnce();
     expect(native.destroy).toHaveBeenCalledOnce();
-    if (successor) {
+    settle();
+    expect(paused.size).toBe(0);
+    expect(doc.activeElement).toBe(invoker);
+    if (name === "a successor") {
       offer("later");
     }
-    accepted.fail(new ObsoleteUpdateOfferError("next"));
+    accepted.fail(error);
     await Promise.resolve();
     await Promise.resolve();
-    if (successor) {
-      expect(manager.stop).not.toHaveBeenCalled();
+    if (reopened !== undefined) {
       expect(native.mount).toHaveBeenCalledTimes(2);
+      expect(native.mount).toHaveBeenLastCalledWith(reopened);
       settle();
       expect(paused.has(SCENE_KEYS.start)).toBe(true);
       expect(doc.activeElement).not.toBe(invoker);
       native.entries[0]!.press();
+      expect(manager.stop).toHaveBeenCalledTimes(2);
+    } else {
+      expect(native.mount).toHaveBeenCalledOnce();
     }
-    expect(manager.stop).toHaveBeenCalledOnce();
-    expect(doc.activeElement).not.toBe(invoker);
     settle();
-    expect(resume).toHaveBeenCalledExactlyOnceWith(SCENE_KEYS.start);
     expect(paused.size).toBe(0);
     expect(doc.activeElement).toBe(invoker);
     expect(native.reload).not.toHaveBeenCalled();

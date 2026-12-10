@@ -63,14 +63,13 @@ export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(
 // region under the top bar, over the dimmed screen, the card the kit's followUpdateOffer opens
 // and closes (followUpdates). Update now passes the follower's save on; Cancel, its close
 // control, a tap outside, P and Escape dismiss the offer, as back does through the follower.
-// While Update now switches the card hides; a failed switch shows it again with the failure
-// title.
+// Update now closes the card while the build switches; a failed switch opens it again with the
+// failure title.
 export class UpdateScene extends Scene {
   private card: DomQuestionPanel | undefined;
   private awaitingPause = false;
-  private enabled = true;
   private follower: UpdateOfferFollower | undefined;
-  // Whether the card has had its first chance to mount, so a title or enabled change remounts it.
+  // Whether the card has had its first chance to mount, so a title change remounts it.
   private placed = false;
   private title = "";
   private walking = false;
@@ -82,7 +81,6 @@ export class UpdateScene extends Scene {
   create({ follower, pauseOpening, title }: UpdateSceneData): void {
     this.follower = follower;
     this.title = title;
-    this.enabled = true;
     this.placed = false;
     this.walking = this.scene.isActive(SCENE_KEYS.run);
     this.events.once(Scenes.Events.SHUTDOWN, () => {
@@ -127,24 +125,12 @@ export class UpdateScene extends Scene {
     return this.card?.accepts() ?? false;
   }
 
-  // Hides the card while Update now switches, and shows it again.
-  setEnabled(enabled: boolean): void {
-    if (enabled !== this.enabled) {
-      this.enabled = enabled;
-      this.remount();
-    }
-  }
-
   setTitle(title: string): void {
     if (title !== this.title) {
       this.title = title;
-      this.remount();
-    }
-  }
-
-  private remount(): void {
-    if (this.placed) {
-      this.mountCard();
+      if (this.placed) {
+        this.mountCard();
+      }
     }
   }
 
@@ -168,12 +154,12 @@ export class UpdateScene extends Scene {
       : updateModalLayout(area, { ...ink, titleExtraHeight: extraHeight });
   }
 
-  // Mounts the card while enabled, replacing any shown; true once mounted or hidden.
+  // Mounts the card, replacing any shown; true once mounted.
   private mountCard(): boolean {
     this.card?.destroy();
     this.card = undefined;
     const follower = this.follower;
-    if (this.enabled && follower !== undefined) {
+    if (follower !== undefined) {
       const { button, cancel, panel } = this.layout();
       const dismiss = () => follower.dismiss();
       const entries = [
@@ -192,7 +178,7 @@ export class UpdateScene extends Scene {
       ];
       this.card = addHtmlModalCard(this, panel, this.title, entries, dismiss, dismiss);
     }
-    this.placed = !this.enabled || this.card !== undefined;
+    this.placed = this.card !== undefined;
     return this.placed;
   }
 }
@@ -250,7 +236,6 @@ function offerContext(game: Game): UpdateOfferFollowContext {
           const data: UpdateSceneData = { follower: created, pauseOpening, title };
           game.scene.run(SCENE_KEYS.update, data);
         },
-        setEnabled: (enabled) => updateScene(game).setEnabled(enabled),
         setTitle: (title) => updateScene(game).setTitle(title),
       };
     },
