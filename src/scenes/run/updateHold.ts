@@ -9,26 +9,17 @@ interface HeldUpdate {
   release(): void;
 }
 
-// The update prompt takes Back and owns a menu only when it opens one for the walk.
+// The update prompt holds the walk under its pause menu and owns the menu only when it opens one
+// for the walk. Back goes to the prompt (Game Kit's back interceptor), never to the walk.
 export class UpdateHold {
   private readonly menu: UpdatePause;
-  private active = false;
 
   constructor(menu: UpdatePause) {
     this.menu = menu;
   }
 
-  get takesBack(): boolean {
-    return this.active;
-  }
-
-  reset(): void {
-    this.active = false;
-  }
-
   hold(): HeldUpdate {
     const closed = this.menu.isClosed();
-    this.active = true;
     if (closed) {
       this.menu.open();
     }
@@ -36,7 +27,6 @@ export class UpdateHold {
     return {
       opened,
       release: () => {
-        this.reset();
         if (opened) {
           this.menu.close();
         }

@@ -301,7 +301,6 @@ export class RunScene extends Scene implements HudRun {
   private resetState(): void {
     this.ambientMs = 0;
     this.celebrations.cancel();
-    this.updateHold.reset();
     this.resumePoint = null;
     this.session = undefined;
     this.stepBefore = undefined;
@@ -351,9 +350,6 @@ export class RunScene extends Scene implements HudRun {
     // The run scene hears back before any overlay launched over it, so it reads the overlays as
     // they were when back was pressed; help and the settings close themselves.
     const onBack = () => {
-      if (this.updateHold.takesBack) {
-        return;
-      }
       const over = this.session === undefined || this.session.walk.run.phase.kind === "ended";
       const action = walkBackAction(over, this.runPause());
       switch (action) {

@@ -2,46 +2,32 @@ import { expect, it, vi } from "vitest";
 
 import { UpdateHold } from "./updateHold.ts";
 
-it("releases only the pause menu that it opened and returns Back before closing it", () => {
-  let closed = true;
+it.each([
+  { closed: true, name: "opens and later closes", opens: true },
+  { closed: false, name: "keeps", opens: false },
+])("$name a pause menu as the walk's hold finds it", ({ closed: startsClosed, opens }) => {
+  let closed = startsClosed;
   const open = vi.fn(() => {
-    expect(hold.takesBack).toBe(true);
     closed = false;
   });
   const close = vi.fn(() => {
-    expect(hold.takesBack).toBe(false);
     closed = true;
   });
-  const hold = new UpdateHold({ close, isClosed: () => closed, open });
-
-  const created = hold.hold();
-  expect(created.opened).toBe(true);
-  expect(hold.takesBack).toBe(true);
-  created.release();
-  expect(open).toHaveBeenCalledOnce();
-  expect(close).toHaveBeenCalledOnce();
-
-  closed = false;
-  const existing = hold.hold();
-  expect(existing.opened).toBe(false);
-  expect(hold.takesBack).toBe(true);
-  existing.release();
-  expect(hold.takesBack).toBe(false);
+  const created = new UpdateHold({ close, isClosed: () => closed, open }).hold();
+  expect(created.opened).toBe(opens);
   expect(closed).toBe(false);
-  expect(open).toHaveBeenCalledOnce();
-  expect(close).toHaveBeenCalledOnce();
+  created.release();
+  expect(open).toHaveBeenCalledTimes(opens ? 1 : 0);
+  expect(close).toHaveBeenCalledTimes(opens ? 1 : 0);
+  expect(closed).toBe(opens);
 });
 
-it("owns Back even when the pause request does not open a menu", () => {
+it("closes nothing when the pause request does not open a menu", () => {
   const close = vi.fn();
   const open = vi.fn();
-  const hold = new UpdateHold({ close, isClosed: () => true, open });
-
-  const waiting = hold.hold();
+  const waiting = new UpdateHold({ close, isClosed: () => true, open }).hold();
   expect(open).toHaveBeenCalledOnce();
   expect(waiting.opened).toBe(false);
-  expect(hold.takesBack).toBe(true);
   waiting.release();
-  expect(hold.takesBack).toBe(false);
   expect(close).not.toHaveBeenCalled();
 });
