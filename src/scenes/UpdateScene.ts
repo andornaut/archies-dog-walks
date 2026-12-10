@@ -220,8 +220,27 @@ function restoreFocusAfterRender(game: Game, invoking: HTMLElement, open: () => 
   });
 }
 
+// Runs act once boot has handed over to the first screen, at once if it has. Returns a function
+// that cancels a run still waiting.
+function afterBoot(game: Game, act: () => void): () => void {
+  if (bootFinished()) {
+    act();
+    return () => {};
+  }
+  const step = () => {
+    if (bootFinished()) {
+      game.events.off(Core.Events.POST_STEP, step);
+      act();
+    }
+  };
+  game.events.on(Core.Events.POST_STEP, step);
+  return () => game.events.off(Core.Events.POST_STEP, step);
+}
+
 // The prompt the kit's followUpdateOffer follows: it holds play still (holdPlay) while the offer
-// shows, then resumes it and restores the focus the prompt took. Update now saves (the walk's
+// shows, then resumes it and restores the focus the prompt took. An offer made while boot loads
+// is the follower's from the start, so back dismisses it, but its hold and card wait until boot
+// hands over, so the prompt never covers the loading screen. Update now saves (the walk's
 // checkpoint, then every pending write) and switches to the staged build. The card closes while
 // the build switches but play stays held: until the page reloads, until a failed switch's card
 // takes the hold over, or until the switch ends with no card.
@@ -231,6 +250,9 @@ function offerContext(
 ): UpdateOfferFollowContext {
   let follower: UpdateOfferFollower | undefined;
   let pauseOpening = false;
+  let title = "";
+  // Cancels the card's run while it waits for boot.
+  let cancelOpen = () => {};
   // The release of the hold the card closed on while Update now switches.
   let switching: (() => void) | undefined;
   return {
@@ -239,29 +261,45 @@ function offerContext(
       follower = created;
       return {
         accepts: () => game.scene.isActive(SCENE_KEYS.update) && updateScene(game).accepts(),
-        close: () => game.scene.stop(SCENE_KEYS.update),
-        open: (title) => {
-          const data: UpdateSceneData = { follower: created, pauseOpening, title };
-          game.scene.run(SCENE_KEYS.update, data);
+        close: () => {
+          cancelOpen();
+          game.scene.stop(SCENE_KEYS.update);
         },
-        setTitle: (title) => updateScene(game).setTitle(title),
+        open: (opening) => {
+          title = opening;
+          cancelOpen = afterBoot(game, () => {
+            const data: UpdateSceneData = { follower: created, pauseOpening, title };
+            game.scene.run(SCENE_KEYS.update, data);
+          });
+        },
+        setTitle: (next) => {
+          title = next;
+          updateScene(game).setTitle(next);
+        },
       };
     },
     pause: () => {
       let release = switching;
       switching = undefined;
       if (release === undefined) {
-        const invoking = focusedControl();
-        const hold = holdPlay(game);
-        pauseOpening = hold.pauseOpening;
+        let releaseHold: (() => void) | undefined;
+        const cancelHold = afterBoot(game, () => {
+          const invoking = focusedControl();
+          const hold = holdPlay(game);
+          pauseOpening = hold.pauseOpening;
+          releaseHold = () => {
+            if (game.scene.isPaused(SCENE_KEYS.pause)) {
+              game.scene.resume(SCENE_KEYS.pause);
+            }
+            hold.release();
+            if (invoking !== null) {
+              restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
+            }
+          };
+        });
         release = () => {
-          if (game.scene.isPaused(SCENE_KEYS.pause)) {
-            game.scene.resume(SCENE_KEYS.pause);
-          }
-          hold.release();
-          if (invoking !== null) {
-            restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
-          }
+          cancelHold();
+          releaseHold?.();
         };
       } else {
         pauseOpening = false;
@@ -297,14 +335,8 @@ function offerContext(
   };
 }
 
-// Follows the staged update's offer once boot has handed over, so the prompt never covers the
-// loading screen; an offer already made then opens it at once.
+// Follows the staged update's offer from the game's start, so back dismisses an offer at any
+// time, while boot loads too; the prompt itself shows once boot has handed over.
 export function followUpdates(game: Game): void {
-  const start = () => {
-    if (bootFinished()) {
-      game.events.off(Core.Events.POST_STEP, start);
-      followUpdateOffer(offerContext(game, updateOffers), updateOffers);
-    }
-  };
-  game.events.on(Core.Events.POST_STEP, start);
+  followUpdateOffer(offerContext(game, updateOffers), updateOffers);
 }

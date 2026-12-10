@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 
+import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import {
   ObsoleteUpdateOfferError,
   type UpdateOffer,
@@ -8,6 +9,7 @@ import {
   createUpdateOfferState,
   type UpdateOfferState,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
+import { routePageBack } from "@andornaut/game-kit/runtime/web/pwa/dom/pageBackNavigation";
 import type { Game } from "phaser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -155,7 +157,7 @@ describe("holdPlay", () => {
 });
 
 describe("followUpdates", () => {
-  it("opens once per offer, never over the loading screen, and holds play while it shows", () => {
+  it("opens once per offer, never over the loading screen, holds play while it shows and takes back", () => {
     vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("document", new FakeDocument());
     const f = fakeGame([SCENE_KEYS.start]);
@@ -163,6 +165,7 @@ describe("followUpdates", () => {
     followUpdates(f.game);
     f.step();
     expect(f.scene.run).not.toHaveBeenCalled();
+    expect(f.paused.size).toBe(0);
     state.booted = true;
     f.step();
     f.step();
@@ -172,15 +175,34 @@ describe("followUpdates", () => {
       title: gameData.homeText.update.title,
     });
     expect([...f.paused]).toEqual([SCENE_KEYS.start]);
-    const [, { follower }] = f.scene.run.mock.calls[0] as [
-      string,
-      { follower: { dismiss(): void } },
-    ];
-    follower.dismiss();
+    const gameBack = vi.fn();
+    window.addEventListener(PAGE_BACK_EVENT, gameBack);
+    routePageBack(window);
+    expect(gameBack).not.toHaveBeenCalled();
     expect(f.scene.stop).toHaveBeenCalledExactlyOnceWith(SCENE_KEYS.update);
     expect(f.paused.size).toBe(0);
     offer("later");
     expect(f.scene.run).toHaveBeenCalledTimes(2);
+  });
+
+  it("dismisses an offer on back while boot loads, before its card, hold or the game's back", () => {
+    const back = new EventTarget();
+    vi.stubGlobal("window", back);
+    vi.stubGlobal("document", new FakeDocument());
+    const f = fakeGame([SCENE_KEYS.start]);
+    const game = vi.fn();
+    back.addEventListener(PAGE_BACK_EVENT, game, { capture: true });
+    followUpdates(f.game);
+    offer();
+    f.step();
+    routePageBack(back);
+    expect(state.offers?.current().visible).toBe(false);
+    expect(game).not.toHaveBeenCalled();
+    state.booted = true;
+    f.step();
+    f.step();
+    expect(f.scene.run).not.toHaveBeenCalled();
+    expect(f.paused.size).toBe(0);
   });
 });
 
@@ -249,6 +271,11 @@ it.each([
     native.entries[1]!.press();
     expect(accepted.updateNow).toHaveBeenCalledOnce();
     expect(manager.stop).toHaveBeenCalledOnce();
+    const gameBack = vi.fn();
+    window.addEventListener(PAGE_BACK_EVENT, gameBack);
+    routePageBack(window);
+    expect(gameBack).not.toHaveBeenCalled();
+    expect(state.offers?.current().accepting).toBe(true);
     expect(native.destroy).toHaveBeenCalledOnce();
     settle();
     expect(paused.has(SCENE_KEYS.start)).toBe(true);
