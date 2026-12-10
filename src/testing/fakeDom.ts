@@ -151,13 +151,25 @@ export class FakeElement extends FakeTarget {
   type = "";
   readonly ownerDocument: FakeDocument;
   readonly tagName: string;
-  tabIndex: number;
 
   constructor(ownerDocument: FakeDocument, tagName: string) {
     super();
     this.ownerDocument = ownerDocument;
     this.tagName = tagName;
-    this.tabIndex = tagName.toLowerCase() === "button" ? 0 : -1;
+  }
+
+  // Reflects the tabindex attribute as a browser does: its integer while it holds one, else the
+  // tag's default, 0 for a button and -1 otherwise.
+  get tabIndex(): number {
+    const value = Number.parseInt(this.attributes.get("tabindex") ?? "", 10);
+    if (Number.isNaN(value)) {
+      return this.tagName.toLowerCase() === "button" ? 0 : -1;
+    }
+    return value;
+  }
+
+  set tabIndex(value: number) {
+    this.attributes.set("tabindex", String(value));
   }
 
   // A click on a connected element first reaches the document's capture listeners, as a browser
