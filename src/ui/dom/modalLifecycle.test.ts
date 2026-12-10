@@ -1,9 +1,12 @@
 import { createModalInputGate } from "@andornaut/game-kit/runtime/input/modalInput";
 import { describe, expect, it, vi } from "vitest";
 
+import { gameData } from "../../data/index.ts";
 import { createPressAdmission } from "../../pressAdmission.ts";
 import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom.ts";
+import { fakeKeyboard } from "../../testing/fakeKeyboard.ts";
 import { domScale } from "../domScale.ts";
+import { createGameButton } from "./gameButton.ts";
 import { guardNativeInput, mountModalLifecycle } from "./modalLifecycle.ts";
 
 const pointer = (pointerId: number, target: FakeElement, type = "pointerdown") => ({
@@ -484,6 +487,42 @@ describe("a modal view's host", () => {
     scope.fire("keydown", key("Escape"));
     expect(heard).toHaveBeenCalledOnce();
   });
+});
+
+it("mounts a focused page while the router owns the held Enter that left the menu under it", async () => {
+  const doc = new FakeDocument();
+  const keyboard = fakeKeyboard(doc);
+  const { element, layer } = fakeLayer(doc, domScale(1, { height: 560, width: 360, x: 0, y: 0 }));
+  const mount = (view: FakeElement) =>
+    mountModalLifecycle(
+      layer,
+      { modal: false, reveal: { cancel: vi.fn(), revealed: Promise.resolve(true) } },
+      view as unknown as HTMLElement,
+    );
+  const menu = doc.createElement("div");
+  const help = createGameButton(doc as unknown as Document, {
+    content: { kind: "text", label: gameData.menuText.pause.help },
+    getAction: () => ({ activate: vi.fn() }),
+  });
+  const button = help.element as unknown as FakeElement;
+  menu.append(button);
+  element.append(menu);
+  const under = mount(menu);
+  await vi.waitFor(() => expect(under.accepts()).toBe(true));
+  button.focus();
+  keyboard.key(menu, "Enter");
+  // The router owns Enter until its keyup: its press cue shows on the control.
+  expect(button.hasAttribute("data-ui-pressed")).toBe(true);
+  under.setShown(false);
+  // A page takes the focus as its frame opens, before its lifecycle mounts.
+  const page = doc.createElement("div");
+  element.append(page);
+  page.focus();
+  const over = mount(page);
+  await vi.waitFor(() => expect(over.accepts()).toBe(true));
+  over.destroy();
+  under.destroy();
+  keyboard.stop();
 });
 
 it("leaves secondary contacts for the guarded context-menu action without disturbing primary gestures", () => {

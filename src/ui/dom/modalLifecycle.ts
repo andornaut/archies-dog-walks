@@ -401,6 +401,16 @@ export function mountModalLifecycle(
   const eligible = () => alive && shown && !inert;
   const ownsKeyboard = () =>
     eligible() && (modal ? scope?.accepts() === true : layer.input.accepts());
+  // Before anything registers a surface: a router that owns a held key asks every surface whether it
+  // accepts while the surface registers.
+  const paint = revealPaint(
+    reveal,
+    () => {
+      options.onPaint?.();
+      sync();
+    },
+    element,
+  );
   const accepts = () => ownsKeyboard() && enabled && paint.painted();
   const blur = () => {
     if (element.contains(doc.activeElement)) {
@@ -499,14 +509,6 @@ export function mountModalLifecycle(
           parts.backdrop,
         );
   const stopKeys = parts === undefined ? () => undefined : forwardSceneKeys(parts.scope);
-  const paint = revealPaint(
-    reveal,
-    () => {
-      options.onPaint?.();
-      sync();
-    },
-    element,
-  );
   const stopChanges = layer.input.subscribe(sync);
   const closeScope = () => {
     const closing = scope;
