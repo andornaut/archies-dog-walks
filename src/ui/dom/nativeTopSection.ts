@@ -161,6 +161,36 @@ export function createNativeTopSection(
   const records = parts.map(({ record }) => record);
   let held: (typeof records)[number] | undefined;
   const updateIcons = () => parts.forEach(({ updateIcon }) => updateIcon());
+  const money = createTopSectionMoney(
+    doc,
+    source,
+    title,
+    ORIGIN,
+    context.readScale,
+    layout.currency,
+  );
+  underlayElement.append(money.element);
+  if (money.ready !== undefined) {
+    artReady.push(money.ready);
+  }
+  placed.push(money.place);
+  const fontsReady = layer.ready()
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => {
+        const off = layer.onReady(() => {
+          if (layer.ready()) {
+            off();
+            resolve();
+          }
+        });
+        cleanups.push(off);
+      });
+  const ready = Promise.all([fontsReady, Promise.all(artReady)]).then(([, groups]) =>
+    groups.flat(),
+  );
+  const reveal = layer.reveal(ready, root);
+  // Paint exists before the input guard registers: the foreground router can ask at once.
+  const paint = revealPaint(reveal, () => undefined, root);
   cleanups.push(
     guardNativeInput(
       {
@@ -210,19 +240,6 @@ export function createNativeTopSection(
     doc.removeEventListener("pointercancel", clearMetadata);
     stopVisibility();
   });
-  const money = createTopSectionMoney(
-    doc,
-    source,
-    title,
-    ORIGIN,
-    context.readScale,
-    layout.currency,
-  );
-  underlayElement.append(money.element);
-  if (money.ready !== undefined) {
-    artReady.push(money.ready);
-  }
-  placed.push(money.place);
   const place = (scale: DomScale) => {
     root.style.transform = gridTransform(scale);
     setBox(root, {
@@ -237,22 +254,6 @@ export function createNativeTopSection(
   const offScale = layer.onScale(place);
   place(layer.scale());
   updateIcons();
-  const fontsReady = layer.ready()
-    ? Promise.resolve()
-    : new Promise<void>((resolve) => {
-        const off = layer.onReady(() => {
-          if (layer.ready()) {
-            off();
-            resolve();
-          }
-        });
-        cleanups.push(off);
-      });
-  const ready = Promise.all([fontsReady, Promise.all(artReady)]).then(([, groups]) =>
-    groups.flat(),
-  );
-  const reveal = layer.reveal(ready, root);
-  const paint = revealPaint(reveal, () => undefined, root);
   return {
     buttons: controls,
     dispose() {
