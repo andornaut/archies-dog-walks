@@ -191,7 +191,7 @@ it.each([
   { error: new ObsoleteUpdateOfferError("next"), name: "an obsolete offer", reopened: undefined },
   { error: new ObsoleteUpdateOfferError("next"), name: "a successor", reopened: title },
 ])(
-  "closes the card while Update now switches, then after $name restores focus once no prompt shows",
+  "closes the card but holds play while Update now switches, then after $name restores focus once no prompt shows",
   async ({ error, name, reopened }) => {
     const doc = new FakeDocument();
     const underlying = doc.createElement("div");
@@ -251,14 +251,15 @@ it.each([
     expect(manager.stop).toHaveBeenCalledOnce();
     expect(native.destroy).toHaveBeenCalledOnce();
     settle();
-    expect(paused.size).toBe(0);
-    expect(doc.activeElement).toBe(invoker);
+    expect(paused.has(SCENE_KEYS.start)).toBe(true);
+    expect(doc.activeElement).not.toBe(invoker);
     if (name === "a successor") {
       offer("later");
     }
     accepted.fail(error);
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     if (reopened !== undefined) {
       expect(native.mount).toHaveBeenCalledTimes(2);
       expect(native.mount).toHaveBeenLastCalledWith(reopened);

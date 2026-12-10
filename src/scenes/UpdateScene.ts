@@ -1,3 +1,4 @@
+import type { UpdateOfferState } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 import {
   followUpdateOffer,
   type UpdateOfferFollowContext,
@@ -221,10 +222,17 @@ function restoreFocusAfterRender(game: Game, invoking: HTMLElement, open: () => 
 
 // The prompt the kit's followUpdateOffer follows: it holds play still (holdPlay) while the offer
 // shows, then resumes it and restores the focus the prompt took. Update now saves (the walk's
-// checkpoint, then every pending write) and switches to the staged build.
-function offerContext(game: Game): UpdateOfferFollowContext {
+// checkpoint, then every pending write) and switches to the staged build. The card closes while
+// the build switches but play stays held: until the page reloads, until a failed switch's card
+// takes the hold over, or until the switch ends with no card.
+function offerContext(
+  game: Game,
+  offer: Pick<UpdateOfferState, "current" | "subscribe">,
+): UpdateOfferFollowContext {
   let follower: UpdateOfferFollower | undefined;
   let pauseOpening = false;
+  // The release of the hold the card closed on while Update now switches.
+  let switching: (() => void) | undefined;
   return {
     back: window,
     card: (created) => {
@@ -240,17 +248,43 @@ function offerContext(game: Game): UpdateOfferFollowContext {
       };
     },
     pause: () => {
-      const invoking = focusedControl();
-      const hold = holdPlay(game);
-      pauseOpening = hold.pauseOpening;
+      let release = switching;
+      switching = undefined;
+      if (release === undefined) {
+        const invoking = focusedControl();
+        const hold = holdPlay(game);
+        pauseOpening = hold.pauseOpening;
+        release = () => {
+          if (game.scene.isPaused(SCENE_KEYS.pause)) {
+            game.scene.resume(SCENE_KEYS.pause);
+          }
+          hold.release();
+          if (invoking !== null) {
+            restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
+          }
+        };
+      } else {
+        pauseOpening = false;
+      }
+      const held = release;
       return () => {
-        if (game.scene.isPaused(SCENE_KEYS.pause)) {
-          game.scene.resume(SCENE_KEYS.pause);
+        if (!offer.current().accepting) {
+          held();
+          return;
         }
-        hold.release();
-        if (invoking !== null) {
-          restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
-        }
+        switching = held;
+        // The card a failed switch opens takes the hold over in the same notification.
+        const stop = offer.subscribe(({ accepting }) => {
+          if (!accepting) {
+            stop();
+            queueMicrotask(() => {
+              if (switching === held) {
+                switching = undefined;
+                held();
+              }
+            });
+          }
+        });
       };
     },
     save: async () => {
@@ -269,7 +303,7 @@ export function followUpdates(game: Game): void {
   const start = () => {
     if (bootFinished()) {
       game.events.off(Core.Events.POST_STEP, start);
-      followUpdateOffer(offerContext(game), updateOffers);
+      followUpdateOffer(offerContext(game, updateOffers), updateOffers);
     }
   };
   game.events.on(Core.Events.POST_STEP, start);
