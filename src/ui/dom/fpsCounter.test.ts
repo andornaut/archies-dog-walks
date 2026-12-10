@@ -1,3 +1,4 @@
+import { FPS_READOUT_CLASS } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { FakeDocument } from "../../testing/fakeDom.ts";
@@ -9,6 +10,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 // The device settings' FPS counter switch, telling each listener of a change.
@@ -37,12 +39,10 @@ function mounted(fpsCounter: boolean) {
     clearInterval: globalThis.clearInterval,
     setInterval: globalThis.setInterval,
   });
+  vi.stubGlobal("document", doc);
   const settings = settingsOf(fpsCounter);
   let fps = 59.6;
-  const dispose = mountFpsCounter(
-    { rate: () => fps, settings },
-    doc.body as unknown as HTMLElement,
-  );
+  const dispose = mountFpsCounter({ rate: () => fps, settings });
   return {
     dispose,
     doc,
@@ -50,14 +50,19 @@ function mounted(fpsCounter: boolean) {
       fps = rate;
     },
     settings,
-    view: doc.body.children[0]!,
+    view: doc.documentElement.children.at(-1)!,
   };
 }
 
 it("stays hidden with no timer while the setting is off", () => {
   const { view } = mounted(false);
-  expect(view.className).toBe("adw-fps-counter");
+  expect(view.className).toBe(FPS_READOUT_CLASS);
   expect(view.getAttribute("aria-hidden")).toBe("true");
+  expect(
+    ["font-family", "panel", "text"].map((name) =>
+      view.style.getPropertyValue(`--ui-fps-readout-${name}`),
+    ),
+  ).toEqual(["monospace", "#181425d9", "#ead4aa"]);
   expect(view.hidden).toBe(true);
   expect(vi.getTimerCount()).toBe(0);
 });
@@ -82,9 +87,9 @@ it("applies a change to the setting at once", () => {
 });
 
 it("removes the counter, its timer and its listener on dispose", () => {
-  const { dispose, doc, settings } = mounted(true);
+  const { dispose, doc, settings, view } = mounted(true);
   dispose();
-  expect(doc.body.children).toHaveLength(0);
+  expect(doc.documentElement.children).not.toContain(view);
   expect(vi.getTimerCount()).toBe(0);
   settings.set(false);
   settings.set(true);

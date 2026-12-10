@@ -182,10 +182,7 @@ function bootGame(context: GameStartup): Game {
   // The FPS counter is a device setting, so it shows in an installed app too.
   game.events.once(
     Core.Events.DESTROY,
-    mountFpsCounter(
-      { rate: () => game.loop.actualFps, settings: pageDeviceSettings() },
-      document.body,
-    ),
+    mountFpsCounter({ rate: () => game.loop.actualFps, settings: pageDeviceSettings() }),
   );
 
   // Captured before the scenes see it, so the key that opens a menu already shows its numbers.
