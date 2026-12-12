@@ -635,11 +635,13 @@ describe("control state cues", () => {
     expect(override.body).toContain("background:ButtonText");
   });
 
-  it("dims Kit's focused artwork only under the focus fill attribute", () => {
+  it("dims Kit's keyboard-focused artwork only under the focus fill attribute", () => {
     const dimming = rules(squeeze(KIT_CONTROLS)).filter(({ body }) => body.includes("opacity:"));
+    const keyboardFocusFill = ":where(:root:not([data-ui-pointer-modality]))[data-ui-focus-fill]";
     expect(dimming).not.toEqual([]);
     for (const { selector } of dimming) {
-      expect(selector.startsWith("[data-ui-focus-fill]"), selector).toBe(true);
+      expect(selector.startsWith(keyboardFocusFill), selector).toBe(true);
+      expect(selector).toContain("[data-ui-pressed],:active");
     }
   });
 
