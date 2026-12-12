@@ -318,6 +318,33 @@ describe("Cheats layout", () => {
     );
   });
 
+  it("uses complete words and matching hit areas in the stacked fallback", () => {
+    const zone = gameData.world.zones.find(({ id }) => id === "cabbagetown")!;
+    const measure: PanelMeasure = {
+      ...MEASURE,
+      inkWidth: (font, label) =>
+        font === "title" && label === zone.name
+          ? Math.ceil((157 * TEXT_SCALE) / ACTION_LABEL_SCALE)
+          : MEASURE.inkWidth(font, label),
+    };
+    const pair = cheatsView(measure, { data: gameData, words }, HOME)
+      .rows.flatMap(({ buttons }) => buttons)
+      .filter(
+        ({ action }) =>
+          action.kind === "startAt" && (action.zone === "highPark" || action.zone === zone.id),
+      );
+    expect(pair).toHaveLength(2);
+    const [first, second] = pair;
+    expect(second!.rect.y).toBe(first!.rect.y + first!.rect.height + BUTTON_SIZE.stackGap);
+    expect(second!.rect.x).toBe(first!.rect.x);
+    expect(second!.rect.width).toBe(first!.rect.width);
+    expect(rectsOverlap(first!.rect, second!.rect)).toBe(false);
+    for (const { hit, label, lines, rect } of pair) {
+      expect(hit).toEqual(rect);
+      expect(lines.map(({ text }) => text).join(" ")).toBe(label);
+    }
+  });
+
   // An unbreakable neighbourhood name gets the existing stacked action-group fallback.
   it.each([["Cabbagetown", gameData.world.zones.find(({ id }) => id === "cabbagetown")!.name]])(
     "keeps %s on one full-size line",
