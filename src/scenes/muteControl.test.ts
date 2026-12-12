@@ -62,7 +62,13 @@ it("shares pre-profile mute with the device settings, follows external changes a
   expect(entries.size).toBe(1);
   settings.setMuted(false);
   expect(button.getAttribute("aria-pressed")).toBe("true");
-  const key = { code: "KeyM", preventDefault: vi.fn(), repeat: false, stopPropagation: vi.fn() };
+  const key = {
+    code: "KeyM",
+    key: "m",
+    preventDefault: vi.fn(),
+    repeat: false,
+    stopPropagation: vi.fn(),
+  };
   doc.defaultView.fire("keydown", key);
   expect(settings.current.muted).toBe(true);
   expect(key.preventDefault).toHaveBeenCalledOnce();
@@ -95,6 +101,7 @@ it("ignores the inert loading endpoint when the crash endpoint owns the same win
   const removeCrash = mountMuteControl(settings, crash as unknown as HTMLElement);
   doc.defaultView.fire("keydown", {
     code: "KeyM",
+    key: "m",
     preventDefault: vi.fn(),
     repeat: false,
     stopPropagation: vi.fn(),

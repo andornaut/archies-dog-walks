@@ -320,24 +320,46 @@ it("gives secondary activation only to an available option without a primary con
   for (const option of [refused, available]) {
     Object.assign(option, { click: () => option.fire("click", { detail: 0 }) });
   }
-  const secondaryOn = (target: FakeElement) => {
+  Object.assign(doc.defaultView, { PointerEvent: class {} });
+  const send = (target: FakeElement, type: "pointerdown" | "contextmenu" | "pointerup") => {
     const event = {
       button: 2,
+      buttons: type === "pointerup" ? 0 : 2,
+      cancelable: true,
+      clientX: 10,
+      clientY: 10,
+      composedPath: () => [target],
       isPrimary: true,
       pointerId: 7,
+      pointerType: "mouse",
       preventDefault: vi.fn(),
+      stopImmediatePropagation: vi.fn(),
       target,
+      timeStamp: Date.now(),
+      type,
     };
-    dialog.fire("pointerdown", { ...event, type: "pointerdown" });
-    doc.fire("pointerup", { ...event, type: "pointerup" });
-    target.fire("contextmenu", { ...event, type: "contextmenu" });
-    return event;
+    doc.defaultView.fire(type, event);
+    // An unclaimed contact can reach the choice surface's primary gesture listeners.
+    if (event.stopImmediatePropagation.mock.calls.length === 0) {
+      if (type === "pointerdown") {
+        dialog.fire(type, event);
+      } else if (type === "pointerup") {
+        doc.fire(type, event);
+      }
+    }
+    return event.preventDefault;
   };
-  expect(secondaryOn(dialog).preventDefault).not.toHaveBeenCalled();
-  expect(secondaryOn(refused).preventDefault).not.toHaveBeenCalled();
+  for (const target of [dialog, refused]) {
+    send(target, "pointerdown");
+    expect(send(target, "contextmenu")).not.toHaveBeenCalled();
+    expect(send(target, "pointerup")).not.toHaveBeenCalled();
+  }
+  send(available, "pointerdown");
+  expect(send(available, "contextmenu")).toHaveBeenCalledOnce();
   expect(choose).not.toHaveBeenCalled();
-  expect(secondaryOn(available).preventDefault).toHaveBeenCalledOnce();
+  expect(send(available, "pointerup")).toHaveBeenCalledOnce();
   expect(choose).toHaveBeenCalledExactlyOnceWith(1);
+  expect(doc.activeElement).toBe(available);
   expect(gesture.down).not.toHaveBeenCalled();
   expect(gesture.up).not.toHaveBeenCalled();
   shown.destroy();

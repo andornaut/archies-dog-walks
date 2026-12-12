@@ -110,15 +110,15 @@ describe("the HTML pause menu", () => {
     expect(presses[1]).toHaveBeenCalledOnce();
     buttons.at(-1)?.fire("click");
     expect(close).toHaveBeenCalledOnce();
-    doc.defaultView.fire("keydown", { code: "Digit3", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit3", key: "3", repeat: false });
     expect(presses[2]).toHaveBeenCalledOnce();
-    doc.defaultView.fire("keydown", { code: "Digit4", repeat: true });
+    doc.defaultView.fire("keydown", { code: "Digit4", key: "4", repeat: true });
     shown.setShown(false);
-    doc.defaultView.fire("keydown", { code: "Digit4", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit4", key: "4", repeat: false });
     expect(presses[3]).not.toHaveBeenCalled();
     shown.destroy();
     buttons[0]?.fire("click");
-    doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
     expect(presses[0]).not.toHaveBeenCalled();
   });
 
@@ -144,7 +144,7 @@ describe("the HTML pause menu", () => {
       "4",
       "1",
     ]);
-    doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
     expect(presses[4]).toHaveBeenCalledOnce();
     expect(presses[0]).not.toHaveBeenCalled();
   });
@@ -156,10 +156,10 @@ describe("the HTML pause menu", () => {
     shown.setShown(true);
     expect(dialog.className).toContain("adw-inert");
     expect(doc.activeElement).toBeNull();
-    doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
     expect(presses[0]).not.toHaveBeenCalled();
     shown.setInert(false);
-    doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
     expect(presses[0]).toHaveBeenCalledOnce();
   });
 
@@ -283,7 +283,7 @@ it("only activates the top native dialog and restores the original one when it c
   expect(lower.dialog.inert).toBe(true);
   expect(lower.dialog.getAttribute("aria-hidden")).toBe("true");
   lower.buttons[0]?.fire("click");
-  context.doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+  context.doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
   expect(lower.presses[0]).not.toHaveBeenCalled();
   expect(upper.presses[0]).toHaveBeenCalledOnce();
   upper.shown.destroy();
@@ -317,7 +317,7 @@ describe("an HTML modal card", () => {
     expect(skins[0]?.classList.contains("ui-modal-skin")).toBe(true);
     expect(parts.some((node) => node.classList.contains("adw-rim"))).toBe(false);
     expect(parts.filter((node) => node.getAttribute("role") === "dialog")).toHaveLength(1);
-    doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
     expect(update).not.toHaveBeenCalled();
     element
       .all()
@@ -489,7 +489,7 @@ describe("an HTML zone celebration", () => {
     expect(dialog?.listeners.has("mousedown")).toBe(true);
     control?.fire("click");
     expect(press).toHaveBeenCalledOnce();
-    doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+    doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
     expect(press).toHaveBeenCalledOnce();
   });
 
@@ -714,9 +714,9 @@ it("routes an explicit footer to dismissal without changing semantic actions or 
   footer.fire("click", { detail: 0 });
   expect(close).toHaveBeenCalledOnce();
   expect(buy).not.toHaveBeenCalled();
-  doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+  doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
   expect(buy).toHaveBeenCalledOnce();
-  doc.defaultView.fire("keydown", { code: "Digit2", repeat: false });
+  doc.defaultView.fire("keydown", { code: "Digit2", key: "2", repeat: false });
   expect(close).toHaveBeenCalledOnce();
   shown.setInert(true);
   footer.fire("click", { detail: 0 });
@@ -1081,7 +1081,7 @@ it("captures the exact admitted source control without relying on native focus o
   expect(onInvoke).toHaveBeenCalledExactlyOnceWith(2, invoker);
   expect(press).toHaveBeenCalledOnce();
   expect(doc.activeElement).toBe(doc.body);
-  doc.defaultView.fire("keydown", { code: "Digit1", repeat: false });
+  doc.defaultView.fire("keydown", { code: "Digit1", key: "1", repeat: false });
   expect(onInvoke).toHaveBeenLastCalledWith(2, invoker);
   expect(onInvoke).toHaveBeenCalledTimes(2);
   expect(press).toHaveBeenCalledTimes(2);
