@@ -125,11 +125,6 @@ export function pageFrameWatch(): FrameTurnWatch {
   return frameWatch;
 }
 
-// The page frame's turn now: 0 upright, or -90 or 90 on a touch screen in landscape.
-export function pageFrameTurn(): FrameTurn {
-  return pageFrameWatch().turn();
-}
-
 // Calls listener on each change of the page frame's turn, until the returned function is called.
 export function onFrameTurnChange(listener: (turn: FrameTurn) => void): () => void {
   return pageFrameWatch().onChange(listener);

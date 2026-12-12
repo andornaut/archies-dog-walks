@@ -5,16 +5,18 @@ import { expect, it, vi } from "vitest";
 
 import { listenPagePresses } from "./pagePresses.ts";
 
-vi.mock("../pwa/index.ts", () => ({ pageFrameTurn: () => 0 }));
-
 it("allows primary page presses and cancels rather than activating on a final secondary release", () => {
   const bare = {};
-  const doc = Object.assign(new EventTarget(), { body: bare, documentElement: {} });
+  let turn: string | null = null;
+  const doc = Object.assign(new EventTarget(), {
+    body: bare,
+    documentElement: { getAttribute: (name: string) => (name === "data-frame-turn" ? turn : null) },
+  });
   const scene = {
     events: new EventEmitter(),
     game: {
       canvas: {
-        getBoundingClientRect: () => ({ height: 560, left: 0, top: 0, width: 360 }),
+        getBoundingClientRect: () => ({ height: 560, width: 360, x: 0, y: 0 }),
         parentElement: null,
       },
     },
@@ -60,6 +62,19 @@ it("allows primary page presses and cancels rather than activating on a final se
     send("pointerdown", 0, 1);
     send("pointercancel", -1, 0);
     expect(handlers.cancel).toHaveBeenCalledTimes(2);
+
+    for (const [frameTurn, point] of [
+      ["-90", { x: (552 * 360) / 560, y: (6 * 560) / 360 }],
+      ["90", { x: (8 * 360) / 560, y: (354 * 560) / 360 }],
+    ] as const) {
+      turn = frameTurn;
+      send("pointerdown", 0, 1);
+      send("pointerup", 0, 0);
+      expect(handlers.down).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining(point),
+      );
+    }
   } finally {
     scene.events.emit("shutdown");
     vi.unstubAllGlobals();

@@ -1,5 +1,6 @@
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { pageToGame } from "@andornaut/game-kit/runtime/view/pagePoint";
+import { readFrameTurn } from "@andornaut/game-kit/runtime/web/view/dom/watchFrameTurn";
 import { Core, type Scene, Scenes } from "phaser";
 
 import { domArtUrl } from "../assets/files/index.ts";
@@ -18,7 +19,6 @@ import {
 } from "../hud/dom/index.ts";
 import { questionPanelView } from "../hud/index.ts";
 import { pillKind } from "../presentation/index.ts";
-import { pageFrameTurn } from "../pwa/index.ts";
 import {
   type DomQuestionPanel,
   type DomQuestionPanelInput,
@@ -103,7 +103,12 @@ export function htmlPanelInput(place: NonNullable<ReturnType<typeof htmlPanelPla
     closeLabel: gameData.menuText.common,
     fonts: place.fonts,
     toGame: (client: Point) =>
-      pageToGame(pageFrameTurn(), layer.element.getBoundingClientRect(), SCREEN_CONFIG, client),
+      pageToGame(
+        readFrameTurn(layer.element.ownerDocument.documentElement),
+        layer.element.getBoundingClientRect(),
+        SCREEN_CONFIG,
+        client,
+      ),
   };
 }
 

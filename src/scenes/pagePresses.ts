@@ -7,11 +7,11 @@ import {
   type PagePointerEvent,
   type PagePress,
 } from "@andornaut/game-kit/runtime/web/input/dom/pagePresses";
+import { readFrameTurn } from "@andornaut/game-kit/runtime/web/view/dom/watchFrameTurn";
 import type { Scene } from "phaser";
 
 import type { Press } from "../input/index.ts";
 import { canvasPressAllowed, logicalPoint } from "../input/phaser/index.ts";
-import { pageFrameTurn } from "../pwa/index.ts";
 
 // What a press on the bare page does, at points in game pixels, unclamped. onBare: whether the
 // release came on the bare page.
@@ -42,7 +42,7 @@ export function listenPagePresses(scene: Scene, handlers: PagePressHandlers): vo
     logicalPoint(
       scene,
       pageToGame(
-        pageFrameTurn(),
+        readFrameTurn(document.documentElement),
         canvas.getBoundingClientRect(),
         scene.scale.gameSize,
         clientPoint(event),
