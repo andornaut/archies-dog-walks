@@ -43,7 +43,7 @@ Vite bundles the entry pages in `pages/` and the TypeScript they load. It copies
 Art build tools are TypeScript modules in `art/tools/`, which Node runs directly on the [art-kit release](https://github.com/andornaut/art-kit/releases) pinned in `package.json`, for example
 `node art/tools/glyphs.ts build`.
 
-WORKAROUND: Parent-scoped development overrides pin [minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249) at `11.0.10`. ESLint loads its import rules and resolver through exported plugin subpaths because the full plugin imports an unused rule requiring the removed minimatch `makeRe` API ([eslint-plugin-import-x#569](https://github.com/un-ts/eslint-plugin-import-x/issues/569)). Keep cycle detection, import boundaries and explicit import extensions enabled. Remove each override when its parent range supports the patched version. Restore the full plugin import when it supports minimatch 11.
+WORKAROUND: Parent-scoped development overrides pin [minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249) at `11.0.12`. ESLint loads its import rules and resolver through exported plugin subpaths because the full plugin imports an unused rule requiring the removed minimatch `makeRe` API ([eslint-plugin-import-x#569](https://github.com/un-ts/eslint-plugin-import-x/issues/569)). Keep cycle detection, import boundaries and explicit import extensions enabled. Remove each override when its parent range supports the patched version. Restore the full plugin import when it supports minimatch 11.
 
 ## Verification and CI
 

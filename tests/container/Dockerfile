@@ -5,8 +5,8 @@
 # Make and the gate image build pass NODE_VERSION from .nvmrc; the version check below fails the
 # build when the digest-pinned base is not that version. SoX and ffmpeg come from a pinned Debian
 # snapshot at exact versions because the sound builds must reproduce byte-identical output.
-ARG NODE_VERSION=24.23.0
-FROM node:${NODE_VERSION}@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc AS base
+ARG NODE_VERSION=24.24.0
+FROM node:${NODE_VERSION}@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS base
 ARG NODE_VERSION
 
 COPY --from=koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
