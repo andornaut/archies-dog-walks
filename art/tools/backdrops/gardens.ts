@@ -1,3 +1,4 @@
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 import { randomPick } from "@andornaut/game-kit/runtime/random";
 
 import { dk } from "../pixel.ts";
@@ -37,7 +38,6 @@ import {
   STUB,
   tree,
   treeline,
-  uniform,
   verge,
   W,
   window,
@@ -460,13 +460,13 @@ function oak(
   const h = Math.round(w * 0.62);
   const lobes: [number, number, number, number][] = [];
   for (let i = 0; i < 6; i++) {
-    const lx = cx + ((i - 2.5) / 2.5) * w * 0.36 + uniform(rnd, -2, 2);
-    const ly = top + h * 0.5 + Math.abs(i - 2.5) * h * 0.08 + uniform(rnd, -2, 2);
-    const rx = w * uniform(rnd, 0.2, 0.26);
-    const ry = h * uniform(rnd, 0.32, 0.4);
+    const lx = cx + ((i - 2.5) / 2.5) * w * 0.36 + lerp(-2, 2, rnd());
+    const ly = top + h * 0.5 + Math.abs(i - 2.5) * h * 0.08 + lerp(-2, 2, rnd());
+    const rx = w * lerp(0.2, 0.26, rnd());
+    const ry = h * lerp(0.32, 0.4, rnd());
     lobes.push([lx, ly, rx, ry]);
   }
-  lobes.push([cx + uniform(rnd, -3, 3), top + h * 0.36, w * 0.24, h * 0.36]);
+  lobes.push([cx + lerp(-3, 3, rnd()), top + h * 0.36, w * 0.24, h * 0.36]);
   const under = top + h;
   cv.fill(cx - 2, under - 6, 4, base - under + 6, trunk);
   for (let k = 0; k < 8; k++) {

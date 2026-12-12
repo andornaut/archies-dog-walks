@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 
-import { modulo } from "@andornaut/game-kit/runtime/numbers";
+import { lerp, modulo } from "@andornaut/game-kit/runtime/numbers";
 import {
   cellHashSum,
   type Random,
@@ -26,11 +26,6 @@ const SEED = 0;
 // A texture's own stream, by name.
 function stream(name: string): Random {
   return randomStream(SEED, name);
-}
-
-// A number in [a, b).
-function uniform(rnd: Random, a: number, b: number): number {
-  return a + (b - a) * rnd();
 }
 
 // ---------- the band and the camera ----------
@@ -97,10 +92,10 @@ function sky(
 // right.
 function cloud(cv: Canvas, x: number, y: number, w: number, puff: number, seed: number): void {
   const rnd = stream(`cloud-${seed}`);
-  const big = x + w * uniform(rnd, 0.35, 0.6);
-  const d1 = x + w * uniform(rnd, 0.12, 0.25);
-  const d2 = x + w * uniform(rnd, 0.7, 0.85);
-  const r2 = Math.max(2, puff * uniform(rnd, 0.6, 0.75));
+  const big = x + w * lerp(0.35, 0.6, rnd());
+  const d1 = x + w * lerp(0.12, 0.25, rnd());
+  const d2 = x + w * lerp(0.7, 0.85, rnd());
+  const r2 = Math.max(2, puff * lerp(0.6, 0.75, rnd()));
   const domes: [number, number][] = [
     [big, puff],
     [d1, Math.max(2, puff * 0.55)],
@@ -807,10 +802,10 @@ function rough(seed: string, n: number, x0: number, x1: number, z0: number, z1: 
   const rnd = stream(seed);
   const out: Patch[] = [];
   while (out.length < n) {
-    const x = randomPick(rnd, [-1, 1]) * uniform(rnd, x0, x1);
-    const z = uniform(rnd, z0, z1);
-    const rx = uniform(rnd, 30, 90);
-    const rz = uniform(rnd, 16, 40);
+    const x = randomPick(rnd, [-1, 1]) * lerp(x0, x1, rnd());
+    const z = lerp(z0, z1, rnd());
+    const rx = lerp(30, 90, rnd());
+    const rz = lerp(16, 40, rnd());
     if (at(x, Math.max(z - rz, Z0))[1] - at(x, z + rz)[1] >= 6) {
       out.push([x, z, rx, rz]);
     }
@@ -1168,7 +1163,6 @@ export {
   sunset,
   tree,
   treeline,
-  uniform,
   verge,
   vergePaving,
   VERGES,

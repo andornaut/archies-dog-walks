@@ -18,7 +18,8 @@
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
 import { rgb } from "@andornaut/art-kit/build/colour";
-import { type Random, randomInt, randomStream } from "@andornaut/game-kit/runtime/random";
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+import { randomInt, randomStream } from "@andornaut/game-kit/runtime/random";
 
 import { fannyPack } from "./drops.ts";
 import { Mini } from "./mini.ts";
@@ -1201,11 +1202,6 @@ function badge(name: string, locked = false): Grid {
 // The confetti stream, by its name, so every build draws the same burst.
 const CONFETTI_STREAM = "7";
 
-// A number in lo..hi.
-function uniform(rnd: Random, lo: number, hi: number): number {
-  return lo + (hi - lo) * rnd();
-}
-
 const PIECE_COLOURS: readonly string[] = [
   "red",
   "amber",
@@ -1235,10 +1231,10 @@ type Piece = readonly [
 const PIECES: readonly Piece[] = (() => {
   const rnd = randomStream(0, CONFETTI_STREAM);
   return Array.from({ length: 36 }, (_, i): Piece => {
-    const angle = radians((i * 360) / 36 + uniform(rnd, -14, 14));
-    const reach = uniform(rnd, 16, 38);
-    const fall = uniform(rnd, 0.35, 0.7);
-    const drift = uniform(rnd, -3, 3);
+    const angle = radians((i * 360) / 36 + lerp(-14, 14, rnd()));
+    const reach = lerp(16, 38, rnd());
+    const fall = lerp(0.35, 0.7, rnd());
+    const drift = lerp(-3, 3, rnd());
     const phase = randomInt(rnd, 0, 3);
     const last = randomInt(rnd, 6, 11);
     return [angle, reach, fall, drift, phase, last, PIECE_COLOURS[i % 10]!];

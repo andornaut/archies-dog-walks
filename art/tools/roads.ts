@@ -31,7 +31,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 import { rgb } from "@andornaut/art-kit/build/colour";
-import { modulo } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, modulo } from "@andornaut/game-kit/runtime/numbers";
 import {
   type Random,
   randomInt,
@@ -166,7 +166,7 @@ function meander(
     let v = randint(rnd, lo, hi);
     while (vals.length < H) {
       vals.push(...Array<number>(randint(rnd, ...hold)).fill(v));
-      v = Math.min(hi, Math.max(lo, v + randomPick(rnd, [-1, 1])));
+      v = clamp(lo, hi, v + randomPick(rnd, [-1, 1]));
     }
     vals = vals.slice(0, H);
     const last = vals[H - 1]!;
