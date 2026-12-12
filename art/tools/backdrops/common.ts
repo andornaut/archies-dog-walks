@@ -1,7 +1,12 @@
 import { writeFileSync } from "node:fs";
 
 import { modulo } from "@andornaut/game-kit/runtime/numbers";
-import { type Random, randomPick, randomStream } from "@andornaut/game-kit/runtime/random";
+import {
+  cellHashSum,
+  type Random,
+  randomPick,
+  randomStream,
+} from "@andornaut/game-kit/runtime/random";
 
 import { sign, signWidth } from "../fonts.ts";
 import { dk, LAYOUT } from "../pixel.ts";
@@ -548,9 +553,7 @@ function at(x: number, z: number): [number, number, number] {
 // A fixed pseudo-random value in [0, 1) per pixel: a mixed integer hash, so picks fall irregularly
 // and no lattice or diagonal rhythm shows. x and y are integers.
 function noise(x: number, y: number): number {
-  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) >>> 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-  return ((h ^ (h >>> 16)) & 0xffff) / 65536;
+  return (cellHashSum(0, x, y) & 0xffff) / 65536;
 }
 
 // About one pixel in n, picked irregularly.

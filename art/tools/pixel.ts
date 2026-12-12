@@ -25,7 +25,7 @@ import {
   encodeRgbPng,
   type RgbaPngOptions,
 } from "@andornaut/art-kit/build/png";
-import { composeContactSheet, rgbaToFrame } from "@andornaut/art-kit/build/raster";
+import { composeContactSheet, frameToRgba, rgbaToFrame } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { writeSpriteSheet } from "@andornaut/art-kit/build/spriteSheet";
 
@@ -702,18 +702,8 @@ export function bitmap(
 }
 
 // Frame rows of hex colours (null where clear) as an RGBA image.
-export function toImage(px: Frame): RgbaImage {
-  const width = px[0]!.length;
-  const height = px.length;
-  const data = new Uint8Array(width * height * 4);
-  px.forEach((row, y) =>
-    row.forEach((colour, x) => {
-      if (colour) {
-        data.set([...rgb(colour), 255], (y * width + x) * 4);
-      }
-    }),
-  );
-  return { data, height, width };
+export function toImage(frame: Frame): RgbaImage {
+  return frameToRgba({ resolveRgb: rgb }, frame);
 }
 
 // The PNG encoder setting every export and preview uses.
