@@ -2,7 +2,7 @@
 
 ## Platform and delivery
 
-- **Deploys:** see [Deploying](../README.md#deploying).
+- **Deploys:** see [Delivery](../docs/reference/delivery.md).
 - **Engine:** Phaser 4 and TypeScript, built with Vite into static files.
 - **Hosting:** Cloudflare Workers static assets, with a Worker (`src/pwa/originWorker.ts`, the `entrypoint` in `cloudflare.config.ts`, which the kit's `gameViteConfig` builds with `@cloudflare/vite-plugin` into the Build Output at `.cloudflare/output/v1/` beside the site) that runs only where no file matches and serves the archive-only game files from the deployed build's group archives, through the kit's `createGroupArchiveMemberReader`, with their HTTP headers, ETag and byte ranges.
 - **Platforms:** the web, including phone browsers and installed web-app windows.

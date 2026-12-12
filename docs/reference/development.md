@@ -19,19 +19,19 @@ Native npm aliases call the project recipes directly in the current environment.
 
 Development and art utilities retain their npm commands:
 
-| Command                           | Does                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------- |
-| `npm run art:depth-preview`       | Draw a road sprite contact sheet into the review directory                      |
-| `npm run art:manifest -- --check` | Check the art manifest                                                          |
-| `npm run art:unused`              | List unused art keys                                                            |
-| `npm run check:art`               | Run the art tests                                                               |
-| `npm run dev`                     | Start the Vite dev server                                                       |
-| `npm run export:data -- --check`  | Check generated data exports                                                    |
-| `npm run format`                  | Apply Prettier and ESLint fixes                                                 |
-| `npm run planner:acceptance`      | Run the approved planner acceptance batch ([source guide](../../src/README.md)) |
-| `npm run preview`                 | Build, then serve the Build Output in the Workers runtime (`vite preview`)      |
-| `npm run simulate -- --help`      | Describe simulator options                                                      |
-| `npm run test:game-kit`           | Run the game-owned game-kit consumer checks                                     |
+| Command                                                                     | Does                                                                                                               |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `npm run art:depth-preview`                                                 | Draw a road sprite contact sheet into the review directory                                                         |
+| `npm run art:manifest -- --check`                                           | Check the art manifest                                                                                             |
+| `npm run art:unused`                                                        | List unused art keys                                                                                               |
+| `npm run check:art`                                                         | Run the art tests                                                                                                  |
+| `npm run dev`                                                               | Start the Vite dev server                                                                                          |
+| `npm run export:data -- --check`                                            | Check generated data exports                                                                                       |
+| `npm run format`                                                            | Apply Prettier and ESLint fixes                                                                                    |
+| `npm run planner:acceptance -- <attempt-dir> --commit <sha> --owner <role>` | Run the approved planner acceptance batch. See the [isolated invocation](../../src/README.md#tests-and-simulator). |
+| `npm run preview`                                                           | Build, then serve the Build Output in the Workers runtime (`vite preview`)                                         |
+| `npm run simulate -- --help`                                                | Describe simulator options                                                                                         |
+| `npm run test:game-kit`                                                     | Run the game-owned game-kit consumer checks                                                                        |
 
 Run `npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]` with a scoped output
 directory. It writes `contact-sheet.png` there and
@@ -43,7 +43,7 @@ Vite bundles the entry pages in `pages/` and the TypeScript they load. It copies
 Art build tools are TypeScript modules in `art/tools/`, which Node runs directly on the [art-kit release](https://github.com/andornaut/art-kit/releases) pinned in `package.json`, for example
 `node art/tools/glyphs.ts build`.
 
-WORKAROUND: Parent-scoped development overrides pin [minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249) at `11.0.3`. ESLint loads its import rules and resolver through exported plugin subpaths because the full plugin imports an unused rule requiring the removed minimatch `makeRe` API ([eslint-plugin-import-x#569](https://github.com/un-ts/eslint-plugin-import-x/issues/569)). Keep cycle detection, import boundaries and explicit import extensions enabled. Remove each override when its parent range supports the patched version. Restore the full plugin import when it supports minimatch 11.
+WORKAROUND: Parent-scoped development overrides pin [minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249) at `11.0.10`. ESLint loads its import rules and resolver through exported plugin subpaths because the full plugin imports an unused rule requiring the removed minimatch `makeRe` API ([eslint-plugin-import-x#569](https://github.com/un-ts/eslint-plugin-import-x/issues/569)). Keep cycle detection, import boundaries and explicit import extensions enabled. Remove each override when its parent range supports the patched version. Restore the full plugin import when it supports minimatch 11.
 
 ## Verification and CI
 

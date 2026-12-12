@@ -1,6 +1,6 @@
 # Tuning
 
-Balance targets for the current rules. [Tuning data](../../../src/data/tuning.ts) holds the configured values, and [world data](../../../src/data/world.ts) holds neighbourhood pools and weights.
+Balance targets for the current rules. [Tuning data](../../../src/data/tuning.ts) holds the configured values, and [neighbourhood data](../../../src/data/zones/) holds neighbourhood pools and weights.
 
 ## Targets
 

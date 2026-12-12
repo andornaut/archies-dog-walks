@@ -42,7 +42,7 @@ A puddle opens no card: hitting one costs no heart and makes the pack _Muddy_, w
 
 Six plain obstacles bring a debuff on contact: each is a puddle in every rule but its debuff, so the hit costs no heart and keeps a plain obstacle's hit stop. The frisbee dog (Cabbagetown) and the sign spinner (Yonge Street) bring Zoomies, trash cans (High Park), the seagull (The Beaches, Yonge Street) and barrel stacks (the Distillery) Stinky, and the stilt walker (Kensington Market, the Distillery) Spotlight. No neighbourhood has two contact sources of one debuff. Raincoats block only puddles and potholes. A contact is not a bump: no dog dodges it, Spotlight takes no cash for it, and it counts toward no bump tally or badge.
 
-Every neighbourhood has at least two contact sources and at least two card types that bring debuffs; a debuff may come from both a contact source and a card. The table lists the debuffs available from each source, not how many a walk meets: that depends on each neighbourhood's encounter-pool and plain-obstacle counts in [`world.ts`](../../../src/data/world.ts), the weights within each pool and the player's choices.
+Every neighbourhood has at least two contact sources and at least two card types that bring debuffs; a debuff may come from both a contact source and a card. The table lists the debuffs available from each source, not how many a walk meets: that depends on each neighbourhood's encounter-pool and plain-obstacle counts in [neighbourhood data](../../../src/data/zones/), the weights within each pool and the player's choices.
 
 | Neighbourhood       | Contact debuffs          | Card debuffs               |
 | ------------------- | ------------------------ | -------------------------- |
