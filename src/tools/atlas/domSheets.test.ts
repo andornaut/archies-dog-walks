@@ -3,7 +3,6 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
-import { crop } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import decoderFactory from "@jsquash/webp/codec/dec/webp_dec.js";
 import { initEmscriptenModule } from "@jsquash/webp/utils.js";
@@ -51,7 +50,13 @@ function cropPixels(
   expect(y).toBeGreaterThanOrEqual(0);
   expect(x + width).toBeLessThanOrEqual(image.width);
   expect(y + height).toBeLessThanOrEqual(image.height);
-  return crop({ height, width, x, y }, image).data;
+  // Read atlas coordinates directly. The production packer uses Art Kit paste.
+  const pixels = new Uint8Array(width * height * 4);
+  for (let row = 0; row < height; row++) {
+    const offset = ((y + row) * image.width + x) * 4;
+    pixels.set(image.data.subarray(offset, offset + width * 4), row * width * 4);
+  }
+  return pixels;
 }
 
 const same = (a: Uint8Array, b: Uint8Array) => Buffer.from(a).equals(Buffer.from(b));

@@ -1,5 +1,6 @@
 import { packAtlas } from "@andornaut/art-kit/build/atlasLayout";
 import { decodePng } from "@andornaut/art-kit/build/png";
+import { paste } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { encodeLosslessWebp } from "@andornaut/art-kit/build/webp";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
@@ -132,24 +133,6 @@ export function packDomSheet(
   return { height: page.height, rects, width };
 }
 
-// Copies image's pixels to at in into, a width wide, remapped by remap where given.
-function blit(
-  into: Uint8Array,
-  width: number,
-  image: RgbaImage,
-  at: Rect,
-  remap?: (pixels: Uint8ClampedArray) => void,
-): void {
-  const pixels = new Uint8ClampedArray(image.data);
-  remap?.(pixels);
-  for (let row = 0; row < image.height; row += 1) {
-    into.set(
-      pixels.subarray(row * image.width * 4, (row + 1) * image.width * 4),
-      ((at.y + row) * width + at.x) * 4,
-    );
-  }
-}
-
 // A sheet's files by their paths under /art/: its image, its JSON and each copy's image, reading
 // its keys' files by their paths relative to the art directory, each PNG decoded once where
 // decoded has it. Throws for a key the manifest lacks, a frame outside its key's PNG or a sheet
@@ -181,13 +164,20 @@ export async function buildDomSheet(
     members.map(({ image, key }) => ({ height: image.height, key, width: image.width })),
   );
   const draw = async (copy?: readonly [ArtCopy, ReadonlySet<string>]) => {
-    const data = new Uint8Array(width * height * 4);
+    const page: RgbaImage = { data: new Uint8Array(width * height * 4), height, width };
     for (const { image, key } of members) {
       if (copy === undefined || copy[1].has(key)) {
-        blit(data, width, image, rects.get(key)!, copy?.[0].remap);
+        const at = rects.get(key)!;
+        if (copy === undefined) {
+          paste({ at }, image, page);
+        } else {
+          const pixels = new Uint8ClampedArray(image.data);
+          copy[0].remap(pixels);
+          paste({ at }, { ...image, data: new Uint8Array(pixels.buffer) }, page);
+        }
       }
     }
-    return encodeLosslessWebp({ data, height, width });
+    return encodeLosslessWebp(page);
   };
   files.set(domSheetImagePath(sheet), await draw());
   const json: DomSheetJson = {
