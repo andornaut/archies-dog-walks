@@ -1,3 +1,5 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+
 import { visibleMoverRows } from "./moverCoverage.ts";
 import type { SlotCandidate } from "./slotCandidateDomains.ts";
 import { coverageLeadingRows, createQuietCoverageState } from "./slotCoverage.ts";
@@ -50,9 +52,7 @@ export function createWitnessCoverage<Kind extends string>(
         if (!charge()) {
           return undefined;
         }
-        const anchors = result.get(row) ?? [];
-        anchors.push(first);
-        result.set(row, anchors);
+        getOrInsertComputed(row, () => [], result).push(first);
       }
     }
     fixedAnchors.set(footprintRows, result);

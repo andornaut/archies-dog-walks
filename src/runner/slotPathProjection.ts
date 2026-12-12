@@ -1,3 +1,5 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+
 import { deepFreeze } from "./deepFreeze.ts";
 import type { MoverPlacement } from "./moverModel.ts";
 import { leavesPathOpen } from "./moverSpots.ts";
@@ -127,12 +129,7 @@ export function createSlotPathProjection<Kind extends string>(
       }
       stats.membershipVisits++;
       const placement = prepared.placements[ordinal]!;
-      let occurrences = aliases.get(placement);
-      if (occurrences === undefined) {
-        occurrences = [];
-        aliases.set(placement, occurrences);
-      }
-      occurrences.push(ordinal);
+      getOrInsertComputed(placement, () => [], aliases).push(ordinal);
     }
     if (!current(prepared)) {
       return { status: "unknown" };
