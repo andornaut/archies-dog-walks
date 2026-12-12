@@ -3,7 +3,7 @@ import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { describe, expect, it } from "vitest";
 
-import { gameData } from "../data/index.ts";
+import { BUTTON_SIZE, gameData } from "../data/index.ts";
 import { overlayRegion } from "../home/homeBar.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { dollarText } from "../presentation/currency.ts";
@@ -31,6 +31,48 @@ const bodyWidth = (line: string) => bodyTextWidth(NOTE_PLATE.scale, line);
 const longer = (a: string, b: string): string => (bodyWidth(b) > bodyWidth(a) ? b : a);
 
 describe("the menus' hit areas", () => {
+  it("fits three actions in one row at their minimum room and stacks one pixel below it", () => {
+    const buttonWidths = [
+      BUTTON_SIZE.icon.target,
+      BUTTON_SIZE.icon.target + 8,
+      BUTTON_SIZE.icon.target + 16,
+    ];
+    const panelWidth =
+      buttonWidths.reduce((sum, width) => sum + width, 0) + 2 * BUTTON_SIZE.gap + 2 * MODAL.pad;
+    const parts = { buttonCount: buttonWidths.length, buttonWidths, noteLines: 1, primary: 1 };
+    const row = questionLayout(BODY, walkView, { ...parts, panelWidth });
+    const stack = questionLayout(BODY, walkView, { ...parts, panelWidth: panelWidth - 1 });
+
+    const visualOrder = [0, 2, 1];
+    const rowButtons = visualOrder.map((index) => row.buttons[index]!);
+    const stackButtons = visualOrder.map((index) => stack.buttons[index]!);
+    expect(rowButtons.map(({ width }) => width)).toEqual(
+      visualOrder.map((index) => buttonWidths[index]),
+    );
+    expect(rowButtons.map(({ y }) => y)).toEqual(Array(3).fill(rowButtons[0]!.y));
+    expect(
+      rowButtons
+        .slice(1)
+        .map(({ x }, index) => x - rowButtons[index]!.x - rowButtons[index]!.width),
+    ).toEqual([BUTTON_SIZE.gap, BUTTON_SIZE.gap]);
+    expect(stackButtons.map(({ width }) => width)).toEqual(
+      Array(3).fill(Math.max(...buttonWidths)),
+    );
+    expect(
+      stackButtons
+        .slice(1)
+        .map(({ y }, index) => y - stackButtons[index]!.y - stackButtons[index]!.height),
+    ).toEqual([BUTTON_SIZE.stackGap, BUTTON_SIZE.stackGap]);
+    for (const { buttons, hits, notePlate, panel } of [row, stack]) {
+      expect(notePlate.y + notePlate.height).toBeLessThan(buttons[0]!.y);
+      const primary = buttons[parts.primary]!;
+      expect(primary.y + primary.height + MODAL.pad).toBe(panel.y + panel.height);
+      hits.forEach((hit, index) => {
+        expect(hits.slice(index + 1).some((next) => rectsOverlap(hit, next))).toBe(false);
+      });
+    }
+  });
+
   // The top bar's buttons stay live while the menu is up, so no menu button may reach them.
   it("keep each clear of the next and of the top bar's buttons", () => {
     const cases = [

@@ -63,9 +63,8 @@ interface QuestionLayout {
 // A question panel, as the pause menu, the Home question, Quit? and Reset save? lay it out:
 // centred on the logical viewport and clamped to area, as wide as parts.panelWidth or the Medium
 // family, sized to its parts: the title, the note plate under it, then the buttons. With no note
-// lines there is no plate, and the buttons follow the title. Two buttons sit in a row when both
-// fit inside the panel's padding at the row gap, otherwise every button stacks, the primary last
-// (arrangeActions).
+// lines there is no plate, and the buttons follow the title. The actions share a row when they
+// fit inside the panel's padding at the row gap. Otherwise they stack, with the primary last.
 export function questionLayout(
   body: FontMetrics,
   area: Rect,
@@ -87,7 +86,6 @@ export function questionLayout(
   );
   const arrangement = arrangeActions(
     {
-      axis: buttonCount === 2 ? "auto" : "stack",
       pressOverlap: "nearest",
       width: width - 2 * MODAL.pad,
     },
