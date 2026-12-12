@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import { decodePng } from "@andornaut/art-kit/build/png";
+import { crop } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import decoderFactory from "@jsquash/webp/codec/dec/webp_dec.js";
 import { initEmscriptenModule } from "@jsquash/webp/utils.js";
@@ -42,14 +43,15 @@ interface OwnSheet {
   meta: { frameTags?: unknown[] };
 }
 
-// The pixels of rect in image, row by row.
-function crop(image: RgbaImage, [x, y, width, height]: readonly number[]): Uint8Array {
-  const out = new Uint8Array(width! * height! * 4);
-  for (let row = 0; row < height!; row += 1) {
-    const start = ((y! + row) * image.width + x!) * 4;
-    out.set(image.data.subarray(start, start + width! * 4), row * width! * 4);
-  }
-  return out;
+function cropPixels(
+  image: RgbaImage,
+  [x, y, width, height]: readonly [number, number, number, number],
+): Uint8Array {
+  expect(x).toBeGreaterThanOrEqual(0);
+  expect(y).toBeGreaterThanOrEqual(0);
+  expect(x + width).toBeLessThanOrEqual(image.width);
+  expect(y + height).toBeLessThanOrEqual(image.height);
+  return crop({ height, width, x, y }, image).data;
 }
 
 const same = (a: Uint8Array, b: Uint8Array) => Buffer.from(a).equals(Buffer.from(b));
@@ -102,7 +104,7 @@ describe("the DOM sheets a build packs from the files on disk", () => {
         readOwn(sprite?.png ?? manifest.images.find((each) => each.key === key)!.png),
       );
       expect([entry.rect[2], entry.rect[3]], key).toEqual([own.width, own.height]);
-      expect(same(crop(image, entry.rect), own.data), key).toBe(true);
+      expect(same(cropPixels(image, entry.rect), own.data), key).toBe(true);
       if (sprite !== undefined) {
         const ownJson = JSON.parse(new TextDecoder().decode(readOwn(sprite.json))) as OwnSheet;
         const moved = domSheetSprite(json, key) as OwnSheet;
@@ -135,13 +137,13 @@ describe("the DOM sheets a build packs from the files on disk", () => {
         }
         expect([copyImage.width, copyImage.height], path).toEqual([image.width, image.height]);
         for (const key of keys) {
-          const pixels = new Uint8ClampedArray(crop(image, json.keys[key]!.rect));
+          const pixels = new Uint8ClampedArray(cropPixels(image, json.keys[key]!.rect));
           if (copied.has(key)) {
             copy.remap(pixels);
           } else {
             pixels.fill(0);
           }
-          const drawn = crop(copyImage, json.keys[key]!.rect);
+          const drawn = cropPixels(copyImage, json.keys[key]!.rect);
           expect(same(drawn, new Uint8Array(pixels.buffer)), `${path} ${key}`).toBe(true);
         }
       }
