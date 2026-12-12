@@ -43,7 +43,7 @@ import {
   requiredFontFailure,
   retryRequiredFontLoads,
 } from "./boot/requiredFontLoads.ts";
-import { REQUIRED_UI, type RequiredUiController } from "./boot/requiredUi.ts";
+import { BOOT_HANDED_OVER, REQUIRED_UI, type RequiredUiController } from "./boot/requiredUi.ts";
 import { waitForNativeHome } from "./nativeHomeReady.ts";
 import {
   currentSettings,
@@ -372,7 +372,10 @@ export class BootScene extends Scene {
   private showHome(): void {
     const waiting = waitForNativeHome(this.game.events, {
       loaded: () => this.scene.stop(),
-      shown: () => this.clearLoading(),
+      shown: () => {
+        this.clearLoading();
+        this.game.events.emit(BOOT_HANDED_OVER);
+      },
     });
     this.events.once(Scenes.Events.SHUTDOWN, () => waiting.dispose());
     const keys = exitShown() ? new Set([...HOME_UI_KEYS, "icon-exit"]) : HOME_UI_KEYS;
@@ -386,6 +389,8 @@ export class BootScene extends Scene {
   // A direct walk launch needs no native-home handoff. Boot still runs behind it for retries.
   private leaveFor(key: string, data?: object): void {
     this.clearLoading();
+    const target = this.scene.get(key);
+    target.events.once(Scenes.Events.CREATE, () => this.game.events.emit(BOOT_HANDED_OVER));
     this.scene.launch(key, data);
   }
 

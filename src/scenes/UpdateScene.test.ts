@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 
+import { createRequiredLoading } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import { PAGE_BACK_EVENT } from "@andornaut/game-kit/runtime/web/pwa/backNavigation";
 import {
   ObsoleteUpdateOfferError,
@@ -55,11 +56,6 @@ vi.mock("../pwa/index.ts", async (original) => {
     },
   };
 });
-vi.mock("../pwa/launch.ts", async (original) => ({
-  ...(await original<typeof import("../pwa/launch.ts")>()),
-  bootFinished: () => state.booted,
-}));
-
 vi.mock("./rampDim.ts", () => ({ addRampDim: vi.fn() }));
 vi.mock("./nativeOverlayReady.ts", () => ({
   mountNativeOverlay: (_scene: unknown, mount: () => boolean) => mount(),
@@ -108,13 +104,14 @@ function offer(version = "next") {
 }
 
 // A scene manager with the given scenes running, and the walk's hold if a walk is one of them.
-function fakeGame(running: readonly string[]) {
+function fakeGame(running: readonly string[], menu = "closed") {
   const paused = new Set<string>();
   const releaseWalk = vi.fn();
-  const holdForUpdate = vi.fn(() => ({ opened: true, release: releaseWalk }));
+  const holdForUpdate = vi.fn(() => ({ opened: menu === "closed", release: releaseWalk }));
   const prompt = { accepts: () => true, setTitle: vi.fn() };
   const scene = {
-    getScene: (key: string) => (key === SCENE_KEYS.update ? prompt : { holdForUpdate }),
+    getScene: (key: string) =>
+      key === SCENE_KEYS.update ? prompt : { holdForUpdate, runPause: () => ({ menu }) },
     getScenes: () =>
       running.filter((key) => !paused.has(key)).map((key) => ({ sys: { settings: { key } } })),
     isActive: (key: string) =>
@@ -131,6 +128,12 @@ function fakeGame(running: readonly string[]) {
 }
 
 describe("holdPlay", () => {
+  it("waits to mount over Pause when the resumed walk has queued it", () => {
+    const f = fakeGame([SCENE_KEYS.run, SCENE_KEYS.hud], "open");
+    expect(holdPlay(f.game).pauseOpening).toBe(true);
+    expect(f.scene.pause).not.toHaveBeenCalledWith(SCENE_KEYS.pause);
+  });
+
   it.each([
     {
       held: [SCENE_KEYS.start],
@@ -156,19 +159,25 @@ describe("holdPlay", () => {
   });
 });
 
+function offerLoading() {
+  return createRequiredLoading([
+    { retry() {}, status: () => (state.booted ? "ready" : "loading") },
+  ]);
+}
+
 describe("followUpdates", () => {
   it("opens once per offer, never over the loading screen, holds play while it shows and takes back", () => {
     vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("document", new FakeDocument());
     const f = fakeGame([SCENE_KEYS.start]);
     offer();
-    followUpdates(f.game);
+    const loading = offerLoading();
+    followUpdates(f.game, loading);
     f.step();
     expect(f.scene.run).not.toHaveBeenCalled();
     expect(f.paused.size).toBe(0);
     state.booted = true;
-    f.step();
-    f.step();
+    loading.invalidate();
     expect(f.scene.run).toHaveBeenCalledExactlyOnceWith(SCENE_KEYS.update, {
       follower: expect.anything(),
       pauseOpening: false,
@@ -185,24 +194,30 @@ describe("followUpdates", () => {
     expect(f.scene.run).toHaveBeenCalledTimes(2);
   });
 
-  it("dismisses an offer on back while boot loads, before its card, hold or the game's back", () => {
+  it("leaves Back available while boot loads and then opens the staged offer", () => {
     const back = new EventTarget();
     vi.stubGlobal("window", back);
     vi.stubGlobal("document", new FakeDocument());
     const f = fakeGame([SCENE_KEYS.start]);
     const game = vi.fn();
     back.addEventListener(PAGE_BACK_EVENT, game, { capture: true });
-    followUpdates(f.game);
+    const loading = offerLoading();
+    followUpdates(f.game, loading);
     offer();
     f.step();
     routePageBack(back);
-    expect(state.offers?.current().visible).toBe(false);
-    expect(game).not.toHaveBeenCalled();
+    expect(state.offers?.current().visible).toBe(true);
+    expect(game).toHaveBeenCalledOnce();
     state.booted = true;
-    f.step();
-    f.step();
-    expect(f.scene.run).not.toHaveBeenCalled();
+    loading.invalidate();
+    expect(f.scene.run).toHaveBeenCalledOnce();
+    expect([...f.paused]).toEqual([SCENE_KEYS.start]);
+    state.booted = false;
+    loading.invalidate();
     expect(f.paused.size).toBe(0);
+    state.booted = true;
+    loading.invalidate();
+    expect(f.scene.run).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -265,7 +280,7 @@ it.each([
     };
     const accepted = offer();
     state.booted = true;
-    followUpdates(update.game as unknown as Game);
+    followUpdates(update.game as unknown as Game, offerLoading());
     render.emit("poststep");
     expect(native.mount).toHaveBeenCalledExactlyOnceWith(title);
     native.entries[1]!.press();

@@ -10,7 +10,7 @@ import { Core, type Game, Scene, Scenes } from "phaser";
 import { gameData } from "../data/index.ts";
 import { overlayRegion, updateModalLayout } from "../home/index.ts";
 import { isPauseKey, menuKeyActs, screenArea } from "../input/index.ts";
-import { bootFinished, updateOffers } from "../pwa/index.ts";
+import { updateOffers } from "../pwa/index.ts";
 import type { DomQuestionPanel } from "../ui/dom/index.ts";
 import { barTitleRoom, cardTitleRow, closeControl } from "../ui/index.ts";
 import { measureModalTitle, modalTextWidth } from "./modalMeasure.ts";
@@ -37,9 +37,16 @@ const LEFT_RUNNING: ReadonlySet<string> = new Set([
 // paused.
 export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(): void } {
   const { scene } = game;
-  const walk = scene.isActive(SCENE_KEYS.run)
-    ? (scene.getScene(SCENE_KEYS.run) as RunScene).holdForUpdate()
+  const run = scene.isActive(SCENE_KEYS.run)
+    ? (scene.getScene(SCENE_KEYS.run) as RunScene)
     : undefined;
+  const walk = run?.holdForUpdate();
+  const menu = run?.runPause().menu;
+  const pauseOpening =
+    walk?.opened === true ||
+    ((menu === "open" || menu === "confirmHome") &&
+      !scene.isActive(SCENE_KEYS.pause) &&
+      !scene.isPaused(SCENE_KEYS.pause));
   const paused = scene
     .getScenes(true)
     .map(({ sys }) => sys.settings.key)
@@ -48,7 +55,7 @@ export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(
     scene.pause(key);
   }
   return {
-    pauseOpening: walk?.opened ?? false,
+    pauseOpening,
     release() {
       for (const key of paused) {
         if (scene.isPaused(key)) {
@@ -220,39 +227,13 @@ function restoreFocusAfterRender(game: Game, invoking: HTMLElement, open: () => 
   });
 }
 
-// Runs act once boot has handed over to the first screen, at once if it has. Returns a function
-// that cancels a run still waiting.
-function afterBoot(game: Game, act: () => void): () => void {
-  if (bootFinished()) {
-    act();
-    return () => {};
-  }
-  const step = () => {
-    if (bootFinished()) {
-      game.events.off(Core.Events.POST_STEP, step);
-      act();
-    }
-  };
-  game.events.on(Core.Events.POST_STEP, step);
-  return () => game.events.off(Core.Events.POST_STEP, step);
-}
-
-// The prompt the kit's followUpdateOffer follows: it holds play still (holdPlay) while the offer
-// shows, then resumes it and restores the focus the prompt took. An offer made while boot loads
-// is the follower's from the start, so back dismisses it, but its hold and card wait until boot
-// hands over, so the prompt never covers the loading screen. Update now saves (the walk's
-// checkpoint, then every pending write) and switches to the staged build. The card closes while
-// the build switches but play stays held: until the page reloads, until a failed switch's card
-// takes the hold over, or until the switch ends with no card.
 function offerContext(
   game: Game,
   offer: Pick<UpdateOfferState, "current" | "subscribe">,
+  loading: UpdateOfferFollowContext["loading"],
 ): UpdateOfferFollowContext {
   let follower: UpdateOfferFollower | undefined;
   let pauseOpening = false;
-  let title = "";
-  // Cancels the card's run while it waits for boot.
-  let cancelOpen = () => {};
   // The release of the hold the card closed on while Update now switches.
   let switching: (() => void) | undefined;
   return {
@@ -262,44 +243,33 @@ function offerContext(
       return {
         accepts: () => game.scene.isActive(SCENE_KEYS.update) && updateScene(game).accepts(),
         close: () => {
-          cancelOpen();
           game.scene.stop(SCENE_KEYS.update);
         },
         open: (opening) => {
-          title = opening;
-          cancelOpen = afterBoot(game, () => {
-            const data: UpdateSceneData = { follower: created, pauseOpening, title };
-            game.scene.run(SCENE_KEYS.update, data);
-          });
+          const data: UpdateSceneData = { follower: created, pauseOpening, title: opening };
+          game.scene.run(SCENE_KEYS.update, data);
         },
         setTitle: (next) => {
-          title = next;
           updateScene(game).setTitle(next);
         },
       };
     },
+    loading,
     pause: () => {
       let release = switching;
       switching = undefined;
       if (release === undefined) {
-        let releaseHold: (() => void) | undefined;
-        const cancelHold = afterBoot(game, () => {
-          const invoking = focusedControl();
-          const hold = holdPlay(game);
-          pauseOpening = hold.pauseOpening;
-          releaseHold = () => {
-            if (game.scene.isPaused(SCENE_KEYS.pause)) {
-              game.scene.resume(SCENE_KEYS.pause);
-            }
-            hold.release();
-            if (invoking !== null) {
-              restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
-            }
-          };
-        });
+        const invoking = focusedControl();
+        const hold = holdPlay(game);
+        pauseOpening = hold.pauseOpening;
         release = () => {
-          cancelHold();
-          releaseHold?.();
+          if (game.scene.isPaused(SCENE_KEYS.pause)) {
+            game.scene.resume(SCENE_KEYS.pause);
+          }
+          hold.release();
+          if (invoking !== null) {
+            restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
+          }
         };
       } else {
         pauseOpening = false;
@@ -335,8 +305,9 @@ function offerContext(
   };
 }
 
-// Follows the staged update's offer from the game's start, so back dismisses an offer at any
-// time, while boot loads too; the prompt itself shows once boot has handed over.
-export function followUpdates(game: Game): void {
-  followUpdateOffer(offerContext(game, updateOffers), updateOffers);
+export function followUpdates(
+  game: Game,
+  loading: UpdateOfferFollowContext["loading"],
+): UpdateOfferFollower {
+  return followUpdateOffer(offerContext(game, updateOffers, loading), updateOffers);
 }

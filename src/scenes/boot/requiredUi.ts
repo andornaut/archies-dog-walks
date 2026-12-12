@@ -7,10 +7,11 @@ import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
 
 import type { LoadingErrorView, UiLayer } from "../../ui/dom/index.ts";
 
+export const BOOT_HANDED_OVER = "boot-handed-over";
 export const REQUIRED_UI = "required-ui";
 export type RequiredUiController = Pick<
   RequiredLoading,
-  "dispose" | "invalidate" | "observe" | "wait"
+  "dispose" | "invalidate" | "observe" | "state" | "subscribe" | "wait"
 >;
 
 type Resources = Pick<UiLayer, "assetStatus" | "fonts" | "onReady" | "retryAssets">;
@@ -83,6 +84,10 @@ export function createRequiredUi(
     },
     invalidate: required.invalidate,
     observe: required.observe,
+    get state() {
+      return required.state;
+    },
+    subscribe: required.subscribe,
     wait: required.wait,
   };
 }

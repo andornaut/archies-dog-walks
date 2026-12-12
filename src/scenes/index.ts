@@ -1,6 +1,11 @@
 // The public entry of src/scenes/: modules outside it import only this file.
 export { pauseLoadingError } from "./boot/loadingErrorPause.ts";
-export { createRequiredUi, REQUIRED_UI } from "./boot/requiredUi.ts";
+export {
+  BOOT_HANDED_OVER,
+  createRequiredUi,
+  REQUIRED_UI,
+  type RequiredUiController,
+} from "./boot/requiredUi.ts";
 export { BootScene } from "./BootScene.ts";
 export { CardScene } from "./CardScene.ts";
 export { CelebrationScene } from "./CelebrationScene.ts";

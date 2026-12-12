@@ -6,6 +6,7 @@ import "./main.css";
 import { MENU_FPS } from "@andornaut/game-kit/runtime/clock/frameCap";
 import { capFrameRate } from "@andornaut/game-kit/runtime/clock/phaser/capFrameRate";
 import { LOADER_CONFIG } from "@andornaut/game-kit/runtime/load/loaderConfig";
+import { createRequiredLoading } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
 import { MAX_RENDER_SCALE } from "@andornaut/game-kit/runtime/view/renderScale";
 import { followFrameTurn } from "@andornaut/game-kit/runtime/web/view/phaser/followFrameTurn";
@@ -20,6 +21,7 @@ import { bindPressAdmission, createCanvasPressAdmission } from "./input/phaser/i
 import { pageFrameWatch, pageInsets, setupPhoneApp } from "./pwa/index.ts";
 import { pageDeviceSettings } from "./save/dom/index.ts";
 import {
+  BOOT_HANDED_OVER,
   BootScene,
   CardScene,
   CelebrationScene,
@@ -36,6 +38,7 @@ import {
   PauseScene,
   QuitScene,
   REQUIRED_UI,
+  type RequiredUiController,
   RunScene,
   SCENE_KEYS,
   SettingsScene,
@@ -144,6 +147,19 @@ function bootGame(context: GameStartup): Game {
     Core.Events.DESTROY,
     bindPressAdmission(game, press, () => game.canvas.parentElement?.inert === true),
   );
+  let bootReady = false;
+  let requiredUi: RequiredUiController | undefined;
+  const offerLoading = createRequiredLoading([
+    {
+      retry() {},
+      status: () => (bootReady && requiredUi?.state.kind === "ready" ? "ready" : "loading"),
+    },
+  ]);
+  const markBootReady = () => {
+    bootReady = true;
+    offerLoading.invalidate();
+  };
+  game.events.once(BOOT_HANDED_OVER, markBootReady);
   const mountUi = () => {
     const layer = mountUiLayer(
       document,
@@ -159,6 +175,9 @@ function bootGame(context: GameStartup): Game {
       pauseLoadingError(game, mountLoadingError({ layer, retry }, document.body)),
     );
     game.registry.set(REQUIRED_UI, required);
+    requiredUi = required;
+    const stopOfferLoading = required.subscribe(offerLoading.invalidate);
+    offerLoading.invalidate();
     const update = () => layer.update();
     const stopLoadingShade =
       loading === undefined ? undefined : followModalUnderlay(layer.input, loading.element);
@@ -167,6 +186,7 @@ function bootGame(context: GameStartup): Game {
     game.events.once(Core.Events.DESTROY, () => {
       ready();
       stopLoadingShade?.();
+      stopOfferLoading();
       required.dispose();
       if (game.registry.get(REQUIRED_UI) === required) {
         game.registry.remove(REQUIRED_UI);
@@ -217,7 +237,12 @@ function bootGame(context: GameStartup): Game {
 
   game.events.once(Core.Events.POST_RENDER, () => startupLoad.finish());
   // A staged update's Update now prompt opens over whatever screen shows once boot has handed over.
-  followUpdates(game);
+  const follower = followUpdates(game, offerLoading);
+  game.events.once(Core.Events.DESTROY, () => {
+    game.events.off(BOOT_HANDED_OVER, markBootReady);
+    follower.dispose();
+    offerLoading.dispose();
+  });
   return game;
 }
 
