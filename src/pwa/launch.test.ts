@@ -396,19 +396,23 @@ describe("Update now", () => {
   it("is refused while a newer save requires an update, which alone shows staging", async () => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
     const { requiredUpdateProgress } = await import("./requiredUpdate.ts");
-    options().onUpdateState({ phase: "staging", value: 0.4, version: "next" });
+    const { onUpdateState } = options();
+    if (onUpdateState === undefined) {
+      throw new Error("Archie must observe required staging");
+    }
+    onUpdateState({ phase: "staging", value: 0.4, version: "next" });
     expect(snapshot(requiredUpdateProgress).active).toBe(false);
     launch.requireNewer();
     expect(kit.requireNewer).toHaveBeenCalledOnce();
     options().onRequireNewer?.("updating");
     expect(launch.requiredUpdate()).toBe("updating");
-    options().onUpdateState({ phase: "staging", value: 0.4, version: "next" });
+    onUpdateState({ phase: "staging", value: 0.4, version: "next" });
     expect(snapshot(requiredUpdateProgress)).toEqual({ active: true, value: 0.4 });
     const updateNow = vi.fn(() => Promise.resolve());
     offer(updateNow);
     launch.updateOffers.accept(() => Promise.resolve());
     expect(updateNow).not.toHaveBeenCalled();
-    options().onUpdateState({ phase: "failed", version: "next" });
+    onUpdateState({ phase: "failed", version: "next" });
     options().onRequireNewer?.("unavailable");
     expect(snapshot(requiredUpdateProgress).active).toBe(false);
   });
