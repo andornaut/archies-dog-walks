@@ -635,14 +635,14 @@ describe("control state cues", () => {
     expect(override.body).toContain("background:ButtonText");
   });
 
-  it("dims Kit's keyboard-focused artwork only under the focus fill attribute", () => {
-    const dimming = rules(squeeze(KIT_CONTROLS)).filter(({ body }) => body.includes("opacity:"));
-    const keyboardFocusFill = ":where(:root:not([data-ui-pointer-modality]))[data-ui-focus-fill]";
-    expect(dimming).not.toEqual([]);
-    for (const { selector } of dimming) {
-      expect(selector.startsWith(keyboardFocusFill), selector).toBe(true);
-      expect(selector).toContain("[data-ui-pressed],:active");
-    }
+  it("keeps Kit keyboard focus ring-only without an optional artwork dim", () => {
+    const controls = squeeze(KIT_CONTROLS);
+    expect(controls).not.toContain("data-ui-focus-fill");
+    expect(
+      rules(controls).filter(
+        ({ body, selector }) => selector.includes(":focus-visible") && body.includes("opacity:"),
+      ),
+    ).toEqual([]);
   });
 
   it("leaves keyboard focus to Game Kit's ring: no outline, ring or fill of the game's own", () => {
