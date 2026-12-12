@@ -49,7 +49,7 @@ export {
   SQUIRREL_ICON_KEY,
   upgradeIconKey,
 } from "./iconKeys.ts";
-export { isPlainObject, parseOrThrow, record } from "./jsonSchema.ts";
+export { parseOrThrow, record } from "./jsonSchema.ts";
 export {
   type AssetManifest,
   type FontAsset,

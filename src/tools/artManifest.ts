@@ -1,6 +1,7 @@
 import { decodePng } from "@andornaut/art-kit/build/png";
 import { crop } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { isRecord } from "@andornaut/game-kit/runtime/json";
 import { opaqueBoundsOfRgba } from "@andornaut/game-kit/runtime/opaqueBounds";
 import * as v from "valibot";
 
@@ -8,7 +9,6 @@ import {
   type AssetManifest,
   type FontAsset,
   type ImageAsset,
-  isPlainObject,
   parseManifest,
   parseOrThrow,
   type SoundAsset,
@@ -37,7 +37,7 @@ export const ART_MANIFEST_EXTRA = "manifest.extra.json";
 
 // Strict, so a misspelt field fails rather than being dropped.
 function strictRecord<T extends v.ObjectEntries>(entries: T) {
-  return v.pipe(v.unknown(), v.check(isPlainObject, "must be an object"), v.strictObject(entries));
+  return v.pipe(v.unknown(), v.check(isRecord, "must be an object"), v.strictObject(entries));
 }
 
 const extraSchema = strictRecord({

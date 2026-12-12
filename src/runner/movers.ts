@@ -1,5 +1,5 @@
 import { progressAt, segmentAt } from "@andornaut/game-kit/runtime/motion";
-import { clamp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { MovementKind } from "../data/index.ts";
 import type { LaneDirection } from "../layout/index.ts";
@@ -230,7 +230,7 @@ function crossedLanes(path: CrossPath, moved: number): number {
   const across = path.lanesPerPixel * crossingMoved(path, Math.max(0, moved));
   const landing = landingLanes(path);
   if (landing !== null && across > landing) {
-    return landing + (across - landing) * (path.slide ?? 1);
+    return lerp(landing, across, path.slide ?? 1);
   }
   const { turnAfter } = path;
   return turnAfter === null || across <= turnAfter ? across : 2 * turnAfter - across;

@@ -4,9 +4,10 @@ import {
   ASEPRITE_DIRECTIONS,
   type AsepriteSheet,
 } from "@andornaut/game-kit/runtime/art/aseprite";
+import { isRecord } from "@andornaut/game-kit/runtime/json";
 import * as v from "valibot";
 
-import { isPlainObject, objectMessage, parseOrThrow, record } from "./jsonSchema.ts";
+import { objectMessage, parseOrThrow, record } from "./jsonSchema.ts";
 
 const frameIndex = v.pipe(
   v.number("must be a number"),
@@ -30,7 +31,7 @@ const tagSchema = v.pipe(
 // Aseprite's "array" export lists frames in an array, which v.record would accept.
 const hashFrames = v.pipe(
   v.unknown(),
-  v.check(isPlainObject, 'must be an object: export with the "hash" JSON format'),
+  v.check(isRecord, 'must be an object: export with the "hash" JSON format'),
   v.record(
     v.string(),
     v.object(

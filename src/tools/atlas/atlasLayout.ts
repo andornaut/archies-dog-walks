@@ -1,5 +1,6 @@
 import { packAtlas } from "@andornaut/art-kit/build/atlasLayout";
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { isRecord } from "@andornaut/game-kit/runtime/json";
 import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import * as v from "valibot";
@@ -12,7 +13,6 @@ import {
   type AtlasTexture,
   BASE_FRAME,
   type FrameTrim,
-  isPlainObject,
   pageGroupOf,
   parseOrThrow,
   record,
@@ -92,7 +92,7 @@ const asepriteFrame = record({
 const asepriteSheet = record({
   frames: v.pipe(
     v.unknown(),
-    v.check(isPlainObject, 'must be an object: export with the "hash" JSON format'),
+    v.check(isRecord, 'must be an object: export with the "hash" JSON format'),
     v.record(v.string(), asepriteFrame),
   ),
   meta: record({ frameTags: v.optional(v.array(v.unknown(), "must be an array"), []) }),

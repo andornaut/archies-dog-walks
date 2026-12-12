@@ -1,5 +1,5 @@
 import { progressAt } from "@andornaut/game-kit/runtime/motion";
-import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
+import { clamp01, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { chance, type Random, weightedPick } from "@andornaut/game-kit/runtime/random";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 
@@ -500,7 +500,7 @@ function outAt(
   return {
     inward: distraction.pattern === "edge" && share < wait,
     moving: share >= wait,
-    out: start + (VERGE_OUT + FADE_OUT - start) * ease(wait, stepOut),
+    out: lerp(start, VERGE_OUT + FADE_OUT, ease(wait, stepOut)),
   };
 }
 
