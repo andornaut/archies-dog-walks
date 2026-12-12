@@ -1,3 +1,4 @@
+import { keepKnown } from "@andornaut/game-kit/runtime/achievements";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { Checked, SaveFormat } from "@andornaut/game-kit/runtime/save/versionedSave";
 import * as v from "valibot";
@@ -111,11 +112,6 @@ function isKnown<Id extends string>(known: ReadonlySet<Id>, id: string): id is I
   return (known as ReadonlySet<string>).has(id);
 }
 
-// Known ids only, each once, in their stored order.
-function keepKnown<Id extends string>(known: ReadonlySet<Id>, ids: readonly string[]): Id[] {
-  return [...new Set(ids)].filter((id) => isKnown(known, id));
-}
-
 // The entries whose key is known.
 function keepKnownEntries<Key extends string, Value>(
   known: ReadonlySet<Key>,
@@ -151,7 +147,7 @@ function keepKnownWalk<W extends { dogs: string[] }>(
   known: KnownIds,
   walk: W,
 ): Omit<W, "dogs"> & { dogs: DogId[] } {
-  return { ...walk, dogs: keepKnown(known.dogs, walk.dogs) };
+  return { ...walk, dogs: keepKnown([...known.dogs], walk.dogs) };
 }
 
 // Drops ids the game no longer has, and loadout picks the player does not own. Adds back the
@@ -165,13 +161,13 @@ function dropUnknownIds(context: SaveContext, save: StoredSave): SaveDocument {
     dogSlots: [...new Set([...defaults.dogSlots, ...save.owned.dogSlots])]
       .filter((slot) => known.dogSlots.has(slot))
       .sort((a, b) => a - b),
-    dogs: keepKnown(known.dogs, [...defaults.freeDogs, ...save.owned.dogs]),
-    gear: keepKnown(known.gear, save.owned.gear),
-    walkers: keepKnown(known.walkers, [...defaults.freeWalkers, ...save.owned.walkers]),
+    dogs: keepKnown([...known.dogs], [...defaults.freeDogs, ...save.owned.dogs]),
+    gear: keepKnown([...known.gear], save.owned.gear),
+    walkers: keepKnown([...known.walkers], [...defaults.freeWalkers, ...save.owned.walkers]),
   };
   const { gear } = save.lastLoadout;
   const lastLoadout = {
-    dogs: keepKnown(new Set(owned.dogs), save.lastLoadout.dogs).slice(0, owned.dogSlots.length),
+    dogs: keepKnown(owned.dogs, save.lastLoadout.dogs).slice(0, owned.dogSlots.length),
     gear: gear !== null && isKnown(new Set(owned.gear), gear) ? gear : null,
   };
   const { checkpoint, stats } = save;
@@ -192,11 +188,11 @@ function dropUnknownIds(context: SaveContext, save: StoredSave): SaveDocument {
             dogs: checkpoint.dogs.flatMap(({ id, ...dog }) =>
               isKnown(known.dogs, id) ? [{ ...dog, id }] : [],
             ),
-            route: keepKnown(known.zones, checkpoint.route),
+            route: keepKnown([...known.zones], checkpoint.route),
           },
     lastLoadout,
     owned,
-    shownHints: keepKnown(known.hints, save.shownHints),
+    shownHints: keepKnown([...known.hints], save.shownHints),
     stats: {
       ...stats,
       bestCentsByPackSize: Object.fromEntries(
@@ -205,19 +201,19 @@ function dropUnknownIds(context: SaveContext, save: StoredSave): SaveDocument {
       bestWalk: stats.bestWalk === null ? null : keepKnownWalk(known, stats.bestWalk),
       bumpsByKind: keepKnownEntries(known.minorObstacles, stats.bumpsByKind),
       dogs: keepKnownEntries(known.dogs, stats.dogs),
-      dogsFinishedWith: keepKnown(known.dogs, stats.dogsFinishedWith),
+      dogsFinishedWith: keepKnown([...known.dogs], stats.dogsFinishedWith),
       lastWalk:
         stats.lastWalk === null
           ? null
           : {
               ...keepKnownWalk(known, stats.lastWalk),
-              firings: keepKnown(known.dogs, stats.lastWalk.firings),
-              route: keepKnown(known.zones, stats.lastWalk.route),
+              firings: keepKnown([...known.dogs], stats.lastWalk.firings),
+              route: keepKnown([...known.zones], stats.lastWalk.route),
             },
       optionPicks: keepKnownPicks(known, stats.optionPicks),
       tallies: keepKnownEntries(KNOWN_TALLIES, stats.tallies),
-      walkersFinishedWith: keepKnown(known.walkers, stats.walkersFinishedWith),
-      zonesEverFinished: keepKnown(known.zones, stats.zonesEverFinished),
+      walkersFinishedWith: keepKnown([...known.walkers], stats.walkersFinishedWith),
+      zonesEverFinished: keepKnown([...known.zones], stats.zonesEverFinished),
     },
     walker:
       save.walker === null
