@@ -17,6 +17,10 @@ export const SETTINGS_STYLE = `
 .adw-settings-rows,.adw-scroll-viewport{position:absolute;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
   pointer-events:auto;
   touch-action:pan-y;scrollbar-width:thin}
+/* The turned viewport scrolls along the physical X axis. Chromium needs both
+   axes enabled for native scrolling through this transform. */
+html[data-frame-turn] .adw-settings-rows{overflow-x:auto;touch-action:pan-x}
+html[data-frame-turn] .adw-settings-rows .adw-row{touch-action:pan-x}
 .adw-settings-graphics{overflow:visible;overscroll-behavior:contain;
   pointer-events:auto;touch-action:pan-y;text-align:center;color:var(--adw-darkBrown);
   line-height:1.2;overflow-wrap:anywhere}

@@ -1,6 +1,7 @@
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
 import { createSlider } from "@andornaut/game-kit/runtime/web/ui/dom/slider";
+import { readFrameTurn } from "@andornaut/game-kit/runtime/web/view/dom/watchFrameTurn";
 
 import { gameData } from "../../data/index.ts";
 import {
@@ -210,6 +211,7 @@ function sliderPart(
     change: (step) => input.slide.change(key, step),
     className: "adw-row",
     commit: () => input.slide.commit(key),
+    frameTurn: () => readFrameTurn(doc.documentElement),
     getState: () => {
       const row = view();
       return {
