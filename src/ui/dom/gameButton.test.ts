@@ -144,23 +144,45 @@ it("uses the focused button's action once for a foreground key without intercept
   current.view.dispose();
 });
 
-it("suppresses secondary context only when it invokes an available foreground action", () => {
+it("reserves the secondary menu and invokes an available button only on release", () => {
   const active = fixture();
   const denied = fixture(false, true);
   const stopActive = active.bind();
   const stopDenied = denied.bind();
-  const right = (current: ReturnType<typeof fixture>) => {
-    const event = { ...current.pointer("contextmenu"), button: 2 };
-    current.button.fire("contextmenu", event);
+  const send = (current: ReturnType<typeof fixture>, type: string) => {
+    const event = {
+      ...current.pointer(type),
+      button: 2,
+      buttons: type === "pointerup" ? 0 : 2,
+      cancelable: true,
+      composedPath: () => [current.button],
+      pointerType: "mouse",
+    };
+    current.doc.defaultView.fire(type, event);
     return event.preventDefault;
   };
-  expect(right(active)).toHaveBeenCalledOnce();
-  expect(active.activate).toHaveBeenCalledOnce();
-  expect(right(denied)).not.toHaveBeenCalled();
-  expect(denied.activate).not.toHaveBeenCalled();
-  expect(denied.refuse).not.toHaveBeenCalled();
+  for (const current of [active, denied]) {
+    Object.assign(current.doc.defaultView, { PointerEvent: class {} });
+    send(current, "pointerdown");
+    const menu = send(current, "contextmenu");
+    expect(current.activate).not.toHaveBeenCalled();
+    const release = send(current, "pointerup");
+    if (current === active) {
+      expect(menu).toHaveBeenCalledOnce();
+      expect(release).toHaveBeenCalledOnce();
+      expect(current.activate).toHaveBeenCalledOnce();
+      expect(current.doc.activeElement).toBe(current.button);
+    } else {
+      expect(menu).not.toHaveBeenCalled();
+      expect(release).not.toHaveBeenCalled();
+      expect(current.activate).not.toHaveBeenCalled();
+      expect(current.refuse).not.toHaveBeenCalled();
+    }
+  }
   const modal = active.gate.open();
-  expect(right(active)).not.toHaveBeenCalled();
+  send(active, "pointerdown");
+  expect(send(active, "contextmenu")).not.toHaveBeenCalled();
+  expect(send(active, "pointerup")).not.toHaveBeenCalled();
   expect(active.activate).toHaveBeenCalledOnce();
   modal.close();
   stopActive();

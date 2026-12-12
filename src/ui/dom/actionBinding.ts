@@ -4,7 +4,10 @@ import {
   type ForegroundInputBinding,
   type ForegroundSurface,
 } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
-import type { HoldActionBinding } from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
+import type {
+  HoldAction,
+  HoldActionBinding,
+} from "@andornaut/game-kit/runtime/web/input/dom/holdActions";
 import {
   type ActionRoot,
   actionRootOf,
@@ -120,7 +123,6 @@ function registerRootForeground(
     guard: root.guard,
     preserveKey: (event) => preservesKey(resolve, event),
     ready: accepts,
-    resolve,
     resolveKey: resolve,
     root: element,
   });
@@ -159,7 +161,6 @@ export function registerGameDialog(
     preserveKey: (event) =>
       surface.preserveKey?.(event) === true ||
       (usesForegroundConfirm(event) && preservesKey(foregroundAt, event)),
-    resolve: foregroundAt,
     resolveKey: foregroundAt,
     root: dialog,
   });
@@ -188,14 +189,74 @@ function admitted(element: HTMLElement): boolean {
   return actionRootOf(element)?.guard.gate.accepts() ?? true;
 }
 
-// Game policy on a bound native button: a foreground alias uses its native click, including its
-// refusal and lifetime guards, a repeated confirmation key does nothing, and a secondary click
-// uses the native click while secondary allows it.
+// Secondary admission follows the pointer across live roots, independently of the keyboard's
+// focused root. The target's own gate still invalidates the press when a modal covers it.
+type SecondaryAction = Pick<HoldAction, "available" | "identity">;
+
+type SecondaryButtons = WeakMap<HTMLElement, () => SecondaryAction | null>;
+const secondaryButtons = new WeakMap<Document, SecondaryButtons>();
+
+function bindSecondary(element: HTMLElement, read: () => SecondaryAction | null): () => void {
+  const doc = element.ownerDocument;
+  let registered = secondaryButtons.get(doc);
+  if (registered === undefined) {
+    const buttons: SecondaryButtons = new WeakMap();
+    // Keep the router for the document so a scene change during activation cannot drop
+    // suppression of the browser events that follow pointerup.
+    const router = bindForegroundInput({}, doc);
+    router.register({
+      preserveKey: () => true,
+      resolve: (target) => {
+        const hit = (target as Element).closest?.("button, [role=button]") as HTMLElement | null;
+        if (hit == null || !sceneKeyAllowed({ code: "", target })) {
+          return null;
+        }
+        const readAction = buttons.get(hit);
+        const action = readAction?.();
+        if (action == null) {
+          return null;
+        }
+        const root = actionRootOf(hit);
+        const captured = root?.guard.gate.capture();
+        const available = () =>
+          buttons.get(hit) === readAction &&
+          actionRootOf(hit) === root &&
+          captured?.() !== false &&
+          admitted(hit) &&
+          executableButton(hit) &&
+          action.available();
+        return {
+          activate: () => {
+            focusTarget(hit);
+            if (available()) {
+              hit.click();
+            }
+          },
+          available,
+          element: hit,
+          identity: action.identity ?? readAction,
+        };
+      },
+      root: doc.body,
+    });
+    registered = buttons;
+    secondaryButtons.set(doc, registered);
+  }
+  registered.set(element, read);
+  return () => {
+    if (registered.get(element) === read) {
+      registered.delete(element);
+    }
+  };
+}
+
+// A foreground alias uses the native click, including its refusal and lifetime guards.
+// A repeated confirmation key does nothing.
 function bindAlternates(
-  context: { readonly available: () => boolean; readonly secondary: () => boolean },
+  available: () => boolean,
   element: HTMLElement,
+  read: () => SecondaryAction | null,
 ): () => void {
-  const accepts = () => admitted(element) && context.available();
   const keydown = (event: KeyboardEvent) => {
     const native = isConfirmKey(event.code);
     if (
@@ -203,7 +264,8 @@ function bindAlternates(
       (native && !event.repeat) ||
       !nativeButtonKeyAllowed(event) ||
       element.ownerDocument.activeElement !== element ||
-      !accepts()
+      !admitted(element) ||
+      !available()
     ) {
       return;
     }
@@ -213,52 +275,29 @@ function bindAlternates(
       element.click();
     }
   };
-  const contextmenu = (event: MouseEvent) => {
-    if (
-      event.button !== 2 ||
-      event.defaultPrevented ||
-      !sceneKeyAllowed({ code: "", target: event.target }) ||
-      !accepts() ||
-      !context.secondary()
-    ) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    focusTarget(element);
-    element.click();
-  };
   element.addEventListener("keydown", keydown);
-  element.addEventListener("contextmenu", contextmenu);
+  const stopSecondary = bindSecondary(element, read);
   return () => {
+    stopSecondary();
     element.removeEventListener("keydown", keydown);
-    element.removeEventListener("contextmenu", contextmenu);
   };
 }
 
-// The game's alias keys and secondary click on a Kit control bound to its nearest action root.
 export function bindViewAlternates(view: ActionView): () => void {
-  const { element } = view;
   return bindAlternates(
-    {
-      available: () => true,
-      secondary: () => view.holdAction()?.available() === true && executableButton(element),
-    },
-    element,
+    () => true,
+    view.element,
+    () => view.holdAction(),
   );
 }
 
-// The Kit's root-free hold binding for a control a Kit factory builds before its root, with the
-// game's alias keys and secondary click on a button.
+// The Kit's root-free hold binding for a control a Kit factory builds before its root.
 export const bindGameHoldAction: HoldActionBinding = (action) => {
   const { element } = action;
   const unbind = bindHoldAction(action);
   const stopAlternates =
     element.tagName.toLowerCase() === "button" || element.getAttribute("role") === "button"
-      ? bindAlternates(
-          { available: action.available, secondary: () => executableButton(element) },
-          element,
-        )
+      ? bindAlternates(action.available, element, () => action)
       : () => undefined;
   return () => {
     stopAlternates();
