@@ -13,7 +13,11 @@ import {
   renderScale,
   viewPoint,
 } from "@andornaut/game-kit/runtime/view/renderScale";
-import { type LayoutView, layoutViews, NOTCHED_PHONE } from "@andornaut/game-kit/test/layoutViews";
+import {
+  type LayoutView,
+  layoutViews,
+  NOTCHED_PHONE,
+} from "@andornaut/game-kit/runtime/web/view/layoutViews";
 import { describe, expect, it } from "vitest";
 
 import { LANE_COUNT, SCREEN_CONFIG } from "../data/screen.ts";

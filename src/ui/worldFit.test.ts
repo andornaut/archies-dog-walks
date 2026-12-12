@@ -5,7 +5,7 @@ import {
   topCentredViewport,
   viewPoint,
 } from "@andornaut/game-kit/runtime/view/renderScale";
-import { layoutViews } from "@andornaut/game-kit/test/layoutViews";
+import { layoutViews } from "@andornaut/game-kit/runtime/web/view/layoutViews";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_CONFIG } from "../data/screen.ts";
