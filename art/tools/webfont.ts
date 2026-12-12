@@ -11,12 +11,12 @@
 // and kerning pairs (a version 0 kern table) are the BMFont's, in whole design pixels. Glyph 0 is an
 // empty .notdef, which TrueType requires; every other glyph is one of the BMFont's characters.
 //
-// art-kit's encodeWoff2 compresses the TrueType file. A build is deterministic: the head table's
-// dates are fixed and the encoder is pinned.
+// Art Kit assembles the TrueType tables and encodes WOFF2. A build is deterministic: the head
+// table's dates are fixed and the encoder is pinned.
 //
 // Run from the repository root; fonts.ts imports it.
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
-import { encodeWoff2 } from "@andornaut/art-kit/build/woff2";
+import { encodeWoff2FromTables } from "@andornaut/art-kit/build/woff2";
 
 // Font units per design pixel.
 export const UNITS = 128;
@@ -208,19 +208,6 @@ class Bytes {
   done(): Uint8Array {
     return this.data.slice(0, this.length);
   }
-}
-
-function checksum(table: Uint8Array): number {
-  let sum = 0;
-  for (let i = 0; i < table.length; i += 4) {
-    const word =
-      ((table[i] ?? 0) << 24) |
-      ((table[i + 1] ?? 0) << 16) |
-      ((table[i + 2] ?? 0) << 8) |
-      (table[i + 3] ?? 0);
-    sum = (sum + (word >>> 0)) % 0x100000000;
-  }
-  return sum;
 }
 
 // [searchRange, entrySelector, rangeShift] for n items of size bytes.
@@ -553,33 +540,10 @@ function tables(font: PixelFont, glyphs: ReadonlyMap<string, PixelGlyph>): Map<s
 
 // ---------- files ----------
 
-// The tables as a TrueType file, head's checkSumAdjustment filled in.
-function sfnt(tabs: ReadonlyMap<string, Uint8Array>): Uint8Array {
-  const tags = [...tabs.keys()].sort();
-  const n = tags.length;
-  const [range, selector, shift] = search(n, 16);
-  const offsets = new Map<string, number>();
-  let at = 12 + n * 16;
-  for (const tag of tags) {
-    offsets.set(tag, at);
-    at += Math.ceil(tabs.get(tag)!.length / 4) * 4;
-  }
-  const file = new Bytes().u32(0x00010000).u16(n).u16(range).u16(selector).u16(shift);
-  for (const tag of tags) {
-    const data = tabs.get(tag)!;
-    file.tag(tag).u32(checksum(data)).u32(offsets.get(tag)!).u32(data.length);
-  }
-  tags.forEach((tag) => file.bytes(tabs.get(tag)!).pad4());
-  const out = file.done();
-  const adjust = (0xb1b0afba - checksum(out) + 0x100000000) % 0x100000000;
-  new DataView(out.buffer).setUint32(offsets.get("head")! + 8, adjust);
-  return out;
-}
-
 // The pixel font as a WOFF2 file.
 export function pixelWoff2(
   font: PixelFont,
   glyphs: ReadonlyMap<string, PixelGlyph>,
 ): Promise<Uint8Array> {
-  return encodeWoff2(sfnt(tables(font, glyphs)));
+  return encodeWoff2FromTables(tables(font, glyphs));
 }
