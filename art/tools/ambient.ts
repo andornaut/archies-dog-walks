@@ -111,6 +111,8 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts; the legs, face and rim come from road.ts.
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
+
 import { Mini, small, snap, STEPS } from "./mini.ts";
 import {
   bitmap,
@@ -1018,7 +1020,7 @@ function balloon(bob: number, flame: boolean): Frame {
       const u = (px - cx) / half;
       const gore = Math.min(
         6,
-        Math.trunc((Math.asin(Math.max(-1, Math.min(1, u))) / Math.PI + 0.5) * 7),
+        Math.trunc((Math.asin(clampFromMinimum(-1, 1, u)) / Math.PI + 0.5) * 7),
       );
       const c = K[BALLOON_GORES[gore % 2]!]!;
       g.p(x, y + bob, gore === 6 ? DARKER.get(c)! : c);

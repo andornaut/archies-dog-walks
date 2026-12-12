@@ -1,3 +1,4 @@
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 import { randomInt, randomPick } from "@andornaut/game-kit/runtime/random";
 
 import { signWidth } from "../fonts.ts";
@@ -79,7 +80,7 @@ function cnTower(cv: Canvas, cx: number, base: number, skyPod: number, pod: numb
     const right = Math.max(half, 1);
     cv.fill(cx - half, y, half + right + 1, 1, "lgrey");
     cv.fill(cx - half, y, 1 + (half > 2 ? 1 : 0), 1, "white");
-    const shade = Math.max(1, Math.min(right, Math.floor(right / 3) + 1));
+    const shade = clampFromMinimum(1, right, Math.floor(right / 3) + 1);
     cv.fill(cx + right - shade + 1, y, shade, 1, "grey");
   }
   // the SkyPod's window ring

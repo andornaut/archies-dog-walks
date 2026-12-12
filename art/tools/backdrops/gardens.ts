@@ -1,4 +1,4 @@
-import { lerp } from "@andornaut/game-kit/runtime/numbers";
+import { clamp, lerp } from "@andornaut/game-kit/runtime/numbers";
 import { randomPick } from "@andornaut/game-kit/runtime/random";
 
 import { dk } from "../pixel.ts";
@@ -425,7 +425,7 @@ function ridge(
   let cx = -r;
   while (cx < W + r) {
     const rr = r + randomPick(rnd, [-1, 0, 0, 1]);
-    const cy = crest[Math.min(W - 1, Math.max(0, Math.round(cx)))]! + rr;
+    const cy = crest[clamp(0, W - 1, Math.round(cx))]! + rr;
     for (let x = Math.max(0, Math.round(cx - rr)); x < Math.min(W, Math.round(cx + rr) + 1); x++) {
       const d = (x + 0.5 - cx) / rr;
       if (Math.abs(d) <= 1) {

@@ -77,7 +77,7 @@
 // this file instead. Shared tooling is in pixel.ts.
 import { readFileSync, writeFileSync } from "node:fs";
 
-import { modulo } from "@andornaut/game-kit/runtime/numbers";
+import { clampFromMinimum, modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import { Mini, scaled, STEPS } from "./mini.ts";
 import {
@@ -773,7 +773,7 @@ function beachUmbrella(colourway: string): Design {
     }
     if (rim - 3 <= up && up <= apex && Math.abs(lx) <= reach) {
       const half = up > rim ? reach * ((apex - up) / (apex - rim)) ** 0.55 : reach;
-      const phi = half > 0 ? Math.asin(Math.max(-1, Math.min(1, lx / half))) : 0;
+      const phi = half > 0 ? Math.asin(clampFromMinimum(-1, 1, lx / half)) : 0;
       const j = Math.floor((phi + Math.PI / 2 + panel / 2) / panel);
       const frac = (phi + Math.PI / 2 + panel / 2) / panel - j;
       const edge = rim - 1.5 * Math.cos(phi) - 1.6 * Math.sin(Math.PI * frac);

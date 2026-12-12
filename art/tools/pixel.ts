@@ -28,6 +28,7 @@ import {
 import { composeContactSheet, frameToRgba, rgbaToFrame } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { writeSpriteSheet } from "@andornaut/art-kit/build/spriteSheet";
+import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 
 export type { Colour, Edge, Frame };
 // A tag's name, frames and duration in milliseconds (one for every frame, or one each).
@@ -1364,7 +1365,7 @@ function abreast(rest: readonly Tag[], scale: number, gap: number, tags: readonl
   const width = frames[0]![0]!.length;
   const [left, right] = frameCols(frames) ?? [0, width - 1];
   const want = Math.round(middle(rest)! + gap * scale - middle(tags)!);
-  const dx = Math.max(-left, Math.min(width - 1 - right, want));
+  const dx = clampFromMinimum(-left, width - 1 - right, want);
   const move = (f: Frame): Frame =>
     f.map((row) =>
       dx >= 0
