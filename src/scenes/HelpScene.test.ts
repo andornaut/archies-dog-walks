@@ -12,10 +12,10 @@ import { domScale } from "../ui/domScale.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { HelpScene } from "./HelpScene.ts";
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
   Scene: class {},
-  Scenes: { Events: { PAUSE: "pause", RESUME: "resume", SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 vi.mock("virtual:art-files", () => ({ default: new Map() }));
 afterEach(() => vi.useRealTimers());

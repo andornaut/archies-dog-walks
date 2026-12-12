@@ -14,10 +14,10 @@ import { modalTitleInk } from "../ui/modal/titleRole.ts";
 import { PALETTE } from "../ui/palette.ts";
 import { StatsScene } from "./StatsScene.ts";
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: {} },
   Scene: class {},
-  Scenes: { Events: { SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 const SCALE = domScale(3, { height: 611, width: 393, x: 0, y: 0 });
 

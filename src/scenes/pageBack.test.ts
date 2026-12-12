@@ -8,10 +8,10 @@ import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
 import { ShopScene } from "./ShopScene.ts";
 import { StatsScene } from "./StatsScene.ts";
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
   Scene: class {},
-  Scenes: { Events: { PAUSE: "pause", RESUME: "resume", SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 vi.mock("virtual:art-files", () => ({ default: new Map() }));
 vi.mock("./topSection.ts", async (original) => ({

@@ -17,8 +17,8 @@ import {
 } from "./topSection.ts";
 
 const fake = vi.hoisted(() => ({ create: vi.fn(), font: vi.fn(), layer: vi.fn() }));
-vi.mock("phaser", () => ({
-  Scenes: { Events: { PAUSE: "pause", SHUTDOWN: "shutdown", SLEEP: "sleep", WAKE: "wake" } },
+vi.mock("phaser", async () => ({
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 vi.mock("../ui/dom/nativeTopSection.ts", () => ({ createNativeTopSection: fake.create }));
 vi.mock("../ui/dom/uiLayer.ts", () => ({ uiLayer: fake.layer }));

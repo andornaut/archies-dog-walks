@@ -35,10 +35,10 @@ const questionPanel = vi.fn<(scene: unknown, area: unknown, question: QuestionPa
   () => undefined,
 );
 const stopMusic = vi.fn();
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: {} },
   Scene: class {},
-  Scenes: { Events: { SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 vi.mock("./questionPanel.ts", async (original) => ({
   ...(await original<typeof import("./questionPanel.ts")>()),

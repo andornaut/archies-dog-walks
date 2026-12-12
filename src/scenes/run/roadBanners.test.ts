@@ -17,9 +17,9 @@ import { fadeAway } from "../uiKit.ts";
 import { popUpArt, showDebuffPopup, ZoneBanner } from "./roadBanners.ts";
 import { DEPTH } from "./stage.ts";
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
-  Scenes: { Events: { SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 
 vi.mock("../uiKit.ts", () => ({ fadeAway: vi.fn() }));

@@ -19,9 +19,9 @@ const fakes = vi.hoisted(() => ({
   runData: {},
 }));
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: { POST_RENDER: "postrender" } },
-  Scenes: { Events: { SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 vi.mock("../../loadingProgress.ts", () => ({ waitedLoad: { begin: fakes.begin } }));
 vi.mock("../../pwa/index.ts", async (original) => ({

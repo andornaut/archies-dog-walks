@@ -11,10 +11,10 @@ import { processBootAssets, registerBootSprite } from "./boot/assets.ts";
 import { requireBootNativeUi } from "./boot/nativeArt.ts";
 
 const native = vi.hoisted(() => ({ requireAssets: vi.fn() }));
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   GameObjects: { BitmapText: { ParseFromAtlas: vi.fn() } },
   Scene: class {},
-  Scenes: { Events: { SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 vi.mock("virtual:art-files", () => ({ default: new Map() }));
 vi.mock("../ui/dom/uiLayer.ts", () => ({ uiLayer: () => native }));

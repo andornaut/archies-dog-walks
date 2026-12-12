@@ -7,17 +7,9 @@ import { expect, it, vi } from "vitest";
 import { nativeSceneAccepts, onBackPressed } from "./overlay.ts";
 import { followScene } from "./questionPanel.ts";
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
-  Scenes: {
-    Events: {
-      PAUSE: "pause",
-      RESUME: "resume",
-      SHUTDOWN: "shutdown",
-      SLEEP: "sleep",
-      WAKE: "wake",
-    },
-  },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 vi.mock("virtual:art-files", () => ({ default: new Map() }));
 

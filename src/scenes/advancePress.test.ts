@@ -9,7 +9,9 @@ import { describe, expect, it, vi } from "vitest";
 import { END_LAYOUT } from "../home/endLayout.ts";
 import { listenTargetPress, sameByValue } from "./targetPress.ts";
 
-vi.mock("phaser", () => ({ Scenes: { Events: { SHUTDOWN: "shutdown", UPDATE: "update" } } }));
+vi.mock("phaser", async () => ({
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
+}));
 
 function screen() {
   const pointer = { button: 0, buttons: 1, id: 1, isDown: true, wasCanceled: false, x: 0, y: 0 };

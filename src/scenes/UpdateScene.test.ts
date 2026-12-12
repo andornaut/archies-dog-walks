@@ -30,10 +30,10 @@ const native = vi.hoisted(() => ({
   reload: vi.fn(),
 }));
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: { POST_RENDER: "postrender", POST_STEP: "poststep" } },
   Scene: class {},
-  Scenes: { Events: { SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 // The launch's offer, as a fresh kit offer state per test.
 vi.mock("../pwa/index.ts", async (original) => {

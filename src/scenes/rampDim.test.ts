@@ -8,10 +8,10 @@ import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { addRampDim } from "./rampDim.ts";
 import { followWorldCameras } from "./worldCamera.ts";
 
-vi.mock("phaser", () => ({
+vi.mock("phaser", async () => ({
   Core: { Events: { PRE_RENDER: "prerender" } },
   Scale: { Events: { RESIZE: "resize" } },
-  Scenes: { Events: { CREATE: "create", SHUTDOWN: "shutdown" } },
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
 }));
 
 class Graphic {

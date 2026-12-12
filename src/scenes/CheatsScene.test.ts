@@ -12,7 +12,10 @@ const fake = vi.hoisted(() => ({
   page: { back: vi.fn(() => false), destroy: vi.fn() },
   uncover: vi.fn(),
 }));
-vi.mock("phaser", () => ({ Scene: class {}, Scenes: { Events: { SHUTDOWN: "shutdown" } } }));
+vi.mock("phaser", async () => ({
+  Scene: class {},
+  Scenes: (await import("@andornaut/game-kit/test/phaser/loaderStub")).PHASER_EVENTS.Scenes,
+}));
 vi.mock("./cheatsPage.ts", () => ({ openCheatsPage: () => fake.page }));
 vi.mock("../hud/dom/helpUnderlay.ts", () => ({ coverHelpUnderlay: () => fake.uncover }));
 vi.mock("./homeBarPress.ts", () => ({ listenHomeBar: vi.fn() }));
