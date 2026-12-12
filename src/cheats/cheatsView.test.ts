@@ -1,3 +1,4 @@
+import { wrapWords } from "@andornaut/game-kit/runtime/lines";
 import { rectsOverlap } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { describe, expect, it } from "vitest";
@@ -23,7 +24,7 @@ import {
 } from "../ui/textFit.ts";
 import { cents } from "../units.ts";
 import { BANK_GRANTS, NEXT_WALK_OFF, startZones } from "./cheats.ts";
-import { balancedWords, CHEATS_LABEL_DX, type CheatsState, cheatsView } from "./cheatsView.ts";
+import { CHEATS_LABEL_DX, type CheatsState, cheatsView } from "./cheatsView.ts";
 
 const MEASURE: PanelMeasure = {
   body: fontFileMetrics("font-body"),
@@ -317,14 +318,6 @@ describe("Cheats layout", () => {
     );
   });
 
-  it.each([
-    ["three words onto two lines", "Unlock Dog Slots", 10, ["Unlock", "Dog Slots"]],
-    ["two words onto two lines", "Yonge Street", 8, ["Yonge", "Street"]],
-    ["a label that fits", "Unlock Dogs", 11, ["Unlock Dogs"]],
-  ])("wraps %s with the widest line narrowest", (_what, text, room, lines) => {
-    expect(balancedWords((line) => line.length, room, text)).toEqual(lines);
-  });
-
   // An unbreakable neighbourhood name gets the existing stacked action-group fallback.
   it.each([["Cabbagetown", gameData.world.zones.find(({ id }) => id === "cabbagetown")!.name]])(
     "keeps %s on one full-size line",
@@ -337,18 +330,15 @@ describe("Cheats layout", () => {
     },
   );
 
-  it("wraps Unlock Dog Slots balanced in its button", () => {
+  it("wraps the dog slots label in Game Kit line order", () => {
     const button = buttons(HOME).find(({ label }) => label === words.cheats.ownDogSlots)!;
     expect(button.lines.map(({ text }) => text)).toEqual(
-      balancedWords(
+      wrapWords(
         (line) => actionLabelWidth(MEASURE.inkWidth("title", line)),
         button.rect.width - 2 * MODAL.gap,
         words.cheats.ownDogSlots,
       ),
     );
     expect(button.lines).toHaveLength(2);
-    expect(MEASURE.inkWidth("title", button.lines[0]!.text)).toBeLessThan(
-      MEASURE.inkWidth("title", button.lines[1]!.text),
-    );
   });
 });
