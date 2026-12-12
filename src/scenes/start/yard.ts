@@ -51,6 +51,10 @@ export interface YardShop {
   readonly container: GameObjects.Container;
   iconButton?: IconButton;
   shopBoard?: ShopBoard;
+  nativeBoard?: {
+    readonly frames: readonly [HTMLCanvasElement, HTMLCanvasElement];
+    hideCanvas(): void;
+  };
   shopIdle?: ShopIdle;
 }
 
@@ -192,6 +196,14 @@ export function drawStartShop(
       shop.setPressed(false);
       view.shopBoard = addShopBoard(board);
       view.iconButton = view.shopBoard;
+      const normalFrame = copyBoardFrame(board[0]);
+      const pressedFrame = copyBoardFrame(board[1]);
+      if (normalFrame !== undefined && pressedFrame !== undefined) {
+        view.nativeBoard = {
+          frames: [normalFrame, pressedFrame],
+          hideCanvas: () => board.forEach((face) => face.setAlpha(0)),
+        };
+      }
     }
     view.iconButton.setPressed(false);
   } else {
@@ -217,4 +229,27 @@ function addPressFaces(
     return undefined;
   }
   return [normal, pressed];
+}
+
+// Copy the loaded Phaser frame to the Kit button's authored face.
+function copyBoardFrame({ frame, scene }: GameObjects.Image): HTMLCanvasElement | undefined {
+  const canvas = scene.game.canvas.ownerDocument.createElement("canvas");
+  canvas.width = frame.cutWidth;
+  canvas.height = frame.cutHeight;
+  const context = canvas.getContext("2d");
+  if (context === null) {
+    return undefined;
+  }
+  context.drawImage(
+    frame.source.image as CanvasImageSource,
+    frame.cutX,
+    frame.cutY,
+    frame.cutWidth,
+    frame.cutHeight,
+    0,
+    0,
+    frame.cutWidth,
+    frame.cutHeight,
+  );
+  return canvas;
 }

@@ -60,9 +60,10 @@ export interface NativeHomeView {
   readonly slot: ReturnType<typeof createSlotSign> | undefined;
   readonly gearBadge: ReturnType<typeof createGearBadge> | undefined;
   readonly ready: Promise<readonly string[]>;
+  readonly usesNativeShopBoard: boolean;
   place(scale: DomScale, motion: (id: string) => SelectionMotion): void;
-  // Moves the Pet shop's keyboard focus ring onto its board, boardY rows from its rest.
-  placeShopRing(scale: DomScale, boardY: number): void;
+  // Places the Pet shop's face and focus ring, boardY rows from rest.
+  placeShopBoard(scale: DomScale, boardY: number, pressed?: boolean): void;
   dispose(): void;
 }
 // The home picker is drawn from its immutable view, independently of world actors and cameras.
@@ -90,6 +91,7 @@ export function createNativeHomeView(
     readonly speech: HomeSpeechView;
     readonly bubbleInteractive: boolean;
     readonly shopName: string;
+    readonly boardFrames?: readonly [HTMLCanvasElement, HTMLCanvasElement];
     readonly streetSign: string;
     readonly slot:
       | {
@@ -157,18 +159,32 @@ export function createNativeHomeView(
   }
   speechControl.style.pointerEvents = speechButton === undefined ? "none" : "auto";
   element.append(speechControl);
-  // The Pet shop is drawn in the yard, which takes its taps, so its control is a keyboard stop
-  // over its press area that draws nothing but Game Kit's focus ring around the board.
+  const boardFrames = snapshot.boardFrames;
+  const boardArt = boardFrames === undefined ? undefined : doc.createElement("canvas");
+  const boardContext = boardArt?.getContext("2d") ?? undefined;
+  if (boardArt !== undefined) {
+    boardArt.style.position = "absolute";
+  }
+  // The yard owns pointer gestures. The face carries the board art when its frames are ready.
   const shopButton = createGameButton(doc, {
     admitNativeClick: (event) => event.detail === 0,
     appearance: { className: "adw-button" },
-    content: { kind: "icon", name: snapshot.shopName },
+    content: {
+      ...(boardContext === undefined || boardArt === undefined ? {} : { icon: boardArt }),
+      kind: "icon",
+      name: snapshot.shopName,
+    },
+    ...(boardContext === undefined ? {} : { pointer: "caller" as const }),
     getAction: () => ({ activate: () => context.activate("petShop") }),
     skin: "authored",
   });
   const shopControl = shopButton.element;
   shopControl.style.pointerEvents = "none";
-  Object.assign(shopButton.face.style, { inset: "0", pointerEvents: "none", position: "absolute" });
+  Object.assign(shopButton.face.style, {
+    ...(boardContext === undefined ? { inset: "0" } : {}),
+    pointerEvents: "none",
+    position: "absolute",
+  });
   let shopRingKey = "";
   element.append(shopControl);
   controls.set("petShop", shopControl);
@@ -264,8 +280,10 @@ export function createNativeHomeView(
         control.place(scale, motion(id));
       }
     },
-    placeShopRing: (scale, boardY) => {
-      const key = [scale.unit, scale.dpr, scale.origin.x, scale.origin.y, boardY].join(":");
+    placeShopBoard: (scale, boardY, pressed = false) => {
+      const key = [scale.unit, scale.dpr, scale.origin.x, scale.origin.y, boardY, pressed].join(
+        ":",
+      );
       if (key === shopRingKey) {
         return;
       }
@@ -275,11 +293,21 @@ export function createNativeHomeView(
         ...HOME_LAYOUT.petShop.board,
         y: HOME_LAYOUT.petShop.board.y + boardY,
       });
-      setFocusRingBox(
-        hit,
-        { ...board, left: board.left - hit.left, top: board.top - hit.top },
-        shopControl,
-      );
+      const face = { ...board, left: board.left - hit.left, top: board.top - hit.top };
+      if (boardContext === undefined || boardArt === undefined || boardFrames === undefined) {
+        setFocusRingBox(hit, face, shopControl);
+      } else {
+        // The skin supplies the face box; the Kit rings that face within the original hit button.
+        setBox(shopButton.face, face);
+        paintShopBoard(
+          scale,
+          { x: board.left, y: board.top },
+          boardY,
+          boardContext,
+          boardFrames[pressed ? 1 : 0],
+        );
+        shopButton.setPressed(pressed);
+      }
     },
     ready: Promise.all([
       sections.ready,
@@ -292,5 +320,38 @@ export function createNativeHomeView(
     slot,
     speech,
     start,
+    usesNativeShopBoard: boardContext !== undefined,
   };
+}
+
+// The yard mask composites a screen-sized texture with rounded outer edges. Sample its
+// authored rows at backing pixel centres and retain nearest-neighbour sampling across each row.
+function paintShopBoard(
+  scale: DomScale,
+  face: { readonly x: number; readonly y: number },
+  boardY: number,
+  context: CanvasRenderingContext2D,
+  art: HTMLCanvasElement,
+): void {
+  const viewWidth = deviceX(scale, SCREEN_CONFIG.width);
+  const viewHeight = deviceY(scale, SCREEN_CONFIG.height);
+  const unitX = viewWidth / SCREEN_CONFIG.width;
+  const boardX = HOME_LAYOUT.petShop.board.x;
+  const boardYInView = HOME_LAYOUT.petShop.board.y + boardY;
+  const x = boardX * unitX;
+  const left = Math.round(x);
+  const width = Math.round((boardX + art.width) * unitX) - left;
+  const edgeY = (at: number) => Math.ceil((at * viewHeight) / SCREEN_CONFIG.height - 0.5);
+  const top = edgeY(boardYInView);
+  const height = edgeY(boardYInView + art.height) - top;
+  const { canvas } = context;
+  canvas.width = width;
+  canvas.height = height;
+  setBox(canvas, { height, left: left - face.x, top: top - face.y, width });
+  context.imageSmoothingEnabled = false;
+  for (let row = 0; row < height; row += 1) {
+    const sampleY = ((2 * (top + row) + 1) * SCREEN_CONFIG.height) / (2 * viewHeight);
+    const sourceY = Math.floor(sampleY) - boardYInView;
+    context.drawImage(art, 0, sourceY, art.width, 1, x - left, row, art.width * unitX, 1);
+  }
 }

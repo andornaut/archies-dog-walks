@@ -972,9 +972,9 @@ export class StartScene extends Scene {
     const shop = this.petShop;
     // The board's rows from its rest, which the Pet shop's keyboard focus ring follows.
     let boardY = 0;
+    const shopDown = dip("petShop") > 0;
     if (shop !== undefined) {
-      const down = dip("petShop") > 0;
-      shop.iconButton?.setPressed(down);
+      shop.iconButton?.setPressed(shopDown);
       boardY =
         shop.shopBoard?.place(reduced, now) ?? (shop.iconButton === undefined ? dip("petShop") : 0);
       shop.shopIdle?.update(
@@ -1014,7 +1014,7 @@ export class StartScene extends Scene {
         refusing: refusing(id),
         x: shakeOffset(reduced, now, this.shakes.get(id)),
       }));
-      view.placeShopRing(scale, boardY);
+      view.placeShopBoard(scale, boardY, shopDown);
       const ready = this.startUnavailable(this.sections(this.save())) === undefined;
       const waiting = this.launch.waiting() === "start";
       const down = (dip("start") > 0 && ready) || waiting;
@@ -1134,6 +1134,9 @@ export class StartScene extends Scene {
         startUnavailable: (sections) => this.startUnavailable(sections),
       },
       {
+        ...(this.petShop?.nativeBoard === undefined
+          ? {}
+          : { boardFrames: this.petShop.nativeBoard.frames }),
         bubbleInteractive: this.joined.length > 0 && save.walker !== null,
         loadout: this.loadout,
         reduced: currentSettings(this).reducedMotion,
@@ -1146,6 +1149,9 @@ export class StartScene extends Scene {
     this.nativeSpeechOwner = speech.owner?.key;
     this.nativeView = view;
     this.nativeHome.replace(view, this.topSection?.revealed, this.detailFocus);
+    if (view.usesNativeShopBoard) {
+      this.petShop?.nativeBoard?.hideCanvas();
+    }
     this.detailFocus = undefined;
     this.place(this.time.now);
   }

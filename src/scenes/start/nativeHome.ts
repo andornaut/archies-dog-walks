@@ -56,6 +56,7 @@ interface NativeHomeActions {
 }
 
 interface NativeHomeState {
+  readonly boardFrames?: readonly [HTMLCanvasElement, HTMLCanvasElement];
   readonly bubbleInteractive: boolean;
   readonly loadout: HomeLoadout;
   readonly reduced: boolean;
@@ -67,7 +68,7 @@ export function createStartHomeView(
   scene: Scene,
   { fonts, layer }: NonNullable<ReturnType<typeof htmlPanelPlace>>,
   { activate, fallbackSpeech, hold, startUnavailable }: NativeHomeActions,
-  { bubbleInteractive, loadout, reduced, save, sections }: NativeHomeState,
+  { boardFrames, bubbleInteractive, loadout, reduced, save, sections }: NativeHomeState,
 ) {
   const selection = <Id>(
     ids: readonly Id[],
@@ -139,6 +140,7 @@ export function createStartHomeView(
     },
     {
       bonus: packBonusLine(gameData, loadout),
+      ...(boardFrames === undefined ? {} : { boardFrames }),
       bubbleInteractive,
       gearBadge:
         gearKey === undefined || gearRect === undefined || gear === null
