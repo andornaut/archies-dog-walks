@@ -1,3 +1,5 @@
+import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
+
 import type { HomeText } from "./types.ts";
 
 // The home screen's text. A {name} is filled in by the game, and src/home/homeText.ts lists
@@ -113,9 +115,9 @@ export const HOME_TEXT = {
   startWalk: "Start walk",
   unsaved: "Progress won't be saved.",
   update: {
-    button: "Update now",
-    failure: "The update could not finish. Try again.",
-    title: "Update available",
+    button: UPDATE_OFFER_TEXT.accept,
+    failure: UPDATE_OFFER_TEXT.failure,
+    title: UPDATE_OFFER_TEXT.title,
   },
   walkerInfo: "{walker}: {perk}, {agility} lane change speed.",
   walkerInfoBase: "{walker}: {perk}.",
