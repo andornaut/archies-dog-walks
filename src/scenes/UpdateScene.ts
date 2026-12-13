@@ -1,10 +1,10 @@
 import type { UpdateOfferState } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
-import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import {
   followUpdateOffer,
   type UpdateOfferFollowContext,
   type UpdateOfferFollower,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/updateOfferCard";
+import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { Core, type Game, Scene, Scenes } from "phaser";
 
