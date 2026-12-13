@@ -1,3 +1,5 @@
+import { isNonnegativeSafeInteger } from "@andornaut/game-kit/runtime/json";
+
 import type { SpawnSlotCounts, SpawnSlotRole } from "../data/index.ts";
 import type { MoverStreams } from "./moverModel.ts";
 import { type Footprint, quotaFootprint, type SpawnQuota } from "./spawning.ts";
@@ -60,8 +62,7 @@ export function slotCountTotal(counts: SpawnSlotCounts): number {
 // Round the modified total once; role proportions never add or discard a logical slot.
 export function apportionSlotCounts(total: number, counts: SpawnSlotCounts): SpawnSlotCounts {
   if (
-    !Number.isSafeInteger(total) ||
-    total < 0 ||
+    !isNonnegativeSafeInteger(total) ||
     SLOT_ROLES.some((role) => !Number.isSafeInteger(counts[role]) || counts[role] < 0)
   ) {
     throw new RangeError("Slot counts must be nonnegative safe integers");
@@ -107,12 +108,7 @@ export function slotConfigurationFailures<Kind extends string>(
   for (const role of SLOT_ROLES) {
     const active = config.active[role],
       capacity = config.capacity[role];
-    if (
-      !Number.isSafeInteger(active) ||
-      active < 0 ||
-      !Number.isSafeInteger(capacity) ||
-      capacity < 0
-    ) {
+    if (!isNonnegativeSafeInteger(active) || !isNonnegativeSafeInteger(capacity)) {
       failures.push({ code: "invalid-role-count", role });
     } else if (active > capacity) {
       failures.push({ available: capacity, code: "role-capacity", required: active, role });

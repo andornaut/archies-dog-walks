@@ -1,3 +1,5 @@
+import { isNonnegativeSafeInteger } from "@andornaut/game-kit/runtime/json";
+
 import type { EncounterId } from "../data/ids.ts";
 import type { GameData } from "../data/index.ts";
 import {
@@ -51,9 +53,7 @@ function inconsistentSpawnAudit(zone: ZoneWalkEvents): boolean {
     (audit !== undefined &&
       (audit.requested !== (delivery?.delivered ?? zone.configured) ||
         audit.validPlaced > audit.requested ||
-        ![audit.requested, audit.placed, audit.validPlaced].every(
-          (count) => Number.isSafeInteger(count) && count >= 0,
-        ) ||
+        ![audit.requested, audit.placed, audit.validPlaced].every(isNonnegativeSafeInteger) ||
         audit.counts.reduce((n, count) => n + count.requested, 0) !== audit.requested ||
         audit.counts.reduce((n, count) => n + count.validPlaced, 0) !== audit.validPlaced ||
         audit.counts.reduce((n, count) => n + count.emitted, 0) !== audit.placed))
