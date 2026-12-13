@@ -9,7 +9,7 @@ import { mountLoadingFailure } from "@andornaut/game-kit/runtime/web/progress/do
 import { createModalLayer } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
-import { bindGameHoldAction } from "./actionBinding.ts";
+import { bindRetryHoldAction } from "./actionBinding.ts";
 import { loadingFailurePresentation } from "./loadingFailureStyle.ts";
 
 // The game's fit before Phaser exists: CSS pixels per game pixel for the whole screen in view.
@@ -36,7 +36,7 @@ export function mountLaunchFailure(
   const modal = createModalLayer(parent);
   const failure = mountLoadingFailure(
     {
-      bindHoldAction: bindGameHoldAction,
+      bindHoldAction: bindRetryHoldAction,
       onRetry: retry,
       presentation: loadingFailurePresentation(viewportUnit(view)),
     },

@@ -195,6 +195,22 @@ type SecondaryAction = Pick<HoldAction, "available" | "identity">;
 
 type SecondaryButtons = WeakMap<HTMLElement, () => SecondaryAction | null>;
 const secondaryButtons = new WeakMap<Document, SecondaryButtons>();
+const retryButtons = new WeakMap<EventTarget, Pick<HoldAction, "available" | "element">>();
+
+function retryForeground(target: EventTarget): ForegroundAction | null {
+  const action = retryButtons.get(target);
+  if (action === undefined) {
+    return null;
+  }
+  const { element } = action;
+  const available = () =>
+    retryButtons.get(element) === action &&
+    element.ownerDocument.activeElement === element &&
+    admitted(element) &&
+    executableButton(element) &&
+    action.available();
+  return { activate: () => element.click(), available, element };
+}
 
 function bindSecondary(element: HTMLElement, read: () => SecondaryAction | null): () => void {
   const doc = element.ownerDocument;
@@ -203,9 +219,17 @@ function bindSecondary(element: HTMLElement, read: () => SecondaryAction | null)
     const buttons: SecondaryButtons = new WeakMap();
     // Keep the router for the document so a scene change during activation cannot drop
     // suppression of the browser events that follow pointerup.
-    const router = bindForegroundInput({}, doc);
+    const router = bindForegroundInput(
+      { classifySemanticKey: ({ code }) => (isForegroundAlias(code) ? "press" : undefined) },
+      doc,
+    );
     router.register({
-      preserveKey: () => true,
+      preserveKey: (event) =>
+        !usesForegroundConfirm(event) ||
+        (isConfirmKey(event.code) && !event.repeat) ||
+        !nativeButtonKeyAllowed(event) ||
+        event.target === null ||
+        retryForeground(event.target)?.available() !== true,
       resolve: (target) => {
         const hit = (target as Element).closest?.("button, [role=button]") as HTMLElement | null;
         if (hit == null || !sceneKeyAllowed({ code: "", target })) {
@@ -237,6 +261,7 @@ function bindSecondary(element: HTMLElement, read: () => SecondaryAction | null)
           identity: action.identity ?? readAction,
         };
       },
+      resolveKey: retryForeground,
       root: doc.body,
     });
     registered = buttons;
@@ -301,6 +326,22 @@ export const bindGameHoldAction: HoldActionBinding = (action) => {
       : () => undefined;
   return () => {
     stopAlternates();
+    unbind();
+  };
+};
+
+// Retry uses the shared key router before and after game startup. Keep its native click guards
+// and let the document router finish an owned alias even if Retry dismisses the modal.
+export const bindRetryHoldAction: HoldActionBinding = (action) => {
+  const { element } = action;
+  const unbind = bindHoldAction(action);
+  retryButtons.set(element, action);
+  const stopSecondary = bindSecondary(element, () => action);
+  return () => {
+    if (retryButtons.get(element) === action) {
+      retryButtons.delete(element);
+    }
+    stopSecondary();
     unbind();
   };
 };

@@ -7,7 +7,7 @@ import {
 import { mountLoadingFailure } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
 import { createModalLayer } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
 
-import { bindGameHoldAction } from "./actionBinding.ts";
+import { bindRetryHoldAction } from "./actionBinding.ts";
 import { loadingFailurePresentation } from "./loadingFailureStyle.ts";
 import { guardNativeInput } from "./modalLifecycle.ts";
 import type { UiLayer } from "./uiLayer.ts";
@@ -45,7 +45,7 @@ export function mountLoadingError(
   const failure = mountLoadingFailure(
     {
       bindHoldAction: (action) =>
-        bindGameHoldAction({ ...action, available: () => accepts() && action.available() }),
+        bindRetryHoldAction({ ...action, available: () => accepts() && action.available() }),
       onRetry: () => (accepts() ? context.retry() : undefined),
       presentation: presentation(),
     },
