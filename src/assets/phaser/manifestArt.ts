@@ -1,4 +1,5 @@
 import { itemAt } from "@andornaut/game-kit/runtime/arrays";
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { setTextureFilters } from "@andornaut/game-kit/runtime/view/phaser/textureFilter";
 import type { Scene, Textures } from "phaser";
 
@@ -41,7 +42,17 @@ export function loadManifest(scene: Scene, queue: (manifest: AssetManifest) => v
 }
 
 // A replacement cache value, including after Retry, must be parsed independently.
-const parsedAtlases = new WeakMap<object, AtlasManifest | undefined>();
+// Cache invalid metadata as null, since undefined means a cache miss to the map helper.
+const parsedAtlases = new WeakMap<object, AtlasManifest | null>();
+
+function parseAtlas(manifest: { readonly atlas: unknown }): AtlasManifest | null {
+  try {
+    return unpackAtlasManifest(manifest.atlas);
+  } catch (error) {
+    console.error("The atlas manifest is invalid; loading each image on its own.", error);
+    return null;
+  }
+}
 
 // Optional malformed atlas metadata leaves the valid asset manifest available for fallback.
 export function atlasManifest(scene: Scene): AtlasManifest | undefined {
@@ -49,16 +60,7 @@ export function atlasManifest(scene: Scene): AtlasManifest | undefined {
   if (typeof manifest !== "object" || manifest === null || !("atlas" in manifest)) {
     return undefined;
   }
-  if (!parsedAtlases.has(manifest)) {
-    let atlas: AtlasManifest | undefined;
-    try {
-      atlas = unpackAtlasManifest(manifest.atlas);
-    } catch (error) {
-      console.error("The atlas manifest is invalid; loading each image on its own.", error);
-    }
-    parsedAtlases.set(manifest, atlas);
-  }
-  return parsedAtlases.get(manifest);
+  return getOrInsertComputed(manifest, parseAtlas, parsedAtlases) ?? undefined;
 }
 
 // Queues an atlas page's file, unless its texture is loaded.
