@@ -1,3 +1,5 @@
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import type { MovementKind } from "../data/index.ts";
 import { isHerring } from "./dartOutcomes.ts";
 import {
@@ -371,11 +373,8 @@ function auditPlan<Kind extends string>(
         ) {
           finding.reasons.push("moving contact block outside rows or lanes");
         }
-        for (
-          let row = Math.max(0, block.row);
-          row <= Math.min(rows.length - 1, Math.max(lastRow, lastGap));
-          row++
-        ) {
+        const lastBlockedRow = clamp(lastRow, rows.length - 1, lastGap);
+        for (let row = Math.max(0, block.row); row <= lastBlockedRow; row++) {
           if (((held[row] ?? 0) & mask) !== 0) {
             finding.reasons.push("moving contact block obstructs guaranteed path");
           }
