@@ -40,7 +40,6 @@ export type {
   LaunchResult,
   NetworkPlayNotice,
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
-export type { RequiredUpdateState } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
 
 let launch: ReturnType<typeof createLaunch> | undefined;
 let booted = false;

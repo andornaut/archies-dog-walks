@@ -34,7 +34,6 @@ export {
   stepScroll,
   wheelScroll,
 } from "./listScroll.ts";
-export { followOnePress } from "./onePress.ts";
 export { openGuard } from "./openGuard.ts";
 export { screenArea } from "./outsideTap.ts";
 export { walkPagePoint } from "./pageTap.ts";

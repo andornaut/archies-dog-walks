@@ -1,6 +1,7 @@
+import { followOnePress } from "@andornaut/game-kit/runtime/input/onePress";
 import type { Input, Scene } from "phaser";
 
-import { followOnePress, type PointerPhase } from "../input/index.ts";
+import type { PointerPhase } from "../input/index.ts";
 import {
   canvasPressAllowed,
   type LogicalPointer,

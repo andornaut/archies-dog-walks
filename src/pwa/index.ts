@@ -39,19 +39,12 @@ import { requireNewer } from "./launch.ts";
 
 export { browserSoundFormat } from "../audio/dom/index.ts";
 export { PHONE_EVENTS } from "./events.ts";
-export {
-  networkPlayReason,
-  requiredUpdate,
-  type RequiredUpdateState,
-  updateAccepting,
-  updateOffers,
-} from "./launch.ts";
+export { networkPlayReason, requiredUpdate, updateAccepting, updateOffers } from "./launch.ts";
 export {
   type AudioKeeper,
   keepAudioRunning,
   unlockAudioOnFirstGesture,
 } from "@andornaut/game-kit/runtime/web/pwa/dom/audioUnlock";
-export type { InstallOutcome } from "@andornaut/game-kit/runtime/web/pwa/dom/installFlow";
 export {
   type InstallState,
   type InstallStepsKind,
