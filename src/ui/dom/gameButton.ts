@@ -36,7 +36,7 @@ interface PointerOwner {
 
 export type GameButtonOptions = Omit<ButtonOptions, "appearance" | "pressFeedback" | "rule"> &
   PointerOwner & {
-    readonly appearance?: Omit<NonNullable<ButtonOptions["appearance"]>, "layout">;
+    readonly appearance?: ButtonOptions["appearance"];
     // A caller with authored art supplies the complete face and content; Kit focus still applies.
     readonly skin?: "authored";
     readonly pressFeedback?: "manual" | "owned";
@@ -95,7 +95,7 @@ function gameButton<View extends ButtonView>(
           .filter(Boolean)
           .join(" "),
       },
-      layout: "caller",
+      layout: options.appearance?.layout ?? "caller",
     },
     rule: holdRule(gameData.tuning, TILE_SLOP_PX),
   });

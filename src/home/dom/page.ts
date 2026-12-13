@@ -220,7 +220,11 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
 
   const back = createPanelButton(
     doc,
-    { fonts: input.fonts, press: { accepts: admits, burst, press: input.back } },
+    {
+      fonts: input.fonts,
+      managedLabel: true,
+      press: { accepts: admits, burst, press: input.back },
+    },
     chrome.back,
   );
   const { footerPart } = input;

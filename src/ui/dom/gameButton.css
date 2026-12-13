@@ -58,6 +58,13 @@
   color: var(--adw-button-text);
   pointer-events: none;
 }
+/* Managed panel labels use the Kit face's flex content box and keep their bitmap face. */
+.adw-standard-button .adw-standard-button-face.ui-control-button {
+  display: inline-flex;
+}
+.adw-managed-panel-label > .adw-text {
+  position: static;
+}
 .adw-standard-button .adw-standard-button-content {
   color: var(--adw-button-text);
   pointer-events: none;

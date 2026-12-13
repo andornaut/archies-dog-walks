@@ -229,6 +229,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
       doc,
       {
         fonts: input.fonts,
+        managedLabel: true,
         press: {
           accepts,
           burst,

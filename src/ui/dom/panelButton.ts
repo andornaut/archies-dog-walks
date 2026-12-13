@@ -1,10 +1,11 @@
 import type { Point } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { ButtonView } from "@andornaut/game-kit/runtime/web/ui/dom/button";
+import { setButtonFrame } from "@andornaut/game-kit/runtime/web/ui/dom/buttonLayout";
 
-import type { DomScale, PanelButton } from "../index.ts";
+import { artPixel, type DomScale, type PanelButton } from "../index.ts";
 import { createGameButton } from "./gameButton.ts";
-import { createTextLine, placeBox, placeFrame, placeText } from "./pixelLine.ts";
+import { createTextLine, placeBox, placeFrame, placeText, textPlace } from "./pixelLine.ts";
 
 const ORIGIN = { x: 0, y: 0 };
 
@@ -64,6 +65,7 @@ export function createPanelButton(
     readonly fonts: Readonly<Record<"body" | "title", BitmapFont>>;
     readonly press: PanelPress;
     readonly pressFeedback?: "manual";
+    readonly managedLabel?: true;
   },
   button: PanelButton,
 ): {
@@ -76,7 +78,8 @@ export function createPanelButton(
   placeContent(scale: DomScale): void;
 } {
   const content = doc.createElement("span");
-  content.className = "adw-lines";
+  const managed = input.managedLabel === true && button.key === undefined;
+  content.className = managed ? "adw-managed-panel-label" : "adw-lines";
   const className = [
     "adw-button",
     ...(button.primary ? ["adw-go"] : []),
@@ -89,6 +92,7 @@ export function createPanelButton(
       className,
       face: { className: "adw-face" },
       role: button.primary ? "primary" : "secondary",
+      ...(managed ? { layout: {} } : {}),
     },
     content: { icon: content, kind: "icon", name: button.label },
     getAction: () => (input.press.accepts() ? { activate: input.press.press } : null),
@@ -124,6 +128,25 @@ export function createPanelButton(
   // The face and label from the button's corner at corner.
   const placeContent = (scale: DomScale, corner: Point) => {
     placeFrame(scale, corner, face, button.rect);
+    if (managed) {
+      const unit =
+        Number.parseFloat(
+          doc.defaultView?.getComputedStyle(face).getPropertyValue("--ui-unit") ?? "",
+        ) || 1;
+      const inset = artPixel(scale) / unit;
+      setButtonFrame(
+        {
+          borderWidths: "computed",
+          faceInsets: { bottom: 5 * inset, left: inset, right: inset, top: 2 * inset },
+        },
+        face,
+      );
+      const { line, text } = lines[0]!;
+      const { fontSize, lineHeight } = textPlace(input.fonts[line.font], scale, button.rect, line);
+      text.style.fontSize = `${fontSize}px`;
+      text.style.lineHeight = `${lineHeight}px`;
+      return;
+    }
     for (const { line, text } of lines) {
       placeText(input.fonts[line.font], scale, button.rect, text, line);
     }
