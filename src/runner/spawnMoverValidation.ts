@@ -1,4 +1,4 @@
-import { isNonnegative } from "@andornaut/game-kit/runtime/json";
+import { isFraction } from "@andornaut/game-kit/runtime/json";
 
 import type { MoverBody, MoverDraws, MoverGeometry, MoverStand } from "./moverModel.ts";
 import { moverPlacements } from "./moverPlanning.ts";
@@ -92,7 +92,7 @@ export function auditMoverGeometry(
     draws.turnAt,
     lift,
   ];
-  if (values.some((value) => !isNonnegative(value) || value > 1)) {
+  if (values.some((value) => !isFraction(value))) {
     return { coverage: [], reasons: ["invalid selected mover draws or lift"] };
   }
   const origin = zoneRows(plan, rowSpacing(plan))[proof.block.row];
