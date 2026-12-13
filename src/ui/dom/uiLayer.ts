@@ -3,6 +3,7 @@
 import "@andornaut/game-kit/runtime/web/ui/dom/ui.css";
 import "virtual:adw-ui.css";
 
+import { cssHex } from "@andornaut/game-kit/runtime/colour";
 import {
   createModalInputGate,
   type ModalInputGate,
@@ -98,8 +99,6 @@ function canvasBox(canvas: HTMLCanvasElement): Rect {
   return { height, width, x: step(x), y: step(y) };
 }
 
-const hex = (colour: number) => `#${colour.toString(16).padStart(6, "0")}`;
-
 // The layer's art, from its DOM sheets.
 const SOURCE = { artUrl: domArtUrl, loadSheet };
 
@@ -118,7 +117,7 @@ export function mountUiLayer(
     return undefined;
   }
   for (const [name, colour] of Object.entries(PALETTE)) {
-    element.style.setProperty(`--adw-${name}`, hex(colour));
+    element.style.setProperty(`--adw-${name}`, cssHex(colour));
   }
   const modal = createModalLayer(element);
   let disposed = false;

@@ -1,3 +1,4 @@
+import { cssHex } from "@andornaut/game-kit/runtime/colour";
 import type { Point } from "@andornaut/game-kit/runtime/rect";
 import { inkWidth } from "@andornaut/game-kit/runtime/text/bitmapFont";
 
@@ -132,7 +133,7 @@ export function createShopScreenParts(doc: Document, input: ShopScreenInput) {
       for (const fill of plate.fills) {
         const element = doc.createElement("span");
         element.className = "adw-framed adw-selection-plate";
-        element.style.backgroundColor = `#${fill.colour.toString(16).padStart(6, "0")}`;
+        element.style.backgroundColor = cssHex(fill.colour);
         parts.push({ element, place: (at) => placeBox(at, row.rect, element, fill.rect) });
       }
       const element = createTextLine(doc, plate.label);
