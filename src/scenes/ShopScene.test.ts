@@ -1,3 +1,4 @@
+import { type ListScroll, listScroll } from "@andornaut/game-kit/runtime/input/listScroll";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { insetRect } from "@andornaut/game-kit/runtime/rect";
 import { advanceWidth, fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
@@ -9,7 +10,6 @@ import { messageLine } from "../home/homeLines.ts";
 import type { ShopTarget } from "../home/index.ts";
 import { gearRows, type ShopTab, slotRows } from "../home/shop.ts";
 import { SHOP_LAYOUT, SHOP_MESSAGE_FIT, shopRowTextRoom } from "../home/shopLayout.ts";
-import { type ListScroll, listScroll } from "../input/listScroll.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { FakeDocument, fakeLayer } from "../testing/fakeDom.ts";
 import { fontInkRows, gameFont } from "../testing/fontInk.ts";

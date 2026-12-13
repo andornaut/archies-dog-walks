@@ -1,8 +1,9 @@
+import type { HoldPress } from "@andornaut/game-kit/runtime/input/hold";
 import { expect, it, vi } from "vitest";
 
 import { gameData } from "../data/index.ts";
 import type { DogId } from "../data/types.ts";
-import { type HoldPress, TILE_SLOP_PX } from "../input/hold.ts";
+import { TILE_SLOP_PX } from "../input/index.ts";
 import { read } from "../rules/units.ts";
 import { newPlayerSave } from "../testing/saves.ts";
 import { StartScene } from "./StartScene.ts";

@@ -1,13 +1,8 @@
+import { exceedsSlop } from "@andornaut/game-kit/runtime/input/hold";
 import type { Point } from "@andornaut/game-kit/runtime/rect";
 
 import { gameData } from "../data/index.ts";
-import {
-  exceedsSlop,
-  isConfirmKey,
-  isPauseKey,
-  laneDirectionForKey,
-  swipeDirection,
-} from "../input/index.ts";
+import { isConfirmKey, isPauseKey, laneDirectionForKey, swipeDirection } from "../input/index.ts";
 import { read } from "../rules/index.ts";
 import { helpActionAt, type HelpActionBounds } from "./helpLayout.ts";
 import type { HelpAction } from "./helpPaging.ts";

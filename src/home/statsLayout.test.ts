@@ -1,3 +1,4 @@
+import { scrollMax } from "@andornaut/game-kit/runtime/input/listScroll";
 import { fillLine, wrapWords } from "@andornaut/game-kit/runtime/lines";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
@@ -6,7 +7,6 @@ import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
 import { SCREEN_CONFIG } from "../data/screen.ts";
-import { scrollMax } from "../input/listScroll.ts";
 import { read } from "../rules/units.ts";
 import { bodyTextWidth } from "../testing/bodyFont.ts";
 import { fontFileMetrics, gameFont, inkWidth } from "../testing/fontInk.ts";

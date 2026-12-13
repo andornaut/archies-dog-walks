@@ -1,3 +1,9 @@
+import { type HoldPress, startHold, tickHold } from "@andornaut/game-kit/runtime/input/hold";
+import {
+  pressDown,
+  pressUp,
+  type TargetPress,
+} from "@andornaut/game-kit/runtime/input/targetPress";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { Core, Scene, Scenes } from "phaser";
 
@@ -6,16 +12,10 @@ import { type NativeChoiceCards, showChoiceCards } from "../hud/dom/index.ts";
 import type { ChoiceEntry } from "../hud/index.ts";
 import {
   cardNumberForKey,
-  type HoldPress,
   holdRule,
   keyNumbersShown,
   menuKeyActs,
-  pressDown,
-  pressUp,
   sceneKeyAllowed,
-  startHold,
-  type TargetPress,
-  tickHold,
 } from "../input/index.ts";
 import { SCREEN_LAYOUT } from "../layout/index.ts";
 import { cardRowIn } from "../presentation/index.ts";

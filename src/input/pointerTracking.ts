@@ -1,3 +1,11 @@
+import {
+  type HoldPress,
+  type HoldRule,
+  moveHold,
+  releaseHold,
+  startHold,
+  tickHold,
+} from "@andornaut/game-kit/runtime/input/hold";
 import type { Point } from "@andornaut/game-kit/runtime/rect";
 
 import {
@@ -9,14 +17,6 @@ import {
   pointerMove,
   pointerUp,
 } from "./gestures.ts";
-import {
-  type HoldPress,
-  type HoldRule,
-  moveHold,
-  releaseHold,
-  startHold,
-  tickHold,
-} from "./hold.ts";
 
 // cancel: the browser called the press off (a system gesture, an incoming call).
 export type PointerPhase = "cancel" | "down" | "move" | "up";

@@ -1,4 +1,19 @@
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
+import {
+  dragScroll,
+  isDragging,
+  type ListScroll,
+  listScroll,
+  pageKeyScroll,
+  pressScroll,
+  releaseScroll,
+  resizeScroll,
+  scrollBy,
+  scrollMax,
+  scrollToShow,
+  stepScroll,
+  wheelScroll,
+} from "@andornaut/game-kit/runtime/input/listScroll";
 import { containsPoint, type Point } from "@andornaut/game-kit/runtime/rect";
 import { foregroundDirection } from "@andornaut/game-kit/runtime/ui/focusKeys";
 import { Core, Scene } from "phaser";
@@ -21,24 +36,11 @@ import {
   showLogbook,
 } from "../hud/dom/index.ts";
 import {
-  dragScroll,
   isConfirmKey,
-  isDragging,
   isForegroundConfirmKey,
   isPauseKey,
-  type ListScroll,
-  listScroll,
   menuKeyActs,
-  pageKeyScroll,
-  pressScroll,
-  releaseScroll,
-  resizeScroll,
   sceneKeyAllowed,
-  scrollBy,
-  scrollMax,
-  scrollToShow,
-  stepScroll,
-  wheelScroll,
 } from "../input/index.ts";
 import { pillKind } from "../presentation/index.ts";
 import { loadSheet, shownText } from "../ui/dom/index.ts";

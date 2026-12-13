@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { gameData } from "../data/index.ts";
 import { helpPicture } from "../help/helpPictures.ts";
 import { type NativeChoiceCards, showChoiceCards } from "../hud/dom/choiceCards.ts";
-import { holdRule } from "../input/hold.ts";
+import { holdRule } from "../input/holdRule.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
 import { cardRowIn } from "../presentation/cardLayout.ts";
 import { MAX_CARD_OPTIONS } from "../rules/choices.ts";

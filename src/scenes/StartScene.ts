@@ -1,4 +1,11 @@
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
+import {
+  type HoldPress,
+  moveHold,
+  releaseHold,
+  startHold,
+  tickHold,
+} from "@andornaut/game-kit/runtime/input/hold";
 import { containsPoint, type Rect } from "@andornaut/game-kit/runtime/rect";
 import {
   foregroundDirection,
@@ -53,7 +60,6 @@ import {
 } from "../home/index.ts";
 import { nativeFrames, renderHomeBackdrop } from "../home/phaser/index.ts";
 import {
-  type HoldPress,
   holdRule,
   isConfirmKey,
   isExitKey,
@@ -62,12 +68,8 @@ import {
   isMuteKey,
   isPauseKey,
   menuKeyActs,
-  moveHold,
-  releaseHold,
   sceneKeyAllowed,
   screenArea,
-  startHold,
-  tickHold,
   TILE_SLOP_PX,
 } from "../input/index.ts";
 import {

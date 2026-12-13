@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
-import { holdRule, TILE_SLOP_PX } from "./hold.ts";
+import { holdRule, TILE_SLOP_PX } from "./holdRule.ts";
 
 it("reads the live game hold time in milliseconds and retains the requested slop", () => {
   const tuning = {

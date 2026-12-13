@@ -1,4 +1,5 @@
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
+import { scrollMax } from "@andornaut/game-kit/runtime/input/listScroll";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +7,6 @@ import { describe, expect, it, vi } from "vitest";
 import { gameData } from "../data/index.ts";
 import { PAGE, SHOP_PAGE } from "../data/layout.ts";
 import type { DogId, LiveTuning } from "../data/types.ts";
-import { scrollMax } from "../input/listScroll.ts";
 import { MIN_TAP_SIZE } from "../layout/screenLayout.ts";
 import { sizeHearts } from "../rules/dogs.ts";
 import { capitalize, SIZE_NAMES } from "../rules/effectText.ts";

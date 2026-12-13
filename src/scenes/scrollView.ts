@@ -1,15 +1,18 @@
+import type { ScrollRule } from "@andornaut/game-kit/runtime/input/listScroll";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import type { GameObjects, Scene } from "phaser";
 
 import { gameData, SCREEN_CONFIG } from "../data/index.ts";
-import { LIST_FLING, type ScrollRule } from "../input/index.ts";
 import { read } from "../rules/index.ts";
 import { paintRectMask } from "./rectMask.ts";
 
 // A scrolling list's fling, and its drag once a press travels past the tap distance.
 export const LIST_SCROLL_RULE: ScrollRule = {
-  ...LIST_FLING,
+  decayMs: 325,
   dragSlopPx: read(gameData.tuning, "pixels", "tapMaxDistance"),
+  flingWindowMs: 100,
+  stopPxPerMs: 0.02,
+  wheelScale: 0.5,
 };
 
 // Clips list to rect, through a screen-sized texture named key, white over rect and repainted
