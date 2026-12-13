@@ -1,8 +1,4 @@
-import { staticBundleDependencies } from "@andornaut/game-kit/build/precacheList";
-import {
-  bundleRoots,
-  precachePlugin as kitPrecachePlugin,
-} from "@andornaut/game-kit/build/precachePlugin";
+import { precachePlugin as kitPrecachePlugin } from "@andornaut/game-kit/build/precachePlugin";
 import type { Plugin } from "vite";
 
 import type { ArtFileMap } from "../../assets/index.ts";
@@ -28,50 +24,25 @@ interface PrecachePluginOptions {
 // The files only the installed game requests ship only inside the archives: every file the site
 // reaches only through a dynamic import (the game, which loads after the install), and the art
 // under /assets/art/ that no page or statically reached stylesheet names. The game's Worker
-// (src/pwa/originWorker.ts) serves them at their URLs to a visitor who has not installed. The
-// first plugin reads the final bundle just before the kit's, which then prunes it.
+// (src/pwa/originWorker.ts) serves them at their URLs to a visitor who has not installed.
 export function precachePlugin({
   buildId,
   getArtFiles,
   pageHtmlFile,
   serviceWorkerSource,
-}: PrecachePluginOptions): Plugin[] {
-  let archivedArt: ReadonlySet<string> | undefined;
-  return [
-    {
-      apply: "build",
-      enforce: "post",
-      generateBundle: {
-        handler(_options, output) {
-          const bundle = output as Parameters<typeof bundleRoots>[0];
-          const direct = new Set(staticBundleDependencies(bundle, bundleRoots(bundle)));
-          archivedArt = new Set(
-            Object.keys(bundle)
-              .filter((fileName) => fileName.startsWith("assets/art/") && !direct.has(fileName))
-              .map((fileName) => `/${fileName}`),
-          );
-        },
-        order: "post",
-      },
-      name: "archies-dog-walks-archived-art",
+}: PrecachePluginOptions): Plugin {
+  return kitPrecachePlugin({
+    boot: bootFiles,
+    buildId,
+    groupedFirstInstall: {
+      archiveOnly: ({ isEmittedOutsideStaticClosure }, url) =>
+        url.startsWith("/assets/art/") && isEmittedOutsideStaticClosure(url),
+      deferDynamicImports: true,
     },
-    kitPrecachePlugin({
-      boot: bootFiles,
-      buildId,
-      groupedFirstInstall: {
-        archiveOnly: (url) => {
-          if (archivedArt === undefined) {
-            throw new Error("precache: the archived art is not known yet");
-          }
-          return archivedArt.has(url);
-        },
-        deferDynamicImports: true,
-      },
-      hashedFiles: artHashedFiles(getArtFiles),
-      pageHtmlFile,
-      policy: CACHE_POLICY,
-      serviceWorkerSource,
-      updateGroup,
-    }),
-  ];
+    hashedFiles: artHashedFiles(getArtFiles),
+    pageHtmlFile,
+    policy: CACHE_POLICY,
+    serviceWorkerSource,
+    updateGroup: (_classification, url) => updateGroup(url),
+  });
 }

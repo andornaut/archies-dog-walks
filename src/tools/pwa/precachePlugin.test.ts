@@ -1,4 +1,4 @@
-import type { Plugin } from "vite";
+import type { PrecachePluginOptions } from "@andornaut/game-kit/build/precachePlugin";
 import { expect, it, vi } from "vitest";
 
 import { precachePlugin } from "./precachePlugin.ts";
@@ -22,38 +22,29 @@ it.each([
   ["ineligible local source", undefined],
 ] as const)("forwards %s identity unchanged to the shared precache plugin", (_source, buildId) => {
   shared.mockClear();
-  expect(plugins(buildId)).toContainEqual({ name: "shared-precache" });
+  expect(plugins(buildId)).toEqual({ name: "shared-precache" });
   expect(shared).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ buildId }));
 });
 
-it("archives the art no page or statically reached stylesheet names, and the dynamic imports", () => {
+it("archives emitted art outside the static closure and retains dynamic import deferral", () => {
   shared.mockClear();
-  const [archivedArt] = plugins() as Plugin[];
-  const { groupedFirstInstall } = (shared.mock.calls[0] as unknown[])[0] as {
-    groupedFirstInstall: { archiveOnly: (url: string) => boolean; deferDynamicImports: true };
+  plugins();
+  const { groupedFirstInstall, updateGroup } = (
+    shared.mock.calls[0] as unknown[]
+  )[0] as PrecachePluginOptions;
+  const classification = {
+    isEmittedOutsideStaticClosure: (url: string) =>
+      url === "/assets/art/manifest-a.json" || url === "/assets/game-a.js",
   };
-  const chunk = (extra: object = {}) => ({
-    code: "",
-    imports: [],
-    isEntry: false,
-    type: "chunk",
-    ...extra,
-  });
-  const asset = (source = "") => ({ source, type: "asset" });
-  const bundle = {
-    "assets/art/dom/dom-chrome-a.webp": asset(),
-    "assets/art/manifest-a.json": asset(),
-    "assets/game-a.js": chunk(),
-    "assets/play-a.js": chunk({ dynamicImports: ["assets/game-a.js"], isEntry: true }),
-    "nav.css": asset("nav { background: url(/assets/art/dom/dom-chrome-a.webp); }"),
-    "play/index.html": asset(
-      `<link rel="stylesheet" href="/nav.css"><script type="module" src="/assets/play-a.js"></script>`,
-    ),
-  };
-  const generate = archivedArt?.generateBundle as { handler: (...args: unknown[]) => void };
-  generate.handler.call({}, {}, bundle);
-  expect(groupedFirstInstall.deferDynamicImports).toBe(true);
-  expect(Object.keys(bundle).filter((name) => groupedFirstInstall.archiveOnly(`/${name}`))).toEqual(
-    ["assets/art/manifest-a.json"],
+  expect(groupedFirstInstall?.deferDynamicImports).toBe(true);
+  expect(groupedFirstInstall?.archiveOnly?.(classification, "/assets/art/manifest-a.json")).toBe(
+    true,
+  );
+  expect(groupedFirstInstall?.archiveOnly?.(classification, "/assets/art/dom/direct.webp")).toBe(
+    false,
+  );
+  expect(groupedFirstInstall?.archiveOnly?.(classification, "/assets/game-a.js")).toBe(false);
+  expect(updateGroup?.({ isDynamicOnly: () => false }, "/assets/art/manifest-a.json")).toBe(
+    "art-manifest",
   );
 });
