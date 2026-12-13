@@ -1,3 +1,4 @@
+import { uniqueBy } from "@andornaut/game-kit/runtime/arrays";
 import { fillLine, fillNames } from "@andornaut/game-kit/runtime/lines";
 
 import type { DogId } from "../data/ids.ts";
@@ -60,11 +61,6 @@ function charmItem(data: Pick<GameData, "walkers">, source: ModifierSource): Eff
 // The charms of a value's modifiers, one per modifier that has one, in the order applied.
 function charmsOf(data: Pick<GameData, "walkers">, value: ModifiedValue): EffectItem[] {
   return value.by.flatMap((cause) => charmItem(data, cause.source) ?? []);
-}
-
-function uniqueItems(items: readonly EffectItem[]): EffectItem[] {
-  const keys = items.map(effectIconKey);
-  return items.filter((item, i) => keys.indexOf(effectIconKey(item)) === i);
 }
 
 // A heart change as a chip says it: "−1♥", "+2♥", and "0♥" for none.
@@ -157,8 +153,7 @@ function cardCharms(
       name: effectName(data, item),
     })),
   );
-  const keys = charms.map(({ item }) => effectIconKey(item));
-  return charms.filter(({ item }, i) => keys.indexOf(effectIconKey(item)) === i);
+  return uniqueBy(({ item }) => effectIconKey(item), charms);
 }
 
 // What a card shows of the buffs on an option, or on the Skip a buff offers (option
@@ -202,7 +197,8 @@ function forgivenMarks(
   if (option.forgivenHearts === undefined) {
     return null;
   }
-  const items = uniqueItems(
+  const items = uniqueBy(
+    effectIconKey,
     option.modified.flatMap((value) =>
       value.subject.kind === "hearts" && value.after > value.before ? charmsOf(data, value) : [],
     ),
