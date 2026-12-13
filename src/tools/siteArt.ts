@@ -1,5 +1,7 @@
+import { installStepsDialogHtml } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import type { Plugin } from "vite";
 
+import { gameData } from "../data/index.ts";
 import type { DomSheetJson } from "../ui/dom/index.ts";
 
 export interface SiteArtSheet {
@@ -80,8 +82,27 @@ export function prepareSiteHtml(html: string): string {
 
 export function siteArtSourcePlugin(): Plugin {
   return {
-    apply: "build",
     name: "archies-dog-walks-site-art-source",
-    transformIndexHtml: { handler: prepareSiteHtml, order: "pre" },
+    transformIndexHtml: {
+      handler(html, context) {
+        const marker = "<!-- INSTALL_STEPS_DIALOG -->";
+        const page = html.includes(marker)
+          ? html.replace(
+              marker,
+              installStepsDialogHtml({
+                classes: {
+                  body: "steps-body",
+                  close: "steps-close app-button app-button--display app-button--fit",
+                  dialog: "steps card-panel",
+                },
+                closeLabel: gameData.menuText.common.close,
+                id: "install-steps",
+              }),
+            )
+          : html;
+        return context.server === undefined ? prepareSiteHtml(page) : page;
+      },
+      order: "pre",
+    },
   };
 }

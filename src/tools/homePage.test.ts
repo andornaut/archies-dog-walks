@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import palette from "../../shared/palette.json" with { type: "json" };
 import { gameData } from "../data/index.ts";
+import { siteArtSourcePlugin } from "./siteArt.ts";
 
 const HOME_PAGE = new URL("../../pages/index.html", import.meta.url);
 const SKY_BACKDROP = new URL("../../public/art/images/backdrop-yonge-street.png", import.meta.url);
@@ -101,23 +102,12 @@ describe("the game homepage", () => {
     expect(html).toContain("right-click an available action");
   });
 
-  // No build step writes the kit's dialog into the page, so the page carries it by hand: the same
-  // markup, up to whitespace between tags and character references.
-  it("carries Game Kit's install steps dialog with the page's classes", async () => {
-    const references: Readonly<Record<string, string>> = {
-      "&#39;": "'",
-      "&amp;": "&",
-      "&gt;": ">",
-      "&lt;": "<",
-      "&quot;": '"',
-    };
-    const plain = (markup: string) =>
-      markup
-        .replaceAll(/\s+/gu, " ")
-        .replaceAll(/ ?(<|>) ?/gu, "$1")
-        .replaceAll(/&(?:#39|amp|gt|lt|quot);/gu, (reference) => references[reference]!);
+  it("generates the Game Kit install dialog for build and dev with the page's hooks", async () => {
     const html = await readFile(HOME_PAGE, "utf8");
-    const page = /<dialog\b[^>]*\bid="install-steps"[\s\S]*?<\/dialog>/u.exec(html)?.[0] ?? "";
+    const hook = siteArtSourcePlugin().transformIndexHtml;
+    if (hook === undefined || typeof hook === "function") {
+      throw new Error("Expected a pre-HTML transform");
+    }
     const kit = installStepsDialogHtml({
       classes: {
         body: "steps-body",
@@ -127,7 +117,12 @@ describe("the game homepage", () => {
       closeLabel: gameData.menuText.common.close,
       id: "install-steps",
     });
-    expect(plain(page)).toBe(plain(kit));
+    const context = { filename: HOME_PAGE.pathname, path: "/" };
+    for (const page of [context, { ...context, server: {} as never }]) {
+      const generated = hook.handler.call({} as ThisParameterType<typeof hook.handler>, html, page);
+      expect(generated).toContain(kit);
+      expect(generated).not.toContain("<!-- INSTALL_STEPS_DIALOG -->");
+    }
   });
 });
 
