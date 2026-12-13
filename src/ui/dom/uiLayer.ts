@@ -16,6 +16,7 @@ import {
   type Reveal,
   revealWhenDecoded,
 } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
+import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 import {
   createModalLayer,
   type ModalLayer,
@@ -267,9 +268,7 @@ export function mountUiLayer(
         top: `${box.y}px`,
         width: `${box.width}px`,
       });
-      for (const [name, value] of sliceLengths(current)) {
-        element.style.setProperty(name, value);
-      }
+      writeLayoutProperties(Object.fromEntries(sliceLengths(current)), element);
       // The layer's screens lay out in device pixels, where Game Kit's ring widths are base px.
       setFocusRing(
         [{ colour: PALETTE.cyan, width: FOCUS_RING_ART_PIXELS * artPixel(current) }],
