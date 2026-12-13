@@ -14,7 +14,7 @@ interface CompletingLoader {
 // loader's file events, never on the game loop, so they wake no sleeping loop.
 export function stopOnceRetried(
   load: CompletingLoader,
-  watch: Pick<LoaderWatch<string>, "failures">,
+  watch: Pick<LoaderWatch, "failures">,
   done: { recovered(): void; stop(): void },
 ): void {
   const settled = () => watch.failures().length === 0 && !load.isLoading();

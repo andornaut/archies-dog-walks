@@ -91,7 +91,7 @@ export async function retryRequiredFontLoads(
     readonly recoverManifest: () => Promise<void>;
     readonly required: (failure: LoadFailure) => boolean;
   },
-  watch: Pick<LoaderWatch<"boot" | "walk">, "failures" | "retryFailures" | "waitFor">,
+  watch: Pick<LoaderWatch, "failures" | "retryFailures" | "waitFor">,
 ): Promise<void> {
   if (!context.isCurrent()) {
     return;
@@ -101,7 +101,7 @@ export async function retryRequiredFontLoads(
     return;
   }
   const manifestFailed = failures.some(isManifest);
-  watch.waitFor("boot");
+  watch.waitFor();
   await watch.retryFailures(context.required);
   if (context.isCurrent() && manifestFailed && !watch.failures().some(isManifest)) {
     await context.recoverManifest();

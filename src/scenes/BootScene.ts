@@ -26,7 +26,7 @@ import {
 } from "../pwa/index.ts";
 import { uiLayer } from "../ui/dom/index.ts";
 import { addPillGlyphs, registerFallbackPixelFont } from "../ui/phaser/index.ts";
-import { markArtReady, setBootWatch, type WaitedLoad } from "./boot/artReady.ts";
+import { markArtReady, setBootWatch } from "./boot/artReady.ts";
 import {
   processBootAssets,
   queueBootArt,
@@ -71,7 +71,7 @@ const always = () => true;
 export class BootScene extends Scene {
   private manifest: AssetManifest = { fonts: [], images: [], sounds: [], sprites: [] };
   private walker: GameObjects.Sprite | undefined;
-  private watch: LoaderWatch<WaitedLoad> | undefined;
+  private watch: LoaderWatch | undefined;
   private nativeUi: RequiredUiController | undefined;
   private fontMetricsSettled = false;
   private inPreload = false;
@@ -88,7 +88,7 @@ export class BootScene extends Scene {
     this.deferredInitialArt = undefined;
     this.manifestReady = false;
     this.queuedFontKeys.clear();
-    this.watch = watchLoader<WaitedLoad>(
+    this.watch = watchLoader(
       {
         console,
         progress: bootLoad(waitedLoad),
@@ -152,7 +152,7 @@ export class BootScene extends Scene {
       console.warn("This browser plays neither Ogg nor AAC, so the game is silent.");
     }
     queueBootSounds(this, this.manifest, always);
-    this.watch?.waitFor("boot");
+    this.watch?.waitFor();
     const firstComplete = () => {
       registerFallbackPixelFont(this);
       addPillGlyphs(this);
@@ -308,7 +308,7 @@ export class BootScene extends Scene {
           cancelled();
           return;
         }
-        this.watch?.waitFor("boot");
+        this.watch?.waitFor();
         if (!this.load.isLoading()) {
           this.load.start();
         }

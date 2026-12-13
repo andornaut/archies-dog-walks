@@ -45,7 +45,7 @@ describe("the loading bar's loads", () => {
     );
     loader.queue(a!);
     loader.queue(b!);
-    loads.waitFor("boot");
+    loads.waitFor();
     loader.start();
     expect(shown()).toEqual({ active: true, value: 0 });
     loader.settle(a!, true);

@@ -5,13 +5,10 @@ import { type Scene, Scenes } from "phaser";
 // art file and sound and the walk's native UI art is ready.
 const ART_READY = "art-ready";
 
-// The loads the player waits for, by label: boot, and Start walk's wait for the walk's art.
-export type WaitedLoad = "boot" | "walk";
-
 // BootScene's loader watch while it loads, for Start walk's wait.
-let bootWatch: LoaderWatch<WaitedLoad> | undefined;
+let bootWatch: LoaderWatch | undefined;
 
-export function setBootWatch(watch: LoaderWatch<WaitedLoad> | undefined): void {
+export function setBootWatch(watch: LoaderWatch | undefined): void {
   bootWatch = watch;
 }
 
@@ -19,7 +16,7 @@ export function setBootWatch(watch: LoaderWatch<WaitedLoad> | undefined): void {
 // native UI art) shows on the loading line from now until it completes. Nothing while boot is not
 // loading.
 export function waitForWalkArt(): void {
-  bootWatch?.waitFor("walk");
+  bootWatch?.waitFor();
 }
 
 export function markArtReady(scene: Scene): void {
