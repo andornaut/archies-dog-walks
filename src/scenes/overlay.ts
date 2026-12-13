@@ -56,6 +56,9 @@ export function nativeSceneAccepts(scene: Scene): boolean {
   return scene.sys.isActive() && scene.input.enabled && nativeSceneInput(scene).accepts();
 }
 
+// Pause data for an Update now hold that leaves the covered scene painted.
+export const UPDATE_OVERLAY_PAUSE = Object.freeze({});
+
 // Emitted on game.events, with whether sound is now muted, when a top bar's Sound button is
 // tapped over an overlay (the home top bar's, or the walk bar's), so the screen under it and the
 // settings redraw and say so.

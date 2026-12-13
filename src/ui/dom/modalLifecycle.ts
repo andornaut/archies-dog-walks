@@ -6,6 +6,7 @@ import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import type { PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
 import { focusDefault, focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { PENDING_ATTRIBUTE, type Reveal } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
+import { setModalDimmed } from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";
 
 import { sceneKeyAllowed } from "../../input/index.ts";
 import { bindGameActionRoot } from "./actionBinding.ts";
@@ -419,6 +420,7 @@ export function mountModalLifecycle(
     }
   };
   let wasAccepted = false;
+  let dimmedByPin = false;
   const sync = () => {
     const accepted = accepts();
     if (!(eligible() && enabled && paint.painted())) {
@@ -428,6 +430,18 @@ export function mountModalLifecycle(
     element.hidden = !shown;
     if (parts !== undefined) {
       parts.host.hidden = !shown;
+      // A late overlay stays painted while the pinned card owns input. Dim its host so
+      // the Kit merges this request with any dim already applied to the scene's panel.
+      const dim =
+        !pinned &&
+        scope?.accepts() === false &&
+        Array.from(layer.element.children).some((child) =>
+          child.classList.contains("adw-modal-pinned"),
+        );
+      if (dim !== dimmedByPin) {
+        dimmedByPin = dim;
+        setModalDimmed(parts.host, dim);
+      }
     }
     element.inert = !accepted;
     // The layer's ModalLayer owns covered-dialog inertness, focus and its restoration.
@@ -519,6 +533,9 @@ export function mountModalLifecycle(
   };
   const change = () => {
     revision += 1;
+    if (pinned) {
+      parts?.host.classList.toggle("adw-modal-pinned", eligible());
+    }
     if (!eligible()) {
       closeScope();
     } else if (modal && scope === undefined) {
@@ -542,6 +559,14 @@ export function mountModalLifecycle(
       stopInput();
       stopChanges();
       paint.destroy();
+      if (parts !== undefined) {
+        if (pinned) {
+          parts.host.classList.remove("adw-modal-pinned");
+        }
+        if (dimmedByPin) {
+          setModalDimmed(parts.host, false);
+        }
+      }
       closeScope();
       if (parts !== undefined) {
         // Companions outlive the view, which may be redrawn with the same ones.

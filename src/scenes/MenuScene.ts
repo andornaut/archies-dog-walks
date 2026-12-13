@@ -24,6 +24,7 @@ import {
   onBackPressed,
   openOverlay,
   type OverlayData,
+  UPDATE_OVERLAY_PAUSE,
 } from "./overlay.ts";
 import { addHtmlQuestionPanel, type QuestionPanel } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
@@ -104,7 +105,11 @@ export class MenuScene extends Scene {
       return false;
     }
     addRampDim(this);
-    this.events.on(Scenes.Events.PAUSE, () => this.scene.setVisible(false));
+    this.events.on(Scenes.Events.PAUSE, (_scene: unknown, reason: unknown) => {
+      if (reason !== UPDATE_OVERLAY_PAUSE) {
+        this.scene.setVisible(false);
+      }
+    });
     this.events.on(Scenes.Events.RESUME, () => this.scene.setVisible(true));
     onBackPressed(this, close);
     listenOutsideTap(this, () => screenArea(covered), close);

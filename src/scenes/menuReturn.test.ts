@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { gameData } from "../data/index.ts";
 import { HOME_PAGE_OPENING_EVENT } from "./homeBarPress.ts";
 import { MenuScene, type MenuSceneData } from "./MenuScene.ts";
-import { closeOverlay, listenOutsideTap, openOverlay } from "./overlay.ts";
+import { closeOverlay, listenOutsideTap, openOverlay, UPDATE_OVERLAY_PAUSE } from "./overlay.ts";
 import type { QuestionPanel } from "./questionPanel.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 
@@ -53,6 +53,16 @@ function menu(data: MenuSceneData) {
   const press = (label: string) => panel.entries.find((entry) => entry.label === label)!.press();
   return { keyboard, panel, press, scene };
 }
+
+it("keeps Menu painted for Update now while retaining its ordinary page transition", () => {
+  const { scene } = menu({ context: "home", resume: SCENE_KEYS.start });
+  scene.events.emit("pause", scene, UPDATE_OVERLAY_PAUSE);
+  expect(scene.scene.setVisible).not.toHaveBeenCalled();
+  scene.events.emit("pause", scene);
+  expect(scene.scene.setVisible).toHaveBeenLastCalledWith(false);
+  scene.events.emit("resume");
+  expect(scene.scene.setVisible).toHaveBeenLastCalledWith(true);
+});
 
 it.each([
   ["cheats", gameData.menuText.cheats.open],

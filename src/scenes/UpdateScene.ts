@@ -16,7 +16,12 @@ import type { DomQuestionPanel } from "../ui/dom/index.ts";
 import { barTitleRoom, cardTitleRow, closeControl } from "../ui/index.ts";
 import { measureModalTitle, modalTextWidth } from "./modalMeasure.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
-import { listenOutsideTap, nativeSceneAccepts, type OverlayData } from "./overlay.ts";
+import {
+  listenOutsideTap,
+  nativeSceneAccepts,
+  type OverlayData,
+  UPDATE_OVERLAY_PAUSE,
+} from "./overlay.ts";
 import { profileWritesSettled } from "./profileStore.ts";
 import { addHtmlModalCard } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
@@ -66,7 +71,7 @@ export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(
     .map(({ sys }) => sys.settings.key)
     .filter((key) => !LEFT_RUNNING.has(key));
   for (const key of paused) {
-    scene.pause(key);
+    scene.pause(key, UPDATE_OVERLAY_PAUSE);
   }
   return {
     pauseOpening,
