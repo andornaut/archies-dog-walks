@@ -1,3 +1,4 @@
+import { isNonnegative } from "@andornaut/game-kit/runtime/json";
 import { lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import type { MoverVisibilityProof } from "./moverSpots.ts";
@@ -50,7 +51,7 @@ export function signatureProof(
     route.complete < route.entryEnd ||
     !Number.isFinite(route.entryEnd) ||
     route.legs.length === 0 ||
-    route.componentDelays.some((delay) => !Number.isFinite(delay) || delay < 0) ||
+    route.componentDelays.some((delay) => !isNonnegative(delay)) ||
     route.componentDelays.length === 0
   ) {
     return [...reasons, "invalid signature clock/components"];

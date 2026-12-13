@@ -1,3 +1,5 @@
+import { isRecord } from "@andornaut/game-kit/runtime/json";
+
 // JSON with every object's keys sorted, recursively. An object whose own keys are already in
 // sorted order serialises as itself, which a sorted copy of its entries would reproduce key for
 // key; any other object serialises as that sorted copy.
@@ -6,7 +8,7 @@ export function canonicalJson(value: unknown): string | undefined {
 }
 
 function sortKeys(_key: string, item: unknown): unknown {
-  if (item === null || typeof item !== "object" || Array.isArray(item)) {
+  if (!isRecord(item)) {
     return item;
   }
   const keys = Object.keys(item);

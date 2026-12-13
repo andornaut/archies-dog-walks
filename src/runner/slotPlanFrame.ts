@@ -1,3 +1,5 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
+
 import {
   type SlotConfiguration,
   slotConfigurationFailures,
@@ -80,8 +82,7 @@ export function createSlotPlanFrame<Kind extends string>(
     return { failures: [{ code: "invalid-row-grid" }], status: "unsupported" };
   }
   if (
-    !Number.isFinite(spacing) ||
-    spacing <= 0 ||
+    !isPositive(spacing) ||
     !Number.isFinite(geometry.zoneLength) ||
     geometry.zoneLength <= 0 ||
     !Number.isFinite(geometry.sightLength) ||

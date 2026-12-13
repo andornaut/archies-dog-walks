@@ -1,3 +1,4 @@
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import {
   easeProgress,
   type Easing,
@@ -48,8 +49,6 @@ export interface SignatureSweep {
   readonly to: Point;
 }
 
-const positive = (value: number) => Number.isFinite(value) && value > 0;
-
 function validCount(range: MoveCount, min: number, max: number): boolean {
   return (
     Number.isInteger(range.min) &&
@@ -62,53 +61,53 @@ function validCount(range: MoveCount, min: number, max: number): boolean {
 
 // Invalid definitions fail before planning; lack of geometric room rejects only a candidate.
 export function validateSignature(profile: SignatureProfile): void {
-  let valid = positive(profile.finishAheadSeconds) && positive(profile.warningSeconds);
+  let valid = isPositive(profile.finishAheadSeconds) && isPositive(profile.warningSeconds);
   switch (profile.kind) {
     case "alternatingArcs":
       valid &&=
         profile.laneStep === 1 &&
         validCount(profile.arcs, 2, 3) &&
-        positive(profile.arcSeconds) &&
-        positive(profile.downFactor);
+        isPositive(profile.arcSeconds) &&
+        isPositive(profile.downFactor);
       break;
     case "delayedTrail":
       valid &&=
         profile.laneStep === 1 &&
         validCount(profile.bends, 2, 3) &&
-        positive(profile.bendSeconds) &&
-        positive(profile.downFactor) &&
-        positive(profile.straightSeconds) &&
+        isPositive(profile.bendSeconds) &&
+        isPositive(profile.downFactor) &&
+        isPositive(profile.straightSeconds) &&
         profile.followerDelays.length === 2 &&
-        positive(profile.followerDelays[0]) &&
+        isPositive(profile.followerDelays[0]) &&
         profile.followerDelays[1] > profile.followerDelays[0] &&
-        positive(profile.followerDelays[1]) &&
-        positive(profile.frame.width) &&
-        positive(profile.frame.height) &&
+        isPositive(profile.followerDelays[1]) &&
+        isPositive(profile.frame.width) &&
+        isPositive(profile.frame.height) &&
         Number.isFinite(profile.anchor.x) &&
         Number.isFinite(profile.anchor.y) &&
         profile.spriteKey.length > 0;
       break;
     case "rectangle":
-      valid &&= profile.lanes === 1 && profile.rows === 1 && positive(profile.legSeconds);
+      valid &&= profile.lanes === 1 && profile.rows === 1 && isPositive(profile.legSeconds);
       break;
     case "reflectingDiagonal":
       valid &&=
         validCount(profile.reflections, 1, Number.MAX_SAFE_INTEGER) &&
-        positive(profile.lanesPerSecond) &&
-        positive(profile.downFactor);
+        isPositive(profile.lanesPerSecond) &&
+        isPositive(profile.downFactor);
       break;
     case "successiveMerges":
       valid &&=
         profile.count === 2 &&
         profile.laneStep === 1 &&
-        positive(profile.downFactor) &&
-        positive(profile.mergeSeconds) &&
-        positive(profile.straightSeconds) &&
+        isPositive(profile.downFactor) &&
+        isPositive(profile.mergeSeconds) &&
+        isPositive(profile.straightSeconds) &&
         profile.straightSeconds >= profile.warningSeconds;
       break;
     case "turnExit":
       valid &&=
-        profile.rows === 1 && positive(profile.downSeconds) && positive(profile.lanesPerSecond);
+        profile.rows === 1 && isPositive(profile.downSeconds) && isPositive(profile.lanesPerSecond);
       break;
   }
   if (!valid) {

@@ -1,5 +1,6 @@
 // The walk tests' view of the spawn planner on the game's road: the real data, the game's
 // road and pack, and each lane-blocking spawn's spans and contact with the pack.
+import { isPositive } from "@andornaut/game-kit/runtime/json";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 
 import { MINOR_OBSTACLES } from "../data/minorObstacles.ts";
@@ -240,8 +241,7 @@ export function moverSpans(
       !phases.every(Number.isFinite) ||
       !Number.isFinite(retiredAt) ||
       !Number.isFinite(contactEnd) ||
-      !Number.isFinite(width) ||
-      width <= 0
+      !isPositive(width)
     ) {
       throw new Error("Moving contact geometry must have finite phases and positive body width");
     }
