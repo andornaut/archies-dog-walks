@@ -30,6 +30,27 @@ case "${category}" in
     test)
         exec node node_modules/vitest/vitest.mjs run --maxWorkers=2 "$@"
         ;;
+    game-kit-test)
+        if [ ! -f /.dockerenv ]; then
+            CHECK_TASKS=test CHECK_ADMISSION=tests/container/admit \
+                CONTAINER_BUILD_ARGS="NODE_VERSION=$(sed 's/^v//' .nvmrc)" \
+                exec ./tests/container/run command "$0" game-kit-test "$@"
+        fi
+        # The Kit release proof invokes this script inside its own capped snapshot.
+        if ! awk '
+            FILENAME == "/proc/self/mountinfo" && $5 == "/" { readonly = $6 ~ /^ro(,|$)/ }
+            FILENAME ~ /memory[.]max$/ { memory = $1 ~ /^[0-9]+$/ && $1 > 0 && $1 <= 4294967296 }
+            FILENAME ~ /cpu[.]max$/ { cpu = $1 ~ /^[0-9]+$/ && $1 > 0 && $2 > 0 && $1 <= 4 * $2 }
+            END { exit !(readonly && memory && cpu) }
+        ' /proc/self/mountinfo /sys/fs/cgroup/memory.max /sys/fs/cgroup/cpu.max 2>/dev/null; then
+            printf '%s\n' 'Game Kit tests require read-only Docker with at most four CPUs and 4 GiB.' >&2
+            exit 2
+        fi
+        VITEST_MAX_WORKERS=4 exec node node_modules/vitest/vitest.mjs run \
+            --configLoader runner --no-cache --no-fsModuleCache \
+            src/assets/phaser/manifestArt.test.ts src/home/modalLayout.test.ts \
+            src/pwa/installNudge.test.ts "$@"
+        ;;
     build)
         "$0" bundle "$@"
         "$0" art-check
