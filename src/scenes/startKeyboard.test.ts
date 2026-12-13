@@ -1,3 +1,4 @@
+import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
 import { expect, it, vi } from "vitest";
 
 import type { HomeLoadout } from "../home/index.ts";
@@ -12,10 +13,33 @@ vi.mock("./profileStore.ts", async (original) => ({
   updateProfile: vi.fn(() => Promise.resolve()),
 }));
 
+vi.mock("@andornaut/game-kit/runtime/arrays", async (original) => {
+  const arrays = await original<typeof import("@andornaut/game-kit/runtime/arrays")>();
+  return { ...arrays, clampIndex: vi.fn(arrays.clampIndex) };
+});
+
 const methods = StartScene.prototype as unknown as {
+  focused(): Target | undefined;
   onKey(event: { code: string; shiftKey: boolean }): void;
   onContextMenu(event: unknown): void;
 };
+
+it("ignores a missing or empty keyboard row and clamps a column in a populated row", () => {
+  const start = { kind: "start" } as const;
+  const state = {
+    focus: { column: 4, row: 2 },
+    keyboardRows: () => [[], [start]],
+  };
+  vi.mocked(clampIndex).mockClear();
+  expect(methods.focused.call(state)).toBeUndefined();
+  state.focus.row = 0;
+  expect(methods.focused.call(state)).toBeUndefined();
+  expect(clampIndex).not.toHaveBeenCalled();
+
+  state.focus.row = 1;
+  expect(methods.focused.call(state)).toBe(start);
+  expect(clampIndex).toHaveBeenCalledExactlyOnceWith(1, 4);
+});
 
 it("uses S/L for navigation and confirms the new loadout target once instead of opening their former shortcuts", () => {
   const rows = [[{ kind: "petShop" }, { kind: "slotSign" }], [{ kind: "start" }]];

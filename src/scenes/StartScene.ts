@@ -622,7 +622,10 @@ export class StartScene extends Scene {
     if (this.focus === null) {
       return undefined;
     }
-    const row = this.keyboardRows()[this.focus.row] ?? [];
+    const row = this.keyboardRows()[this.focus.row];
+    if (!row?.length) {
+      return undefined;
+    }
     return row[clampIndex(row.length, this.focus.column)];
   }
   // Whether the dog slot sign shows: while a dog slot is for sale.

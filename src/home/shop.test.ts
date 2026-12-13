@@ -1,6 +1,7 @@
+import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { gameData } from "../data/index.ts";
 import { PAGE, SHOP_PAGE } from "../data/layout.ts";
@@ -12,6 +13,7 @@ import { capitalize, SIZE_NAMES } from "../rules/effectText.ts";
 import { startingDogSlots, unlockPrice } from "../rules/shop.ts";
 import type { Owned } from "../save/schema.ts";
 import { gameFont, inkWidth } from "../testing/fontInk.ts";
+import { newPlayerSave } from "../testing/saves.ts";
 import { TEST_TUNING } from "../testing/tuning.ts";
 import { BUTTON_SIZE } from "../ui/buttonGeometry.ts";
 import { modalTitleInk } from "../ui/modal/titleRole.ts";
@@ -46,7 +48,13 @@ import {
   shopTabFace,
   shopTabRects,
 } from "./shopLayout.ts";
+import { shopFocusForArrow } from "./shopTargets.ts";
 import { STATS_TABS } from "./statsLayout.ts";
+
+vi.mock("@andornaut/game-kit/runtime/arrays", async (original) => {
+  const arrays = await original<typeof import("@andornaut/game-kit/runtime/arrays")>();
+  return { ...arrays, clampIndex: vi.fn(arrays.clampIndex) };
+});
 
 const data = { ...gameData, tuning: TEST_TUNING };
 // The pages' scrollbar beside the shop's list.
@@ -69,6 +77,27 @@ const everything: Owned = {
   gear: keysOf(data.shopGear),
   walkers: [],
 };
+
+it("retains Shop focus when all rows are short and navigates affordable rows", () => {
+  const rows = gearRows(gameData, newPlayerSave.owned).filter(
+    ({ price }) => price !== null && price > 0,
+  );
+  const first = rows[0]!;
+  const second = rows[1]!;
+  const short = { ...newPlayerSave, bankCents: cents(0) };
+  vi.mocked(clampIndex).mockClear();
+  expect(shopFocusForArrow(short, rows, first.id, "down")).toBe(first.id);
+  expect(shopFocusForArrow(short, rows, null, "up")).toBeNull();
+  expect(clampIndex).not.toHaveBeenCalled();
+
+  const funded = {
+    ...short,
+    bankCents: cents(Math.max(first.price ?? 0, second.price ?? 0)),
+  };
+  expect(shopFocusForArrow(funded, rows, null, "down")).toBe(first.id);
+  expect(shopFocusForArrow(funded, rows, first.id, "down")).toBe(second.id);
+  expect(shopFocusForArrow(funded, rows, second.id, "up")).toBe(first.id);
+});
 
 describe("shopRowLook", () => {
   // Every row for sale (each slot, gear item and dog not owned), and the first of each kind of

@@ -52,6 +52,9 @@ export function shopFocusForArrow(
   const ids = rows
     .filter((row) => shopRowLook(gameData, save.owned, save.bankCents, row) !== "short")
     .map(({ id }) => id);
+  if (ids.length === 0) {
+    return focusId;
+  }
   const at = focusId === null ? -1 : ids.indexOf(focusId);
   const next = clampIndex(ids.length, at + (direction === "up" ? -1 : 1));
   return ids[next] ?? focusId;
