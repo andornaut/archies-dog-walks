@@ -1,3 +1,5 @@
+import { isNonnegativeSafeInteger } from "@andornaut/game-kit/runtime/json";
+
 import { SLOT_ROLES, type SlotConfiguration, type SlotPlanningRole } from "./slotConfig.ts";
 import type { SlotAssignment } from "./slotPlan.ts";
 import type { SpawnQuota } from "./spawning.ts";
@@ -68,7 +70,7 @@ export function slotDeliveryFloor(policy: SlotDeliveryPolicy): SlotDeliveryFloor
 }
 
 export function minimumSlotDelivery(policy: SlotDeliveryPolicy, configured: number): number {
-  if (!Number.isSafeInteger(configured) || configured < 0) {
+  if (!isNonnegativeSafeInteger(configured)) {
     throw new RangeError("Configured slot total must be a nonnegative safe integer");
   }
   const { denominator, numerator } = slotDeliveryFloor(policy);
@@ -107,7 +109,7 @@ export function describeSlotDelivery<Kind extends string>(
       deliveredByRole[assignment.role]++;
     }
   }
-  if (Object.values(configuredByRole).some((count) => !Number.isSafeInteger(count) || count < 0)) {
+  if (Object.values(configuredByRole).some((count) => !isNonnegativeSafeInteger(count))) {
     throw new RangeError("Configured slot categories must be nonnegative safe integers");
   }
   const configured =

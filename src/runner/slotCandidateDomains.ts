@@ -1,3 +1,6 @@
+import { isNonnegativeSafeInteger } from "@andornaut/game-kit/runtime/json";
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
+
 import type { MoverDraws, MoverPlacement } from "./moverModel.ts";
 import {
   createSlotPathProjection,
@@ -122,22 +125,20 @@ export function createSlotCandidateDomains<Kind extends string>(
   };
   const validateAnchor = (row: number, lane: number) => {
     if (
-      !Number.isSafeInteger(row) ||
-      row < 0 ||
+      !isNonnegativeSafeInteger(row) ||
       row >= rows.length ||
-      !Number.isSafeInteger(lane) ||
-      lane < 0 ||
+      !isNonnegativeSafeInteger(lane) ||
       lane >= nativeGeometry.laneCount
     ) {
       throw new RangeError("Invalid native slot anchor");
     }
   };
   const nativeDomain = (jobKey: string, prepared: PreparedSlotKind<Kind>): NativeDomain<Kind> => {
-    let sources = jobs.get(jobKey);
-    if (sources === undefined) {
-      sources = { nextIdentity: 0, preparations: new WeakMap() };
-      jobs.set(jobKey, sources);
-    }
+    const sources = getOrInsertComputed(
+      jobKey,
+      () => ({ nextIdentity: 0, preparations: new WeakMap() }),
+      jobs,
+    );
     let domain = sources.preparations.get(prepared);
     if (domain === undefined) {
       const variants = new Map<MoverPlacement, number>();
