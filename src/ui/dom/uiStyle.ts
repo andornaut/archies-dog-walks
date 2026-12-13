@@ -92,6 +92,9 @@ const DISPLAY_SHADOW = [
 
 export const UI_STYLE = `
 .adw-dialog{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;outline:none}
+/* The pinned update stays over later hosts and pages, with tap bursts still above it. */
+.adw-modal-pinned{z-index:2}
+.adw-modal-pinned~.adw-bursts{z-index:3}
 /* A dialog takes the focus only as its fallback target: a key that focuses it shows Game Kit's
    focus ring inside its edge, as the kit's modal card does, Highlight in forced colours. */
 .adw-dialog:focus-visible{outline:calc(var(--ui-focus-ring-1-width,2) * 1px) solid

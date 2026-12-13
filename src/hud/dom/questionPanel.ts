@@ -429,6 +429,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
       ...(input.companions === undefined ? {} : { companions: input.companions }),
       ...(input.onPaint === undefined ? {} : { onPaint: input.onPaint }),
       modal,
+      ...(input.pinned === undefined ? {} : { pinned: input.pinned }),
       reveal: layer.reveal(
         Promise.all(
           (input.parts ?? []).flatMap((part) => (part.ready === undefined ? [] : [part.ready])),

@@ -208,6 +208,7 @@ export function addHtmlModalCard(
   entries: readonly CardEntry[],
   close: () => void,
   backgroundCancel?: () => void,
+  pinned = false,
 ): DomQuestionPanel | undefined {
   const place = htmlPanelPlace(scene);
   if (place === undefined) {
@@ -220,8 +221,8 @@ export function addHtmlModalCard(
     ...(backgroundCancel === undefined ? {} : { backgroundCancel }),
     close,
     numberKeys: false,
+    pinned,
     presses,
-
     ...htmlPanelInput(place),
     view,
   });

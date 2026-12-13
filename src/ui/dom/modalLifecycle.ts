@@ -355,11 +355,12 @@ export function mountModalLifecycle(
     readonly gesture?: NativeGesture;
     readonly modal: boolean;
     readonly onPaint?: () => void;
+    readonly pinned?: boolean;
     readonly reveal: Reveal;
   },
   element: HTMLElement,
 ): ModalLifecycle {
-  const { modal, reveal } = options;
+  const { modal, pinned = false, reveal } = options;
   const doc = element.ownerDocument;
   const previous = doc.activeElement as HTMLElement | null;
   const parts = modal
@@ -377,7 +378,7 @@ export function mountModalLifecycle(
     // Fixed positioning covers the letterbox too. The turned page body supplies the fixed
     // containing block in landscape, so this follows the same physical viewport both ways.
     Object.assign(backdrop.style, { inset: "0", pointerEvents: "auto", position: "fixed" });
-    host.className = "adw-modal-host";
+    host.className = pinned ? "adw-modal-host adw-modal-pinned" : "adw-modal-host";
     backdrop.className = "adw-modal-backdrop";
     backdrop.setAttribute("aria-hidden", "true");
     // Focus stays in the dialog, and Phaser never takes a backdrop press for one beside its canvas.
@@ -397,7 +398,7 @@ export function mountModalLifecycle(
   let shown = true;
   let inert = false;
   let revision = 0;
-  let scope: ModalInputScope | undefined = modal ? layer.input.open() : undefined;
+  let scope: ModalInputScope | undefined = modal ? layer.input.open({ pinned }) : undefined;
   const eligible = () => alive && shown && !inert;
   const ownsKeyboard = () =>
     eligible() && (modal ? scope?.accepts() === true : layer.input.accepts());
@@ -437,6 +438,7 @@ export function mountModalLifecycle(
           ...(options.backgroundCancel === undefined ? {} : { close: options.backgroundCancel }),
           focus: element,
           isolation: "dialog",
+          pinned,
         },
         parts.scope,
       );
@@ -520,7 +522,7 @@ export function mountModalLifecycle(
     if (!eligible()) {
       closeScope();
     } else if (modal && scope === undefined) {
-      scope = layer.input.open();
+      scope = layer.input.open({ pinned });
     }
     sync();
   };

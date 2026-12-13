@@ -11,6 +11,8 @@ export type CloseLabel = Pick<GameData["menuText"]["common"], "close" | "closeTi
 export interface DomQuestionPanelInput {
   // Base screens opt out of modal ownership; pictures can remain modal without native buttons.
   readonly modal?: boolean;
+  // The update card keeps paint and input above a late-arriving overlay.
+  readonly pinned?: boolean;
   // Outside dismissal when there is no interactive X. An interactive X always supplies the
   // backdrop's action too. Required choices without either callback consume the tap.
   readonly backgroundCancel?: () => void;

@@ -15,7 +15,7 @@ import type { DomQuestionPanel } from "../ui/dom/index.ts";
 import { barTitleRoom, cardTitleRow, closeControl } from "../ui/index.ts";
 import { measureModalTitle, modalTextWidth } from "./modalMeasure.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
-import { listenOutsideTap, nativeSceneAccepts } from "./overlay.ts";
+import { listenOutsideTap, nativeSceneAccepts, type OverlayData } from "./overlay.ts";
 import { profileWritesSettled } from "./profileStore.ts";
 import { addHtmlModalCard } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
@@ -30,6 +30,19 @@ const LEFT_RUNNING: ReadonlySet<string> = new Set([
   SCENE_KEYS.update,
   TAP_BURST_SCENE_KEY,
 ]);
+
+// The scene queue may launch an admitted overlay after the update starts. That overlay
+// now owns its underlying scene's pause and releases it on close.
+function resumeUncovered({ scene }: Game, key: string): void {
+  if (
+    scene.isPaused(key) &&
+    !scene
+      .getScenes(true)
+      .some(({ sys }) => (sys.settings.data as OverlayData | undefined)?.resume === key)
+  ) {
+    scene.resume(key);
+  }
+}
 
 // Holds play still under the prompt: a walk under way pauses under its pause menu, and every
 // other running scene pauses as under any overlay, dimmed and inert. pauseOpening says the hold
@@ -58,9 +71,7 @@ export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(
     pauseOpening,
     release() {
       for (const key of paused) {
-        if (scene.isPaused(key)) {
-          scene.resume(key);
-        }
+        resumeUncovered(game, key);
       }
       walk?.release();
     },
@@ -184,7 +195,7 @@ export class UpdateScene extends Scene {
           rect: button,
         },
       ];
-      this.card = addHtmlModalCard(this, panel, this.title, entries, dismiss, dismiss);
+      this.card = addHtmlModalCard(this, panel, this.title, entries, dismiss, dismiss, true);
     }
     this.placed = this.card !== undefined;
     return this.placed;
@@ -263,8 +274,8 @@ function offerContext(
         const hold = holdPlay(game);
         pauseOpening = hold.pauseOpening;
         release = () => {
-          if (game.scene.isPaused(SCENE_KEYS.pause)) {
-            game.scene.resume(SCENE_KEYS.pause);
+          if (hold.pauseOpening) {
+            resumeUncovered(game, SCENE_KEYS.pause);
           }
           hold.release();
           if (invoking !== null) {
