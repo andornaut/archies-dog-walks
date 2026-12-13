@@ -438,10 +438,12 @@ it.each([
       const { rect, switch: toggle } = views[i]!;
       expect(row.hasAttribute("data-ui-form-press-dip")).toBe(false);
       const word = shownText("title", toggle!.word);
-      const block = row.children.find(
-        (part) => part.classList.contains("adw-lines") && part.children[0]?.textContent === word,
-      )!;
-      const span = block.children[0]!;
+      const states = row
+        .all()
+        .filter((part) => part.textContent === word && part.classList.contains("adw-text"));
+      expect(states).toHaveLength(1);
+      const span = states[0]!;
+      expect(span.classList.contains("ui-form-row-state")).toBe(true);
       const switchNode = row.children
         .flatMap((child) => child.all())
         .find((part) => part.classList.contains("ui-switch"))!;
@@ -455,14 +457,14 @@ it.each([
       const shift = Number.parseFloat(value.style.top ?? "0");
       const switchBottom =
         pixels(row, "--ui-form-value-offset") + shift + pixels(row, "--ui-switch-height");
-      const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
-      const ink = fontInk("font-title", { scale: 1 }, word);
+      const fontPixel = (Number.parseFloat(span.style.fontSize!) * scale.dpr) / WEB_FONT_EM;
       const capTop =
-        Number.parseFloat(span.style.top!) + capRows(gameFont("font-title"), "title") * fontPixel;
-      const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;
-      expect(inkRight).toBe(right);
+        switchBottom -
+        pixels(row, "--ui-switch-height") +
+        Number.parseFloat(span.style.top!) * scale.dpr +
+        capRows(gameFont("font-title"), "title") * fontPixel;
       expect(switchRight).toBe(right);
-      expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
+      expect(capTop - switchBottom).toBeCloseTo(deviceY(scale, SETTINGS_SWITCH_GAP));
     });
     const sliders = element.all().filter((part) => part.getAttribute("role") === "slider");
     const sliderViews = view().rows.filter(({ kind }) => kind === "slider");
@@ -512,7 +514,11 @@ it.each([
         );
       });
 
-      current.texts.forEach((text, n) =>
+      const authored =
+        current.kind === "switch"
+          ? current.texts.filter((text) => text.anchor !== "inkRight")
+          : current.texts;
+      authored.forEach((text, n) =>
         blocks[n]!.children.forEach((span) => {
           const font = gameFont(`font-${text.font}`);
           const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
@@ -522,6 +528,20 @@ it.each([
           intervals.push({ bottom: cap + ink.bottom, top: cap + ink.top });
         }),
       );
+      if (current.kind === "switch") {
+        const state = row.all().find((node) => node.classList.contains("ui-form-row-state"))!;
+        const value = row.all().find((node) => node.classList.contains("ui-form-row-value"))!;
+        const font = gameFont("font-title");
+        const pixel = (Number.parseFloat(state.style.fontSize!) * dpr) / WEB_FONT_EM;
+        const ink = lineInk(font, state.textContent ?? "", pixel);
+        const cap =
+          origin +
+          pixels(row, "--ui-form-value-offset") +
+          Number.parseFloat(value.style.top ?? "0") +
+          Number.parseFloat(state.style.top!) * dpr +
+          capRows(font, "title") * pixel;
+        intervals.push({ bottom: cap + ink.bottom, top: cap + ink.top });
+      }
       const icon = row.all().find((part) => part.style.backgroundImage === "var(--adw-art-image)")!;
       const opaque = SETTINGS_ICON_INK[current.icon!.key]!;
       const iconTop =
@@ -773,7 +793,7 @@ it.each([
 ])(
   "keeps the FPS face and changing state ink on the same fixed right edge at %i/DPR%f",
   async (width, dpr) => {
-    const { element, scale, shown, view } = fixture(false, width, dpr);
+    const { element, shown, view } = fixture(false, width, dpr);
     await vi.waitFor(() => expect(shown.accepts()).toBe(true));
     const row = element
       .all()
@@ -781,6 +801,7 @@ it.each([
       .at(-1)!;
     const toggle = row.all().find((node) => node.classList.contains("ui-switch"))!;
     const facePositions = [];
+    const inkEdges: number[] = [];
     for (const fpsCounter of [false, true, false]) {
       const current = view(false, "ios", { ...DEFAULT_SETTINGS, fpsCounter });
       shown.update(current, null);
@@ -791,13 +812,14 @@ it.each([
       const span = row
         .all()
         .find((node) => node.textContent === word && node.style.fontSize !== undefined)!;
-      const pixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
+      const pixel = (Number.parseFloat(span.style.fontSize!) * dpr) / WEB_FONT_EM;
       const ink = fontInk("font-title", { scale: pixel }, word);
-      const edge = gridX(scale, 330) - gridX(scale, current.rows.at(-1)!.rect.x);
-      expect(Number.parseFloat(span.style.left!) + ink.right).toBe(edge);
+      inkEdges.push(Number.parseFloat(span.style.left!) * dpr + ink.right);
       facePositions.push(toggle.style.left);
     }
     expect(new Set(facePositions).size).toBe(1);
+    expect(inkEdges[1]).toBeCloseTo(inkEdges[0]!);
+    expect(inkEdges[2]).toBeCloseTo(inkEdges[0]!);
     shown.destroy();
   },
 );

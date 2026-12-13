@@ -19,7 +19,6 @@ export { FOCUS_RING_ART_PIXELS } from "./focusRing.ts";
 export {
   cutFrameProperties,
   placeFormRows,
-  placeSwitchState,
   rowIcon,
   switchFrames,
   switchStatusCanvas,

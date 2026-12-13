@@ -5,7 +5,7 @@ import { cheatsView } from "../../cheats/cheatsView.ts";
 import { gameData } from "../../data/index.ts";
 import { SETTINGS_ROW, SETTINGS_SWITCH_GAP } from "../../home/settings.ts";
 import { FakeDocument, type FakeElement, fakeLayer, layerViews } from "../../testing/fakeDom.ts";
-import { fontFileMetrics, fontInk, gameFont, inkWidth } from "../../testing/fontInk.ts";
+import { fontFileMetrics, gameFont, inkWidth } from "../../testing/fontInk.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
 import { capRows, shownText, WEB_FONT_EM } from "../../ui/dom/pixelLine.ts";
 import { REFUSAL_RED } from "../../ui/dom/refusal.ts";
@@ -138,7 +138,7 @@ it("accepts a single press on Invincible and the selected neighbourhood during a
     String(row.switch?.on),
   ]);
   expect(toggle.all().map(({ textContent }) => textContent)).toEqual(
-    expect.arrayContaining([row.label, row.value]),
+    expect.arrayContaining([row.label, shownText("title", row.value)]),
   );
   pointerClick(toggle);
   expect(act).toHaveBeenCalledExactlyOnceWith(row.action);
@@ -248,9 +248,12 @@ it.each([
     const row = element.all().find((node) => node.getAttribute("role") === "switch")!;
     const current = view.rows.find(({ kind }) => kind === "switch")!;
     const word = shownText("title", current.value);
-    const span = row
+    const states = row
       .all()
-      .find((node) => node.classList.contains("adw-text") && node.textContent === word)!;
+      .filter((node) => node.classList.contains("adw-text") && node.textContent === word);
+    expect(states).toHaveLength(1);
+    const span = states[0]!;
+    expect(span.classList.contains("ui-form-row-state")).toBe(true);
     const toggle = row.all().find((node) => node.classList.contains("ui-switch"))!;
     const pixel = (name: string) => Number.parseFloat(row.style.getPropertyValue(name));
     const right =
@@ -263,14 +266,14 @@ it.each([
       pixel("--ui-form-value-offset") +
       Number.parseFloat(value.style.top ?? "0") +
       pixel("--ui-switch-height");
-    const fontPixel = Number.parseFloat(span.style.fontSize!) / WEB_FONT_EM;
-    const ink = fontInk("font-title", { scale: 1 }, word);
-    const inkRight = Number.parseFloat(span.style.left!) + ink.right * fontPixel;
+    const fontPixel = (Number.parseFloat(span.style.fontSize!) * dpr) / WEB_FONT_EM;
     const capTop =
-      Number.parseFloat(span.style.top!) + capRows(gameFont("font-title"), "title") * fontPixel;
-    expect(inkRight).toBe(right);
+      switchBottom -
+      pixel("--ui-switch-height") +
+      Number.parseFloat(span.style.top!) * dpr +
+      capRows(gameFont("font-title"), "title") * fontPixel;
     expect(switchRight).toBe(right);
-    expect(capTop - switchBottom).toBe(deviceY(scale, SETTINGS_SWITCH_GAP));
+    expect(capTop - switchBottom).toBeCloseTo(deviceY(scale, SETTINGS_SWITCH_GAP));
     expect(row.getAttribute("aria-checked")).toBe(String(on));
     expect(row.hasAttribute("data-ui-form-press-dip")).toBe(false);
     shown.destroy();

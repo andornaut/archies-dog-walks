@@ -2,6 +2,7 @@ import "@andornaut/game-kit/runtime/web/ui/dom/formRow.css";
 
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
+import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
 import type {
   FormRowsView,
   FormRowView,
@@ -12,9 +13,9 @@ import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/la
 
 import {
   artPixel,
+  cssHex,
   deviceY,
   type DomScale,
-  exactDeviceY,
   fontPixel,
   gridX,
   gridY,
@@ -23,36 +24,8 @@ import {
 import type { DomArtSource } from "./artElements.ts";
 import { decodeDomImage } from "./decodedImages.ts";
 import { cutDomFrames } from "./domCuts.ts";
-import { type DomTextLine, shownText } from "./pixelLine.ts";
+import { capRows, type DomTextLine, shownText, WEB_FONT_EM } from "./pixelLine.ts";
 
-// Place the switch face and the state ink independently against the fixed value edge.
-// Both pages use the painted switch's whole-art-pixel geometry at fractional viewport fits.
-export function placeSwitchState(
-  context: {
-    readonly face: Rect;
-    readonly font: BitmapFont;
-    readonly gap: number;
-    readonly right: number;
-    readonly scale: DomScale;
-  },
-  text: Pick<DomTextLine, "capTop" | "font" | "scale" | "text">,
-  toggle: HTMLElement,
-): { readonly capTop: number; readonly penLeft: number } {
-  const { face, font, gap, right, scale } = context;
-  const deviceUnit = scale.unit * scale.dpr;
-  const ink = lineInk(font, shownText(text.font, text.text), fontPixel(scale, text.scale));
-  const rightEdge = gridX(scale, right);
-  toggle.style.position = "relative";
-  toggle.style.left = `${rightEdge - face.width - face.x}px`;
-  const cap = face.y + face.height + deviceY(scale, gap);
-  return {
-    capTop: text.capTop + (cap - exactDeviceY(scale, text.capTop)) / deviceUnit,
-    penLeft: rightEdge - ink.right,
-  };
-}
-
-// The authored word remains the fallback. The Kit's state slot supplies the same font and ink
-// to Canvas and stays transparent, so a failed paint leaves the original word visible.
 const switchImages = new WeakMap<
   Element,
   { readonly off: HTMLImageElement; readonly on: HTMLImageElement }
@@ -86,23 +59,42 @@ export function switchStatusCanvas(doc: Document, face: HTMLElement) {
   };
   return {
     ...(supportsCanvas ? { switchStatusCanvas: options } : {}),
-    place(scale: DomScale, source: HTMLElement | null | undefined, view: FormRowView) {
-      if (!supportsCanvas) {
-        return;
-      }
+    place(
+      geometry: {
+        readonly font: BitmapFont;
+        readonly gap: number;
+        readonly placed: PlacedFormRow;
+        readonly right: number;
+        readonly scale: DomScale;
+      },
+      line: Pick<DomTextLine, "colour" | "font" | "scale" | "text">,
+      view: FormRowView,
+    ) {
+      const { font, gap, placed, right, scale } = geometry;
       track = view.switch;
-      if (source == null || track === undefined) {
+      if (track === undefined || placed.switch === undefined) {
         return;
       }
-      source.classList.add("adw-switch-status-fallback");
+      const face = placed.switch;
+      const end = gridX(scale, right);
+      const pixel = fontPixel(scale, line.scale);
+      const ink = lineInk(font, shownText(line.font, line.text), pixel);
+      Object.assign(track.style, {
+        left: `${end - face.width - face.x}px`,
+        position: "relative",
+      });
       view.element.style.setProperty("--ui-unit", String(scale.unit));
       view.state.classList.add("adw-text", "adw-font-title");
+      // The page projects device-pixel lengths through 1/DPR. Scale the fallback
+      // box so Canvas can read a CSS font size and both renderers draw the same glyph size.
       Object.assign(view.state.style, {
-        color: source.style.color,
-        fontSize: `${Number.parseFloat(source.style.fontSize) / scale.dpr}px`,
-        opacity: "0",
-        right: `calc(-1 * ${track.style.left || "0px"})`,
-        top: "0px",
+        color: cssHex(line.colour),
+        fontSize: `${(WEB_FONT_EM * pixel) / scale.dpr}px`,
+        left: `${(end - placed.value.x - ink.right) / scale.dpr}px`,
+        lineHeight: `${(font.lineHeight * pixel) / scale.dpr}px`,
+        margin: "0",
+        top: `${(face.height + deviceY(scale, gap) - capRows(font, line.font) * pixel) / scale.dpr}px`,
+        zoom: String(scale.dpr),
       });
       view.refreshSwitchStatusCanvas?.();
     },

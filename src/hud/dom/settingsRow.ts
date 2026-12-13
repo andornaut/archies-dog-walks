@@ -19,7 +19,6 @@ import {
   createGameFormRow,
   type DomQuestionPanel,
   guardNativeInput,
-  placeSwitchState,
   refuse,
   rowIcon,
   shownText,
@@ -54,7 +53,9 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
   const face = doc.createElement("span");
   face.className = "adw-framed adw-row-face";
   const icon = first.icon === undefined ? undefined : rowIcon(doc, input, first.icon.key);
-  const texts = first.texts.map((text) => textElement(doc, input.fonts, text));
+  const visibleTexts = (row: SettingsRowView) =>
+    row.kind === "switch" ? row.texts.filter((text) => text.anchor !== "inkRight") : row.texts;
+  const texts = visibleTexts(first).map((text) => textElement(doc, input.fonts, text));
   return {
     face,
     icon,
@@ -62,7 +63,6 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
       scale: DomScale,
       row: SettingsRowView,
       placed: PlacedFormRow,
-      toggle?: HTMLElement,
       placeIcon?: (top: number) => void,
     ) {
       face.style.backgroundColor = row.face === undefined ? "" : cssHex(row.face);
@@ -81,27 +81,8 @@ function rowArt(doc: Document, input: DomSettingsInput, first: SettingsRowView) 
         icon.element.style.width = `${wholeArtPixels(scale, gridX(scale, size))}px`;
         icon.element.style.height = `${height}px`;
       }
-      row.texts.forEach((text, i) => {
-        const face = placed.switch;
-        let anchored = text;
-        if (text.anchor === "inkRight" && face !== undefined && toggle !== undefined) {
-          const placed = placeSwitchState(
-            {
-              face,
-              font: input.fonts[text.font],
-              gap: SETTINGS_SWITCH_GAP,
-              right: row.rect.x + row.rect.width - SETTINGS_ROW.pad,
-              scale,
-            },
-            { ...text, text: text.lines[0] ?? "" },
-            toggle,
-          );
-          anchored = {
-            ...text,
-            capTop: placed.capTop,
-          };
-        }
-        texts[i]?.update(anchored);
+      visibleTexts(row).forEach((text, i) => {
+        texts[i]?.update(text);
         texts[i]?.place(scale, row.rect);
       });
     },
@@ -177,21 +158,25 @@ function switchPart(
       if (element.getAttribute("data-ui-press-feedback") !== "owned") {
         element.toggleAttribute("data-ui-pressed", row.pressed);
       }
-      let face = placed.switch;
-      if (face !== undefined) {
-        const y = deviceY(scale, row.headerY);
-        control.value.style.top = `${y - face.y}px`;
-        face = { ...face, y };
+      if (placed.switch !== undefined) {
+        control.value.style.top = `${deviceY(scale, row.headerY) - placed.switch.y}px`;
       }
-      art.place(
-        scale,
-        row,
-        { ...placed, ...(face === undefined ? {} : { switch: face }) },
-        control.switch,
-        (iconTopPx) => control.setInkSpacing({ iconTopPx }),
-      );
+      art.place(scale, row, placed, (iconTopPx) => control.setInkSpacing({ iconTopPx }));
       control.refresh();
-      status.place(scale, art.texts.at(-1)?.querySelector<HTMLElement>(".adw-text"), control);
+      const text = row.texts.find((line) => line.anchor === "inkRight");
+      if (text !== undefined) {
+        status.place(
+          {
+            font: input.fonts[text.font],
+            gap: SETTINGS_SWITCH_GAP,
+            placed,
+            right: row.rect.x + row.rect.width - SETTINGS_ROW.pad,
+            scale,
+          },
+          { ...text, text: text.lines[0] ?? "" },
+          control,
+        );
+      }
     },
     ready: art.icon?.ready ?? Promise.resolve([]),
     refuse: (reducedMotion: boolean) => refuse(reducedMotion, element),

@@ -24,7 +24,6 @@ import {
   placeFormRows,
   placeFrame,
   placeListView,
-  placeSwitchState,
   placeText,
   refuse,
   shownText,
@@ -76,32 +75,12 @@ function textLines(
   origin: Point,
   scale: DomScale,
   row: CheatRowView,
-  toggle?: { readonly element: HTMLElement; readonly face: Rect },
+  omitStatus = false,
 ): void {
-  const lines = row.texts.map((line, index) => {
+  const lines = (omitStatus ? row.texts.slice(0, -1) : row.texts).map((line) => {
     const element = createTextLine(doc, line);
     element.setAttribute("aria-hidden", "true");
-    const anchored =
-      toggle !== undefined && index === row.texts.length - 1
-        ? placeSwitchState(
-            {
-              face: toggle.face,
-              font: input.fonts[line.font],
-              gap: SETTINGS_SWITCH_GAP,
-              right: row.rect.x + row.rect.width - SETTINGS_ROW.pad,
-              scale,
-            },
-            line,
-            toggle.element,
-          )
-        : undefined;
-    placeText(input.fonts[line.font], scale, origin, element, {
-      ...line,
-      ...(anchored === undefined ? {} : { capTop: anchored.capTop }),
-    });
-    if (anchored !== undefined) {
-      element.style.left = `${anchored.penLeft - gridX(scale, origin.x)}px`;
-    }
+    placeText(input.fonts[line.font], scale, origin, element, line);
     return element;
   });
   holder.replaceChildren(...lines);
@@ -275,10 +254,7 @@ function settingRowPart(
           ? { kind: "available" }
           : { kind: "pointer-refusal" },
       checked: current().switch?.on === true,
-      value:
-        status.switchStatusCanvas === undefined
-          ? current().value
-          : shownText("title", current().value ?? ""),
+      value: shownText("title", current().value ?? ""),
     }),
     label: first.label,
     ...(first.description === "" ? {} : { note: first.description }),
@@ -307,30 +283,31 @@ function settingRowPart(
     },
     element,
     place: (scale, row, placed) => {
-      const toggle = view.switch;
-      const face = placed?.switch;
-      const headerY = deviceY(scale, row.texts[0]?.capTop ?? row.rect.y);
-      if (face !== undefined) {
-        view.value.style.top = `${headerY - face.y}px`;
+      if (placed?.switch !== undefined) {
+        const headerY = deviceY(scale, row.texts[0]?.capTop ?? row.rect.y);
+        view.value.style.top = `${headerY - placed.switch.y}px`;
       }
-      textLines(
-        doc,
-        input,
-        texts,
-        row.rect,
-        scale,
-        row,
-        toggle !== undefined && placed?.switch !== undefined
-          ? { element: toggle, face: { ...placed.switch, y: headerY } }
-          : undefined,
-      );
+      textLines(doc, input, texts, row.rect, scale, row, true);
       if (note !== undefined && row.note !== undefined) {
         note.update(row.note);
         note.place(scale, row.rect);
       }
       view.setLabel(row.label);
       view.refresh();
-      status.place(scale, texts.querySelector<HTMLElement>(".adw-text:last-child"), view);
+      const text = row.texts.at(-1);
+      if (placed !== undefined && text !== undefined) {
+        status.place(
+          {
+            font: input.fonts[text.font],
+            gap: SETTINGS_SWITCH_GAP,
+            placed,
+            right: row.rect.x + row.rect.width - SETTINGS_ROW.pad,
+            scale,
+          },
+          text,
+          view,
+        );
+      }
     },
     ready: Promise.resolve([]),
   };
