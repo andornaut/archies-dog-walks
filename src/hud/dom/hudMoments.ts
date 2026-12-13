@@ -1,3 +1,4 @@
+import { removeItem } from "@andornaut/game-kit/runtime/arrays";
 import { frameAtMs, tagMs } from "@andornaut/game-kit/runtime/art/aseprite";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
@@ -183,10 +184,7 @@ export function createHudMoments(
       draw(layer.scale());
       return () => {
         reveal.cancel();
-        const index = draws.indexOf(place);
-        if (index !== -1) {
-          draws.splice(index, 1);
-        }
+        removeItem(place, draws);
         node.remove();
       };
     };

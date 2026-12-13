@@ -1,3 +1,4 @@
+import { removeItem } from "@andornaut/game-kit/runtime/arrays";
 import { type Scene, Scenes } from "phaser";
 
 import { domArtUrl } from "../assets/files/index.ts";
@@ -114,10 +115,7 @@ export function addNativeTopSection(
       if (nativeSections.get(scene) === entry) {
         nativeSections.delete(scene);
       }
-      const at = stack.indexOf(entry);
-      if (at !== -1) {
-        stack.splice(at, 1);
-      }
+      removeItem(entry, stack);
       scene.events.off(Scenes.Events.PAUSE, release);
       scene.events.off(Scenes.Events.SLEEP, sleep);
       scene.events.off(Scenes.Events.WAKE, wake);
