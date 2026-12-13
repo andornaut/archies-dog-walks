@@ -1,4 +1,5 @@
 import type { UpdateOfferState } from "@andornaut/game-kit/runtime/web/pwa/dom/launch";
+import { UPDATE_OFFER_TEXT } from "@andornaut/game-kit/runtime/web/pwa/updateOfferText";
 import {
   followUpdateOffer,
   type UpdateOfferFollowContext,
@@ -159,7 +160,7 @@ export class UpdateScene extends Scene {
     const area = overlayRegion(this.walking ? "walk" : "home");
     const ink = {
       action: modalTextWidth(this, "title", [button]),
-      cancel: modalTextWidth(this, "title", [gameData.homeText.shop.confirmCancel]),
+      cancel: modalTextWidth(this, "title", [UPDATE_OFFER_TEXT.cancel]),
       title: modalTextWidth(this, "title", [title]),
     };
     const layout = updateModalLayout(area, ink);
@@ -183,7 +184,7 @@ export class UpdateScene extends Scene {
       const dismiss = () => follower.dismiss();
       const entries = [
         {
-          label: gameData.homeText.shop.confirmCancel,
+          label: UPDATE_OFFER_TEXT.cancel,
           press: dismiss,
           primary: false,
           rect: cancel,
