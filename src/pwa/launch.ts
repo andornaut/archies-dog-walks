@@ -73,16 +73,14 @@ offers.subscribe((snapshot) => {
 });
 subscribed = true;
 
-// The production build only: the dev server has no /sw.js, and a router would serve stale
-// modules over hot reloads. Development plays from the network. Production browsers without
-// Service Worker or Cache Storage support show the shared unsupported screen. A
-// first install that fails on the network or verification shows mountFailure's Loading failed,
-// fed by the kit's launch failure state (attempts, Retry's loading state and stale-Retry guard);
-// the launch's run holds its last value on the loading bar while it shows (0 before any report).
-// Retry resumes the install from the files already stored, its run carrying on from that value,
-// and the launch resolves once it succeeds. Where the device cannot install (the router cannot
-// register, or storage is full) the game plays from the network and the start screen says why
-// (networkPlayReason); the next launch tries the install again.
+// The production build uses the router. Development plays from the network for hot reloads.
+// Browser preflight requires Service Worker, Cache Storage and DecompressionStream.
+// Registration failure for a known grouped build, and quota or unsupported errors while
+// installing one, are verification failures. They show Loading failed with Retry before play,
+// along with network and other verification failures. The loading bar holds its last value
+// until Retry resumes the install using files already stored.
+// Unsupported or quota failures that reach the outer launch fallback still allow network
+// play. The start screen gives the reason and the next launch tries again.
 export function startLaunch(
   mountFailure: (retry: () => void) => LaunchFailureView,
   onUnsupported: () => void,
