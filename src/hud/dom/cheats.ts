@@ -27,7 +27,9 @@ import {
   placeSwitchState,
   placeText,
   refuse,
+  shownText,
   switchFrames,
+  switchStatusCanvas,
   textBlock,
   type UiLayer,
 } from "../../ui/dom/index.ts";
@@ -258,6 +260,7 @@ function settingRowPart(
           { fonts: input.fonts, pillColours: () => undefined, spoken: false, tag: "span" },
           first.note,
         );
+  const status = switchStatusCanvas(doc, face);
   const view = createGameFormRow(doc, {
     className: "adw-row",
     getAction: () => {
@@ -272,7 +275,10 @@ function settingRowPart(
           ? { kind: "available" }
           : { kind: "pointer-refusal" },
       checked: current().switch?.on === true,
-      value: current().value,
+      value:
+        status.switchStatusCanvas === undefined
+          ? current().value
+          : shownText("title", current().value ?? ""),
     }),
     label: first.label,
     ...(first.description === "" ? {} : { note: first.description }),
@@ -282,9 +288,12 @@ function settingRowPart(
       }
     },
     switch: true,
+    ...(status.switchStatusCanvas === undefined
+      ? {}
+      : { switchStatusCanvas: status.switchStatusCanvas }),
   });
   const { element } = view;
-  for (const part of [view.label, view.note, view.state]) {
+  for (const part of [view.label, view.note]) {
     part.classList.add("ui-visually-hidden");
   }
   element.prepend(face);
@@ -321,6 +330,7 @@ function settingRowPart(
       }
       view.setLabel(row.label);
       view.refresh();
+      status.place(scale, texts.querySelector<HTMLElement>(".adw-text:last-child"), view);
     },
     ready: Promise.resolve([]),
   };
@@ -449,6 +459,7 @@ export function showCheats(layer: UiLayer, input: DomCheatsInput): DomCheats {
         viewport: current.layout.viewport,
       }),
     },
+    onPaint: () => placeRows(layer.scale()),
     toGame: input.toGame,
   });
   return {

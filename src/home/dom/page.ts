@@ -69,6 +69,7 @@ export interface DomPageInput extends Pick<
   "describedBy" | "fonts" | "gesture" | "label" | "onFocus" | "toGame"
 > {
   // Whether the page's scene takes input, beside the page's own admission.
+  readonly onPaint?: () => void;
   readonly active?: () => boolean;
   // What Back does.
   readonly back: () => void;
@@ -335,6 +336,7 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
     {
       ...(gesture === undefined ? {} : { gesture }),
       modal: false,
+      ...(input.onPaint === undefined ? {} : { onPaint: input.onPaint }),
       reveal: layer.reveal(
         Promise.all(
           [...parts, footerPart].flatMap((part) => (part?.ready === undefined ? [] : [part.ready])),

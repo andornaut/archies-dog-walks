@@ -4,7 +4,9 @@ import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type {
   FormRowsView,
+  FormRowView,
   PlacedFormRowEntry,
+  SwitchStatusCanvasOptions,
 } from "@andornaut/game-kit/runtime/web/ui/dom/formRow";
 import { writeLayoutProperties } from "@andornaut/game-kit/runtime/web/ui/dom/layoutProperties";
 
@@ -19,6 +21,7 @@ import {
   lineInk,
 } from "../index.ts";
 import type { DomArtSource } from "./artElements.ts";
+import { decodeDomImage } from "./decodedImages.ts";
 import { cutDomFrames } from "./domCuts.ts";
 import { type DomTextLine, shownText } from "./pixelLine.ts";
 
@@ -45,6 +48,64 @@ export function placeSwitchState(
   return {
     capTop: text.capTop + (cap - exactDeviceY(scale, text.capTop)) / deviceUnit,
     penLeft: rightEdge - ink.right,
+  };
+}
+
+// The authored word remains the fallback. The Kit's state slot supplies the same font and ink
+// to Canvas and stays transparent, so a failed paint leaves the original word visible.
+const switchImages = new WeakMap<
+  Element,
+  { readonly off: HTMLImageElement; readonly on: HTMLImageElement }
+>();
+
+export function switchStatusCanvas(doc: Document, face: HTMLElement) {
+  const supportsCanvas = doc.defaultView?.HTMLCanvasElement !== undefined;
+  let track: HTMLElement | undefined;
+  const options: SwitchStatusCanvasOptions = {
+    backdrop() {
+      const view = face.ownerDocument.defaultView;
+      const faceFill = view?.getComputedStyle(face);
+      const page = face.closest(".adw-page");
+      // Settings and Cheats share showPage's opaque colour box below their rows.
+      const pageBox = page?.querySelector(".ui-modal-skin > .adw-lines > .adw-framed");
+      const faceColour = faceFill?.backgroundColor;
+      const source = faceColour?.endsWith(", 0)") === true ? pageBox : face;
+      const fill = source == null ? undefined : view?.getComputedStyle(source);
+      const colour =
+        fill?.backgroundImage === "none" && fill.backgroundColor.startsWith("rgb(")
+          ? fill.backgroundColor
+          : undefined;
+      return colour;
+    },
+    trackImage({ checked }) {
+      const list = track?.closest(".ui-form-rows");
+      const sprites = list == null ? undefined : switchImages.get(list);
+      const image = checked ? sprites?.on : sprites?.off;
+      return image;
+    },
+  };
+  return {
+    ...(supportsCanvas ? { switchStatusCanvas: options } : {}),
+    place(scale: DomScale, source: HTMLElement | null | undefined, view: FormRowView) {
+      if (!supportsCanvas) {
+        return;
+      }
+      track = view.switch;
+      if (source == null || track === undefined) {
+        return;
+      }
+      source.classList.add("adw-switch-status-fallback");
+      view.element.style.setProperty("--ui-unit", String(scale.unit));
+      view.state.classList.add("adw-text", "adw-font-title");
+      Object.assign(view.state.style, {
+        color: source.style.color,
+        fontSize: `${Number.parseFloat(source.style.fontSize) / scale.dpr}px`,
+        opacity: "0",
+        right: `calc(-1 * ${track.style.left || "0px"})`,
+        top: "0px",
+      });
+      view.refreshSwitchStatusCanvas?.();
+    },
   };
 }
 
@@ -127,5 +188,19 @@ export function switchFrames(
   return cutFrameProperties(doc, source, list, [
     ["--ui-switch-off-image", "ui-switch", "off"],
     ["--ui-switch-on-image", "ui-switch", "on"],
-  ]);
+  ]).then(async (urls) => {
+    const [off, on] = urls;
+    if (off !== undefined && on !== undefined && doc.defaultView?.HTMLCanvasElement !== undefined) {
+      try {
+        const [offImage, onImage] = await Promise.all([
+          decodeDomImage(doc, off),
+          decodeDomImage(doc, on),
+        ]);
+        switchImages.set(list, { off: offImage, on: onImage });
+      } catch {
+        // The existing CSS track and state remain available if Canvas cannot use the crops.
+      }
+    }
+    return urls;
+  });
 }

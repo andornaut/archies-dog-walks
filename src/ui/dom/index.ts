@@ -22,6 +22,7 @@ export {
   placeSwitchState,
   rowIcon,
   switchFrames,
+  switchStatusCanvas,
 } from "./formRows.ts";
 export { mountFpsCounter } from "./fpsCounter.ts";
 export {

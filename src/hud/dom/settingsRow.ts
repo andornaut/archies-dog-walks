@@ -22,6 +22,8 @@ import {
   placeSwitchState,
   refuse,
   rowIcon,
+  shownText,
+  switchStatusCanvas,
   textBlock,
   type UiLayer,
 } from "../../ui/dom/index.ts";
@@ -120,6 +122,7 @@ function switchPart(
   const doc = layer.element.ownerDocument;
   const first = view();
   const art = rowArt(doc, input, first);
+  const status = switchStatusCanvas(doc, art.face);
   const control = createGameFormRow(doc, {
     className: "adw-row",
     getAction: () => {
@@ -128,14 +131,20 @@ function switchPart(
         ? { activate: () => input.press.activate(target) }
         : null;
     },
-    getState: () => ({ checked: view().switch?.on === true, value: view().switch?.word ?? "" }),
+    getState: () => ({
+      checked: view().switch?.on === true,
+      value: shownText("title", view().switch?.word ?? ""),
+    }),
     ...(art.icon === undefined ? {} : { icon: art.icon.element }),
     label: first.label,
     ...(first.description === "" ? {} : { note: first.description }),
     switch: true,
+    ...(status.switchStatusCanvas === undefined
+      ? {}
+      : { switchStatusCanvas: status.switchStatusCanvas }),
   });
   const { element } = control;
-  hideKitText(control.label, control.note, control.state);
+  hideKitText(control.label, control.note);
   element.prepend(art.face);
   element.append(...art.texts);
   const stopInput = guardNativeInput(
@@ -182,6 +191,7 @@ function switchPart(
         (iconTopPx) => control.setInkSpacing({ iconTopPx }),
       );
       control.refresh();
+      status.place(scale, art.texts.at(-1)?.querySelector<HTMLElement>(".adw-text"), control);
     },
     ready: art.icon?.ready ?? Promise.resolve([]),
     refuse: (reducedMotion: boolean) => refuse(reducedMotion, element),

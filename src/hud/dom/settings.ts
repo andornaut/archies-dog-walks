@@ -139,6 +139,7 @@ export function showSettings(layer: UiLayer, input: DomSettingsInput): DomSettin
       }),
     },
     onFocus: (index) => input.onFocus(index ?? null),
+    onPaint: () => list.place(layer.scale()),
     overlays: [graphics],
     toGame: input.toGame,
   });

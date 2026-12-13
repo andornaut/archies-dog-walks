@@ -35,6 +35,8 @@ html[data-frame-turn] .adw-settings-rows .adw-row{touch-action:pan-x}
   width:100%;resize:none;pointer-events:auto}
 .adw-row:focus-visible{z-index:1}
 .adw-row.ui-form-row{background-color:transparent!important}
+.adw-row:has(.ui-form-row-state[data-ui-form-status-painted]) .adw-switch-status-fallback{
+  visibility:hidden}
 .adw-row{--ui-colour-button-pressed-face:var(--adw-cyan);--ui-colour-button-pressed-text:var(--adw-ink)}
 @media (forced-colors:active){
   .adw-row{--ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText}
