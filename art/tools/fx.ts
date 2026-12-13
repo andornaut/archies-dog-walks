@@ -42,6 +42,8 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+
 import { type Drawable, Grid, main, type Sprite } from "./pixel.ts";
 
 const USAGE = `Usage:
@@ -323,8 +325,8 @@ function jet(
 ): void {
   for (let k = 0; k < 17; k++) {
     const t = k / 16;
-    const r = w0 + (w1 - w0) * t;
-    g.ell(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r, col);
+    const r = lerp(w0, w1, t);
+    g.ell(lerp(x0, x1, t), lerp(y0, y1, t), r, r, col);
   }
 }
 

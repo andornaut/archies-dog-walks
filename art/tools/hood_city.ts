@@ -116,6 +116,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
 
 import { dressed } from "./depths.ts";
 import { burst } from "./fx.ts";
@@ -238,7 +239,7 @@ function waffle(g: Drawable, x0: number, x1: number, y0: number, apex: number): 
   const n = 3;
   for (let k = 1; k < n; k++) {
     const t = k / n;
-    const y = y0 + (apex - y0) * t;
+    const y = lerp(y0, apex, t);
     const hw = ((x1 - x0) / 2) * (1 - t);
     g.rect(mid - hw + 0.5, y, Math.max(1, 2 * hw - 1), 1, "brown");
   }
@@ -1606,8 +1607,8 @@ function cardWalkOnBy(cards: Cards): Art {
 function beam(a: Art, x0: number, x1: number, cx: number, cy: number, rx: number): void {
   for (let y = 0; y < cy + 4; y++) {
     const t = Math.min(1, y / cy);
-    const left = Math.trunc(x0 + (cx - rx - x0) * t);
-    const right = Math.trunc(x1 + (cx + rx - x1) * t);
+    const left = Math.trunc(lerp(x0, cx - rx, t));
+    const right = Math.trunc(lerp(x1, cx + rx, t));
     a.fill(left, y, right - left + 1, 1, "ash");
   }
   for (let y = cy - 4; y < cy + 5; y++) {

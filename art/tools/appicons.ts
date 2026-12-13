@@ -123,12 +123,8 @@ interface Icon {
 
 const key = (x: number, y: number): string => `${x},${y}`;
 
-function rgb(c: string): Rgb {
-  return hexRgb(c);
-}
-
 function colourOf(name: string): Rgb {
-  return rgb(K[name]!);
+  return hexRgb(K[name]!);
 }
 
 function setPixel(image: RgbaImage, x: number, y: number, c: Rgb, a = 255): void {
@@ -245,7 +241,7 @@ function favicon32(): RgbaImage {
   px.forEach((row, y) =>
     row.forEach((c, x) => {
       if (c) {
-        face.push([x, y, rgb(c)]);
+        face.push([x, y, hexRgb(c)]);
       }
     }),
   );

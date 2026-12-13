@@ -93,6 +93,8 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
+import { clamp } from "@andornaut/game-kit/runtime/numbers";
+
 import { type Scale, small, STEPS } from "./mini.ts";
 import { CAR_SCALE, DRIVE, PULL_OUT } from "./obstacles.ts";
 import {
@@ -618,7 +620,7 @@ function trainCar(g: Drawable, x0: number, heads: readonly Passenger[], wave = 0
   const s = scaleOf(g);
   const px = raster(g);
   const pitch = Math.round(4 * s);
-  const w = Math.min(Math.max(1, Math.round(2 * s)), pitch - 1);
+  const w = clamp(1, pitch - 1, Math.round(2 * s));
   let x = Math.floor((x0 + 1.5) * s);
   const end = Math.floor((x0 + 35) * s);
   while (x + w <= end) {

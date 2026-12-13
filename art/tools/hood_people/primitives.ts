@@ -1,5 +1,7 @@
 // Shared neighbourhood-character drawing scope, pose and limb primitives.
 
+import { lerp } from "@andornaut/game-kit/runtime/numbers";
+
 import { scaled } from "../mini.ts";
 import { type Drawable, type DrawingScope, Grid, raster, rowScaleOf, scaleOf } from "../pixel.ts";
 import { humanLegs, type WalkerPose } from "../road.ts";
@@ -78,6 +80,6 @@ export function limb(
   for (let i = 0; i <= n; i++) {
     const f = i / n;
     const c = parts.find(([share]) => f <= share + 1e-9)![1];
-    g.rect(x0 + (x1 - x0) * f - w / 2, y0 + (y1 - y0) * f - w / 2, w, w, c);
+    g.rect(lerp(x0, x1, f) - w / 2, lerp(y0, y1, f) - w / 2, w, w, c);
   }
 }
