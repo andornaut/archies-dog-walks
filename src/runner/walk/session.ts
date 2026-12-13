@@ -1,3 +1,4 @@
+import { getOrInsertComputed } from "@andornaut/game-kit/runtime/maps";
 import { type Random, randomStream } from "@andornaut/game-kit/runtime/random";
 
 import type { DogId, ZoneId } from "../../data/ids.ts";
@@ -166,15 +167,8 @@ function countedStream(seed: number, name: string, skip: number) {
 export function runStreams(seed: number, drawn: StreamDraws = NO_DRAWS): RunStreams {
   const cards = countedStream(seed, "cards", drawn.cards);
   const movementStreams = new Map<number, Random>();
-  const debuffMovement = (zone: number): Random => {
-    const existing = movementStreams.get(zone);
-    if (existing !== undefined) {
-      return existing;
-    }
-    const random = randomStream(seed, `debuffMovement-${zone}`);
-    movementStreams.set(zone, random);
-    return random;
-  };
+  const debuffMovement = (zone: number): Random =>
+    getOrInsertComputed(zone, () => randomStream(seed, `debuffMovement-${zone}`), movementStreams);
   const forks = countedStream(seed, "forks", drawn.forks);
   const upgrades = countedStream(seed, "upgrades", drawn.upgrades);
   return {
