@@ -176,6 +176,7 @@ function backToTitlePart(
     doc,
     {
       fonts,
+      managedLabel: true,
       press: { accepts: input.accepts, burst: input.burst, press: input.home },
       pressFeedback: "manual",
     },
