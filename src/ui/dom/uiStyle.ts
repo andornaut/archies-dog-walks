@@ -111,7 +111,7 @@ export const UI_STYLE = `
   --ui-focus-ring-2-width:calc(var(--ui-focus-ring-1-width,2) / 2)}
 @media (forced-colors:active){
   button.adw-pet-shop-sign.ui-standard-button:focus-visible>.ui-button-face::after{
-    outline:none;box-shadow:0 0 0 ${px(2)} CanvasText,0 0 0 ${px(3)} Canvas}
+    z-index:1;outline:none;box-shadow:0 0 0 ${px(2)} CanvasText,0 0 0 ${px(3)} Canvas}
 }
 /* The rim leaves out its corner pixels, following the panel's cut corners. */
 .adw-rim{background:var(--adw-tan);clip-path:polygon(${cutCorners(px(1))})}

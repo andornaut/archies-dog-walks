@@ -665,7 +665,7 @@ describe("control state cues", () => {
     expect(afterRings).toEqual([`ui: ${sign}`]);
     expect(CUE_SHEETS.uiNormal).not.toContain(sign);
     expect(rule(CUE_SHEETS.uiForced, sign)).toBe(
-      "outline:none;box-shadow:000var(--adw-slice-2)CanvasText,000var(--adw-slice-3)Canvas",
+      "z-index:1;outline:none;box-shadow:000var(--adw-slice-2)CanvasText,000var(--adw-slice-3)Canvas",
     );
     // In the game and on the crash screen a focus rule only raises a focused row over its
     // neighbours or keeps a refusal's red phase over every state; the site's own buttons outside
