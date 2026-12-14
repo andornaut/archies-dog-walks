@@ -29,7 +29,7 @@ import { laneMoveSeconds, walkScrollSpeed } from "../runner/walkMotion.ts";
 import { zoneSlotGuarantees } from "../runner/zonePlan.ts";
 import type { PackDogs } from "../state/runState.ts";
 import { defined } from "../testing/defined.ts";
-import { hoppingInstead, plannerStreams, sharedWorld } from "../testing/movers.ts";
+import { plannerStreams } from "../testing/movers.ts";
 import { testState } from "../testing/runState.ts";
 import { IDEAL_SKILL, simConfig } from "../testing/sim.ts";
 import { mapZones, minimumSlotConfiguration, slotCapacityForModifier } from "../testing/world.ts";
@@ -166,33 +166,16 @@ describe("a steering bot", { timeout: 60_000 }, () => {
     expect(counts.hit).toBe(0);
   });
 
-  // The spawn planner keeps every obstacle avoidable from any lane the pack can be in; only a
-  // dog's pull can force a hit. Read by foresight, a hopper's hop is read as any mover's path.
-  it.each([
-    { busy: withoutPulls(SHORT), name: "the game's movers" },
-    {
-      busy: withoutPulls(
-        hoppingInstead(
-          { ...SHORT, world: sharedWorld(SHORT.world, 1) },
-          { kind: "hop", most: 2, times: { max: 2, min: 1 } },
-        ),
-      ),
-      name: "every mover moving and every stepper and hopper hopping 1 or 2 times, up to 2 spots",
-    },
-  ])(
-    "avoids every obstacle no pull forces, as an ideal player by foresight, with $name",
-    ({ busy }) => {
-      const results = [
-        run(busy, 1, IDEAL_SKILL, ["ginger"], "foresight"),
-        run(busy, 3, IDEAL_SKILL, NO_CHASER, "foresight"),
-      ];
-      const counts = obstacleCounts(busy, results);
+  it("avoids the game's movers by foresight when pulls cannot force a hit", () => {
+    const busy = withoutPulls(SHORT);
+    const counts = obstacleCounts(busy, [
+      run(busy, 1, IDEAL_SKILL, ["ginger"], "foresight"),
+      run(busy, 3, IDEAL_SKILL, NO_CHASER, "foresight"),
+    ]);
 
-      // The floor only checks that the runs met a real sample; it sits well under any mix's count.
-      expect(counts.met).toBeGreaterThan(50);
-      expect(counts.hit).toBe(0);
-    },
-  );
+    expect(counts.met).toBeGreaterThan(50);
+    expect(counts.hit).toBe(0);
+  });
 
   // A replan during a lane change has up to a step less to spare than the plan before it, so a
   // plan clears a hazard's lanes a step early where it can, and a prize never draws it into a

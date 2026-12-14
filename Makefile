@@ -15,6 +15,8 @@ export CHECK_ADMISSION
 
 .PHONY: check lint test build exec
 
-check lint test build exec:
+test: ; @timeout --kill-after=30s 10m ./tests/container/run test
+
+check lint build exec:
 	@./tests/container/run $@
 

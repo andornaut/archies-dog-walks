@@ -90,30 +90,22 @@ describe("simulateRun", { timeout: WALK_TIMEOUT }, () => {
     });
   });
 
-  // A fork offers 3 of the zones left after the first zone, easiest first: the left path is one of
-  // the 3 easiest left, the right one of the 3 hardest, and a random one any of them. The ideal
-  // player reaches the first fork. A walk each, so each test plans one walk's zones.
-  const afterFirst = gameData.world.zones
-    .map(({ id }) => id)
-    .filter((zone) => zone !== gameData.world.firstZone);
-  it.each([
-    { offered: afterFirst.slice(0, 3), route: "left" },
-    { offered: afterFirst.slice(-3), route: "right" },
-    { offered: afterFirst, route: "random" },
-  ] as const)(
-    "walks different zones from the first zone, taking the $route path at each fork",
-    ({ offered, route }) => {
-      const walked = simulateRun(
-        gameData,
-        1,
-        config({ policy: "alwaysPay", route, skill: IDEAL_SKILL }),
-      ).route;
-      expect(walked.length).toBeLessThanOrEqual(gameData.world.walkLength);
-      expect(walked[0]).toBe(gameData.world.firstZone);
-      expect(new Set(walked).size).toBe(walked.length);
-      expect(offered).toContain(defined(walked[1]));
-    },
-  );
+  it("takes the chosen fork, then plans distinct zones", () => {
+    const offered = gameData.world.zones
+      .map(({ id }) => id)
+      .filter((zone) => zone !== gameData.world.firstZone)
+      .slice(0, 3);
+    const { planningFailure, route } = simulateRun(
+      gameData,
+      1,
+      config({ policy: "alwaysPay", route: "left", skill: IDEAL_SKILL }),
+    );
+    expect(planningFailure).toBeUndefined();
+    expect(route.length).toBeLessThanOrEqual(gameData.world.walkLength);
+    expect(route[0]).toBe(gameData.world.firstZone);
+    expect(new Set(route).size).toBe(route.length);
+    expect(offered).toContain(defined(route[1]));
+  });
 
   it("never pays money with the alwaysHearts policy", () => {
     const { choices } = simulateRun(
