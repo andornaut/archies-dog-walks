@@ -28,7 +28,24 @@ case "${category}" in
         node_modules/.bin/markdownlint-cli2
         ;;
     test)
-        exec timeout --kill-after=10s 10m node node_modules/vitest/vitest.mjs run --maxWorkers=2 "$@"
+        read -r started _ < /proc/uptime
+        result=0
+        timeout --signal=KILL 600s sh -ec '
+            node src/tools/artManifestCli.ts --check
+            exec node node_modules/vitest/vitest.mjs run --maxWorkers=2 "$@"
+        ' test-stage "$@" || result=$?
+        read -r finished _ < /proc/uptime
+        if ! awk -v start="$started" -v finish="$finished" '
+            BEGIN {
+                elapsed = finish - start
+                printf "Test stage wall time: %.2f seconds\n", elapsed
+                exit (elapsed >= 600)
+            }
+        '; then
+            printf 'Test stage reached the 600-second deadline.\n' >&2
+            exit 124
+        fi
+        exit "$result"
         ;;
     game-kit-test)
         if [ ! -f /.dockerenv ]; then
@@ -53,7 +70,6 @@ case "${category}" in
         ;;
     build)
         "$0" bundle "$@"
-        "$0" art-check
         ;;
     bundle)
         node src/tools/dataExportCli.ts
