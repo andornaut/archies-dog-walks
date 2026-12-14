@@ -645,7 +645,7 @@ describe("control state cues", () => {
     ).toEqual([]);
   });
 
-  it("leaves keyboard focus to Game Kit's ring: no outline, ring or fill of the game's own", () => {
+  it("keeps Game Kit keyboard rings with one forced-colours exception for the sign", () => {
     const rings = Object.entries(SHEETS).flatMap(([name, sheet]) =>
       [...sheet.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^}]*)\}/g)]
         .filter(([, , body]) =>
@@ -660,7 +660,13 @@ describe("control state cues", () => {
         ([, selector]) => `${name}: ${selector}`,
       ),
     );
-    expect([...rings, ...afterRings]).toEqual([]);
+    const sign = "button.adw-pet-shop-sign.ui-standard-button:focus-visible>.ui-button-face::after";
+    expect(rings).toEqual([`ui: ${sign}`]);
+    expect(afterRings).toEqual([`ui: ${sign}`]);
+    expect(CUE_SHEETS.uiNormal).not.toContain(sign);
+    expect(rule(CUE_SHEETS.uiForced, sign)).toBe(
+      "outline:none;box-shadow:000var(--adw-slice-2)CanvasText,000var(--adw-slice-3)Canvas",
+    );
     // In the game and on the crash screen a focus rule only raises a focused row over its
     // neighbours or keeps a refusal's red phase over every state; the site's own buttons outside
     // the game keep their focus fill.
