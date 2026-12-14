@@ -17,7 +17,7 @@ import {
   opaque,
   paste,
 } from "@andornaut/art-kit/build/raster";
-import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
+import { opaqueRect, type RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import {
@@ -186,10 +186,6 @@ export function textC(
 
 // ---------- the zones and the pack, from pixel.ts's GAME and LAYOUT ----------
 
-function readJson<T = unknown>(path: string): T {
-  return JSON.parse(readFileSync(path, "utf8")) as T;
-}
-
 interface Zone {
   art: string;
   leash: string;
@@ -223,14 +219,6 @@ export const HANDS: readonly [number, number, number] = [
 ];
 const COLLARS: Readonly<Record<string, number>> = PACK.collarHeights;
 export const COLLAR = Math.max(...Object.values(COLLARS));
-// Each sprite's anchor (feetY, opaqueWidth) from the manifest, empty for one the game does not stand
-// on the ground.
-const ANCHORS: ReadonlyMap<string, { feetY?: number; opaqueWidth?: number }> = new Map(
-  readJson<{ sprites: { anchor?: { feetY: number; opaqueWidth: number }; key: string }[] }>(
-    "public/art/manifest.json",
-  ).sprites.map((s) => [s.key, s.anchor ?? {}]),
-);
-
 // A dog's collar height above its feet, at full size.
 export function collar(key: string): number {
   const name = key.startsWith("dog-") ? key.slice(4) : key;
@@ -239,7 +227,15 @@ export function collar(key: string): number {
 
 // A dog's dx off the lane centre on side -1, 0 or 1: half the lane less half its opaque width.
 export function sideDx(key: string, side: number): number {
-  return side * Math.floor(PACK.laneHalfWidth - ANCHORS.get(key)!.opaqueWidth! / 2);
+  const [image, frames] = sheet(key);
+  const first = frames[0];
+  if (first === undefined) {
+    throw new Error(`${key} has no frames`);
+  }
+  const width =
+    opaqueRect({ height: first.h, width: first.w, x: first.x, y: first.y }, image)?.width ??
+    first.w;
+  return side * Math.floor(PACK.laneHalfWidth - width / 2);
 }
 
 // ---------- exported sprites ----------

@@ -118,6 +118,7 @@ import {
   bitmap,
   type Colour,
   DARKER,
+  depthSettled,
   type Drawable,
   edged,
   type Frame,
@@ -125,6 +126,7 @@ import {
   K,
   main,
   type Point,
+  preview,
   type Sprite,
   type Tag,
   vergeGrounds,
@@ -1479,5 +1481,12 @@ function* sprites(): Generator<Sprite> {
 }
 
 if (import.meta.main) {
-  await main({ doc: USAGE, grounds: vergeGrounds(), sprites });
+  await main({
+    commands: {
+      "preview OUT.png": (out) =>
+        preview({ grounds: vergeGrounds() }, depthSettled({}, sprites()), out),
+    },
+    doc: USAGE,
+    sprites,
+  });
 }
