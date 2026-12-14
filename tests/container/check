@@ -31,6 +31,7 @@ case "${category}" in
         read -r started _ < /proc/uptime
         result=0
         timeout --signal=KILL 600s sh -ec '
+            node art/tools/build.ts --validate
             node src/tools/artManifestCli.ts --check
             exec node node_modules/vitest/vitest.mjs run --maxWorkers=2 "$@"
         ' test-stage "$@" || result=$?

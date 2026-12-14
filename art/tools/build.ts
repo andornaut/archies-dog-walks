@@ -3,7 +3,7 @@
 //
 // Builds read earlier exports from public/art/: every set that imports scene.ts reads each zone's road
 // strip (roads), and the others below read the sprites, images and fonts they paste. A set with no
-// entry in NEEDS reads only its own exports, the committed manifest and shared/ tables.
+// entry in NEEDS reads only its own exports and shared inputs.
 //
 // --check snapshots every file under CHECK_PATHS (art/ and every path the builds write) before the
 // rebuild and fails when the rebuild changes, removes or adds one, listing those paths. It needs no
@@ -12,7 +12,15 @@
 //
 // Run from the repository root in the archie-check image (SoX and ffmpeg). It spawns only node and
 // reaches no network.
-import { buildCommand, type BuildSets, nodeBuild } from "@andornaut/art-kit/build/build";
+import {
+  buildCommand,
+  type BuildSet,
+  type BuildSets,
+  nodeBuild,
+} from "@andornaut/art-kit/build/build";
+
+import outputs from "../build-outputs.json" with { type: "json" };
+import { buildInputs, SHARED_BUILD_INPUTS } from "./buildInputs.ts";
 
 const USAGE = `Usage:
   node art/tools/build.ts [--check] [SET...]   rebuild every set, or each SET and the sets that read
@@ -21,7 +29,11 @@ const USAGE = `Usage:
                                                (public/art/, public/icons/, public/og-image.png and
                                                shared/palette.json, roadside.json and verges.json)
                                                that was changed or untracked before the rebuild, or
-                                               that the rebuild changed, removed or added`;
+                                               that the rebuild changed, removed or added
+  node art/tools/build.ts --validate           check the committed receipt without launching builds
+  node art/tools/build.ts --plan               print affected sets and conditional successors
+  node art/tools/build.ts --regenerate         rebuild affected sets and update the receipt
+  node art/tools/build.ts --regenerate-all     seed a receipt after a full fresh rebuild`;
 
 // Every set with a build command, in build order: the sets that read no other set's exports
 // (alphabetical), then the sets that do (alphabetical, which meets every entry in NEEDS). art-kit
@@ -95,6 +107,7 @@ const NEEDS: Readonly<Partial<Record<ArtSet, readonly ArtSet[]>>> = {
 // the home page's grabs (taken from the built game), scores and this file.
 const NOT_SETS = [
   "build",
+  "buildInputs",
   "contact_sheet",
   "home_grabs",
   "mini",
@@ -121,25 +134,70 @@ const CHECK_PATHS = [
   "shared/verges.json",
 ];
 
+const VALIDATION_PATHS = [
+  "public/art/fonts",
+  "public/art/images",
+  "public/art/manifest.extra.json",
+  "public/art/site",
+  "public/art/sounds",
+  "public/art/sprites",
+  ...CHECK_PATHS.slice(2),
+];
+
+const NEEDS_OUTPUTS: Partial<Record<ArtSet, BuildSet["needsOutputs"]>> = {
+  appicons: { portraits: ["public/art/images/portrait-dog-archie.png"] },
+  roadside: { backdrops: ["shared/verges.json"] },
+  screens: { portraits: ["public/art/images/portrait-dog-archie.png"] },
+  share: {
+    backdrops: ["public/art/images/backdrop-cabbagetown.png"],
+    fonts: ["public/art/fonts/font-title.fnt", "public/art/fonts/font-title.png"],
+    screens: ["public/art/images/logo.png"],
+  },
+};
+
 const TOOLS = { directory: "art/tools" };
 
-const BUILD_SETS: BuildSets = Object.fromEntries(
-  SETS.map((set) => [set, { build: nodeBuild(TOOLS, set), needs: NEEDS[set] ?? [] }]),
-);
-
-// art-kit fails on a module in art/tools/ that is neither a set nor in NOT_SETS and on a set
-// declared before one it needs, then parses `[--check] [SET...]` (or prints USAGE for --help or -h)
-// and returns the exit status: 0, 1 for a failed self-check, build or check, or 2 for an unknown
-// option or set.
 if (import.meta.main) {
+  const argv = process.argv.slice(2);
+  const validates = ["--plan", "--validate", "--regenerate", "--regenerate-all"].includes(
+    argv[0] ?? "",
+  );
+  const inputPaths = new Set(SHARED_BUILD_INPUTS);
+  const sets: BuildSets = Object.fromEntries(
+    SETS.map((set) => {
+      const inputs = validates ? buildInputs(set) : [];
+      inputs.forEach((path) => inputPaths.add(path));
+      const needsOutputs = NEEDS_OUTPUTS[set];
+      return [
+        set,
+        {
+          build: nodeBuild(TOOLS, set),
+          inputs,
+          needs: NEEDS[set] ?? [],
+          ...(needsOutputs === undefined ? {} : { needsOutputs }),
+          outputs: outputs[set],
+        },
+      ];
+    }),
+  );
   process.exitCode = await buildCommand(
     {
-      check: { paths: CHECK_PATHS },
+      check: validates
+        ? {
+            paths: VALIDATION_PATHS,
+            static: ["public/art/site/home-road.png", "public/art/site/home-start.png"],
+          }
+        : { paths: CHECK_PATHS },
       modules: { ...TOOLS, nonSets: NOT_SETS },
-      sets: BUILD_SETS,
+      sets,
       strictOrder: true,
       usage: USAGE,
+      validation: {
+        inputPaths: [...inputPaths],
+        manifest: "art/build-receipt.json",
+        sharedInputs: SHARED_BUILD_INPUTS,
+      },
     },
-    process.argv.slice(2),
+    argv,
   );
 }
