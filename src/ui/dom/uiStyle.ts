@@ -106,6 +106,13 @@ export const UI_STYLE = `
 .adw-mirror{contain:strict}
 .adw-rim,.adw-panel,.adw-card,.adw-plate,.adw-button,.adw-close{position:absolute;box-sizing:border-box;
   pointer-events:auto}
+/* The sign sits over mixed light and dark yard art. Keep the Kit ring and add a contrast edge. */
+.adw-pet-shop-sign{--ui-focus-ring-2-colour:var(--adw-ink);
+  --ui-focus-ring-2-width:calc(var(--ui-focus-ring-1-width,2) / 2)}
+@media (forced-colors:active){
+  button.adw-pet-shop-sign.ui-standard-button:focus-visible>.ui-button-face::after{
+    outline:none;box-shadow:0 0 0 ${px(2)} CanvasText,0 0 0 ${px(3)} Canvas}
+}
 /* The rim leaves out its corner pixels, following the panel's cut corners. */
 .adw-rim{background:var(--adw-tan);clip-path:polygon(${cutCorners(px(1))})}
 /* A ui-panel, and a plate (celebrationStyle.ts) that passes its presses through to the canvas. */

@@ -168,7 +168,7 @@ export function createNativeHomeView(
   // The yard owns pointer gestures. The face carries the board art when its frames are ready.
   const shopButton = createGameButton(doc, {
     admitNativeClick: (event) => event.detail === 0,
-    appearance: { className: "adw-button" },
+    appearance: { className: "adw-button adw-pet-shop-sign" },
     content: {
       ...(boardContext === undefined || boardArt === undefined ? {} : { icon: boardArt }),
       kind: "icon",

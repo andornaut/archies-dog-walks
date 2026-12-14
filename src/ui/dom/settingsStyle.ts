@@ -34,6 +34,7 @@ html[data-frame-turn] .adw-settings-rows .adw-row{touch-action:pan-x}
 .adw-settings-graphics textarea{position:absolute;bottom:0;left:0;box-sizing:border-box;
   width:100%;resize:none;pointer-events:auto}
 .adw-row:focus-visible{z-index:1}
+.adw-settings-rows .adw-row[role=switch]{--ui-focus-ring-1-colour:var(--adw-ink)}
 .adw-row.ui-form-row{background-color:transparent!important}
 .adw-row{--ui-colour-button-pressed-face:var(--adw-cyan);--ui-colour-button-pressed-text:var(--adw-ink)}
 @media (forced-colors:active){
