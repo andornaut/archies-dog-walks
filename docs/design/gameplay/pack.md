@@ -8,11 +8,13 @@ A roster of 9, three in each size, each a fixed, named character with its own ar
 
 Dogs differ in play by size only:
 
-| Size   | ♥   | Effects                                                                                                                                                                                             |
-| ------ | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Small  | 2   | Dodges 1 in 5 of the bumps that would land on it, with a "Dodge!" label; the hit costs nothing and doesn't count as a bump. Each small dog makes lane changes 10% faster; its detail card says both |
-| Medium | 3   | The baseline                                                                                                                                                                                        |
-| Large  | 4   | Each large dog makes lane changes 10% slower, never below 10% slower than base; its detail card says so                                                                                             |
+| Size   | ♥   | Effects                                                                                                                                                                                          |
+| ------ | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Small  | 2   | Dodges 1 in 5 of the bumps that would land on it, with a "Dodge!" label; the hit costs nothing and doesn't count as a bump. Each small dog adds 0.1 to the pack’s lane-change agility multiplier |
+| Medium | 3   | The baseline                                                                                                                                                                                     |
+| Large  | 4   | Each large dog subtracts 0.1 from the agility multiplier                                                                                                                                         |
+
+Dog size adjustments cannot lower agility below 0.9, or below the walker’s adjusted agility if that is lower. Scaling effects such as Muddy apply after this floor.
 
 Size shows at a glance: on the road, medium dogs are drawn 48 px, large dogs 54 px and small dogs about 38 px, in every animation, with small dogs drawn chunky so they still read; doghouse faces and portraits differ less, about 1.2× and 0.8× on faces and 1.15× and 0.9× on portraits. Hit boxes don't change.
 

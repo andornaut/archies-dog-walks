@@ -6,7 +6,7 @@ Walk earnings, purchases and permanent progression.
 
 - **Money ($):** the only currency, in whole dollars. A multiplied amount rounds to the nearest dollar
   - **Cash:** what you carry during the walk. It starts at $0 and grows with tips and lucky finds; card choices and [Spotlight bumps](encounters.md#encounters-and-debuffs) are the only ways to spend it during the walk. It never goes below $0. What the walk banks depends on how it ends: a finished walk banks all its cash; heading home, or every owner firing you, banks the cash held at the end of the last finished neighbourhood, losing what the current one has earned since. Card options spend the current neighbourhood's earnings first, then the earlier cash, so a walk whose card costs spent into what it would keep keeps what's left. The end screen shows what a walk lost as a Cash lost line. Settling a walk never reduces the saved bank balance, whether the walk finishes, ends early, loses every dog, or is interrupted and cannot resume
-  - **Tips:** each tip pays $1, regardless of pack size. The request count falls by three each neighbourhood, from 31 to 22 before local density scaling. Kensington Market requests a fifth more.
+  - **Tips:** Each tip pays $1 by default, $2 with Big tipper and $0 while Stinky, regardless of pack size. The request count falls by three each neighbourhood, from 31 to 22 before local density scaling. Kensington Market requests a fifth more.
   - **Pay:** the steady part. After each neighbourhood, each walking dog earns $20, the same in every neighbourhood. Pay joins the cash at the end of each neighbourhood (at its celebration, or on the end screen after neighbourhood 4); the cash held then is what an early end keeps. A firing loses that dog's pay for the current neighbourhood and the Walk bonus; its earlier pay stays in the cash
 - **Walk bonus:** when every dog you set out with gets home at the end of neighbourhood 4, the walk pays a Walk bonus of $50 into the cash, whatever the pack size, shown on the end screen. Heading home early or a firing loses it
 
@@ -37,7 +37,7 @@ Bought dogs, dog slots and gear are permanent. Upgrade cards are walk-only boost
 ## Gear and Pocket
 
 - **Gear and Pocket** (5 items, bought once, priced by how much each helps: Fanny pack, then Hall pass, then Running shoes, then Lucky collar, then Whistle):
-  - **Fanny pack:** keeps one spare treat: a treat grabbed while every walking owner is at their max goes into the pack instead of paying its cash, and the moment any owner loses a heart, the spare treat gives it back; when several lose one at once, it goes to the owner left with the fewest hearts, ties to the lead dog; Second chance's forgiveness comes first. Its walk bar well shows whether a treat is kept, and a spent treat flies from the well to the dog's doghouse card
+  - **Fanny pack:** keeps one spare treat. If every walking owner is at their max, a picked-up treat fills the empty spare slot or pays $5 if the slot is full. After heart loss, the spare goes to the eligible walking owner left with the fewest hearts, with ties resolved in pack order. Second chance applies before the spare treat. Its walk bar well shows whether a treat is kept, and a spent treat flies from the well to the dog's doghouse card
   - **Hall pass:** once per neighbourhood, skip one encounter card for free. See [Choice cards](encounters.md#choice-cards).
   - **Lucky collar:** every owner has +1 max ♥
   - **Running shoes:** lane changes +100%
