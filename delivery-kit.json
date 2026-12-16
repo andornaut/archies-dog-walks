@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "profile": "games-workspace",
+  "profile": "standard-ci",
   "ci": { "requiredNames": ["AI attributions", "Changes", "Lint", "Test"] },
   "git": { "main": "main", "remote": "origin", "github": "andornaut/archies-dog-walks" },
   "schedule": { "departures": ["10"], "timezone": "America/Toronto" },
@@ -18,7 +18,7 @@
   "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" },
   "reports": {
     "scheduledTicks": true,
-    "recipient": "game-coordinator",
-    "workerParents": ["game-coordinator"]
+    "recipient": "games-workspace",
+    "workerParents": ["games-workspace"]
   }
 }
