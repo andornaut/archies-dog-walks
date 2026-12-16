@@ -8,7 +8,7 @@ ARG NODE_VERSION=24.24.0
 FROM node:${NODE_VERSION}@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS base
 ARG NODE_VERSION
 
-COPY --from=koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+COPY --from=koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 \
     /bin/shellcheck /usr/local/bin/shellcheck
 
 ARG SNAPSHOT=20261103T000000Z
@@ -29,7 +29,7 @@ RUN set -eu \
     && dpkg-query -W -f '${Version}\n' sox | grep -qx 14.4.2+git20190427-3.5 \
     && sox --version \
     && ffmpeg -version \
-    && shellcheck --version | grep -qx 'version: 0.11.0' \
+    && shellcheck --version | grep -qx 'version: 0.12.0' \
     && node --eval "if (process.versions.node !== '${NODE_VERSION}') process.exit(1)" \
     && install -d -m 0755 -o 19001 -g 19001 /opt/check
 
