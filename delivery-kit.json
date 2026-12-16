@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "profile": "games-workspace",
+  "ci": { "requiredNames": ["AI attributions", "Changes", "Lint", "Test"] },
   "git": { "main": "main", "remote": "origin", "github": "andornaut/archies-dog-walks" },
   "schedule": { "departures": ["10"], "timezone": "America/Toronto" },
   "gate": {
