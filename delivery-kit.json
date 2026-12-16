@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "profile": "games-workspace",
   "git": { "main": "main", "remote": "origin", "github": "andornaut/archies-dog-walks" },
   "schedule": { "departures": ["10"], "timezone": "America/Toronto" },
   "gate": {
@@ -12,12 +13,6 @@
         "run": "tests/container/check test src/pwa/launchGame.test.ts src/scenes/bootPhaserArt.test.ts src/scenes/loadingProgress.test.ts"
       }
     ]
-  },
-  "resources": { "cpus": 4, "loadLimit": 30, "memoryMiB": 4096 },
-  "ci": {
-    "requiredNames": ["AI attributions", "Changes", "Lint", "Test"],
-    "pollSeconds": 60,
-    "timeoutSeconds": 1800
   },
   "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" },
   "reports": {
