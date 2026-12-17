@@ -2,6 +2,9 @@ node_modules/
 .cloudflare/
 .wrangler/
 
+# Delivery Kit runner state, local only.
+.delivery-kit/
+
 # npm run art:depth-preview writes its PNGs here.
 out/
 
