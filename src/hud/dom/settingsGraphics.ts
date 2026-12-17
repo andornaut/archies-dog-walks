@@ -2,7 +2,7 @@ import type { BitmapFont } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import {
   GRAPHICS_STATUS_CLASSES,
   mountGraphicsStatus,
-} from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
+} from "@andornaut/game-kit/runtime/web/view/dom/graphicsStatus";
 
 import { MIN_PRESS, SCREEN_CONFIG } from "../../data/index.ts";
 import {

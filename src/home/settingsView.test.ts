@@ -77,11 +77,10 @@ const view = (state: Partial<SettingsState>, installable = true) =>
 
 // A switch row's switch as its kit list places it (settingsFormRows), in game pixels.
 const switchOf = (rect: Rect) =>
-  formRowsGeometry(settingsFormRows(MEASURE.title, rect.height), {
-    origin: rect,
-    rows: [{ switch: true }],
-    width: rect.width,
-  }).rows[0]!.switch!;
+  formRowsGeometry(
+    { origin: rect, rows: [{ switch: true }], width: rect.width },
+    settingsFormRows(MEASURE.title, rect.height),
+  ).rows[0]!.switch!;
 
 describe("settingsView", () => {
   it("leaves by the page's Back under its page title, on a cream page", () => {

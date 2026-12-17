@@ -1,5 +1,5 @@
 import type { PlacedFormRow } from "@andornaut/game-kit/runtime/ui/formRow";
-import type { GraphicsStatusOptions } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
+import type { GraphicsStatusOptions } from "@andornaut/game-kit/runtime/web/view/dom/graphicsStatus";
 
 import type { SettingsTarget, SettingsView, VolumeKey } from "../../home/index.ts";
 import type { DomArtSource, DomQuestionPanel, DomQuestionPanelInput } from "../../ui/dom/index.ts";

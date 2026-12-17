@@ -91,13 +91,13 @@ export function settingsFieldFlow(
       return { height: rows.at(-1)?.hitBottom ?? 0, rows, separators: [], targetsFit };
     }
     const geometry = formRowsGeometry(
+      { rows: targets.rows, width: context.width },
       {
         columnGap: 0,
         height: 0,
         spacing: { dividerThickness: context.stroke, pairGap: 0, rowGap: band },
         value: { track: context.width },
       },
-      { rows: targets.rows, width: context.width },
     );
     return {
       height: geometry.list.height,

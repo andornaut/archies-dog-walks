@@ -33,7 +33,6 @@ import {
   pageFooterFaces,
   ROWS_PAGE_LAYOUT,
   SEPARATOR,
-  SEPARATOR_BAND,
   TEXT_SCALE,
   TEXT_STYLE,
   textOnLines,
@@ -172,14 +171,13 @@ export const SETTINGS_FIELD_CLEARANCE = (FORM_ROW_SPACING.rowGap - SEPARATOR.hei
 export const SETTINGS_NOTE_GAP = FORM_ROW_SPACING.pairGap;
 
 // Switch rows share the content column and fixed right value edge. State ink and the
-// painted switch end independently at that edge, SETTINGS_SWITCH_GAP apart vertically; rows have a
-// separator and its clearance apart (SEPARATOR_BAND). The list's pad leaves a slider's track to
+// painted switch end independently at that edge, SETTINGS_SWITCH_GAP apart vertically; the field
+// flow spaces the rows (settingsFormRows). The list's pad leaves a slider's track to
 // the row's pad. Cheats' rows, which carry no icon, take it as it is; the game draws every label
 // and state word itself.
 export const SWITCH_ROWS: Omit<FormRowLayout, "height"> = {
   align: "start",
   columnGap: ICON_LABEL_GAP,
-  gap: SEPARATOR_BAND,
   padding: { bottom: 0, left: SETTINGS_ROW.icon.dx, right: SETTINGS_ROW.pad, top: 0 },
   switch: SETTINGS_ROW.switch,
   value: {
@@ -195,8 +193,6 @@ export function settingsFormRows(title: FontMetrics, height: number): FormRowLay
   return {
     ...SWITCH_ROWS,
     align: "center",
-    // settingsLayout supplies the shared separator gaps for each row explicitly.
-    gap: 0,
     height,
     icon: { size: SETTINGS_ICON_SIZE, slot: SETTINGS_ICON_SIZE },
     iconTextGap: FORM_ROW_ICON_TEXT_GAP,

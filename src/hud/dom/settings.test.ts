@@ -3,7 +3,7 @@ import { FPS_COUNTER_TEXT } from "@andornaut/game-kit/runtime/ui/fpsCounter";
 import type { InstallStepsKind } from "@andornaut/game-kit/runtime/web/pwa/installState";
 import { INSTALL_STEPS_TEXT } from "@andornaut/game-kit/runtime/web/pwa/installSteps";
 import { SCROLL_RING_ROOM_ATTRIBUTE } from "@andornaut/game-kit/runtime/web/ui/dom/scroller";
-import { GRAPHICS_STATUS_CLASSES } from "@andornaut/game-kit/runtime/web/view/graphicsStatus";
+import { GRAPHICS_STATUS_CLASSES } from "@andornaut/game-kit/runtime/web/view/dom/graphicsStatus";
 import { expect, it, vi } from "vitest";
 
 import { BUILD_LABEL } from "../../buildLabel.ts";

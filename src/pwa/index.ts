@@ -62,12 +62,9 @@ const BACK_GUARD_STATE_KEY = "archiesDogWalksBackGuard";
 // Sets up the phone app, once the launch has decided to play this build.
 export function setupPhoneApp(): void {
   installFlow = watchInstall(window);
-  // Asked once per launch of the installed app, never in a browser tab. Not waited for: the game
-  // boots whatever the browser answers, or if it never does.
-  void requestPersistentStorage(
-    installFlow.state() === "installed",
-    "storage" in navigator ? navigator.storage : undefined,
-  );
+  // Asked once per launch, installed or in a browser tab, unless storage is persisted already.
+  // Not waited for: the game boots whatever the browser answers, or if it never does.
+  void requestPersistentStorage("storage" in navigator ? navigator.storage : undefined);
   installNudge = createInstallNudge(installFlow.stepsKind, localSaveStorage());
   watchVisibility(window, document, (visible) =>
     dispatchPhoneEvent(window, visible ? PHONE_EVENTS.appVisible : PHONE_EVENTS.appHidden),
