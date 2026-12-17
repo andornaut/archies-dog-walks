@@ -1,9 +1,11 @@
 {
   "schema": 1,
+  "app": "archies-dog-walks",
+  "name": "Archie",
   "profile": "standard-ci",
   "ci": { "requiredNames": ["AI attributions", "Changes", "Lint", "Test"] },
   "git": { "main": "main", "remote": "origin", "github": "andornaut/archies-dog-walks" },
-  "schedule": { "departures": ["10"], "timezone": "America/Toronto" },
+  "schedule": { "minutes": ["10"] },
   "gate": {
     "image": "sha256:2e833b81835f224de3de73c9f2ec202b311714bc97f0b87963c120a7ece2b927",
     "install": "npm ci",
@@ -16,9 +18,5 @@
     ]
   },
   "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" },
-  "reports": {
-    "scheduledTicks": true,
-    "recipient": "games-workspace",
-    "workerParents": ["games-workspace"]
-  }
+  "reports": { "scheduledTicks": true }
 }
