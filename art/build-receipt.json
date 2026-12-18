@@ -27,7 +27,7 @@
     "art/tools/drops.ts": "dbf97bc6fbe1909999b3b37838d45f6bf3dc895d353030795fc155c4e7f86a47",
     "art/tools/encounters.ts": "f8442a4eea93e435b448614cabc27f286a8cebb4e0a481c40efce9751666e718",
     "art/tools/feedback.ts": "34bf5ac644f2a8eb7234c0e38dbac58a5ced0fc382c54c67bc16e56b13857828",
-    "art/tools/fonts.ts": "4cf58562a09092dc7321b54e4a374165435e8bab42dbf3e162698fc83d52d78f",
+    "art/tools/fonts.ts": "8eadfc0ebe751d0a6107bf5fd3cc7dd3a13b8472e8b7cb572f188f4be8a4c4a3",
     "art/tools/fx.ts": "c78cfd9e8cd8d59497feb1ca306ebc52eeaf33ec8f7b715958f8b39bcc94b7d7",
     "art/tools/glyphs.ts": "97be3fe4b37f8e330d8539ca9e790e8db68c51bd12aa7184719d37f6c5b36e7e",
     "art/tools/glyphs/hudEffects.ts": "a55f71a46c1644b530158c431290aa87e72960c60ccfca77b8aab11f9e077c09",
@@ -83,7 +83,7 @@
     "art/tools/ui/icons.ts": "8db9ce0d654b4ec70387d11dbf604079da202679fa5bc09270f66aaace81a0d4",
     "art/tools/vehicles.ts": "48280dd593e259701c4d82e344ee8616fc8604a8726a39af067773ac2838f765",
     "art/tools/webfont.ts": "635927e56106bb1cd66fe5e1c5a7bfa14725c150bc0ebbb529fe7a62ed35d2e5",
-    "package-lock.json": "eeafdf3a2527511b2813abd595409571369d4091b9c342cdd1a03c66e55e97f4",
+    "package-lock.json": "106166ed06ccda2c26d691655f772eda50b15057c1399846c7de3398c2481f4a",
     "shared/depth-steps.json": "1ec1ecd650020546169f628a1516285bdc565497020c40d918a75af5e2c8dd63",
     "shared/export/game-data.json": "1e3e95afe4e08df77ab1966a7c3b577a035d1918b0bd18d0a9a1efd648de2a4e",
     "shared/export/layout.json": "88c91e69ca929cb829cb1fc7f9e87e383899ab447176fd9facfeaf62007feeb4"

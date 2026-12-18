@@ -481,11 +481,11 @@ function rasterized(
   characters: readonly string[],
 ): { ascent: number; descent: number; glyphs: Map<string, Glyph> } {
   const { base, glyphs, lineHeight } = rasteriseGlyphs({
-    antialias: false,
+    aliased: true,
     characters,
-    hinting: false,
     path,
     size,
+    unhinted: true,
   });
   for (const { image } of glyphs.values()) {
     if (!image) {
