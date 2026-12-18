@@ -1,6 +1,7 @@
 import {
   bindForegroundInput,
   type ForegroundAction,
+  type ForegroundInput,
   type ForegroundInputBinding,
   type ForegroundSurface,
 } from "@andornaut/game-kit/runtime/web/input/dom/foregroundInput";
@@ -64,6 +65,16 @@ export function bindGameForegroundInput(doc: Document): () => void {
       foregrounds.delete(doc);
       router.dispose();
     }
+  };
+}
+
+// The document's router for a surface that installs before main binds it, such as the crash
+// screen: each registration goes to the router bound at that moment, and a surface registered
+// with none keeps its native keys. Disposal stays with the router's owner.
+export function gameForegroundInput(doc: Document): ForegroundInput {
+  return {
+    dispose: () => undefined,
+    register: (surface) => foregrounds.get(doc)?.register(surface) ?? (() => undefined),
   };
 }
 

@@ -1,5 +1,9 @@
 // The public entry of src/ui/dom/: modules outside it import only this file.
-export { bindGameForegroundInput, bindGameHoldAction } from "./actionBinding.ts";
+export {
+  bindGameForegroundInput,
+  bindGameHoldAction,
+  gameForegroundInput,
+} from "./actionBinding.ts";
 export {
   type DomArtSource,
   imageArt,

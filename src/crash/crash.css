@@ -82,9 +82,9 @@
   padding-bottom: calc(2 * var(--display-ink-drop));
 }
 
-/* A press sinks the label, a touch as soon as it lands: the kit marks a touched button
-   data-ui-pressed, since a touch shows no :active before it lifts. */
-.crash .crash-button:is(:active:not(:disabled), [data-ui-pressed], :disabled) {
+/* A press sinks the label while the kit marks the button data-ui-pressed, which its dispatchers
+   set for each press they admit: mouse, pen, touch, Enter and Space. */
+.crash .crash-button:is([data-ui-pressed], :disabled) {
   padding-top: calc(2 * var(--button-press));
   padding-bottom: calc(2 * var(--display-ink-drop));
 }

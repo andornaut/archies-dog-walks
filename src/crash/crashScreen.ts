@@ -17,7 +17,7 @@ import { BUILD_LABEL } from "../buildLabel.ts";
 import { pageSearch } from "../cheats/dom/index.ts";
 import { devInSearch } from "../cheats/index.ts";
 import { pageDeviceSettings } from "../save/dom/index.ts";
-import { bindGameHoldAction, mountMuteControl } from "../ui/dom/index.ts";
+import { bindGameHoldAction, gameForegroundInput, mountMuteControl } from "../ui/dom/index.ts";
 
 const colour = (name: keyof typeof palette) => `#${palette[name].hex}`;
 
@@ -33,7 +33,9 @@ document.documentElement.style.setProperty(
 // and 2px thick, as on the game's controls.
 setFocusRing([{ colour: colour("cyan"), width: 2 }], document.documentElement);
 
-// Reload uses the same green primary face and forest lip as canvas actions.
+// Reload uses the same green primary face and forest lip as canvas actions. The screen installs
+// before main binds the document's foreground router, so it reaches the router through
+// gameForegroundInput when it opens, for the Enter and Space press face.
 export const CRASH_SCREEN = installCrashScreen(
   {
     bindHoldAction: bindGameHoldAction,
@@ -46,6 +48,7 @@ export const CRASH_SCREEN = installCrashScreen(
       text: colour("cream"),
     },
     dev: devInSearch(pageSearch()),
+    foregroundInput: gameForegroundInput(document),
   },
   window,
 );

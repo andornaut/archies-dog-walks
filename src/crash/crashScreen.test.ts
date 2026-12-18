@@ -39,6 +39,7 @@ it("installs the kit crash screen in its own words with the game palette and por
         text: `#${palette.cream.hex}`,
       },
       dev: false,
+      foregroundInput: { dispose: expect.any(Function), register: expect.any(Function) },
     },
     window,
   );
@@ -81,4 +82,36 @@ it("keeps crash recovery independent when the optional sound endpoint cannot mou
   stop();
   expect(disconnect).toHaveBeenCalledTimes(2);
   warn.mockRestore();
+});
+
+it("gives the crash screen's Enter press face to the router main binds after it installs", async () => {
+  const { FakeDocument } = await import("../testing/fakeDom.ts");
+  const { fakeKeyboard } = await import("../testing/fakeKeyboard.ts");
+  const { gameForegroundInput } = await import("../ui/dom/actionBinding.ts");
+  const doc = new FakeDocument();
+  const input = gameForegroundInput(doc as unknown as Document);
+  const screen = doc.createElement("div");
+  const reload = doc.createElement("button");
+  screen.append(reload);
+  doc.body.append(screen);
+  const surface = {
+    layer: "crash" as const,
+    resolve: () => ({
+      activate: vi.fn(),
+      available: () => true,
+      beginPressFeedback,
+      element: reload as unknown as HTMLElement,
+      native: true as const,
+    }),
+    root: screen as unknown as HTMLElement,
+  };
+  const beginPressFeedback = vi.fn(() => () => undefined);
+  // Before main binds the router, the screen keeps its native keys.
+  expect(() => input.register(surface)).not.toThrow();
+  const keyboard = fakeKeyboard(doc);
+  input.register(surface);
+  reload.focus();
+  keyboard.key(screen, "Enter");
+  expect(beginPressFeedback).toHaveBeenCalledOnce();
+  keyboard.stop();
 });

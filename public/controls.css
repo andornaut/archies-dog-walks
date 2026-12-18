@@ -66,9 +66,9 @@
 }
 
 /* A press fills the face forest with a white label as it sinks, as the game's buttons do, with
-   no bevel or lip. A crash button also fills from the kit's data-ui-pressed, as its label sinks. */
+   no bevel or lip. A crash button fills from the kit's data-ui-pressed alone, as its label sinks. */
 .app-button:active:not(:disabled),
-.crash .crash-button:is(:active, [data-ui-pressed]):not(:disabled) {
+.crash .crash-button[data-ui-pressed]:not(:disabled) {
   --face: var(--palette-forest);
   --face-text: var(--palette-white);
   padding-top: var(--button-press);
@@ -121,7 +121,7 @@
   outline: none;
 }
 
-.crash .crash-button:is(:active, [data-ui-pressed]):not(:disabled) {
+.crash .crash-button[data-ui-pressed]:not(:disabled) {
   background-color: var(--face);
   color: var(--face-text);
 }
@@ -200,7 +200,7 @@
    HighlightText label; a focused crash control shows only Game Kit's focus ring. */
 @media (forced-colors: active) {
   .app-button:is(:focus-visible, :active:not(:disabled)):not(.app-button--icon),
-  .crash .crash-button:is(:active, [data-ui-pressed]):not(:disabled),
+  .crash .crash-button[data-ui-pressed]:not(:disabled),
   .app-button--icon:is(:focus-visible, :active:not(:disabled))::before {
     forced-color-adjust: none;
     background: Highlight;
