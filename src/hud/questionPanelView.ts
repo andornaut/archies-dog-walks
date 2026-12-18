@@ -41,7 +41,7 @@ export function questionPanelView(
   question: PanelQuestion,
 ): QuestionPanelView {
   const shown = question.labels.map((label, i) =>
-    question.showKeyNumbers === false ? label : withKeyNumber(i + 1, label),
+    question.showKeyNumbers === true ? withKeyNumber(i + 1, label) : label,
   );
   const parts = {
     avoid: question.avoid,

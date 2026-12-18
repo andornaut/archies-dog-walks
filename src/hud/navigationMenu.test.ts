@@ -76,7 +76,6 @@ describe.each(["home", "pause"] as const)("%s navigation geometry", (context) =>
     panelWidth: width,
     primary: "last",
     sentenceLines: true,
-    showKeyNumbers: false,
     title: context === "home" ? gameData.menuText.menu.title : gameData.menuText.pause.title,
   });
 

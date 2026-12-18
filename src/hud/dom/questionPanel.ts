@@ -81,7 +81,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
   panels += 1;
   const id = `adw-panel-${panels}`;
   const { view } = input;
-  const modal = input.modal !== false;
+  const modal = input.modal === true;
   const titleName = input.label ?? view.title.map((line) => line.text).join(" ");
   const nativeCard =
     view.frame === "card"
@@ -332,7 +332,7 @@ export function showQuestionPanel(layer: UiLayer, input: DomQuestionPanelInput):
   const stopKeys = bindDialogKeys(
     {
       accepts,
-      ...(input.directionKeys === false ? { directionKeys: false as const } : {}),
+      ...(input.directionKeys === true ? { directionKeys: true } : {}),
       dismissControl: () =>
         close !== undefined && !close.hidden && close.closest?.("[hidden]") == null
           ? close

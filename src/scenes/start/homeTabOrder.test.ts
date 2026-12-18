@@ -39,7 +39,7 @@ function startView(
   doc: FakeDocument,
   {
     activate,
-    bubbleInteractive = true,
+    bubbleInteractive = false,
   }: {
     readonly activate: (id: string) => void;
     readonly bubbleInteractive?: boolean;
@@ -108,7 +108,10 @@ function startView(
 
 it("takes native Tab through the Start screen's controls in reading order", () => {
   const doc = new FakeDocument();
-  const { selections, speech, view } = startView(doc);
+  const { selections, speech, view } = startView(doc, {
+    activate: vi.fn(),
+    bubbleInteractive: true,
+  });
   const rects = new Map<string, Rect>([
     ["bubble", speech.rect],
     ["petShop", HOME_LAYOUT.petShop.hit],
@@ -145,7 +148,7 @@ it("activates the Pet shop's Tab stop as a tap on the shop, and leaves taps to t
     painted: vi.fn(),
     up: vi.fn(),
   });
-  const { view } = startView(doc, { activate });
+  const { view } = startView(doc, { activate, bubbleInteractive: true });
   session.replace(view);
   await vi.waitFor(() => expect(session.accepts()).toBe(true));
   const control = view.controls.get("petShop") as unknown as FakeElement;
@@ -170,7 +173,7 @@ it("activates the Pet shop's Tab stop as a tap on the shop, and leaves taps to t
 
 it("names the interactive speech button and leaves static speech out of Tab order", () => {
   const doc = new FakeDocument();
-  const { speech, view } = startView(doc);
+  const { speech, view } = startView(doc, { activate: vi.fn(), bubbleInteractive: true });
   const control = view.controls.get("bubble") as unknown as FakeElement;
   const decoration = view.speech.element as unknown as FakeElement;
   const name = control
@@ -180,7 +183,7 @@ it("names the interactive speech button and leaves static speech out of Tab orde
   expect(decoration.getAttribute("aria-hidden")).toBe("true");
   view.dispose();
 
-  const passive = startView(doc, { activate: vi.fn(), bubbleInteractive: false }).view;
+  const passive = startView(doc).view;
   expect(passive.controls.has("bubble")).toBe(false);
   expect(passive.speech.element.parentElement?.tagName).toBe("div");
   expect(passive.speech.element.parentElement?.style.pointerEvents).toBe("none");
@@ -205,7 +208,7 @@ it("dispatches a speech tap through the scene release and a hold through the Kit
     painted: vi.fn(),
     up,
   });
-  const { view } = startView(doc, { activate });
+  const { view } = startView(doc, { activate, bubbleInteractive: true });
   session.replace(view);
   await vi.waitFor(() => expect(session.accepts()).toBe(true));
   vi.useFakeTimers();

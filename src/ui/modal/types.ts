@@ -43,8 +43,8 @@ export interface PanelText {
 export interface PanelButton {
   // Original callback and digit index, independent of visual placement.
   readonly actionIndex?: number;
-  // false for a disabled button, which never shows pressed; available where undefined.
-  readonly available?: boolean;
+  // A locked button is disabled and never shows pressed.
+  readonly locked?: boolean;
   // Where a press counts.
   readonly hit: Rect;
   // The key number in the face's left end, its ink a gap from the label's, where it shows.

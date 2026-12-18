@@ -10,7 +10,7 @@ import { gameFont } from "../testing/fontInk.ts";
 import type { DomTextBlock } from "../ui/dom/pixelLine.ts";
 import { FEEDBACK_ART } from "./feedbackArt.ts";
 import { HeartFeedback } from "./heartFeedback.ts";
-function fixture(still = false, hasFrames = true) {
+function fixture(still = false, hasFrames = false) {
   const timers: {
     callback: () => void;
     paused: boolean;
@@ -92,7 +92,7 @@ describe("native heart numeric notice", () => {
   ] as const)(
     "measures %i as signed 2x ink with four-pixel chip padding",
     (amount, text, width) => {
-      const { nodes, play } = fixture();
+      const { nodes, play } = fixture(false, true);
       play(amount);
       expect(nodes[0]?.labels[0]).toMatchObject({
         backing: { height: 18, width },
@@ -104,7 +104,7 @@ describe("native heart numeric notice", () => {
     },
   );
   it("moves the complete pair left at the right edge without flipping its number", () => {
-    const { nodes, play } = fixture();
+    const { nodes, play } = fixture(false, true);
     play(1, 360);
     const chip = nodes[0]?.rects[0] as {
       x: number;
@@ -116,7 +116,7 @@ describe("native heart numeric notice", () => {
     expect(heart.x - 16).toBeLessThan(heartPopFrame({ x: 360, y: 400 }).x);
   });
   it("centres a collision row on the lead snapshot and retains the affected dog's landing", () => {
-    const { landed, nodes, play } = fixture(true);
+    const { landed, nodes, play } = fixture(true, true);
     const head = { x: 180, y: 370 };
     play(-1, 88, 0, { delayMs: 0, head });
     const chip = nodes[0]!.labels[0]!.backing!;
@@ -135,7 +135,7 @@ describe("native heart numeric notice", () => {
     );
   });
   it("retains stagger, pause and reduced-motion landing cleanup", async () => {
-    const { feedback, flashCard, landed, nodes, play, timers } = fixture(true);
+    const { feedback, flashCard, landed, nodes, play, timers } = fixture(true, true);
     feedback.hold(true);
     play(-1, 180, 1200);
     expect(nodes).toHaveLength(0);
@@ -148,7 +148,7 @@ describe("native heart numeric notice", () => {
     expect(nodes[1]?.view.dispose).toHaveBeenCalledTimes(1);
     expect(landed).toHaveBeenCalledTimes(1);
     expect(flashCard).toHaveBeenCalledExactlyOnceWith(0);
-    const unavailable = fixture(false, false);
+    const unavailable = fixture();
     unavailable.play(1);
     await Promise.resolve();
     expect(unavailable.landed).toHaveBeenCalledTimes(1);

@@ -345,16 +345,16 @@ export function auditSlotPartialPlan<Kind extends string>(
     violation.startsWith("guarantee:") ||
     violation.startsWith("missing-enabled-kind:");
   let invariant = violations.some((violation) => !ordinary(violation));
-  const reject = (reason: string, unexpected = true) => {
+  const reject = (reason: string, unexpected = false) => {
     violations.push(reason);
     invariant ||= unexpected;
   };
   if (delivery.delivered < delivery.required) {
-    reject("delivery-floor", false);
+    reject("delivery-floor");
   }
   const supplied = assignments.length + omissions.length;
   if (supplied !== delivery.configured) {
-    reject("job-partition");
+    reject("job-partition", true);
   }
   const guaranteedByRole = { encounterFixed: 0, encounterMoving: 0, minorFixed: 0, minorMoving: 0 };
   let boundedGuarantees = true;
@@ -373,7 +373,7 @@ export function auditSlotPartialPlan<Kind extends string>(
     }
   }
   if (!boundedGuarantees) {
-    reject("partial-configuration");
+    reject("partial-configuration", true);
   }
   // Enumeration is bounded by the supplied ledger instead of an unchecked configured count.
   if (boundedGuarantees && delivery.configured <= supplied) {
@@ -383,15 +383,15 @@ export function auditSlotPartialPlan<Kind extends string>(
     for (const assignment of assignments) {
       const job = byKey.get(assignment.key);
       if (selected.has(assignment.key)) {
-        reject("duplicate-selected-job");
+        reject("duplicate-selected-job", true);
       }
       selected.add(assignment.key);
       if (job === undefined) {
-        reject("unknown-selected-job");
+        reject("unknown-selected-job", true);
         continue;
       }
       if (job.role !== assignment.role || !sameJson(job.auxiliary, assignment.auxiliary)) {
-        reject("selected-job-binding");
+        reject("selected-job-binding", true);
       }
       if (
         !job.sources.some(
@@ -401,47 +401,47 @@ export function auditSlotPartialPlan<Kind extends string>(
             source.weight === assignment.binding.weight,
         )
       ) {
-        reject("selected-job-source");
+        reject("selected-job-source", true);
       }
     }
     const omitted = new Set<string>();
     for (const omission of omissions) {
       const job = byKey.get(omission.key);
       if (omitted.has(omission.key)) {
-        reject("duplicate-omitted-job");
+        reject("duplicate-omitted-job", true);
       }
       omitted.add(omission.key);
       if (selected.has(omission.key)) {
-        reject("selected-and-omitted-job");
+        reject("selected-and-omitted-job", true);
       }
       if (job === undefined) {
-        reject("unknown-omitted-job");
+        reject("unknown-omitted-job", true);
         continue;
       }
       if (job.role !== omission.role || !sameJson(job.auxiliary, omission.auxiliary)) {
-        reject("omitted-job-binding");
+        reject("omitted-job-binding", true);
       }
       const kinds = [...new Set(job.sources.map((source) => source.kind))];
       const knownKind = kinds.length === 1 ? kinds[0] : undefined;
       if (omission.kind !== knownKind) {
-        reject("omitted-job-kind");
+        reject("omitted-job-kind", true);
       }
       if (
         omission.reason !== "domain-exhausted" &&
         omission.reason !== "not-selected-within-allowance"
       ) {
-        reject("omission-reason");
+        reject("omission-reason", true);
       }
       if (job.guaranteed === true) {
-        reject(`protected-owner:${job.key}`, false);
+        reject(`protected-owner:${job.key}`);
       }
     }
     for (const job of jobs) {
       if (!selected.has(job.key) && !omitted.has(job.key)) {
-        reject("unclassified-job");
+        reject("unclassified-job", true);
       }
       if (job.guaranteed === true && !selected.has(job.key) && !omitted.has(job.key)) {
-        reject(`protected-owner:${job.key}`, false);
+        reject(`protected-owner:${job.key}`);
       }
     }
   }
@@ -456,7 +456,7 @@ export function auditSlotPartialPlan<Kind extends string>(
       (finding) => finding.reasons.length > 0 || finding.coverage.length > 0,
     )
   ) {
-    reject("partial-native-geometry");
+    reject("partial-native-geometry", true);
   }
   return {
     compiledTemplates: checked.compiledTemplates,

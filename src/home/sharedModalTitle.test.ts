@@ -57,7 +57,6 @@ it.each([
     note: [],
     panelWidth: navigationMenuWidth(gameData, measure, 328),
     sentenceLines: false,
-    showKeyNumbers: false,
     title,
   });
   balanced(view.panel.y, view.title, view.buttons[0]!.rect.y);

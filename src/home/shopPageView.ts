@@ -83,6 +83,6 @@ export function shopPageView(
     fill: { colour: PALETTE.cream, rect: PANEL },
     panel: PANEL,
     tabs,
-    title: panelTitle(measure, PANEL, title.capTop, page.title, false),
+    title: panelTitle(measure, PANEL, title.capTop, page.title, true),
   };
 }

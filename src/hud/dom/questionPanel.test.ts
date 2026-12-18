@@ -55,12 +55,15 @@ function menu(context = menuContext(), customNumbers = false) {
     note: [{ colour: 0, text: "Ending now keeps $5 of $9." }],
     primary: "last",
     sentenceLines: true,
+    showKeyNumbers: true,
     title: words.title,
   });
   const shown = showQuestionPanel(layer, {
     close,
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+    modal: true,
     numberKeys: true,
     ...(customNumbers
       ? { numberPresses: [presses[4]!, presses[1]!, presses[2]!, presses[3]!, presses[0]!] }
@@ -248,13 +251,14 @@ it.each([
       note: [],
       primary,
       sentenceLines: false,
-      showKeyNumbers: false,
       title,
     });
     showQuestionPanel(layer, {
       close: vi.fn(),
       closeLabel: gameData.menuText.common,
+      directionKeys: true,
       fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+      modal: true,
       numberKeys: true,
       presses: labels.map(() => vi.fn()),
       toGame: (point) => point,
@@ -303,7 +307,9 @@ describe("an HTML modal card", () => {
     showQuestionPanel(layer, {
       close: vi.fn(),
       closeLabel: gameData.menuText.common,
+      directionKeys: true,
       fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+      modal: true,
       numberKeys: false,
       presses: [update],
       toGame: (point) => point,
@@ -402,7 +408,9 @@ describe("an HTML panel's part controls", () => {
     const shown = showQuestionPanel(layer, {
       close: vi.fn(),
       closeLabel: gameData.menuText.common,
+      directionKeys: true,
       fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+      modal: true,
       numberKeys: false,
       onFocus: (index) => focused.push(index),
       parts: [
@@ -570,8 +578,10 @@ it("dismisses a native detail region only while its modal owns input", () => {
   const shown = showQuestionPanel(layer, {
     close: null,
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     dismiss,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+    modal: true,
     numberKeys: false,
     presses: [],
     toGame: (point) => point,
@@ -602,8 +612,8 @@ it("keeps a base page with custom native controls interactive without a modal sc
   const shown = showQuestionPanel(layer, {
     close: null,
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
-    modal: false,
     numberKeys: false,
     parts: [
       {
@@ -655,7 +665,9 @@ it("keeps a native panel inert until its part JSON readiness and image barrier s
   const shown = showQuestionPanel(layer, {
     close: vi.fn(),
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+    modal: true,
     numberKeys: false,
     onPaint,
     parts: [
@@ -694,7 +706,9 @@ it("routes an explicit footer to dismissal without changing semantic actions or 
   const shown = showQuestionPanel(layer, {
     close,
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+    modal: true,
     numberKeys: true,
     presses: [buy],
     toGame: (point) => point,
@@ -732,8 +746,10 @@ it("keeps a footer-only overlay dismissible without introducing a corner close c
   const shown = showQuestionPanel(layer, {
     close: null,
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
     footerPress: close,
+    modal: true,
     numberKeys: false,
     presses: [],
     toGame: (point) => point,
@@ -771,7 +787,6 @@ describe("a modal's corner X", () => {
       note: [],
       primary: "last",
       sentenceLines: false,
-      showKeyNumbers: false,
       title: gameData.menuText.menu.title,
     }),
   }));
@@ -791,7 +806,9 @@ describe("a modal's corner X", () => {
     showQuestionPanel(layer, {
       close: vi.fn(),
       closeLabel: gameData.menuText.common,
+      directionKeys: true,
       fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+      modal: true,
       numberKeys: false,
       presses: view.buttons.map(() => vi.fn()),
       toGame: (point) => point,
@@ -912,6 +929,7 @@ it("keeps action identity while DOM order follows the button and footer position
     labels: [gameData.menuText.pause.resume, gameData.menuText.pause.help],
     note: [],
     sentenceLines: true,
+    showKeyNumbers: true,
     title: gameData.menuText.pause.title,
   });
   const [upper, lower] = original.buttons;
@@ -927,8 +945,10 @@ it("keeps action identity while DOM order follows the button and footer position
   const shown = showQuestionPanel(layer, {
     close: null,
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
     footerPress: close,
+    modal: true,
     numberKeys: true,
     presses: [first, second],
     toGame: (point) => point,
@@ -982,7 +1002,9 @@ it.each([
     const shown = showQuestionPanel(layer, {
       close: vi.fn(),
       closeLabel: gameData.menuText.common,
+      directionKeys: true,
       fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+      modal: true,
       numberKeys: false,
       presses: [],
       toGame: (point) => point,
@@ -1052,13 +1074,16 @@ it("captures the exact admitted source control without relying on native focus o
     note: [],
     primary: "last",
     sentenceLines: false,
+    showKeyNumbers: true,
     title: gameData.menuText.menu.title,
   });
   const sourceOrder = [2, 0, 1];
   const shown = showQuestionPanel(layer, {
     close: vi.fn(),
     closeLabel: gameData.menuText.common,
+    directionKeys: true,
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
+    modal: true,
     numberKeys: true,
     numberPresses: [press],
     onInvoke,

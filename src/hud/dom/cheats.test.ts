@@ -87,9 +87,7 @@ async function cheatsScreen(
 
 it("keeps Cheats actions guarded and disposable and renders only the approved controls", async () => {
   const { act, element, pointerClick, seed, shown, view } = await cheatsScreen();
-  const action = view.rows
-    .flatMap((row) => row.buttons)
-    .find((button) => button.available !== false)!;
+  const action = view.rows.flatMap((row) => row.buttons).find((button) => button.locked !== true)!;
   const button = element.all().find((node) => node.getAttribute("aria-label") === action.label)!;
   expect(button.classList.contains("adw-standard-button")).toBe(true);
   expect(button.classList.contains("adw-selectable-button")).toBe(true);
@@ -102,7 +100,7 @@ it("keeps Cheats actions guarded and disposable and renders only the approved co
   expect(act).toHaveBeenCalledExactlyOnceWith(action.action);
   const unavailable = view.rows
     .flatMap((row) => row.buttons)
-    .find((button) => button.available === false)!;
+    .find((button) => button.locked === true)!;
   const refused = element
     .all()
     .find(

@@ -46,6 +46,7 @@ const PANELS = [
     name: "the pause menu",
     note: fillNames(words.note, { cash, kept: cash }),
     sentenceLines: true,
+    showKeyNumbers: true,
     title: words.title,
   },
   {
@@ -53,6 +54,7 @@ const PANELS = [
     name: "the Home question",
     note: fillNames(words.note, { cash, kept: cash }),
     sentenceLines: false,
+    showKeyNumbers: true,
     title: gameData.runText.homeQuestion.title,
   },
 ] as const;
@@ -120,7 +122,6 @@ it("keeps the existing safe End-walk answer last without a redundant dismissal r
     labels,
     note: [],
     sentenceLines: false,
-    showKeyNumbers: false,
     title: gameData.runText.homeQuestion.title,
   });
   expect(view.buttons.map(({ label }) => label)).toEqual([labels[1], labels[0]]);

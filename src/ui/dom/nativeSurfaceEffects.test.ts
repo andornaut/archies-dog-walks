@@ -6,7 +6,7 @@ import { bindDialogKeys } from "./nativeSurfaceEffects.ts";
 
 function fixture(
   options: {
-    directionKeys?: false;
+    directionKeys?: boolean;
     dismissControl?: () => HTMLElement | undefined;
   } = {},
 ) {
@@ -49,7 +49,7 @@ it.each([
   ["L/H", [["KeyL"], ["KeyH"]]],
   ["Tab", [[TAB], [TAB, true]]],
 ] as const)("moves the focus round the visible controls with %s", (_, [next, previous]) => {
-  const { controls, doc, key } = fixture();
+  const { controls, doc, key } = fixture({ directionKeys: true });
   const step = ([code, shiftKey]: readonly [string, boolean?]) =>
     key(code, { shiftKey: shiftKey === true });
   const event = step(next);
@@ -73,7 +73,7 @@ it.each([
   ["held while the surface opened", true],
 ] as const)("moves the focus on every repeat of a direction key %s", (_, heldBefore) => {
   for (const code of [DOWN, "KeyS", TAB]) {
-    const { controls, doc, key } = fixture();
+    const { controls, doc, key } = fixture({ directionKeys: true });
     if (!heldBefore) {
       key(code);
       expect(doc.activeElement).toBe(controls[0]);
@@ -88,7 +88,7 @@ it.each([
 });
 
 it("leaves native confirmation, slider steps, a composed surface's directions and other roots' keys", () => {
-  const { active, controls, dialog, doc, key } = fixture({ directionKeys: false });
+  const { active, controls, dialog, doc, key } = fixture();
   controls[0]!.focus();
   for (const phase of ["keydown", "keypress", "keyup"]) {
     const enter = key(ENTER, {}, phase);
@@ -117,6 +117,7 @@ it("leaves native confirmation, slider steps, a composed surface's directions an
 it("clicks the visible dismiss control once on Escape and contains repeats or no-X surfaces", () => {
   let dismissal: FakeElement | undefined;
   const { controls, key } = fixture({
+    directionKeys: true,
     dismissControl: () => dismissal as unknown as HTMLElement | undefined,
   });
   const click = vi.fn();
@@ -154,6 +155,7 @@ it("contains Escape while pending, throughout teardown and on repeat without rea
   const stopTop = bindDialogKeys(
     {
       accepts: () => state.owner === "top" && state.painted,
+      directionKeys: true,
       dismissControl: () => x as unknown as HTMLElement,
       focusables: () => [],
       ownsKeyboard: () => state.owner === "top",
@@ -163,6 +165,7 @@ it("contains Escape while pending, throughout teardown and on repeat without rea
   const stopLower = bindDialogKeys(
     {
       accepts: () => state.owner === "lower" && state.lowerPainted,
+      directionKeys: true,
       dismissControl: () => back as unknown as HTMLElement,
       focusables: () => [],
       ownsKeyboard: () => state.owner === "lower",

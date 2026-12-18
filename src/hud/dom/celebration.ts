@@ -137,8 +137,10 @@ export function showZoneCelebration(
   return showQuestionPanel(layer, {
     close: null,
     closeLabel: input.closeLabel,
+    directionKeys: true,
     fonts: input.fonts,
     label: input.label,
+    modal: true,
     ...(input.onPaint === undefined ? {} : { onPaint: input.onPaint }),
     numberKeys: false,
     parts,

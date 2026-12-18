@@ -11,7 +11,7 @@ import {
 import type { SlotKind } from "./slotConfig.ts";
 import { rowSpacing, type SpawnPlan, zoneRows } from "./spawning.ts";
 
-function fixture(blocksLane = true) {
+function fixture(blocksLane = false) {
   const caps = { darts: 1, slowVehicles: 1, total: 3 };
   const geometry: Omit<SpawnPlan<string>, "quotas"> = {
     cellInset: 5,
@@ -87,7 +87,7 @@ function issued(
 
 describe("native path-projection placement views", () => {
   it("preserves original variants, repeated aliases and draws without warming the full catalogue", () => {
-    const { anchor, geometry, path, prepared, selected } = fixture();
+    const { anchor, geometry, path, prepared, selected } = fixture(true);
     const projection = createSlotPathProjection(geometry, path);
     const selectedRefs = new Set([selected]);
     const issueWork = work();
@@ -142,7 +142,7 @@ describe("native path-projection placement views", () => {
   });
 
   it("guards empty views afresh without indexing aliases or trusting a declared set size", () => {
-    const { geometry, path, prepared, selected, source } = fixture();
+    const { geometry, path, prepared, selected, source } = fixture(true);
     const projection = createSlotPathProjection(geometry, path);
     const empty = new Set<typeof selected>();
     const first = work();
@@ -171,7 +171,7 @@ describe("native path-projection placement views", () => {
   });
 
   it("orders interleaved alias selections by their original catalogue ordinals", () => {
-    const { anchor, geometry, path, prepared, selected } = fixture();
+    const { anchor, geometry, path, prepared, selected } = fixture(true);
     const later = prepared.placements.find(
       (placement, ordinal) =>
         placement !== selected &&
@@ -203,7 +203,7 @@ describe("native path-projection placement views", () => {
   });
 
   it("rejects foreign membership and changes to the frozen source and context", () => {
-    const { anchor, caps, footprint, geometry, path, prepared, selected, source } = fixture();
+    const { anchor, caps, footprint, geometry, path, prepared, selected, source } = fixture(true);
     const projection = createSlotPathProjection(geometry, path);
     const view = issued(projection, prepared, selected);
     const foreign = prepareSlotKind(plannerStreams(3), geometry, source);
@@ -234,7 +234,7 @@ describe("native path-projection placement views", () => {
   });
 
   it("retains spent work on interruption and resumes only the independent view catalogue", () => {
-    const { anchor, geometry, path, prepared, selected } = fixture();
+    const { anchor, geometry, path, prepared, selected } = fixture(true);
     const projection = createSlotPathProjection(geometry, path);
     expect(projection.view({ propagate: () => false }, prepared, new Set([selected]))).toEqual({
       kind: "propagation",
@@ -284,7 +284,7 @@ describe("native path-projection placement views", () => {
   });
 
   it("applies nonblocking fast-path translation only to view members", () => {
-    const { anchor, geometry, path, prepared, selected } = fixture(false);
+    const { anchor, geometry, path, prepared, selected } = fixture();
     const projection = createSlotPathProjection(geometry, path);
     const result = projection.at(work(), anchor, prepared, issued(projection, prepared, selected));
     expect(result.status).toBe("entries");

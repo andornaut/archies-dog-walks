@@ -39,7 +39,7 @@ import { trackNativeSceneInput } from "./overlay.ts";
 
 // A button on the panel: its label and what a press, a tap or its number key, does.
 export interface PanelEntry {
-  readonly available?: boolean;
+  readonly locked?: boolean;
   // Supplies the exact admitted source control before its action opens a modal.
   readonly onInvoke?: (control: HTMLElement) => void;
   readonly label: string;
@@ -79,8 +79,8 @@ export function questionView(scene: Scene, area: Rect, question: QuestionPanel):
   return {
     ...view,
     buttons: view.buttons.map((button, index) => {
-      const available = question.entries[button.actionIndex ?? index]?.available;
-      return available === undefined ? button : { ...button, available };
+      const locked = question.entries[button.actionIndex ?? index]?.locked;
+      return locked === undefined ? button : { ...button, locked };
     }),
   };
 }
@@ -165,7 +165,13 @@ function showHtmlPanel(
   >,
   view: QuestionPanelView,
 ): DomQuestionPanel {
-  const panel = showQuestionPanel(place.layer, { ...controls, ...htmlPanelInput(place), view });
+  const panel = showQuestionPanel(place.layer, {
+    ...controls,
+    directionKeys: true,
+    ...htmlPanelInput(place),
+    modal: true,
+    view,
+  });
   return followScene(scene, panel);
 }
 
@@ -220,6 +226,8 @@ export function addHtmlModalCard(
   const panel = showQuestionPanel(place.layer, {
     ...(backgroundCancel === undefined ? {} : { backgroundCancel }),
     close,
+    directionKeys: true,
+    modal: true,
     numberKeys: false,
     pinned,
     presses,

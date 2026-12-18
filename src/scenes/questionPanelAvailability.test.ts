@@ -19,15 +19,16 @@ it("keeps disabled source actions attached to their sorted native question butto
       close: vi.fn(),
       entries: [
         { label: gameData.homeText.backExit.cancel, press: vi.fn() },
-        { available: false, label: gameData.homeText.backExit.exit, press: vi.fn() },
+        { label: gameData.homeText.backExit.exit, locked: true, press: vi.fn() },
       ],
       note: [],
       sentenceLines: false,
+      showKeyNumbers: true,
       title: gameData.homeText.quit.title,
     },
   );
-  expect(view.buttons.map(({ actionIndex, available }) => ({ actionIndex, available }))).toEqual([
-    { actionIndex: 1, available: false },
-    { actionIndex: 0, available: undefined },
+  expect(view.buttons.map(({ actionIndex, locked }) => ({ actionIndex, locked }))).toEqual([
+    { actionIndex: 1, locked: true },
+    { actionIndex: 0, locked: undefined },
   ]);
 });

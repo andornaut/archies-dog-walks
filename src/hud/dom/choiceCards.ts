@@ -557,7 +557,6 @@ export function showChoiceCards(
   const shown = showQuestionPanel(layer, {
     close: null,
     closeLabel: input.closeLabel,
-    directionKeys: false,
     fonts: input.fonts,
     ...(gesture === undefined ? {} : { gesture }),
     label: input.view.title,

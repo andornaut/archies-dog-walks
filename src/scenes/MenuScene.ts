@@ -97,7 +97,6 @@ export class MenuScene extends Scene {
       ),
       primary: "last",
       sentenceLines: false,
-      showKeyNumbers: false,
       title: gameData.menuText.menu.title,
     };
     const covered = addHtmlQuestionPanel(this, area, panel);

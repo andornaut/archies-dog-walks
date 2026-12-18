@@ -19,6 +19,8 @@ The player-facing rules (controls, layout, movers, pulls, feedback) are in `docs
 
 The [planner work record](../docs/design/planner-work.md) summarises the spawn planner's contract and qualification results.
 
+Every Boolean that can be omitted (optional parameters, option keys, optional props and fields, config, CLI options, environment) defaults to false. Where true is wanted, callers pass it explicitly, or the name is a positive word for the other state or an enum, without no, disable or skip prefixes. Required Booleans, computed values, state and external schemas are out of scope; saved data keeps its stored names or ships a migration.
+
 ### Data-driven entities
 
 - **Boundary:** code implements mechanisms; data selects which mechanisms an entity uses and supplies its profiles, traits and tuning values. Adding an entity that uses existing mechanisms should require data and assets, without a new runtime branch on its id. Dispatch on a validated mechanism kind belongs in code.

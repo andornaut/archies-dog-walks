@@ -9,7 +9,7 @@ import type { DomPart } from "./parts.ts";
 export type CloseLabel = Pick<GameData["menuText"]["common"], "close" | "closeTitled">;
 
 export interface DomQuestionPanelInput {
-  // Base screens opt out of modal ownership; pictures can remain modal without native buttons.
+  // Whether the panel owns modal input, as questions and cards do; base screens leave it out.
   readonly modal?: boolean;
   // The update card keeps paint and input above a late-arriving overlay.
   readonly pinned?: boolean;
@@ -31,8 +31,9 @@ export interface DomQuestionPanelInput {
   readonly onInvoke?: (index: number, control: HTMLElement) => void;
   // The id of the part that describes the panel, if any.
   readonly describedBy?: string;
-  // A composed surface can own its own directional focus path.
-  readonly directionKeys?: false;
+  // Whether the arrows move the dialog's focus; a composed surface leaves it out to own its own
+  // directional focus path.
+  readonly directionKeys?: boolean;
   // Told the index (focusControl's) of the control focus moves to, or undefined for the dialog.
   readonly onFocus?: (index: number | undefined) => void;
   // The dialog's name where the canvas draws its title (view.title empty), as over a

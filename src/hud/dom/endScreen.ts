@@ -130,7 +130,7 @@ function linesPart(
   doc: Document,
   fonts: (line: DomTextLine) => BitmapFont,
   lines: readonly DomTextLine[],
-  spoken: boolean | readonly string[] = true,
+  spoken: boolean | readonly string[] = false,
 ): DomPart {
   const parent = doc.createElement("p");
   parent.className = "adw-lines";
@@ -316,9 +316,12 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     ribbonView === undefined
       ? undefined
       : ribbonView.art === undefined
-        ? linesPart(doc, fonts, [
-            { ...ribbonView.fallback, capTop: ribbonView.fallback.capTop + view.offsetY },
-          ])
+        ? linesPart(
+            doc,
+            fonts,
+            [{ ...ribbonView.fallback, capTop: ribbonView.fallback.capTop + view.offsetY }],
+            true,
+          )
         : artPart(doc, input, { ...ribbonView.art, y: ribbonView.art.y + view.offsetY });
   const backToTitle = backToTitlePart(
     doc,
@@ -397,10 +400,10 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     ...results.art.map((art) => artPart(doc, input, art)),
     ownerRows,
     ...(ribbon === undefined ? [] : [ribbon]),
-    linesPart(doc, fonts, [title], false),
+    linesPart(doc, fonts, [title]),
     ...results.texts.map((text) => textPart(doc, input, text)),
     ...(badges?.parts ?? []),
-    ...(strip === undefined ? [] : [linesPart(doc, fonts, strip.title), ...badgeNames]),
+    ...(strip === undefined ? [] : [linesPart(doc, fonts, strip.title, true), ...badgeNames]),
     // Focus follows reading order: the badges, which sit over Back to title, then Back to title.
     ...badgeControls,
     backToTitle,
@@ -436,6 +439,7 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     backControl: backToTitle.element,
     close: null,
     closeLabel: input.closeLabel,
+    directionKeys: true,
     fonts: input.fonts,
     gesture: {
       cancel: () => {
@@ -475,7 +479,6 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
       },
     },
     label: results.title.text,
-    modal: false,
     numberKeys: false,
     parts: [content],
     presses: [],

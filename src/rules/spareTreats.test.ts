@@ -56,7 +56,7 @@ function fannyRun(
   dogs: readonly DogId[],
   hearts: readonly number[],
   held: number,
-  gear = true,
+  gear = false,
 ): RunState {
   const slots = Object.fromEntries(dogs.map((dog, index) => [dog, hearts[index] ?? 0]));
   return testState(slots, {
@@ -70,7 +70,7 @@ const maxes = (run: RunState, dogs: readonly DogId[]) =>
   dogs.map((dog) => ownerMaxHearts(data, run, dog));
 
 describe("storeSpareTreat", () => {
-  const atMax = fannyRun(TRIO, [], 0);
+  const atMax = fannyRun(TRIO, [], 0, true);
   const full = maxes(atMax, TRIO);
   it.each([
     { expected: 1, gear: true, hearts: full, held: 0, name: "holds one at every max" },
@@ -134,7 +134,7 @@ describe("a spare treat spent on a card's hearts", () => {
     { hearts: [2, 3, 2], name: "the front dog of those tied at the fewest", recipient: 0 },
   ])("gives a heart back to $name, before any firing", ({ hearts, recipient }) => {
     const dogs = TRIO.slice(0, hearts.length);
-    const { outcome, view } = chooseHearts(data, fannyRun(dogs, hearts, 1), dogs);
+    const { outcome, view } = chooseHearts(data, fannyRun(dogs, hearts, 1, true), dogs);
     const dog = dogs[recipient];
     const expected = Object.fromEntries(
       dogs.map((each, index) => [each, (hearts[index] ?? 0) - 1 + (each === dog ? treat : 0)]),
@@ -173,7 +173,7 @@ describe("a spare treat spent on a card's hearts", () => {
   });
 
   it("spends none on a gain", () => {
-    const run = fannyRun([lone], [2], 1);
+    const run = fannyRun([lone], [2], 1, true);
     const gain: HeartChange = {
       after: clampHearts(3, 3),
       before: clampHearts(2, 2),

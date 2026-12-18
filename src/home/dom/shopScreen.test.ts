@@ -38,7 +38,7 @@ function fixture({
   beforeMount,
   plate,
   scale = domScale(3, { height: 560, width: 360, x: 0, y: 0 }),
-  selectable = true,
+  selectable = false,
   source = SOURCE,
   tabs = false,
   texts = [],
@@ -192,6 +192,7 @@ it("marks a row's price plate fills and price for the forced-colours plate", asy
       },
       rect,
     },
+    selectable: true,
   });
   await settle();
   const named = (name: string) =>
@@ -202,7 +203,7 @@ it("marks a row's price plate fills and price for the forced-colours plate", asy
 });
 
 it("restores a held item's retained row only when the native page accepts input", async () => {
-  const f = fixture({ selectable: false });
+  const f = fixture();
   await settle();
   f.screen.focusRow("row");
   expect(f.doc.activeElement?.getAttribute("aria-label")).toBe(gameData.dogs.kilo.name);
@@ -230,7 +231,7 @@ const pointer = (target: FakeElement, id: number, type: string) => ({
 });
 
 it("lets Kit own native tab activation while preserving selected identity and target geometry", async () => {
-  const { click, down, key, root, screen, up, view } = fixture({ tabs: true });
+  const { click, down, key, root, screen, up, view } = fixture({ selectable: true, tabs: true });
   await settle();
   const tab = root
     .all()
@@ -264,7 +265,7 @@ it("lets Kit own native tab activation while preserving selected identity and ta
 });
 
 it("dispatches a tab hold once and suppresses its release without starting a row gesture", async () => {
-  const f = fixture({ tabs: true });
+  const f = fixture({ selectable: true, tabs: true });
   await settle();
   vi.useFakeTimers();
   Object.assign(f.doc.defaultView, {
@@ -314,7 +315,7 @@ it("dispatches a tab hold once and suppresses its release without starting a row
 });
 
 it("lets the row's native button own keyboard activation and retains its actionable detail state", async () => {
-  const f = fixture();
+  const f = fixture({ selectable: true });
   await settle();
   const row = f.root
     .all()
@@ -342,7 +343,7 @@ it("lets the row's native button own keyboard activation and retains its actiona
 });
 
 it("keeps native row tap, explicit detail hold and consumed scroll releases distinct", async () => {
-  const f = fixture();
+  const f = fixture({ selectable: true });
   await settle();
   vi.useFakeTimers();
   Object.assign(f.doc.defaultView, {
@@ -402,7 +403,7 @@ it("centres Shop heading ink in each strip from the rows' left edge to their rig
     domScale(1, { height: 1280, width: 575, x: 0, y: 0 }),
     domScale(2.625, { height: 844, width: 390, x: 0, y: 0 }),
   ]) {
-    const { root, screen, view } = fixture({ scale });
+    const { root, screen, view } = fixture({ scale, selectable: true });
     for (const [list, title, capTop] of [
       ["slots", words.slots, SHOP_LAYOUT.dogs.slotHeadingY],
       ["dogs", words.dogs, SHOP_LAYOUT.dogs.dogHeadingY],
@@ -443,7 +444,7 @@ it("centres Shop heading ink in each strip from the rows' left edge to their rig
 
 it("projects only Shop principal art to the well at fractional fit", async () => {
   const scale = domScale(1, { height: 900, width: 575, x: 0, y: 0 });
-  const { screen, view } = fixture({ scale });
+  const { screen, view } = fixture({ scale, selectable: true });
   const rect = { height: 24, width: 24, x: 30, y: 192 };
   screen.update({
     ...view,
@@ -470,7 +471,7 @@ it("projects only Shop principal art to the well at fractional fit", async () =>
 });
 
 it("keeps the row and first pointer alive across focus and scroll painting", async () => {
-  const { doc, down, layer, root, screen, up, view } = fixture();
+  const { doc, down, layer, root, screen, up, view } = fixture({ selectable: true });
   await settle();
   const row = root.all().find((node) => node.getAttribute("aria-label") === view.rows[0]!.label)!;
   const otherControl = layer.press.claim();
@@ -497,7 +498,7 @@ it("keeps the row and first pointer alive across focus and scroll painting", asy
 });
 
 it("cancels a carried row gesture when a nested modal opens and rejects its later release", async () => {
-  const { cancel, doc, layer, root, screen, up, wheel } = fixture();
+  const { cancel, doc, layer, root, screen, up, wheel } = fixture({ selectable: true });
   await settle();
   root.fire("pointerdown", pointer(root, 1, "pointerdown"));
   const modal = layer.input.open();
@@ -535,6 +536,7 @@ it("accepts Shop Back's first touch after an older canceled surface reused its p
         older.remove();
       };
     },
+    selectable: true,
   });
   try {
     await settle();
@@ -575,7 +577,7 @@ it("accepts Shop Back's first touch after an older canceled surface reused its p
 });
 
 it("leaves Shop by its native Back alone, without activating a list gesture", async () => {
-  const { close, doc, down, root, screen, up } = fixture();
+  const { close, doc, down, root, screen, up } = fixture({ selectable: true });
   await settle();
   const labels = root.all().map((node) => node.getAttribute("aria-label"));
   expect(labels).toContain(gameData.menuText.pageBack);
@@ -613,7 +615,7 @@ it("leaves Shop by its native Back alone, without activating a list gesture", as
 });
 
 it("paints every wrapped shop message line without changing its plate or native ownership", async () => {
-  const { screen, view } = fixture();
+  const { screen, view } = fixture({ selectable: true });
   await settle();
   const words = [gameData.menuText.common.close, gameData.homeText.shop.title];
   const lines = words.map((text, line) => ({
@@ -636,7 +638,7 @@ it("frames the shop message with the flat ui-hint image's one frame, loaded once
     requested.push(url);
     return SOURCE.loadSheet(url);
   };
-  const { screen, view } = fixture({ source: { ...SOURCE, loadSheet } });
+  const { screen, view } = fixture({ selectable: true, source: { ...SOURCE, loadSheet } });
   await settle();
   const before = requested.length;
   screen.update({

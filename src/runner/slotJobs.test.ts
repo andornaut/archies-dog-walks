@@ -34,7 +34,7 @@ const geometry: Omit<SpawnPlan<string>, "quotas"> = {
 const spacing = rowSpacing({ ...geometry, quotas: [] });
 const path = zoneRows(geometry, spacing).map((distance) => ({ distance, lane: 0 }));
 const streams = () => ({ draws: () => 0.9, hops: () => 0.9, steps: () => 0.9 });
-const fixed = (kind: string, lanes: number, rows = 1, blocksLane = true) =>
+const fixed = (kind: string, lanes: number, rows = 1, blocksLane = false) =>
   prepareSlotKind(streams(), geometry, {
     compile: () => ({ blocksLane, first: true, footprint: { lanes, rows } }),
     footprint: { lanes, rows },
@@ -56,7 +56,7 @@ const at = (prepared: ReturnType<typeof fixed>, row: number, lane: number) =>
   slotPlacementsAt(geometry, { distance: path[row]!.distance, lane, row, slot: 0 }, prepared)[0]!;
 
 function sharingPrefix() {
-  const wall = fixed("wall", 1);
+  const wall = fixed("wall", 1, 1, true);
   const dart = prepareSlotKind(streams(), geometry, {
     compile: () => ({
       blocksLane: true,
@@ -125,7 +125,7 @@ describe("future native cell reservations", () => {
           expect(state.commit(jobOf(filler.source), at(filler, row, lane)).accepted).toBe(true);
         }
       }
-      const wide = fixed("wide", 2);
+      const wide = fixed("wide", 2, 1, true);
       const standing = { entry: at(wide, 4, 3), owner: jobOf(wide.source) };
       for (const { entry, owner } of standingFirst ? [standing, dart] : [dart, standing]) {
         expect(state.commit(owner, entry).accepted).toBe(true);
@@ -165,9 +165,9 @@ describe("future native cell reservations", () => {
         { lane: 4, row: 4 },
       ]),
     );
-    const wide = fixed("wide", 2);
+    const wide = fixed("wide", 2, 1, true);
     const future = ["north-left", "north-right", "south-left", "south-right"].map((kind) =>
-      fixed(kind, 1, 10),
+      fixed(kind, 1, 10, true),
     );
     expect(state.probe(jobOf(wide.source), at(wide, 0, 3)).accepted).toBe(true);
     expect(state.commit(jobOf(wide.source), at(wide, 4, 3)).accepted).toBe(true);
@@ -196,7 +196,7 @@ describe("future native cell reservations", () => {
       validPlaced: 7,
       violations: [],
     });
-    const blocked = fixed("blocked", 2);
+    const blocked = fixed("blocked", 2, 1, true);
     expect(state.probe(jobOf(blocked.source), at(blocked, 4, 3))).toMatchObject({
       accepted: false,
       failure: { rule: "cells" },
@@ -204,7 +204,7 @@ describe("future native cell reservations", () => {
   });
 
   it("uses native row spans and blocking flags at the final grid boundary", () => {
-    const parked = fixed("parkedCar", 1, 3);
+    const parked = fixed("parkedCar", 1, 3, true);
     const parkedJob = jobOf(parked.source);
     expect(parked.source.footprint.rows).toBe(3);
     expect(blockingSpan({ ...geometry, quotas: [] }, spacing, 0, 3).lastRow + 1).toBe(2);
@@ -214,7 +214,7 @@ describe("future native cell reservations", () => {
       accepted: false,
       failure: { rule: "outside-rows" },
     });
-    const passable = fixed("passable", 1, 3, false);
+    const passable = fixed("passable", 1, 3);
     expect(state.commit(jobOf(passable.source), at(passable, last, 1)).accepted).toBe(true);
   });
 

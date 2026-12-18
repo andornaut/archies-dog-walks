@@ -121,8 +121,8 @@ it.each([false, true])(
       gameData.homeText.backExit.cancel,
       gameData.homeText.backExit.exit,
     ]);
-    expect(question.entries[1]!.available).toBe(available);
-    expect(question.entries[0]!.available).toBeUndefined();
+    expect(question.entries[1]!.locked).toBe(!available);
+    expect(question.entries[0]!.locked).toBeUndefined();
     if (!available) {
       question.entries[1]!.press();
       expect(leaveFromBack).not.toHaveBeenCalled();

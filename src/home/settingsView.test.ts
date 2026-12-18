@@ -61,7 +61,7 @@ const STATE: SettingsState = {
   settings: DEFAULT_SETTINGS,
   steps: undefined,
 };
-const view = (state: Partial<SettingsState>, installable = true) =>
+const view = (state: Partial<SettingsState>, installable = false) =>
   settingsView(
     MEASURE,
     {
@@ -84,7 +84,7 @@ const switchOf = (rect: Rect) =>
 
 describe("settingsView", () => {
   it("leaves by the page's Back under its page title, on a cream page", () => {
-    const { page } = view({}, false);
+    const { page } = view({});
     expect(page.back).toEqual(pageBack(MEASURE, gameData.menuText.pageBack));
     expect(page.fill).toEqual({ colour: PALETTE.cream, rect: PAGE_LAYOUT.rect });
     expect(page.title.map(({ text }) => text)).toEqual([gameData.menuText.settings.title]);
@@ -92,7 +92,7 @@ describe("settingsView", () => {
   });
 
   it("uses readable body text for the centred build label above graphics", () => {
-    const current = view({});
+    const current = view({}, true);
     expect(current.rowsViewport).toEqual(layout.rowsViewport);
     expect(current.rowsContentHeight).toBe(layout.rowsContentHeight);
     expect(current.build.font).toBe("body");
@@ -113,7 +113,10 @@ describe("settingsView", () => {
   it.each([false, true])("shows current switch states with mute %s and stable help", (muted) => {
     for (const reducedMotion of [false, true]) {
       const fpsCounter = !reducedMotion;
-      const current = view({ settings: { ...DEFAULT_SETTINGS, fpsCounter, muted, reducedMotion } });
+      const current = view(
+        { settings: { ...DEFAULT_SETTINGS, fpsCounter, muted, reducedMotion } },
+        true,
+      );
       expect(current.rows.find(({ key }) => key === "fpsCounter")).toMatchObject({
         description: FPS_COUNTER_TEXT.note,
         icon: { key: "icon-fps-counter-panel", tag: "idle" },
@@ -160,7 +163,7 @@ describe("settingsView", () => {
 
   it("keeps each switch face on the fixed value column", () => {
     const { pad, switch: art } = SETTINGS_CARD.row;
-    for (const row of view({}).rows.filter(({ kind }) => kind === "switch")) {
+    for (const row of view({}, true).rows.filter(({ kind }) => kind === "switch")) {
       expect(switchOf(row.rect)).toEqual({
         ...art,
         x: row.rect.x + row.rect.width - pad - art.width,
@@ -183,7 +186,7 @@ describe("settingsView", () => {
     const font = gameFont("font-title");
     for (const on of [false, true]) {
       const settings = { ...DEFAULT_SETTINGS, fpsCounter: on, muted: !on, reducedMotion: on };
-      for (const row of view({ settings }).rows.filter(({ kind }) => kind === "switch")) {
+      for (const row of view({ settings }, true).rows.filter(({ kind }) => kind === "switch")) {
         const art = switchOf(row.rect);
         const right = gridX(scale, art.x + art.width);
         const state = row.texts.at(-1)!;
@@ -215,7 +218,7 @@ describe("settingsView", () => {
     (installable) => {
       const fps = view({}, installable).rows.at(-1)!;
       expect(fps.key).toBe("fpsCounter");
-      const sound = view({}).rows[0]!;
+      const sound = view({}, true).rows[0]!;
 
       expect(fps.icon).toMatchObject({
         key: "icon-fps-counter-panel",
@@ -233,8 +236,8 @@ describe("settingsView", () => {
   );
 
   it("centres eligible Install and Back as a pair, or Back alone", () => {
-    const offered = view({});
-    const installed = view({}, false);
+    const offered = view({}, true);
+    const installed = view({});
     const back = offered.page.back.rect;
     const install = offered.install!;
     const face = install.rect;
@@ -253,8 +256,8 @@ describe("settingsView", () => {
   });
 
   it("holds a pressed row pressed, its parts in place for its kit row's dip", () => {
-    const up = view({}).rows.find(({ key }) => key === "muted")!;
-    const down = view({ pressed: { key: "muted", kind: "switch" } }).rows.find(
+    const up = view({}, true).rows.find(({ key }) => key === "muted")!;
+    const down = view({ pressed: { key: "muted", kind: "switch" } }, true).rows.find(
       ({ key }) => key === "muted",
     )!;
     expect([up.pressed, down.pressed]).toEqual([false, true]);
@@ -265,7 +268,8 @@ describe("settingsView", () => {
     [false, "45%"],
     [true, gameData.menuText.settings.muted],
   ])("draws a slider muted %s at its step with %s", (muted, value) => {
-    const music = view({ settings: { ...DEFAULT_SETTINGS, musicVolume: 0.45, muted } }).rows[1];
+    const music = view({ settings: { ...DEFAULT_SETTINGS, musicVolume: 0.45, muted } }, true)
+      .rows[1];
     expect([music?.slider?.step, music?.slider?.disabled, music?.texts[1]?.lines]).toEqual([
       9,
       muted,
@@ -284,7 +288,7 @@ describe("settingsView", () => {
     ["samsungInternet", undefined],
   ] as const)("leads the %s install steps with the art %s", (kind, key) => {
     const steps = { ...installStepsLayout(overlayRegion("home"), 1), kind };
-    expect(view({ focus: 2, steps }).steps?.icon?.key).toBe(key);
+    expect(view({ focus: 2, steps }, true).steps?.icon?.key).toBe(key);
   });
 
   it("draws only art the HTML interface ships", () => {

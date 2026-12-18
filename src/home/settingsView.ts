@@ -495,7 +495,7 @@ export function settingsView(
     page: {
       back,
       fill: { colour: PALETTE.cream, rect },
-      title: panelTitle(measure, rect, PAGE_TITLE_ROW.y, words.title, false),
+      title: panelTitle(measure, rect, PAGE_TITLE_ROW.y, words.title, true),
     },
     rows: rows.map((row, i) => {
       const at = itemAt(layout.rows, i);

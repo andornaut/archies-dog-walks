@@ -57,7 +57,7 @@ function burstHost(layer: UiLayer, scale: DomScale): HTMLElement {
 export function bindDialogKeys(
   input: {
     readonly accepts: () => boolean;
-    readonly directionKeys?: false;
+    readonly directionKeys?: boolean;
     readonly dismissControl?: () => HTMLElement | undefined;
     readonly focusables: () => readonly HTMLElement[];
     readonly ownsKeyboard?: () => boolean;
@@ -102,7 +102,7 @@ export function bindDialogKeys(
         const step = foregroundKeyAction(event.key, event.shiftKey);
         return (
           elsewhere() ||
-          (input.directionKeys === false &&
+          (input.directionKeys !== true &&
             event.key !== "Tab" &&
             (step === "next" || step === "previous"))
         );

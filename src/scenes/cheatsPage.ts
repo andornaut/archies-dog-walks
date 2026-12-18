@@ -180,6 +180,7 @@ export function openCheatsPage(
       panelWidth: RESET_WIDTH,
       primary: "last",
       sentenceLines: false,
+      showKeyNumbers: true,
       title: words.title,
     });
     question = followScene(
@@ -190,6 +191,8 @@ export function openCheatsPage(
           ...htmlPanelInput(place),
           backgroundCancel: closeQuestion,
           close: closeQuestion,
+          directionKeys: true,
+          modal: true,
           numberKeys: true,
           presses: [closeQuestion, reset],
           view: panel,

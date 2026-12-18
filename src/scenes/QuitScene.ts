@@ -56,7 +56,7 @@ export class QuitScene extends Scene {
       backgroundCancel: keepPlaying,
       close: keepPlaying,
       entries: QUIT_QUESTION_ANSWERS.map((answer) => ({
-        ...(platformBack && answer === "quit" ? { available: canLeaveFromBack() } : {}),
+        ...(platformBack && answer === "quit" ? { locked: !canLeaveFromBack() } : {}),
         label: platformBack
           ? gameData.homeText.backExit[answer === "quit" ? "exit" : "cancel"]
           : words[answer],
@@ -64,6 +64,7 @@ export class QuitScene extends Scene {
       })),
       note: [],
       sentenceLines: false,
+      showKeyNumbers: true,
       title: words.title,
     };
     const covered = addHtmlQuestionPanel(this, area, question);

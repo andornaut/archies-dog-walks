@@ -11,7 +11,7 @@ import { FEEDBACK } from "../home/feedback.ts";
 import { HOME_LAYOUT } from "../home/homeLayout.ts";
 import { addShopBoard, addShopIdle } from "./shopIdle.ts";
 
-function shopIdleScene(loaded = true, sheet?: unknown) {
+function shopIdleScene(loaded = false, sheet?: unknown) {
   class Face extends EventEmitter {
     active = true;
     frame = { name: "normal" };
@@ -100,7 +100,7 @@ function shopIdleScene(loaded = true, sheet?: unknown) {
     pressed,
     sprite,
     tag,
-    tick: (now: number, eligible = true) => {
+    tick: (now: number, eligible = false) => {
       time.now = now;
       idle?.update(eligible);
     },
@@ -189,12 +189,12 @@ describe("Pet shop idle invitation", () => {
     expect(shown.tag.frames[15]?.textureFrame).toBe(`ui-pet-shop ${doorWave?.to}.aseprite`);
     expect(shown.tag.frames.every(({ duration }) => duration === 120)).toBe(true);
     expect(shown.tag.frames.reduce((total, { duration }) => total + duration, 0)).toBe(1920);
-    shown.tick(0);
-    shown.tick(7000);
+    shown.tick(0, true);
+    shown.tick(7000, true);
     expect(shown.plays).toEqual([{ key: "ui-pet-shop:door-wave", repeat: 0, time: 7000 }]);
     shown.idle?.setPressed(true);
     shown.complete();
-    shown.tick(7200);
+    shown.tick(7200, true);
     expect(shown.normal.visible).toBe(false);
     expect(shown.sprite.visible).toBe(false);
     expect(shown.pressed.visible).toBe(true);
@@ -205,11 +205,11 @@ describe("Pet shop idle invitation", () => {
   });
 
   it("plays once every seven seconds and retains the metadata-based closed pause after a late finish", () => {
-    const shown = shopIdleScene();
-    shown.tick(0);
-    shown.tick(6999);
+    const shown = shopIdleScene(true);
+    shown.tick(0, true);
+    shown.tick(6999, true);
     expect(shown.plays).toEqual([]);
-    shown.tick(7000);
+    shown.tick(7000, true);
     expect(shown.plays).toEqual([{ key: "ui-pet-shop:door-wave", repeat: 0, time: 7000 }]);
     expect(shown.sprite.visible).toBe(true);
     expect(shown.normal.visible).toBe(false);
@@ -217,15 +217,15 @@ describe("Pet shop idle invitation", () => {
     shown.complete();
     expect(shown.sprite.visible).toBe(false);
     expect(shown.normal.visible).toBe(true);
-    shown.tick(13999);
+    shown.tick(13999, true);
     expect(shown.plays).toHaveLength(1);
-    shown.tick(14000);
+    shown.tick(14000, true);
     shown.time.now = 80000;
     shown.complete();
-    shown.tick(80000);
-    shown.tick(85079);
+    shown.tick(80000, true);
+    shown.tick(85079, true);
     expect(shown.plays).toHaveLength(2);
-    shown.tick(85080);
+    shown.tick(85080, true);
     expect(shown.plays.map(({ time }) => time)).toEqual([7000, 14000, 85080]);
     expect([shown.sprite.x, shown.sprite.y]).toEqual([shown.normal.x, shown.normal.y]);
   });
@@ -233,26 +233,26 @@ describe("Pet shop idle invitation", () => {
   it.each(["ineligible", "pause", "press"] as const)(
     "cancels and starts a fresh wait after %s without hearing the old completion",
     (reason) => {
-      const shown = shopIdleScene();
-      shown.tick(0);
-      shown.tick(7000);
+      const shown = shopIdleScene(true);
+      shown.tick(0, true);
+      shown.tick(7000, true);
       shown.time.now = 7200;
       if (reason === "press") {
         shown.idle?.setPressed(true);
       } else if (reason === "pause") {
         shown.events.emit("pause");
       } else {
-        shown.tick(7200, false);
+        shown.tick(7200);
       }
       shown.complete();
       expect(shown.sprite.visible).toBe(false);
       expect(shown.pressed.visible).toBe(reason === "press");
       expect(shown.normal.visible).toBe(reason !== "press");
       shown.idle?.setPressed(false);
-      shown.tick(7201);
-      shown.tick(14200);
+      shown.tick(7201, true);
+      shown.tick(14200, true);
       expect(shown.plays).toHaveLength(1);
-      shown.tick(14201);
+      shown.tick(14201, true);
       expect(shown.plays).toHaveLength(2);
     },
   );
@@ -260,15 +260,15 @@ describe("Pet shop idle invitation", () => {
   it.each(["normal", "scene", "sprite"] as const)(
     "drops animation and lifecycle listeners when %s is destroyed",
     (owner) => {
-      const shown = shopIdleScene();
-      shown.tick(0);
-      shown.tick(7000);
+      const shown = shopIdleScene(true);
+      shown.tick(0, true);
+      shown.tick(7000, true);
       if (owner === "scene") {
         shown.events.emit("shutdown");
       } else {
         shown[owner].destroy();
       }
-      shown.tick(100000);
+      shown.tick(100000, true);
       shown.complete();
       expect(shown.plays).toHaveLength(1);
       expect(shown.sprite.active).toBe(false);
@@ -278,17 +278,17 @@ describe("Pet shop idle invitation", () => {
   );
 
   it("keeps missing art and ineligible home visits static", () => {
-    const missing = shopIdleScene(false);
+    const missing = shopIdleScene();
     expect(missing.idle).toBeUndefined();
     expect(missing.children).toEqual([]);
-    const shown = shopIdleScene();
-    shown.tick(0, false);
-    shown.tick(70000, false);
+    const shown = shopIdleScene(true);
+    shown.tick(0);
+    shown.tick(70000);
     expect(shown.plays).toEqual([]);
-    shown.tick(70001);
-    shown.tick(77000);
+    shown.tick(70001, true);
+    shown.tick(77000, true);
     expect(shown.plays).toEqual([]);
-    shown.tick(77001);
+    shown.tick(77001, true);
     expect(shown.plays).toHaveLength(1);
   });
 });

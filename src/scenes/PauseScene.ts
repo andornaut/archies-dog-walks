@@ -136,7 +136,6 @@ export class PauseScene extends Scene {
             ),
             primary: "last",
             sentenceLines: true,
-            showKeyNumbers: false,
             title: menu.title,
           };
     const covered = addHtmlQuestionPanel(this, walkView, panel);

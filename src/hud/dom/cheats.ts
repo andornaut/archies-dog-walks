@@ -145,7 +145,7 @@ function buttonsPart(
       },
       getState: () => ({
         availability:
-          current().buttons[i]?.available === false
+          current().buttons[i]?.locked === true
             ? { kind: "pointer-refusal" }
             : { kind: "available" },
         selected: current().buttons[i]?.selected === true,
@@ -196,7 +196,7 @@ function buttonsPart(
         if (view === undefined) {
           return;
         }
-        button.classList.toggle("adw-disabled", view.available === false);
+        button.classList.toggle("adw-disabled", view.locked === true);
         control.setContent({ icon: label, kind: "icon", name: view.label });
         control.refresh();
         placeFrame(scale, view.rect, face, view.rect);

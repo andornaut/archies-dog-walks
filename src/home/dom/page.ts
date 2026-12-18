@@ -261,6 +261,7 @@ export function showPage(layer: UiLayer, input: DomPageInput): DomPage {
   const stopKeys = bindDialogKeys(
     {
       accepts: admits,
+      directionKeys: true,
       dismissControl: () => back.element,
       focusables,
       ownsKeyboard: () => (input.active?.() ?? true) && ownsKeyboard(),

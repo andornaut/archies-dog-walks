@@ -165,7 +165,7 @@ export function createHudCards(
     const part = run.pack[index];
     const shown = slotShown(context.ownedSlots, index, part !== undefined);
     // A line placed as laid out, or its ink centred on the backing it sits on.
-    const text = (line: CardText, spoken = true, backing?: Rect) => {
+    const text = (line: CardText, spoken = false, backing?: Rect) => {
       const element = createTextLine(doc, line);
       if (!spoken) {
         element.setAttribute("aria-hidden", "true");
@@ -279,29 +279,29 @@ export function createHudCards(
         x: rect.x + DOG_CARD.owner.face.x,
         y: rect.y + DOG_CARD.owner.face.y,
       });
-      text({
-        capTop: rect.y + DOG_CARD.name.top,
-        centre: "ink",
-        centreX: rect.x + DOG_CARD.name.x,
-        colour: PALETTE.cream,
-        font: "title",
-        scale: DOG_CARD.name.scale,
-        text: dog.name,
-      });
-      const owner = hudOwnerName(fonts.body, dog.owner.name);
       text(
         {
-          capTop: rect.y + owner.top,
-          centre: "left",
-          centreX: rect.x + owner.x - owner.ink.left,
-          colour: PALETTE.tan,
-          font: "body",
-          projection: "layout",
-          scale: DOG_CARD.owner.name.scale,
-          text: owner.text,
+          capTop: rect.y + DOG_CARD.name.top,
+          centre: "ink",
+          centreX: rect.x + DOG_CARD.name.x,
+          colour: PALETTE.cream,
+          font: "title",
+          scale: DOG_CARD.name.scale,
+          text: dog.name,
         },
-        false,
+        true,
       );
+      const owner = hudOwnerName(fonts.body, dog.owner.name);
+      text({
+        capTop: rect.y + owner.top,
+        centre: "left",
+        centreX: rect.x + owner.x - owner.ink.left,
+        colour: PALETTE.tan,
+        font: "body",
+        projection: "layout",
+        scale: DOG_CARD.owner.name.scale,
+        text: owner.text,
+      });
       const ownerName = doc.createElement("span");
       ownerName.className = "ui-visually-hidden";
       ownerName.textContent = dog.owner.name;

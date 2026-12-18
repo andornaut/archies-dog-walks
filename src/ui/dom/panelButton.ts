@@ -84,7 +84,7 @@ export function createPanelButton(
     "adw-button",
     ...(button.primary ? ["adw-go"] : []),
     ...(button.secondary === true ? ["adw-secondary"] : []),
-    ...(button.available === false ? ["adw-disabled"] : []),
+    ...(button.locked === true ? ["adw-disabled"] : []),
   ].join(" ");
   const control: { element?: HTMLElement } = {};
   const view = createGameButton(doc, {
@@ -100,7 +100,7 @@ export function createPanelButton(
       availability:
         control.element?.hidden === true
           ? { kind: "omitted" }
-          : button.available === false
+          : button.locked === true
             ? { kind: "pointer-refusal" }
             : { kind: "available" },
     }),
@@ -114,7 +114,7 @@ export function createPanelButton(
   const { element, face } = view;
   control.element = element;
   const stopFeedback = bindPanelFeedback(view, input.press);
-  if (button.pressed === true && button.available !== false) {
+  if (button.pressed === true && button.locked !== true) {
     view.setPressed(true);
   }
   const lines = (button.key === undefined ? [button.text] : [button.key, button.text]).map(

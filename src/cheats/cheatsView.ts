@@ -291,13 +291,13 @@ function rowButtons(
     return {
       ...button,
       action: item.action,
-      available: item.enabled,
       lines: lines.map((text, i) => ({
         ...button.text,
         capTop: capTop + i * pitch,
         centre: "ink",
         text,
       })),
+      locked: !item.enabled,
       ...(item.selected === undefined ? {} : { selected: item.selected }),
     };
   });
@@ -603,7 +603,7 @@ export function cheatsView(
     page: {
       back: pageBack(measure, words.pageBack),
       fill: { colour: PALETTE.cream, rect },
-      title: panelTitle(measure, rect, PAGE_TITLE_ROW.y, words.cheats.title, false),
+      title: panelTitle(measure, rect, PAGE_TITLE_ROW.y, words.cheats.title, true),
     },
     rows,
   };

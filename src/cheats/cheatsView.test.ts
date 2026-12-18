@@ -70,9 +70,9 @@ describe("Cheats actions", () => {
     ]);
     expect(view(HOME).rows.at(-1)?.buttons[0]).toMatchObject({
       action: { kind: "resetSave" },
-      available: false,
+      locked: true,
     });
-    expect(view({ ...HOME, canResetSave: true }).rows.at(-1)?.buttons[0]?.available).toBe(true);
+    expect(view({ ...HOME, canResetSave: true }).rows.at(-1)?.buttons[0]?.locked).toBe(false);
     const visible = view(HOME).rows.flatMap((row) => [
       ...(row.action === undefined ? [] : [row.action.kind]),
       ...row.buttons.map(({ action }) => action.kind),
@@ -88,20 +88,20 @@ describe("Cheats actions", () => {
     for (const state of [HOME, WALK]) {
       const current = buttons(state);
       const adds = current.filter(({ action }) => action.kind === "addBank");
-      expect(adds.map(({ action, available }) => ({ action, available }))).toEqual(
-        BANK_GRANTS.map((amount) => ({ action: { amount, kind: "addBank" }, available: true })),
+      expect(adds.map(({ action, locked }) => ({ action, locked }))).toEqual(
+        BANK_GRANTS.map((amount) => ({ action: { amount, kind: "addBank" }, locked: false })),
       );
       const unlocks = current.filter(({ action }) => action.kind === "own");
-      expect(unlocks.map(({ action, available }) => ({ action, available }))).toEqual(
+      expect(unlocks.map(({ action, locked }) => ({ action, locked }))).toEqual(
         ["walkers", "dogSlots", "dogs", "gear"].map((grant) => ({
           action: { grant, kind: "own" },
-          available: true,
+          locked: false,
         })),
       );
       expect(
         current
           .filter(({ action }) => action.kind === "startAt")
-          .every(({ available }) => available === true),
+          .every(({ locked }) => locked === false),
       ).toBe(true);
       expect(view(state).rows.find(({ action }) => action?.kind === "invincible")?.enabled).toBe(
         true,
