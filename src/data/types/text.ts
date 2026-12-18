@@ -370,8 +370,6 @@ export interface MenuText {
     readonly invincible: string;
     // The note under Invincible owners' label.
     readonly invincibleNote: string;
-    // Copy run link's label once its link is copied.
-    readonly linkCopied: string;
     // The Menu and Pause action that opens the modal.
     readonly open: string;
     readonly ownDogSlots: string;

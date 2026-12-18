@@ -24,7 +24,6 @@ export const MENU_TEXT = {
     },
     invincible: "Invincible owners",
     invincibleNote: "Owners lose no hearts.",
-    linkCopied: "Link copied",
     open: "Cheats",
     ownDogSlots: "Unlock Dog Slots",
     ownDogs: "Unlock Dogs",
