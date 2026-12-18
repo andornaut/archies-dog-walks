@@ -1,8 +1,7 @@
 # Design
 
-This directory groups the current design by responsibility. Each area has a short design summary and a work index. The topic guides carry the detailed
-rules. The [work-item convention](../reference/work-items.md) describes the two index locations. Each
-area's owner writes its summary and work-file bodies. Only `main` integrates index changes.
+This directory groups the current design by responsibility. Each area has a short design summary. The topic guides carry the detailed
+rules. Each area's owner writes its summary and work-file bodies; the [work-item convention](../reference/work-items.md) covers work files.
 
 | Area                  | Owner    | Covers                                                                                   | Topic docs                                                                                   |
 | --------------------- | -------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |

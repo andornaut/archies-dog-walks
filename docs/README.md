@@ -4,13 +4,13 @@ This directory describes the game's design, development and approved work. The t
 
 ## Contents
 
-| Section                          | Purpose                                                      |
-| -------------------------------- | ------------------------------------------------------------ |
-| [Audits](audits/README.md)       | Verification evidence tied to exact source revisions         |
-| [Design](design/README.md)       | Current rules, requirements, area ownership and work indexes |
-| [Guides](guides/README.md)       | Step-by-step development and maintenance procedures          |
-| [Reference](reference/README.md) | Commands, configuration, checks and delivery facts           |
-| [Work](work/README.md)           | Requests, decisions, outcomes and work indexes               |
+| Section                          | Purpose                                              |
+| -------------------------------- | ---------------------------------------------------- |
+| [Audits](audits/README.md)       | Verification evidence tied to exact source revisions |
+| [Design](design/README.md)       | Current rules, requirements and area ownership       |
+| [Guides](guides/README.md)       | Step-by-step development and maintenance procedures  |
+| [Reference](reference/README.md) | Commands, configuration, checks and delivery facts   |
+| [Work](work/README.md)           | Requests, decisions and outcomes                     |
 
 ## Related guides
 
