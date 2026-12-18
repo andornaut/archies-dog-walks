@@ -1,6 +1,5 @@
 {
   "schema": 1,
-  "app": "archies-dog-walks",
   "cron": "10 * * * *",
   "gate": [
     "make typecheck",
