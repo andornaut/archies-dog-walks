@@ -20,7 +20,7 @@ const SNAPSHOT = {
 };
 const OWNER = "archies-dog-walks/gameplay";
 const CONSUMER = "archies-dog-walks/tech";
-const TRANSACTION = "var/transactions/archies-dog-walks/adw-0072/attempt-1";
+const TRANSACTION = ".worktrees/adw-0072/attempt-1";
 
 it.each([
   { ...SNAPSHOT, CHECK_REVISION: "c".repeat(40) },
@@ -35,7 +35,7 @@ it.each([
 it("refuses output outside a named transaction", () => {
   expect(() =>
     acceptanceAttempt(SNAPSHOT, { commit: COMMIT, out: "out/planner", owner: OWNER }),
-  ).toThrow("var/transactions/archies-dog-walks/");
+  ).toThrow(".worktrees/<work, original or operation ID>/<attempt>");
 });
 
 it.each([undefined, CONSUMER])(

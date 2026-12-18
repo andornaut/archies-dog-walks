@@ -6,9 +6,8 @@ import { UsageError } from "../index.ts";
 const COMMIT = /^[0-9a-f]{40}$/u;
 const DIGEST = /^[0-9a-f]{64}$/u;
 const ROLE = /^[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)?$/u;
-// The container may mirror the coordinator's transaction tree under a different scratch root.
-const TRANSACTION =
-  /\/(var\/transactions\/archies-dog-walks\/([a-zA-Z0-9][a-zA-Z0-9_.-]*)\/[a-zA-Z0-9][a-zA-Z0-9_.-]*)$/u;
+// The container may mirror the worker worktree's attempt path under a different scratch root.
+const TRANSACTION = /\/(\.worktrees\/([a-zA-Z0-9][a-zA-Z0-9_.-]*)\/[a-zA-Z0-9][a-zA-Z0-9_.-]*)$/u;
 
 interface SourceSnapshot {
   readonly CHECK_REVISION: string | undefined;
@@ -43,9 +42,7 @@ export function acceptanceAttempt(source: SourceSnapshot, options: AttemptOption
   const out = resolve(options.out);
   const [, path, record] = TRANSACTION.exec(out) ?? [];
   if (path === undefined || record === undefined) {
-    throw new UsageError(
-      "Use var/transactions/archies-dog-walks/<work, original or operation ID>/<attempt>.",
-    );
+    throw new UsageError("Use .worktrees/<work, original or operation ID>/<attempt>.");
   }
   return {
     out,
