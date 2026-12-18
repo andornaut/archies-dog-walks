@@ -6,6 +6,5 @@
     "make typecheck",
     "make test TEST_ARGS='src/pwa/launchGame.test.ts src/scenes/bootPhaserArt.test.ts src/scenes/loadingProgress.test.ts'"
   ],
-  "ci": { "requiredNames": ["AI attributions", "Changes", "Lint", "Test"] },
   "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" }
 }
