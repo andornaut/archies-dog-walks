@@ -12,6 +12,7 @@ The project gate is `make check`. Make uses the shared launcher in `tests/contai
 | `make lint`                                          | TypeScript, ShellCheck, Prettier, ESLint and Markdownlint                                              |
 | `make test`                                          | Run the game tests with two workers by default                                                         |
 | `make test TEST_ARGS='src/home/modalLayout.test.ts'` | Run a focused selection                                                                                |
+| `make typecheck`                                     | TypeScript only                                                                                        |
 
 The launcher admits each image build and check only below host load 20. It accounts for four CPUs and bounded memory, fingerprints the source snapshot, and rejects a result if source changes. `BUILD_OUTPUTS` and `TEST_OUTPUTS` declare ignored generated paths to export; aggregate `make check` exports none. `COMMAND` is an explicit command, not a source file or test selector.
 

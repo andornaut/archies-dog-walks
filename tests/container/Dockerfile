@@ -1,8 +1,7 @@
-# toolchain is the delivery gate image, named by image ID in delivery-kit.json. It holds no project
-# files, since the gate runs its own npm ci, and carries the keep label so the host's weekly image
-# prune, which skips label keep, leaves it. local-check, built on demand by Make from the same
-# unlabelled base, adds the locked dependencies at /opt/check/node_modules.
-# Make and the gate image build pass NODE_VERSION from .nvmrc; the version check below fails the
+# toolchain is the art build image. It holds no project files and carries the keep label so the
+# host's weekly image prune, which skips label keep, leaves it. local-check, built on demand by
+# Make from the same unlabelled base, adds the locked dependencies at /opt/check/node_modules.
+# Make and the toolchain image build pass NODE_VERSION from .nvmrc; the version check below fails the
 # build when the digest-pinned base is not that version. SoX and ffmpeg come from a pinned Debian
 # snapshot at exact versions because the sound builds must reproduce byte-identical output.
 ARG NODE_VERSION=24.24.0

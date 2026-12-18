@@ -4,9 +4,9 @@ Step-by-step development and maintenance tasks. Use [Reference](../reference/REA
 
 The shared [project documentation guide](https://github.com/andornaut/coordination-kit/blob/main/docs/guides/project-documentation.md) defines the documentation layout.
 
-| Guide                         | Task                                                 |
-| ----------------------------- | ---------------------------------------------------- |
-| [Development](development.md) | Install dependencies, run locally and check a change |
-| [Gate image](gate-image.md)   | Build and verify the pinned check toolchain          |
+| Guide                            | Task                                                 |
+| -------------------------------- | ---------------------------------------------------- |
+| [Development](development.md)    | Install dependencies, run locally and check a change |
+| [Toolchain image](gate-image.md) | Build the art toolchain image                        |
 
 [Documentation](../README.md) · [Project](../../README.md)
