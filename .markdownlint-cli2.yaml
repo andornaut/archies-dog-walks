@@ -22,10 +22,11 @@ globs:
 # that has one. The trailing `**` is what excludes a tree: a glob ending at the
 # directory name matches nothing and is dropped silently.
 #
-# The agent directories and instruction files are excluded by the global
-# gitignore rather than by a repository's own, and gitignore above reads only
-# the ones in the tree. So CI, which checks out tracked files, never sees them,
-# while a working copy holds them and would report findings the gate cannot.
+# The instruction files are excluded by the global gitignore rather than by a
+# repository's own, and gitignore above reads only the ones in the tree. So CI,
+# which checks out tracked files, never sees them, while a working copy holds
+# them and would report findings the gate cannot. The agent directories hold
+# local state and Coordination Kit's managed skills, which the kit owns.
 ignores:
   - "**/node_modules/**"
   - ".worktrees/**"

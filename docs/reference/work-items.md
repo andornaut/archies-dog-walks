@@ -26,11 +26,12 @@ evidence to retain. In Outcome, report what passed on the exact revision and any
 or pending checks.
 
 - Only `main` integrates index tables and approved scope. A request commits its work-file stub
-  and index row on `main` as `proposed`, which allocates the ID; approval sets `approved`.
+  and index row on `main` as `proposed` (`work new` writes both), which allocates the ID;
+  approval sets `approved`.
 - Workers edit only their own work file and the design prose that ships with their feature.
-  Record integration and delivery as separate stages against the exact commits. Set
-  `status: done` on `main` when the item's criteria and verification are complete. Its owner can
-  then close the live record with `work finish <id>`.
+  Set `status: done` on `main` when the item's criteria and verification are complete. Once that
+  commit is on `origin/main` with green CI, its owner closes the live record with
+  `work verify <id>`.
 - A changed or reverted decision is a new work item with `supersedes`. A finished item's outcome
   is never rewritten.
 - A backfilled item whose approval date comes only from handoff records reads
