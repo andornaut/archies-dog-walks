@@ -1160,7 +1160,7 @@ function geese(i: number): Frame {
   for (const [ox, oy, phase] of GEESE_V) {
     goose(g, ox, oy, WINGBEAT[(i + phase) % 4]!);
   }
-  return g.outlined(false);
+  return g.bare();
 }
 
 // The turboprop side on, facing right, on approach with its gear down: a white fuselage with a navy
@@ -1390,7 +1390,7 @@ function bats(i: number): Frame {
     const k = (i + phase) % 4;
     bitmap(g, cx - 4, cy - 4 + [0, -1, 0, 1][k]!, BAT[WINGBEAT[k]!], { b: "ink" });
   }
-  return g.outlined(false);
+  return g.bare();
 }
 
 // Frame f of the kite: a diamond quartered red and white, a red and white ribbon tail swaying down

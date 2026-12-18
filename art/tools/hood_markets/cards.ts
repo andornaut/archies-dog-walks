@@ -60,7 +60,7 @@ function cardWeddingPose(cards: Cards): Art {
   a.shadow(18, 62, 30);
   a.paste(figure(["bride"]), -6, -11);
   a.paste(figure(["photographer"], { flash: true }), -10, -12);
-  const c = a.dog("archie", "idle", 36, 62);
+  const c = a.dog("archie", "idle", 36, 62, { shadow: true });
   a.lead(36, c, 42);
   a.hearts([
     [26, 2],
@@ -114,7 +114,7 @@ function cardWeddingWalkAround(cards: Cards): Art {
   a.shadow(32, 34, 20);
   a.paste(shoot, 1, 34 - shoot.height);
   arc(a, bezier([40, 60], [100, 30], [34, -4]), "white");
-  const c = a.dog("archie", "pull", 60, 52, { step: 75 });
+  const c = a.dog("archie", "pull", 60, 52, { shadow: true, step: 75 });
   a.lead(60, c, 50);
   return a;
 }
@@ -129,7 +129,7 @@ function cardWeddingReshoot(cards: Cards): Art {
   a.paste(figure(["bride"]), -6, -11);
   a.paste(sn.image("icon-bill"), 33, 31);
   a.paste(figure(["photographer"], { pay: true }), -10, -12);
-  const c = a.dog("archie", "idle", 62, 62);
+  const c = a.dog("archie", "idle", 62, 62, { shadow: true });
   a.lead(62, c, 66);
   return a;
 }
@@ -195,7 +195,7 @@ function cardBinWadeThrough(cards: Cards): Art {
   }
   const cx = 44;
   const foot = 56;
-  const c = a.dog("archie", "walk", cx, foot, { i: 1 });
+  const c = a.dog("archie", "walk", cx, foot, { i: 1, shadow: true });
   const dog = sn.frame("dog-archie", "walk", 1);
   const peel = toImage(drawn(PERSON * 0.45, headPeel).outlined());
   a.paste(peel, cx - Math.floor(peel.width / 2) + 1, foot - dog.height + topRow(dog) - 6);
@@ -261,7 +261,7 @@ function cardBinPay(cards: Cards): Art {
   );
   a.paste(keeper, 31, -4);
   a.paste(sn.image("icon-bill"), 31, 4);
-  const c = a.dog("archie", "idle", 22, 60);
+  const c = a.dog("archie", "idle", 22, 60, { shadow: true });
   a.lead(22, c, 28);
   return a;
 }
@@ -274,9 +274,9 @@ function cardBinHurryPast(cards: Cards): Art {
   const bin = toImage(drawn(PERSON * 0.75, greenBinSpill).outlined());
   a.shadow(56, 36, bin.width);
   a.paste(bin, 56 - Math.floor(bin.width / 2), 36 - bin.height);
-  let c = a.dog("ginger", "pull", 14, 54, { flip: true });
+  let c = a.dog("ginger", "pull", 14, 54, { flip: true, shadow: true });
   a.lead(14, c, 4);
-  c = a.dog("archie", "pull", 40, 58);
+  c = a.dog("archie", "pull", 40, 58, { shadow: true });
   a.lead(40, c, 26);
   return a;
 }
@@ -343,12 +343,12 @@ function inked(a: Art, pts: readonly Point[], col: string): void {
 function cardCheeseSniff(cards: Cards): Art {
   const a = new cards.Art();
   shopDoor(cards, a);
-  a.put(CHEESE, "idle", 38, 40);
+  a.put(CHEESE, "idle", 38, 40, { shadow: true });
   for (const [dog, x, foot, i] of [
     ["buddy", 54, 58, 1],
     ["archie", 22, 60, 2],
   ] as const) {
-    const c = a.dog(dog, "walk", x, foot, { i });
+    const c = a.dog(dog, "walk", x, foot, { i, shadow: true });
     a.lead(x, c, x + 6);
   }
   a.stink(3, 16, 2, "lime", "moss");
@@ -403,13 +403,13 @@ function cardCheeseBuy(cards: Cards): Art {
   shopDoor(cards, a);
   // the crate set back and left and Archie low, so his head sits under the cut wheel and the wheel
   // clears the bill
-  a.put(CHEESE, "idle", 16, 40);
+  a.put(CHEESE, "idle", 16, 40, { shadow: true });
   const monger = toImage(
     road.drawn(PERSON, road.dressed, cheesemongerTop, { legs: "bark", shoes: "ink" }).outlined(),
   );
   a.paste(monger, 38, -4);
   a.paste(sn.image("icon-bill"), 38, 4);
-  const c = a.dog("archie", "idle", 28, 64);
+  const c = a.dog("archie", "idle", 28, 64, { shadow: true });
   a.lead(28, c, 34);
   return a;
 }
@@ -419,8 +419,8 @@ function cardCheeseBuy(cards: Cards): Art {
 function cardCheeseHurryOn(cards: Cards): Art {
   const a = new cards.Art();
   shopDoor(cards, a);
-  a.put(CHEESE, "idle", 54, 42);
-  const c = a.dog("archie", "pull", 22, 56, { flip: true });
+  a.put(CHEESE, "idle", 54, 42, { shadow: true });
+  const c = a.dog("archie", "pull", 22, 56, { flip: true, shadow: true });
   a.lead(22, c, 6);
   inked(
     a,

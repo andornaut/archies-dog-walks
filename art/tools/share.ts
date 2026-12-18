@@ -175,7 +175,7 @@ function streetView(): RgbaImage {
 // ones first, then a leash from her hand to each collar, then Casey over them, so the leashes pass
 // behind her and show only from her hands to the collars.
 function pack(view: sn.Scene, cx: number, base: number): void {
-  const stand = (key: string, x: number, feet: number, shadow = true): void => {
+  const stand = (key: string, x: number, feet: number, shadow = false): void => {
     const f = sn.frame(key, "walk");
     if (shadow) {
       view.shadow(x, feet + 1, f.width);
@@ -190,7 +190,7 @@ function pack(view: sn.Scene, cx: number, base: number): void {
     ([side, row], i) => [`dog-${ids[i]!}`, sn.sideDx(`dog-${ids[i]!}`, side), base - row] as const,
   );
   for (const [k, dx, feet] of [...dogs].sort((a, b) => a[2] - b[2])) {
-    stand(k, cx + dx, feet);
+    stand(k, cx + dx, feet, true);
   }
   const walker = sn.frame("walker-casey", "walk");
   view.shadow(cx, base + 1, walker.width);
@@ -198,7 +198,7 @@ function pack(view: sn.Scene, cx: number, base: number): void {
     const hand = dx < 0 ? sn.HANDS[0] : sn.HANDS[1];
     view.line(cx + hand, base - sn.HANDS[2], cx + dx, feet - sn.collar(key), view.leashCol);
   }
-  stand("walker-casey", cx, base, false);
+  stand("walker-casey", cx, base);
 }
 
 // ---------- the card ----------

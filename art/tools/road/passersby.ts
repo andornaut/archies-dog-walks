@@ -121,9 +121,9 @@ function pouchPx(g: Drawable, cx: number, fist: number): void {
 }
 
 // The thief coming down the road: striped shirt, beanie and mask, both arms swinging, the walker's tip
-// pouch dangling by its drawstring from his fist (screen right). pouch false leaves it off, for the
-// cards, which draw the pouch themselves.
-export function thiefTop(g: Drawable, b: number, arms = 0, pouch = true): void {
+// pouch dangling by its drawstring from his fist (screen right) with pouch; the cards leave it off
+// and draw the pouch themselves.
+export function thiefTop(g: Drawable, b: number, arms = 0, pouch = false): void {
   stripes(g, 9, 21 + b, 34 + b, 14, b);
   for (const [x, n] of [
     [5, swung(arms, -1)],
@@ -148,10 +148,10 @@ export function thiefTop(g: Drawable, b: number, arms = 0, pouch = true): void {
 
 // The thief running off up the road, seen from behind: stride is -1 or 1, the side whose knee is up.
 // The arms pump against the legs from the shoulders (the far arm bent forward, its forearm hidden, the
-// near one swung back and low), and the tip pouch swings from his fist on screen right: hanging low
-// from the swung-back arm, then jerked up beside his ribs by the bent one (pouch false leaves it off,
-// as thiefTop). The road outline and the lit rim.
-export function thiefFleeing(stride: number, pouch = true): Drawable {
+// near one swung back and low), and with pouch the tip pouch swings from his fist on screen right:
+// hanging low from the swung-back arm, then jerked up beside his ribs by the bent one (as thiefTop).
+// The road outline and the lit rim.
+export function thiefFleeing(stride: number, pouch = false): Drawable {
   const g = edged(scope.Grid(32, 48));
   const s = stride;
   const b = -1;

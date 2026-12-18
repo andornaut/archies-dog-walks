@@ -358,7 +358,7 @@ const STAR: readonly string[] = ["..#..", ".###.", "#####", ".###.", ".#.#."];
 // a turquoise tee with a yellow star, an amber cap, a TV camera on her right shoulder (screen left)
 // with its lens to the player and a red tally light (dred when tally is off), and a mic with a hot
 // pink flag held out at shoulder height in her other hand.
-function promoTop(tally = true): Top {
+function promoTop(tally: boolean): Top {
   return (g, b) => {
     // the mic arm (screen right): the sleeve and forearm up to the hand, the mic in it
     g.rect(23, 22 + b, 4, 3, "turquoise");
@@ -1491,7 +1491,7 @@ function* sprites(): Generator<Sprite> {
 // The hit bursts.
 function* bursts(): Generator<Sprite> {
   for (const [key, draw] of HITS) {
-    const frames = range(0, 8).map((i) => hits.burstFrame(draw, i).outlined(false));
+    const frames = range(0, 8).map((i) => hits.burstFrame(draw, i).bare());
     yield [key, [["play", frames, 70] satisfies Tag]];
   }
 }
@@ -1560,8 +1560,8 @@ async function loadCards(): Promise<Cards> {
 function cardLick(cards: Cards): Art {
   const a = new cards.Art();
   a.ground("theBeaches");
-  a.put("dropped-ice-cream", "idle", 20, 60, { i: 1 });
-  const c = a.dog("archie", "pull", 50, 57, { flip: true });
+  a.put("dropped-ice-cream", "idle", 20, 60, { i: 1, shadow: true });
+  const c = a.dog("archie", "pull", 50, 57, { flip: true, shadow: true });
   a.lead(50, c, 62);
   for (const [x, y, n] of [
     [63, 22, 6],
@@ -1593,8 +1593,8 @@ function cardBuy(cards: Cards): Art {
 function cardWalkOnBy(cards: Cards): Art {
   const a = new cards.Art();
   a.ground("theBeaches");
-  a.put("dropped-ice-cream", "idle", 52, 60);
-  const c = a.dog("archie", "pull", 18, 56, { flip: true });
+  a.put("dropped-ice-cream", "idle", 52, 60, { shadow: true });
+  const c = a.dog("archie", "pull", 18, 56, { flip: true, shadow: true });
   a.lead(18, c, 6);
   a.fill(31, 6, 2, 5, "red");
   a.fill(31, 12, 2, 2, "red");
@@ -1626,8 +1626,8 @@ function cardWave(cards: Cards): Art {
   const a = new cards.Art();
   a.ground("yongeStreet");
   beam(a, 0, 26, 24, 52, 17);
-  a.put("big-screen-promo", "idle", 60, 68);
-  const c = a.dog("archie", "idle", 24, 56, { shadow: false });
+  a.put("big-screen-promo", "idle", 60, 68, { shadow: true });
+  const c = a.dog("archie", "idle", 24, 56);
   a.lead(24, c, 18);
   a.sparkle(42, 10, "white");
   return a;
@@ -1637,7 +1637,7 @@ function cardWave(cards: Cards): Art {
 function cardMerch(cards: Cards): Art {
   const a = new cards.Art();
   a.ground("yongeStreet");
-  a.put("big-screen-promo", "idle", 22, 68);
+  a.put("big-screen-promo", "idle", 22, 68, { shadow: true });
   a.paste(toImage(merchTee().outlined()), 42, 26);
   a.bubble(46, 5, 24, ["-$"], "dred");
   return a;
@@ -1647,8 +1647,8 @@ function cardMerch(cards: Cards): Art {
 function cardPushThrough(cards: Cards): Art {
   const a = new cards.Art();
   a.ground("yongeStreet");
-  a.put("big-screen-promo", "walk", 56, 68, { i: 1 });
-  const c = a.dog("archie", "pull", 24, 58);
+  a.put("big-screen-promo", "walk", 56, 68, { i: 1, shadow: true });
+  const c = a.dog("archie", "pull", 24, 58, { shadow: true });
   a.lead(24, c, 12);
   for (const [y, x, w] of [
     [32, 3, 8],

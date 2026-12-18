@@ -86,6 +86,7 @@ import {
   lean,
   PERSON_WALK_MS,
   type PersonOptions,
+  type Top,
   TRUCK_SCALE,
   type WalkerPose,
 } from "./road/primitives.ts";
@@ -190,8 +191,7 @@ const USAGE = `Usage:
 
 // Every sprite: [key, [[tag, frames, duration ms]]].
 export function* sprites(): Generator<Sprite> {
-  const frames = (gs: readonly Drawable[], outline = true): Frame[] =>
-    gs.map((g) => g.outlined(outline));
+  const frames = (gs: readonly Drawable[]): Frame[] => gs.map((g) => g.outlined());
 
   // the walkers carry the leash on every road, so their outlines hold 3:1 on the light roads
   for (const [name, draw] of WALKERS) {
@@ -245,21 +245,9 @@ export function* sprites(): Generator<Sprite> {
       ["run", frames([0, 1, 2, 3].map((k) => big(squirrelRun, k))), 60],
     ],
   ];
-  yield ["puddle", [["idle", frames([puddle(0), puddle(1)], false), 500]]];
-  yield ["pothole", [["idle", frames([pothole(0), pothole(1)], false), 500]]];
-  yield [
-    "skunk-cloud",
-    [
-      [
-        "loop",
-        frames(
-          [0, 1, 2, 3].map((i) => skunkCloud(i)),
-          false,
-        ),
-        220,
-      ],
-    ],
-  ];
+  yield ["puddle", [["idle", [puddle(0).bare(), puddle(1).bare()], 500]]];
+  yield ["pothole", [["idle", [pothole(0).bare(), pothole(1).bare()], 500]]];
+  yield ["skunk-cloud", [["loop", [0, 1, 2, 3].map((i) => skunkCloud(i).bare()), 220]]];
   yield [
     "other-dog",
     [
@@ -287,18 +275,19 @@ export function* sprites(): Generator<Sprite> {
       ],
     ],
   ];
+  const thief: Top = (g, b, arms) => thiefTop(g, b, arms, true);
   yield [
     "thief",
     [
       [
         "walk",
-        frames(HUMAN_WALK.map((q) => big(dressed, thiefTop, { grounded: true, ...q }))),
+        frames(HUMAN_WALK.map((q) => big(dressed, thief, { grounded: true, ...q }))),
         HUMAN_WALK_MS,
       ],
-      ["flee", frames([-1, 1].map((k) => big(thiefFleeing, k))), 110],
+      ["flee", frames([-1, 1].map((k) => big(thiefFleeing, k, true))), 110],
       [
         "idle",
-        frames(BREATH.map((bb) => big(dressed, thiefTop, { bob: bb, grounded: true }))),
+        frames(BREATH.map((bb) => big(dressed, thief, { bob: bb, grounded: true }))),
         BREATH_MS,
       ],
     ],

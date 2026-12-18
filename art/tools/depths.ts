@@ -86,8 +86,8 @@ function obstacle<T>(
   return [["idle", args.map((a) => obstacles.drawn(s, draw, a).outlined()), ms]];
 }
 
-function outlined(gs: readonly Drawable[], outline = true): Frame[] {
-  return gs.map((g) => g.outlined(outline));
+function outlined(gs: readonly Drawable[]): Frame[] {
+  return gs.map((g) => g.outlined());
 }
 
 // [key, tags] at scale s for the road sprites only this file draws small, with the tags road.ts's
@@ -117,20 +117,17 @@ function* own(s: number): Generator<Sprite> {
       ],
     ],
   ];
+  const thief: road.Top = (g, b, arms) => road.thiefTop(g, b, arms, true);
   yield [
     "thief",
     [
-      walk(road.thiefTop),
+      walk(thief),
       [
         "flee",
-        outlined([-1, 1].map((k) => small(road.scope, road.scope, p, road.thiefFleeing, k))),
+        outlined([-1, 1].map((k) => small(road.scope, road.scope, p, road.thiefFleeing, k, true))),
         110,
       ],
-      [
-        "idle",
-        outlined(breath.map((b) => dressed(p, road.thiefTop, { bob: b, grounded: true }))),
-        ms,
-      ],
+      ["idle", outlined(breath.map((b) => dressed(p, thief, { bob: b, grounded: true }))), ms],
     ],
   ];
   const neighbour = { legs: "purple", shoes: "dbrown" };
@@ -242,29 +239,11 @@ function* own(s: number): Generator<Sprite> {
   ];
   yield [
     "puddle",
-    [
-      [
-        "idle",
-        outlined(
-          [0, 1].map((f) => small(road.scope, road.scope, s, road.puddle, f)),
-          false,
-        ),
-        500,
-      ],
-    ],
+    [["idle", [0, 1].map((f) => small(road.scope, road.scope, s, road.puddle, f).bare()), 500]],
   ];
   yield [
     "pothole",
-    [
-      [
-        "idle",
-        outlined(
-          [0, 1].map((f) => small(road.scope, road.scope, s, road.pothole, f)),
-          false,
-        ),
-        500,
-      ],
-    ],
+    [["idle", [0, 1].map((f) => small(road.scope, road.scope, s, road.pothole, f).bare()), 500]],
   ];
   const b = obstacles.SCALE * s;
   yield ["hedge", obstacle(b, (r) => obstacles.hedge({ rustle: r }), obstacles.HEDGE_IDLE)];
@@ -299,10 +278,12 @@ function* own(s: number): Generator<Sprite> {
       ...obstacle(car, (h: boolean) => obstacles.parkedCar(h), obstacles.PARKED_CAR_IDLE),
       [
         "pull-out",
-        args.map((f) => obstacles.drawn(car, obstacles.parkedCar, false, { roll: f }).outlined()),
+        args.map((f) =>
+          obstacles.drawn(car, obstacles.parkedCar, false, { blink: true, roll: f }).outlined(),
+        ),
         pullMs,
       ],
-      ["drive", driven((f) => obstacles.parkedCar(false, { blink: false, roll: f })), carDriveMs],
+      ["drive", driven((f) => obstacles.parkedCar(false, { roll: f })), carDriveMs],
     ],
   ];
   yield [

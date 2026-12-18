@@ -384,7 +384,7 @@ function gingerRoad(pq: Pose): Drawable {
   g.cel(hx + 4.5, 18.4 + hb - q.ears + q.flop + q.twitch, 2, 4.4, "white", "lgrey");
   // the head inlaid in lgrey over the ears and the back, so it holds apart from the white coat
   inlay(g, "lgrey", (t) => t.cel(hx, 15.5 + hb, 5.5, 4.5, "white", "lgrey"));
-  bow(g, hx, 10 + hb, { folds: false });
+  bow(g, hx, 10 + hb);
   underside(g);
   spray(g, q.spray);
   return g;
@@ -401,7 +401,7 @@ function gingerFace(mood: Mood): Drawable {
     t.cel(16, 16, 8.5, 8, "white", "lgrey");
     t.cel(16, 20.5, 4.5, 3.5, "white", "lgrey");
   });
-  bow(g, 16, 6, { big: true });
+  bow(g, 16, 6, { big: true, folds: true });
   eyes(g, 11, 19, 15, { mood });
   g.rect(15, 18, 2, 2, "ink");
   mouth(g, 21, mood);
@@ -617,7 +617,7 @@ function pepeFace(mood: Mood): Drawable {
   // the white stripe from the brow up over the topknot, under the show bow
   g.rect(15, 5, 2, 9, STRIPE[0]);
   g.rect(16, 6, 1, 8, STRIPE[1]);
-  bow(g, 16, 6, { big: true, colours: ["mauve", "purple"] });
+  bow(g, 16, 6, { big: true, colours: ["mauve", "purple"], folds: true });
   eyes(g, 11, 19, 14, { mood });
   g.rect(15, 19, 2, 2, "ink");
   mouth(g, 22, mood);
@@ -1079,7 +1079,7 @@ function despeckle(g: Drawable, colours: readonly (string | null)[]): void {
 }
 
 // A bow: Ginger's is pink, Pepe's show ribbon mauve tied in purple. The knot and folds take the second
-// colour; folds false leaves the folds out, for a bow too small at road scale for them to land on its
+// colour; folds adds the folds, left out for a bow too small at road scale for them to land on its
 // wings.
 function bow(
   g: Drawable,
@@ -1088,7 +1088,7 @@ function bow(
   {
     big = false,
     colours = ["pink", "mauve"],
-    folds = true,
+    folds = false,
   }: { big?: boolean; colours?: readonly [string, string]; folds?: boolean } = {},
 ): void {
   const [c, knot] = colours;

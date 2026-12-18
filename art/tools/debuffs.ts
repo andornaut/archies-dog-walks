@@ -300,10 +300,7 @@ const DEBUFFS: ReadonlyMap<string, (step: number) => Grid> = new Map([
 // Every sprite: [key, [[tag, frames, duration in ms]]].
 function* sprites(): Generator<Sprite> {
   for (const [name, draw] of DEBUFFS) {
-    yield [
-      `fx-debuff-${name}`,
-      [["play", ENVELOPE.map((_, i) => draw(i).outlined(false)), FRAME_MS]],
-    ];
+    yield [`fx-debuff-${name}`, [["play", ENVELOPE.map((_, i) => draw(i).bare()), FRAME_MS]]];
   }
 }
 

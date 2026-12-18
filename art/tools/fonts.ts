@@ -295,12 +295,13 @@ function kerned(a: string, b: string): boolean {
 // text in the sign letters at scale: [{"x,y": colour}, the advance]. x runs from the pen, where the
 // first letter's outline starts, and y from the top of the capitals' outline; a raised glyph ($)
 // reaches above 0. Letters are drawn first, then their 1px ink outline (8-neighbour) and a solid dred
-// shadow: the outline moved 1 to scale px down and right, under the outline and the letters.
+// shadow: the outline moved 1 to scale px down and right, under the outline and the letters. kern
+// sets each kerned pair scale px closer.
 export function sign(
   text: string,
   scale = 1,
   fillColour = "yellow",
-  { kern = true }: { kern?: boolean } = {},
+  { kern = false }: { kern?: boolean } = {},
 ): [SignPixels, number] {
   const letters: SignPixels = new Map();
   let x = 1;
@@ -365,7 +366,7 @@ export function sign(
 
 // The width of text's letters and outline, without the shadow.
 export function signWidth(text: string, scale = 1): number {
-  const [px] = sign(text, scale);
+  const [px] = sign(text, scale, "yellow", { kern: true });
   const xs = [...px].filter(([, c]) => c !== "dred").map(([key]) => xy(key)[0]);
   return Math.max(...xs) + 1 - Math.min(...xs);
 }
@@ -390,7 +391,7 @@ function displayGlyphs(fillColour: string, { lettersOnly = false } = {}): Map<st
     ],
   ]);
   for (const ch of SIGN.keys()) {
-    const [all, adv] = sign(ch, DISPLAY_SCALE, fillColour, { kern: false });
+    const [all, adv] = sign(ch, DISPLAY_SCALE, fillColour);
     const px = lettersOnly ? [...all].filter(([, c]) => c !== "ink" && c !== "dred") : [...all];
     const points = px.map(([key]) => xy(key));
     const x0 = Math.min(...points.map(([x]) => x));
@@ -701,7 +702,7 @@ function preview(out: string, scale = 3): void {
   }
   for (const fillColour of DISPLAY.values()) {
     for (const s of display) {
-      const [px] = sign(s, DISPLAY_SCALE, fillColour);
+      const [px] = sign(s, DISPLAY_SCALE, fillColour, { kern: true });
       for (const [key, c] of px) {
         const [x, yy] = xy(key);
         fill(

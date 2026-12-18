@@ -292,7 +292,7 @@ export class Scene extends Canvas {
     tag: string,
     cx: number,
     foot: number,
-    { flip = false, i = 0, shadow = true }: { flip?: boolean; i?: number; shadow?: boolean } = {},
+    { flip = false, i = 0, shadow = false }: { flip?: boolean; i?: number; shadow?: boolean } = {},
   ): void {
     const s = frame(key, tag, i);
     if (shadow) {

@@ -1272,7 +1272,7 @@ function difficulty(n: number): Grid {
 function* sprites(): Generator<Sprite> {
   yield [
     "ui-difficulty",
-    [1, 2, 3, 4, 5].map((n): Tag => [String(n), [difficulty(n).outlined(false)], 1000]),
+    [1, 2, 3, 4, 5].map((n): Tag => [String(n), [difficulty(n).bare()], 1000]),
   ];
 }
 

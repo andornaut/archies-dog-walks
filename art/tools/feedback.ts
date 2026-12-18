@@ -254,7 +254,7 @@ function dodge(step: number): Grid {
 // Every sprite: [key, [[tag, frames, duration in ms]]].
 function* sprites(): Generator<Sprite> {
   const frames = (draw: (i: number) => Grid, items: readonly number[]): Grid["px"][] =>
-    items.map((i) => draw(i).outlined(false));
+    items.map((i) => draw(i).bare());
   yield [
     "fx-heart-loss",
     [

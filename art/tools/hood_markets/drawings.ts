@@ -784,7 +784,7 @@ function cheeseWheel(
   cx: number,
   cy: number,
   r: number,
-  { cut = true, turn = 0 }: { cut?: boolean; turn?: number } = {},
+  { cut = false, turn = 0 }: { cut?: boolean; turn?: number } = {},
 ): void {
   const px = raster(g);
   const s = scaleOf(g);
@@ -900,7 +900,7 @@ function cheeseCrates(phase = 0): Drawable {
     g.rect(12.5, top, 2, 4, "orange");
     g.cel(9, top, 5.5, 2, "gold", null, "yellow");
   }
-  cheeseWheel(g, 22, 12, 6.5, { turn: 35 });
+  cheeseWheel(g, 22, 12, 6.5, { cut: true, turn: 35 });
   blueWedge(g, 6, 12.5, 13, 7);
   crate(g, 3, 19, 26, 12);
   // the chalk price tag on its string, hung from the crate's rim, two lines of chalk writing on it

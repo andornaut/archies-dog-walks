@@ -256,8 +256,8 @@ function treatPop(step: number): Grid {
 // Every sprite: [key, [[tag, frames, duration in ms]]].
 function* sprites(): Generator<Sprite> {
   const frames = (draw: (i: number) => Grid, n: number): Grid["px"][] =>
-    Array.from({ length: n }, (_, i) => draw(i).outlined(false));
-  yield ["ui-fired-plate", [["normal", [firedPlate(...FIRED_PLATE).outlined(false)], 1000]]];
+    Array.from({ length: n }, (_, i) => draw(i).bare());
+  yield ["ui-fired-plate", [["normal", [firedPlate(...FIRED_PLATE).bare()], 1000]]];
   yield ["fx-fired-pop", [["play", frames(firedPop, 6), 70]]];
   yield ["fx-coin-fly", [["spin", frames(coinFly, 4), 80]]];
   yield ["fx-treat-pop", [["play", frames(treatPop, 5), 60]]];

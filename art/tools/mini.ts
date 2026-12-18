@@ -249,8 +249,12 @@ export class Mini implements Drawable {
     this.set(() => this.g.tri(pa, pb, pc, col), mx, my, col);
   }
 
-  outlined(outline = true): Frame {
-    return this.g.outlined(outline);
+  bare(): Frame {
+    return this.g.bare();
+  }
+
+  outlined(): Frame {
+    return this.g.outlined();
   }
 }
 

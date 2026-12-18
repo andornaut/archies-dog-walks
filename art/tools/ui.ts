@@ -236,7 +236,7 @@ function toggle(on: boolean): Grid {
 // filled is a solid forest bar in a plum rim the full 10px tall; empty is a hollow plum groove 6px tall
 // in rows 2 to 7, so the level reads by height and fill as well as colour. The plum rim holds 9.42:1 on
 // cream and forest 5.39:1. Muted (on false), both keep their shapes in the neutral greys.
-function sliderTrack(filled: boolean, on = true): Grid {
+function sliderTrack(filled: boolean, on = false): Grid {
   const [rim, face, hi, sh, inner] = on
     ? ["plum", "forest", "dgreen", "teal", "tan"]
     : ["nslate", "ngrey", "nlgrey", "nslate", "nlgrey"];
@@ -1437,7 +1437,7 @@ function touchTags(): Tag[] {
 
 // A grid's pixels as an image, unoutlined.
 function flat(g: Drawable): RgbaImage {
-  return toImage(g.outlined(false));
+  return toImage(g.bare());
 }
 
 // A grid's pixels as an image, outlined by its edge rule.
@@ -1499,7 +1499,7 @@ const IMAGES: ReadonlyMap<string, () => RgbaImage> = new Map([
 
 // One tag of single-frame states, each at 1000ms.
 function still(name: string, g: Drawable, outline = false): Tag {
-  return [name, [g.outlined(outline)], 1000];
+  return [name, [outline ? g.outlined() : g.bare()], 1000];
 }
 
 // Every sprite: [key, [[tag, frames, duration ms]]].
@@ -1508,14 +1508,10 @@ function* sprites(): Generator<Sprite> {
     "ui-dog-card",
     [
       ...[...DOG_COLOURS.keys()].map((dog) => still(dog, dogCard(dog))),
-      [
-        "heart-loss",
-        [0, 1, 2, 3].map((i) => dogCardHeartLoss(i).outlined(false)),
-        [60, 60, 80, 80],
-      ],
+      ["heart-loss", [0, 1, 2, 3].map((i) => dogCardHeartLoss(i).bare()), [60, 60, 80, 80]],
     ],
   ];
-  const cardWarn = [0, 1, 2, 1].map((i) => dogCardWarn(i).outlined(false));
+  const cardWarn = [0, 1, 2, 1].map((i) => dogCardWarn(i).bare());
   yield [
     "ui-dog-card-warn",
     [
@@ -1525,10 +1521,10 @@ function* sprites(): Generator<Sprite> {
   ];
   yield ["ui-debuff-bar", [...DEBUFF_LOOKS.keys()].map((d) => still(d, debuffBar(d)))];
   yield ["ui-check", ["1", "2", "3", "tick"].map((lb) => still(lb, checkBadge(lb), true))];
-  yield ["ui-afford", [["glint", [0, 0, 1, 2].map((i) => affordFrame(i).outlined(false)), 400]]];
+  yield ["ui-afford", [["glint", [0, 0, 1, 2].map((i) => affordFrame(i).bare()), 400]]];
   yield ["ui-section", [...SECTION_FACES.keys()].map((s) => still(s, section(s)))];
-  yield ["fx-tap", [["play", [0, 1, 2, 3].map((i) => tapBurst(i).outlined(false)), 60]]];
-  yield ["fx-dust", [["play", [0, 1, 2, 3].map((i) => dust(i).outlined(false)), 80]]];
+  yield ["fx-tap", [["play", [0, 1, 2, 3].map((i) => tapBurst(i).bare()), 60]]];
+  yield ["fx-dust", [["play", [0, 1, 2, 3].map((i) => dust(i).bare()), 80]]];
   yield [
     "ui-heart",
     [
@@ -1545,7 +1541,7 @@ function* sprites(): Generator<Sprite> {
       still("normal", tile("normal")),
       still("selected-static", tile("selected")),
       still("disabled", tile("disabled")),
-      ["selected", [0, 1].map((p) => tile("selected", p).outlined(false)), 180],
+      ["selected", [0, 1].map((p) => tile("selected", p).bare()), 180],
     ],
   ];
   yield ["ui-switch", [still("on", toggle(true)), still("off", toggle(false))]];

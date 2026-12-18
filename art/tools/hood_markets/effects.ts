@@ -150,7 +150,7 @@ function hitCheeseCrates(step: number): Drawable {
   });
   const wx = [0, 30, 33, 37, 41, 45, 48, 51][step]!;
   const wy = [0, 32, 22, 17, 18, 24, 32, 28][step]!;
-  hits.piece(g, (p) => cheeseWheel(p, wx, wy, 8, { turn: step * 90 }));
+  hits.piece(g, (p) => cheeseWheel(p, wx, wy, 8, { cut: true, turn: step * 90 }));
   return g;
 }
 
@@ -312,7 +312,7 @@ const HIT_BURSTS: ReadonlyMap<string, readonly [draw: (step: number) => Drawable
 // The hit bursts, as hits.ts's sprites draws its own.
 function* burstSprites(): Generator<Sprite> {
   for (const [key, [draw, n]] of HIT_BURSTS) {
-    yield [key, [["play", range(0, n).map((i) => hits.burstFrame(draw, i).outlined(false)), 70]]];
+    yield [key, [["play", range(0, n).map((i) => hits.burstFrame(draw, i).bare()), 70]]];
   }
 }
 

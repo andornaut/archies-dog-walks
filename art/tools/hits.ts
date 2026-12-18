@@ -542,17 +542,14 @@ const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 // Every sprite: [key, [[tag, frames, duration in ms]]].
 function* sprites(): Generator<Sprite> {
   for (const [key, [draw, frames]] of HITS) {
-    yield [key, [["play", range(frames).map((i) => burstFrame(draw, i).outlined(false)), 70]]];
+    yield [key, [["play", range(frames).map((i) => burstFrame(draw, i).bare()), 70]]];
   }
   for (const colour of FLASH.keys()) {
-    yield [
-      `ui-hit-flash-${colour}`,
-      [["play", range(4).map((i) => flash(colour, i).outlined(false)), 70]],
-    ];
+    yield [`ui-hit-flash-${colour}`, [["play", range(4).map((i) => flash(colour, i).bare()), 70]]];
   }
   yield [
     "ui-hit-label",
-    [...PLATES].map(([tag, cols]): Tag => [tag, [labelPlate(...cols).outlined(false)], 1000]),
+    [...PLATES].map(([tag, cols]): Tag => [tag, [labelPlate(...cols).bare()], 1000]),
   ];
 }
 

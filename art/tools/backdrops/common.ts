@@ -57,7 +57,7 @@ function word(
   col: string,
   { scale = 1 }: { scale?: number } = {},
 ): void {
-  const [px] = sign(s, scale, col);
+  const [px] = sign(s, scale, col, { kern: true });
   const x = Math.round(mid - signWidth(s, scale) / 2);
   for (const [key, c] of px) {
     const [pxX = 0, pxY = 0] = key.split(",").map(Number);

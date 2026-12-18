@@ -867,12 +867,13 @@ class BagPixels {
   }
 
   // A character map centred on layout point (cx, cy) and lifted lift drawn pixels: # in fill and v in
-  // shade; a leaf also takes its ring, light along its upper-left edge and shade along its lower right.
+  // shade; with leaf it also takes its ring, light along its upper-left edge and shade along its
+  // lower right.
   stamp(
     maps: Maps,
     [cx, cy]: Point,
     [fill, light, shade]: Tone,
-    { flip = false, leaf = true, lift = 0, turn = 0 } = {},
+    { flip = false, leaf = false, lift = 0, turn = 0 } = {},
   ): void {
     let rows = turned(maps[this.s >= 0.9 ? 0 : 1], turn);
     if (flip) {
@@ -945,13 +946,14 @@ export function leafBag(lift = 0): Drawable {
   b.span(BAG_X0, BAG_X0 + 2, end, floor, PAPER.light);
   b.span(BAG_X0 + 1, BAG_X1, () => BAG_FLOOR - 3, floor, PAPER.shade);
   b.span(BAG_X1 - 6, BAG_X1 - 4, top, floor, PAPER.shade);
-  b.stamp(PRINT, [9, 29], [PAPER.print, PAPER.print, PAPER.print], { leaf: false });
+  b.stamp(PRINT, [9, 29], [PAPER.print, PAPER.print, PAPER.print]);
   b.oval(BAG_MOUTH, BAG_LIP, PAPER.light);
   b.oval([BAG_MOUTH[0] + 0.5, BAG_MOUTH[1]], BAG_HOLE, PAPER.inside);
   BAG_SPILL.forEach(([x, y, shape, tone, turn, flip], i) => {
     const lifted = i === BAG_LIFTED && lift > 0;
     b.stamp(LEAF_SHAPES[shape], [x, y], BAG_TONES[tone]!, {
       flip: lifted ? lift !== 1 : flip,
+      leaf: true,
       lift: lifted ? (lift === 1 ? 3 : 1) : 0,
       turn,
     });
@@ -1541,10 +1543,7 @@ const HITS: ReadonlyMap<string, readonly [draw: (step: number) => Drawable, fram
 // Every burst: play, 8 frames at 70ms, as hits.ts's.
 function* hitSprites(): Generator<Sprite> {
   for (const [key, [draw, frames]] of HITS) {
-    yield [
-      key,
-      [["play", range(0, frames).map((i) => hits.burstFrame(draw, i).outlined(false)), 70]],
-    ];
+    yield [key, [["play", range(0, frames).map((i) => hits.burstFrame(draw, i).bare()), 70]]];
   }
 }
 
@@ -1641,7 +1640,7 @@ function porchCatStand(): cards.Art {
   const cat = picture(drawn(ANIMAL, porchCat, { swipe: true }));
   a.shadow(18, 46, 36);
   a.paste(cat, 18 - cat.width / 2, 46 - cat.height);
-  const c = a.dog("archie", "walk", 56, 56);
+  const c = a.dog("archie", "walk", 56, 56, { shadow: true });
   a.lead(56, c, 64);
   swipeMarks(a, 34, 11);
   return a;
@@ -1651,13 +1650,13 @@ function porchCatStand(): cards.Art {
 function porchCatTreat(): cards.Art {
   const a = new cards.Art();
   a.ground(CABBAGETOWN);
-  a.put("porch-cat", "idle", 21, 42);
+  a.put("porch-cat", "idle", 21, 42, { shadow: true });
   a.paste(sn.frame("treat", "idle"), 33, 24);
   a.hearts([
     [14, 4],
     [26, 1],
   ]);
-  const c = a.dog("archie", "idle", 60, 56);
+  const c = a.dog("archie", "idle", 60, 56, { shadow: true });
   a.lead(60, c, 66);
   return a;
 }
@@ -1667,11 +1666,11 @@ function porchCatSplashPast(): cards.Art {
   const ink = (c: string): Rgba => [...sn.rgb(c), 255];
   const a = new cards.Art();
   a.ground(CABBAGETOWN);
-  a.put("porch-cat", "idle", 19, 33);
+  a.put("porch-cat", "idle", 19, 33, { shadow: true });
   ellipse({ fill: ink("dbrown") }, { x0: 29, x1: 73, y0: 39, y1: 55 }, a.img);
   ellipse({ fill: ink("brown") }, { x0: 31, x1: 71, y0: 40, y1: 52 }, a.img);
   arc({ fill: ink("tan"), width: 2 }, { x0: 31, x1: 70, y0: 40, y1: 52 }, 190, 345, a.img);
-  const c = a.dog("archie", "walk", 51, 57, { i: 1 });
+  const c = a.dog("archie", "walk", 51, 57, { i: 1, shadow: true });
   a.lead(51, c, 38);
   // Brown jets rising from the pawfall, with a lit edge for the grey paving.
   const jets: readonly (readonly (readonly [number, number])[])[] = [

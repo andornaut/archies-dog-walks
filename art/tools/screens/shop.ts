@@ -153,7 +153,7 @@ function shopBoard(cv: Canvas, state: BoardState): void {
     cv.fill(1, 1, bw - 2, 1, hi!);
     cv.fill(1, bh - 5, bw - 2, 4, lip!);
   }
-  const [letters] = sign("PET SHOP", 2);
+  const [letters] = sign("PET SHOP", 2, "yellow", { kern: true });
   const caps = [...letters].filter(([, c]) => c !== "ink" && c !== "dred").map(([k]) => xy(k));
   const x0 = Math.min(...caps.map(([x]) => x));
   const y0 = Math.min(...caps.map(([, y]) => y));

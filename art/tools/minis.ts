@@ -97,6 +97,10 @@ class Faceless implements Drawable {
     return !this.drop.has(K[c!]);
   }
 
+  bare(): Frame {
+    throw new TypeError("Faceless has no frame of its own");
+  }
+
   blob(): void {
     throw new TypeError("Faceless draws no blob");
   }
@@ -198,8 +202,8 @@ function squirrel<A extends unknown[]>(
   );
 }
 
-function frames(gs: readonly Drawable[], outline = true): Frame[] {
-  return gs.map((g) => g.outlined(outline));
+function frames(gs: readonly Drawable[]): Frame[] {
+  return gs.map((g) => g.outlined());
 }
 
 // [key, tags] for every sprite this file draws small, at scale s. road.ts's sprites are drawn at its
@@ -263,19 +267,7 @@ function* variants(s: number): Generator<Sprite> {
     ],
   ];
   yield ["lost-wallet", [["idle", frames([false, true].map((gl) => wallet(p, gl))), 450]]];
-  yield [
-    "skunk-cloud",
-    [
-      [
-        "loop",
-        frames(
-          [0, 1, 2, 3].map((i) => road.skunkCloud(i, s)),
-          false,
-        ),
-        220,
-      ],
-    ],
-  ];
+  yield ["skunk-cloud", [["loop", [0, 1, 2, 3].map((i) => road.skunkCloud(i, s).bare()), 220]]];
 }
 
 // Every sprite: variants at every step, the dogs included.

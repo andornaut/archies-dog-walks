@@ -220,7 +220,7 @@ export class Art extends sn.Scene {
     tag: string,
     cx: number,
     foot: number,
-    { flip = false, i = 0, shadow = true }: PutOptions = {},
+    { flip = false, i = 0, shadow = false }: PutOptions = {},
   ): number {
     this.feet(key, tag, cx, foot, { flip, i, shadow });
     const f = sn.frame(key, tag, i);
@@ -378,7 +378,7 @@ function bathBubble(): RgbaImage {
 function skunkGrooming(): Art {
   const a = new Art();
   a.tilesBg();
-  a.put("dog-archie", "walk", 37, 44, { shadow: false });
+  a.put("dog-archie", "walk", 37, 44);
   a.paste(tub(), 13, 33);
   a.paste(foam(), 12, 28);
   for (const [x, y] of [
@@ -420,7 +420,7 @@ function hose(): RgbaImage {
 function skunkRinse(): Art {
   const a = new Art();
   a.grass();
-  a.put("dog-archie", "walk", 44, 50, { i: 1 });
+  a.put("dog-archie", "walk", 44, 50, { i: 1, shadow: true });
   a.paste(hose(), 0, 30);
   for (let t = 0; t < 9; t++) {
     const u = t / 8;
@@ -439,23 +439,23 @@ function skunkRinse(): Art {
 function skunkIgnore(): Art {
   const a = new Art();
   a.ground("distilleryDistrict");
-  a.put("skunk", "idle", 18, 44);
+  a.put("skunk", "idle", 18, 44, { shadow: true });
   a.skunkStink(30, 6, 2);
-  a.put("dog-archie", "walk", 56, 50, { i: 2 });
+  a.put("dog-archie", "walk", 56, 50, { i: 2, shadow: true });
   a.skunkStink(52, 0, 2);
   return a;
 }
 
 // Cards show a 32x16 puddle; the road's is two lanes wide.
 function smallPuddle(f = 0): RgbaImage {
-  return toImage(road.puddle(f, 32, 16).outlined(false));
+  return toImage(road.puddle(f, 32, 16).bare());
 }
 
 function otherDogSniff(): Art {
   const a = new Art();
   a.ground("highPark");
-  a.put("other-dog", "walk", 46, 42);
-  a.put("dog-archie", "walk", 30, 58);
+  a.put("other-dog", "walk", 46, 42, { shadow: true });
+  a.put("dog-archie", "walk", 30, 58, { shadow: true });
   a.hearts([
     [6, 12],
     [14, 4],
@@ -467,8 +467,8 @@ function otherDogSniff(): Art {
 function otherDogPullAway(): Art {
   const a = new Art();
   a.ground("highPark");
-  a.put("other-dog", "walk", 52, 44);
-  const c = a.put("dog-archie", "pull", 22, 56, { flip: true });
+  a.put("other-dog", "walk", 52, 44, { shadow: true });
+  const c = a.put("dog-archie", "pull", 22, 56, { flip: true, shadow: true });
   a.lead(22, c, 6);
   a.fill(70, 3, 2, 5, "red");
   a.fill(70, 9, 2, 2, "red");
@@ -504,8 +504,8 @@ function otherDogKeepMoving(): Art {
   const a = new Art();
   a.ground("highPark");
   a.fill(0, 0, AW, AH, "tan");
-  a.put("other-dog", "idle", 55, 42);
-  const c = a.dog("archie", "walk", 23, 59, { i: 2 });
+  a.put("other-dog", "idle", 55, 42, { shadow: true });
+  const c = a.dog("archie", "walk", 23, 59, { i: 2, shadow: true });
   a.lead(23, c, 11);
   brokenHeart(a, 6, 3);
   return a;
@@ -531,7 +531,7 @@ function thief<A extends unknown[]>(
 // thiefTop without the pouch, his free arm (screen left) out level from the shoulder to grab: a
 // lgrey sleeve banded ink as his shirt is, the hand at its end.
 function thiefReaching(g: Drawable, b: number): void {
-  road.thiefTop(g, b, 0, false);
+  road.thiefTop(g, b);
   g.rect(5, 22 + b, 4, 12, null);
   g.rect(2, 22 + b, 8, 4, "lgrey");
   for (const x of [3.5, 7]) {
@@ -546,7 +546,7 @@ function stand(
   img: RgbaImage,
   cx: number,
   foot: number,
-  { shadow = true }: { shadow?: boolean } = {},
+  { shadow = false }: { shadow?: boolean } = {},
 ): [number, number] {
   const x = Math.round(cx - img.width / 2);
   const y = foot - img.height;
@@ -584,8 +584,8 @@ function thiefLetGo(): Art {
   const a = new Art();
   a.ground("distilleryDistrict");
   const s = 0.8;
-  const t = thief({}, s, road.thiefFleeing, 1, false);
-  const [x, y] = stand(a, t, 50, 40);
+  const t = thief({}, s, road.thiefFleeing, 1);
+  const [x, y] = stand(a, t, 50, 40, { shadow: true });
   // the pouch hangs from his back-swung hand (screen right), layout 23..27 x 31..33
   a.paste(tipPouch(), x + Math.round(23 * s), y + Math.round(30 * s));
   dust(a, x + 4, y + t.height - 4);
@@ -597,7 +597,7 @@ function thiefLetGo(): Art {
   ] as const) {
     a.fill(lx, ly, 1, h, "lgrey");
   }
-  const c = a.put("dog-archie", "idle", 20, 58);
+  const c = a.put("dog-archie", "idle", 20, 58, { shadow: true });
   a.lead(20, c, 12);
   return a;
 }
@@ -611,14 +611,14 @@ function thiefGrabBack(): Art {
   a.ground("distilleryDistrict");
   const s = 1.2;
   const t = thief({ k: 3 }, s, road.dressed, thiefReaching);
-  const [x, y] = stand(a, t, 56, 56);
+  const [x, y] = stand(a, t, 56, 56, { shadow: true });
   const handX = x + 1;
   const handY = y + Math.round(24 * s);
   const px = 24;
   const py = handY - 4;
   a.paste(tipPouch(), px, py);
   a.line(px + 5, py + 1, handX, handY, "cream");
-  const c = a.put("dog-archie", "pull", 22, 58, { flip: true });
+  const c = a.put("dog-archie", "pull", 22, 58, { flip: true, shadow: true });
   a.lead(22, c, 8, 2);
   for (const [tx, ty] of [
     [px + 3, py - 4],
@@ -640,14 +640,14 @@ function thiefGiveChase(): Art {
   const a = new Art();
   a.ground("distilleryDistrict");
   const s = 0.65;
-  const t = thief({}, s, road.thiefFleeing, -1, false);
-  const [x, y] = stand(a, t, 54, 34);
+  const t = thief({}, s, road.thiefFleeing, -1);
+  const [x, y] = stand(a, t, 54, 34, { shadow: true });
   a.paste(tipPouch({ far: true }), x + Math.round(4 * s) - 3, y + Math.round(31 * s));
   dust(a, x + 8, y + t.height - 3);
   const cx = 26;
   const foot = 54;
   a.shadow(cx, foot, 20);
-  const c = a.dog("archie", "react", cx, foot - 6, { i: 2, shadow: false });
+  const c = a.dog("archie", "react", cx, foot - 6, { i: 2 });
   earsFlying(a, "dog-archie", "react", cx, foot - 6, 2);
   a.lead(cx, c, cx - 6);
   for (const [lx, ly, h] of [
@@ -730,7 +730,7 @@ function walletKeep(): Art {
 // floating heart sits above the art window, so it is left out here. Cut out to float over the road.
 function neighbourTake(): Art {
   const a = new Art({ clear: true });
-  a.put("dog-archie", "idle", 47, 57, { shadow: false });
+  a.put("dog-archie", "idle", 47, 57);
   const her = sn.frame("friendly-neighbour", "wave", 1);
   const clear = [0, 0, 0, 0] as const;
   fill({ rect: { height: 14, width: her.width - 34, x: 34, y: 0 } }, clear, her);
@@ -1012,8 +1012,8 @@ function bellyRubs(): Art {
 function goodLeash(): Art {
   const a = new Art();
   a.ground("highPark");
-  a.put("squirrel", "idle", 58, 37);
-  const c = a.put("dog-archie", "walk", 30, 56, { i: 1 });
+  a.put("squirrel", "idle", 58, 37, { shadow: true });
+  const c = a.put("dog-archie", "walk", 30, 56, { i: 1, shadow: true });
   a.lead(30, c, 24, 2);
   a.fill(29, c - 1, 3, 3, "amber");
   // tick: the chaser ignores the squirrel
@@ -1051,7 +1051,7 @@ function bigTipper(): Art {
 function rushHour(): Art {
   const a = new Art();
   a.ground("distilleryDistrict");
-  a.put("skunk", "idle", 52, 55);
+  a.put("skunk", "idle", 52, 55, { shadow: true });
   for (const [x, y] of [
     [4, 10],
     [20, 18],
@@ -1103,7 +1103,7 @@ function raincoats(): Art {
   const a = new Art();
   a.ground("distilleryDistrict");
   a.paste(smallPuddle(1), 22, 38);
-  a.put("dog-archie", "walk", 37, 50, { shadow: false });
+  a.put("dog-archie", "walk", 37, 50);
   a.paste(raincoat(), 25, 27);
   for (const [x, y] of [
     [6, 4],
@@ -1138,8 +1138,8 @@ function charmer(): Art {
 function skip(): Art {
   const a = new Art();
   a.ground("distilleryDistrict");
-  a.put("skunk", "idle", 16, 49);
-  const c = a.put("dog-archie", "walk", 56, 58, { i: 2 });
+  a.put("skunk", "idle", 16, 49, { shadow: true });
+  const c = a.put("dog-archie", "walk", 56, 58, { i: 2, shadow: true });
   a.lead(56, c, 62);
   a.paste(glyphs.image(glyphs.gearHallPass20), 26, 1);
   return a;
@@ -1844,11 +1844,8 @@ function cardKind(key: string): string {
 }
 
 function* frameSprite(): Generator<Sprite> {
-  yield ["card-frame", KINDS.map((kind): Tag => [kind, [cardFrame(kind).outlined(false)], 1000])];
-  yield [
-    "card-frame-large",
-    KINDS.map((kind): Tag => [kind, [cardFrameLarge(kind).outlined(false)], 1000]),
-  ];
+  yield ["card-frame", KINDS.map((kind): Tag => [kind, [cardFrame(kind).bare()], 1000])];
+  yield ["card-frame-large", KINDS.map((kind): Tag => [kind, [cardFrameLarge(kind).bare()], 1000])];
 }
 
 // A whole card as the game will show it, cost plaque included, for previews: an opaque image.
@@ -1924,7 +1921,7 @@ async function build(): Promise<void> {
     const art = draw();
     writeFileSync(png, art.clear ? savePng(art.img) : rgbPng(art.img));
   }
-  writeFileSync("public/art/images/card-cost.png", savePng(toImage(cardCost().outlined(false))));
+  writeFileSync("public/art/images/card-cost.png", savePng(toImage(cardCost().bare())));
   console.log("built", [...ILLUSTRATIONS.keys(), "card-cost"].join(", "));
 }
 

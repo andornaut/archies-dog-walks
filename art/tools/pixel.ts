@@ -502,6 +502,7 @@ export function dk(c: string): string {
 
 // What every drawing function draws on: a Grid, or a grid that scales its shapes (mini.ts's Mini).
 export interface Drawable {
+  bare(): Frame;
   blob(
     cx: number,
     cy: number,
@@ -524,7 +525,7 @@ export interface Drawable {
   ): void;
   ell(cx: number, cy: number, rx: number, ry: number, c: Colour, sh?: Colour, li?: Colour): void;
   h: number;
-  outlined(outline?: boolean): Frame;
+  outlined(): Frame;
   p(x: number, y: number, c: Colour): void;
   readonly px: Frame;
   rect(x: number, y: number, w: number, h: number, c: Colour): void;
@@ -601,18 +602,19 @@ function outlineEdge(c: string): string {
   return darker(darker(c));
 }
 
-// House palette with mutable outline policy and the positional outline flag.
+// House palette with mutable outline policy: outlined() draws the outline, bare() copies the frame
+// without it.
 export class Grid extends DrawingGrid implements Drawable {
   constructor(w = 32, h = 32) {
     super(K, w, h, { edge: null });
   }
 
-  override outlined(outline: boolean | Parameters<DrawingGrid["outlined"]>[0] = true): Frame {
-    return super.outlined({
-      close: this.close,
-      edge: this.edge ?? outlineEdge,
-      enabled: Boolean(outline),
-    });
+  bare(): Frame {
+    return this.px.map((row) => [...row]);
+  }
+
+  override outlined(): Frame {
+    return super.outlined({ close: this.close, edge: this.edge ?? outlineEdge });
   }
 }
 

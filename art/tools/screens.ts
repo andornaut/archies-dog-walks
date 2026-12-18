@@ -393,7 +393,7 @@ function logo(): Clear {
   }
   const [hw, hh] = extent(head);
   const smallText = comic("ARCHIE'S", "cream");
-  const [big] = sign("DOG WALKS", 2, "cream");
+  const [big] = sign("DOG WALKS", 2, "cream", { kern: true });
   const [, sh] = extent(smallText);
   const [, bh] = extent(big);
   const y = Math.floor((hh - sh - bh) / 2) + 1;
@@ -583,7 +583,7 @@ function home(): Canvas {
   board(cv, SIGN_AT[0], SIGN_AT[1], SIGN_W, SIGN_H);
   let y = SIGN_AT[1] + 6;
   for (const line of ["ARCHIE'S", "DOG WALKS"]) {
-    const [letters] = sign(line, 2, "yellow");
+    const [letters] = sign(line, 2, "yellow", { kern: true });
     const [w, h] = extent(letters);
     lettering(letters, cv, SIGN_AT[0] + Math.floor((SIGN_W - w) / 2) + 1, y);
     y += h - 2;
@@ -633,7 +633,7 @@ function endWindow(
   y: number,
   w: number,
   h: number,
-  lit = true,
+  lit = false,
   trim = "tan",
 ): void {
   cv.fill(x - 1, y - 1, w + 2, h + 2, "plum");
@@ -761,7 +761,7 @@ function end(): Canvas {
   ] as const) {
     cv.fill(x, y, 1, 1, "white");
   }
-  cnTower(cv, ...END_CN);
+  cnTower(cv, ...END_CN, true);
   // two gulls heading home
   for (const [bx, by] of [
     [84, 50],
@@ -1086,7 +1086,7 @@ function towerBlock(
 // The CN Tower lit for the night: a tapering haze shaft in its floodlight, shaded on the right, the
 // main pod at 62% of its height with a ring of gold windows, the SkyPod above it, then the mast, a
 // red beacon at its tip.
-function cnTower(cv: Canvas, cx: number, foot: number, tip: number, lit = true): void {
+function cnTower(cv: Canvas, cx: number, foot: number, tip: number, lit = false): void {
   const h = foot - tip;
   const pod = foot - Math.round(h * 0.62);
   const skyPod = foot - Math.round(h * 0.81);
@@ -1314,7 +1314,7 @@ function loading(): Canvas {
   TOWERS.forEach(([x, w, top, wall], k) => {
     towerBlock(cv, x, w, top, wall, 31 + k);
   });
-  cnTower(cv, CN_X, CN_FOOT, CN_TIP);
+  cnTower(cv, CN_X, CN_FOOT, CN_TIP, true);
   // the near row: Cabbagetown's bay-and-gables behind their iron fences, a board fence across the
   // lane and the lamp in front of it, and ui-pet-shop's building on the corner lot, its board, window
   // and door pane lit
@@ -1609,7 +1609,7 @@ function slotSign(pressed = false): Frame {
     g.rect(x + 1, y + d + 1, w - 2, 1, "white");
     g.rect(x + 1, y + d + h - 2, w - 2, 1, "tan");
   }
-  return g.outlined(false);
+  return g.bare();
 }
 
 function* sprites(): Generator<Sprite> {

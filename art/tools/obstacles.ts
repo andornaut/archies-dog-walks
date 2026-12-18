@@ -247,7 +247,7 @@ export function whiteKeyline(c: string): string {
 // right indicator is lit on frames 0 and 1.
 export function parkedCar(
   hazard = false,
-  { blink = true, roll = null }: { blink?: boolean; roll?: number | null } = {},
+  { blink = false, roll = null }: { blink?: boolean; roll?: number | null } = {},
 ): Drawable {
   const g = edged(scope.Grid(56, 35));
   // rear wheels, under the body at either side
@@ -1167,10 +1167,14 @@ export function* sprites(): Generator<Sprite> {
     "parked-car",
     [
       ...idle(parkedCar, PARKED_CAR_IDLE, CAR_SCALE),
-      ["pull-out", args.map((f) => drawn(CAR_SCALE, parkedCar, false, { roll: f }).outlined()), ms],
+      [
+        "pull-out",
+        args.map((f) => drawn(CAR_SCALE, parkedCar, false, { blink: true, roll: f }).outlined()),
+        ms,
+      ],
       [
         "drive",
-        drive.map((f) => drawn(CAR_SCALE, parkedCar, false, { blink: false, roll: f }).outlined()),
+        drive.map((f) => drawn(CAR_SCALE, parkedCar, false, { roll: f }).outlined()),
         driveMs,
       ],
     ],

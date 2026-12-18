@@ -678,7 +678,7 @@ function newBest(step: number): Grid {
 }
 
 function frames(draw: (i: number) => Grid, n: number, col?: string): Grid["px"][] {
-  return Array.from({ length: n }, (_, i) => rim(draw(i), col).outlined(false));
+  return Array.from({ length: n }, (_, i) => rim(draw(i), col).bare());
 }
 
 // Every sprite: [key, [[tag, frames, duration in ms]]].
@@ -693,10 +693,7 @@ function* sprites(): Generator<Sprite> {
     "fx-tip-sparkle",
     [["play", frames((i) => tipSparkle(i), TIP_SPARKLE.length), TIP_SPARKLE_MS]],
   ];
-  yield [
-    "fx-new-best",
-    [["play", Array.from({ length: 8 }, (_, i) => newBest(i).outlined(false)), 70]],
-  ];
+  yield ["fx-new-best", [["play", Array.from({ length: 8 }, (_, i) => newBest(i).bare()), 70]]];
 }
 
 if (import.meta.main) {

@@ -1334,17 +1334,10 @@ function* sprites(): Generator<Sprite> {
       ],
     ];
   }
-  yield [
-    "fx-confetti",
-    [["play", Array.from({ length: 10 }, (_, i) => confetti(i).outlined(false)), 80]],
-  ];
+  yield ["fx-confetti", [["play", Array.from({ length: 10 }, (_, i) => confetti(i).bare()), 80]]];
   yield [
     "fx-confetti-bit",
-    BIT_COLOURS.map((col) => [
-      col,
-      [0, 1, 2, 3].map((i) => confettiBit(col, i).outlined(false)),
-      100,
-    ]),
+    BIT_COLOURS.map((col) => [col, [0, 1, 2, 3].map((i) => confettiBit(col, i).bare()), 100]),
   ];
 }
 

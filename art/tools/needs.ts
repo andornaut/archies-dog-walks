@@ -219,40 +219,29 @@ function* sprites(): Generator<Sprite> {
   yield [
     "ui-pull-bubble",
     [
-      ["idle", [bubble().outlined(false), bubble({ grow: 1 }).outlined(false)], 400],
-      [
-        "show",
-        [
-          bubble({ size: [10, 8] }).outlined(false),
-          bubble({ grow: 2 }).outlined(false),
-          bubble().outlined(false),
-        ],
-        60,
-      ],
+      ["idle", [bubble().bare(), bubble({ grow: 1 }).bare()], 400],
+      ["show", [bubble({ size: [10, 8] }).bare(), bubble({ grow: 2 }).bare(), bubble().bare()], 60],
       [
         "urgent",
         [
-          ticks(bubble({ ring: "red" }), 1).outlined(false),
-          ticks(bubble({ grow: 1, ring: "red" }), 0).outlined(false),
-          ticks(bubble({ ring: "amber" }), 1).outlined(false),
-          ticks(bubble({ grow: 1, ring: "amber" }), 0).outlined(false),
+          ticks(bubble({ ring: "red" }), 1).bare(),
+          ticks(bubble({ grow: 1, ring: "red" }), 0).bare(),
+          ticks(bubble({ ring: "amber" }), 1).bare(),
+          ticks(bubble({ grow: 1, ring: "amber" }), 0).bare(),
         ],
         120,
       ],
     ],
   ];
-  yield ["ui-pull-blocked", [["normal", [blocked().outlined(false)], 1000]]];
+  yield ["ui-pull-blocked", [["normal", [blocked().bare()], 1000]]];
   yield [
     "ui-fires",
     [
-      ["static", [fires().outlined(false)], 1000],
-      ["pulse", [fires().outlined(false), fires(1).outlined(false)], 400],
+      ["static", [fires().bare()], 1000],
+      ["pulse", [fires().bare(), fires(1).bare()], 400],
     ],
   ];
-  yield [
-    "fx-pull-fail",
-    [["play", Array.from({ length: 4 }, (_, i) => pullFail(i).outlined(false)), 90]],
-  ];
+  yield ["fx-pull-fail", [["play", Array.from({ length: 4 }, (_, i) => pullFail(i).bare()), 90]]];
 }
 
 if (import.meta.main) {
