@@ -438,13 +438,13 @@ describe("control state cues", () => {
     [
       "a pressed site button's face",
       "controls",
-      ".crash .crash-button:active:not(:disabled)",
+      ".crash .crash-button:is(:active, [data-ui-pressed]):not(:disabled)",
       "--face:var(--palette-forest);--face-text:var(--palette-white)",
     ],
     [
       "a pressed site button's dip with no lip",
       "controls",
-      ".crash .crash-button:active:not(:disabled)",
+      ".crash .crash-button:is(:active, [data-ui-pressed]):not(:disabled)",
       "padding-top:var(--button-press);padding-bottom:var(--button-press);box-shadow:none",
     ],
   ] as const)("shows %s as a fill", (_what, sheet, selector, declaration) => {
