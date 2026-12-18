@@ -208,7 +208,7 @@ export function smoothDepthArt(scene: Scene, { images, sprites }: AssetManifest)
       filters.set(key, "linear");
     }
   }
-  setTextureFilters({ inPlace: true, skipUnchanged: true, textures }, filters);
+  setTextureFilters({ inPlace: true, textures }, filters);
 }
 
 // Adds a texture for each atlased key whose page has loaded and that has none yet.
