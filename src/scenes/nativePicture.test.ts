@@ -1,6 +1,10 @@
 import { expect, it, vi } from "vitest";
 
+import { gameData } from "../data/index.ts";
 import { FakeDocument, fakeLayer } from "../testing/fakeDom.ts";
+import { gameFont } from "../testing/fontInk.ts";
+import { ownArtFrames } from "../testing/ownArtFrames.ts";
+import { createNativeTopSection } from "../ui/dom/nativeTopSection.ts";
 import type { UiLayer } from "../ui/dom/uiLayer.ts";
 import { type DomScale, domScale, gridTransform } from "../ui/domScale.ts";
 import { createNativePicture } from "./nativePicture.ts";
@@ -139,4 +143,44 @@ it("fits passive choice cards over the whole Help picture width without clipping
   expect(context!.scale().origin.y + screenY * fit).toBeCloseTo(frame.y + verticalPad);
   expect(context!.element.style).toMatchObject({ left: "0px", width: "328px" });
   dispose();
+});
+
+it("mounts the native top bar inside its strip, as Help's walk picture does", () => {
+  const doc = new FakeDocument();
+  const { layer } = fakeLayer(doc, domScale(1, { height: 560, width: 360, x: 0, y: 0 }));
+  const reveal = vi.fn(() => ({
+    cancel: vi.fn(),
+    revealed: Promise.resolve(false),
+  }));
+  const projected = createNativePicture(
+    { ...layer, reveal },
+    {
+      frame: { height: 120, width: 360, x: 0, y: 150 },
+      screenX: 0,
+      strips: [{ height: 120, screenY: 0 }],
+    },
+  );
+  const context = projected.layers[0]!;
+  const view = createNativeTopSection(
+    context,
+    { artUrl: (path) => path, loadSheet: async (path) => ownArtFrames(path) },
+    gameFont("font-title"),
+    {
+      accepts: () => true,
+      buttons: ["mute", "pause"],
+      currency: true,
+      effects: 0,
+      labels: {
+        exit: gameData.homeText.quit.quit,
+        menu: gameData.menuText.menu.title,
+        mute: gameData.menuText.settings.sound,
+        pause: gameData.menuText.pause.title,
+      },
+      press: vi.fn(),
+    },
+  );
+  expect(reveal).toHaveBeenCalledOnce();
+  expect(context.element.contains(view.element)).toBe(true);
+  view.dispose();
+  projected.dispose();
 });

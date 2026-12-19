@@ -188,6 +188,8 @@ export function createNativeTopSection(
   const ready = Promise.all([fontsReady, Promise.all(artReady)]).then(([, groups]) =>
     groups.flat(),
   );
+  // A help picture's strip reveals only art already inside it.
+  layer.element.append(root);
   const reveal = layer.reveal(ready, root);
   // Paint exists before the input guard registers: the foreground router can ask at once.
   const paint = revealPaint(reveal, () => undefined, root);
@@ -250,7 +252,6 @@ export function createNativeTopSection(
     });
     placed.forEach((draw) => draw(scale));
   };
-  layer.element.append(root);
   const offScale = layer.onScale(place);
   place(layer.scale());
   updateIcons();
