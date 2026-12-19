@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up delivery Docker
-        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@a9b49f4adccd19ed3fcee6991074e39495e86b3c
+        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@1fa26f8fc97ffaede92a54e076ff99466681ccfb
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
@@ -106,7 +106,7 @@ jobs:
         id: delivery_admission
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         continue-on-error: true
-        uses: andornaut/delivery-kit/.github/actions/delivery-admission@a9b49f4adccd19ed3fcee6991074e39495e86b3c
+        uses: andornaut/delivery-kit/.github/actions/delivery-admission@1fa26f8fc97ffaede92a54e076ff99466681ccfb
         with:
           admission_actor_id: ${{ vars.DELIVERY_ADMISSION_ACTOR_ID }}
 
@@ -128,7 +128,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up delivery Docker
-        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@a9b49f4adccd19ed3fcee6991074e39495e86b3c
+        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@1fa26f8fc97ffaede92a54e076ff99466681ccfb
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
