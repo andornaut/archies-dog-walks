@@ -1,9 +1,14 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { type FontMetrics, inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 
 import { BUTTON_SIZE, PAUSE_PANEL } from "../data/index.ts";
-import { MODAL, modalFamilyWidth, modalRect } from "../ui/index.ts";
+import {
+  arrangeFooter,
+  MODAL,
+  type ModalFamily,
+  modalFamilyWidth,
+  modalRect,
+} from "../ui/index.ts";
 
 // Source digit order: the safe primary keeps key 1 and is placed last visually.
 export const HOME_QUESTION_ANSWERS = ["keepWalking", "headHome"] as const;
@@ -46,7 +51,10 @@ interface QuestionParts {
   avoid?: Rect | undefined;
   buttonCount: number;
   buttonWidths?: readonly number[];
-  // The primary button's index, placed last (arrangeActions).
+  // The panel's width family, which also sets its footer's alignment (arrangeFooter). Default
+  // Medium.
+  family?: ModalFamily;
+  // The primary button's index, placed last (arrangeFooter).
   primary?: number;
   noteLines: number;
   panelWidth?: number;
@@ -61,21 +69,21 @@ interface QuestionLayout {
 }
 
 // A question panel, as the pause menu, the Home question, Quit? and Reset save? lay it out:
-// centred on the logical viewport and clamped to area, as wide as parts.panelWidth or the Medium
-// family, sized to its parts: the title, the note plate under it, then the buttons. With no note
-// lines there is no plate, and the buttons follow the title. The actions share a row when they
-// fit inside the panel's padding at the row gap. Otherwise they stack, with the primary last.
+// centred on the logical viewport and clamped to area, as wide as parts.panelWidth or its family,
+// sized to its parts: the title, the note plate under it, then the buttons. With no note lines
+// there is no plate, and the buttons follow the title. The actions share a row when they fit
+// inside the panel's padding at the row gap. Otherwise they stack, with the primary last.
 export function questionLayout(
   body: FontMetrics,
   area: Rect,
   parts: QuestionParts,
 ): QuestionLayout {
-  const { buttonCount } = parts;
-  // The Medium family's width, or the caller's, each held to the area within its margins.
+  const { buttonCount, family = "medium" } = parts;
+  // The family's width, or the caller's, each held to the area within its margins.
   const available = area.width - 2 * MODAL.margin;
   const width =
     parts.panelWidth === undefined
-      ? modalFamilyWidth(available, "medium")
+      ? modalFamilyWidth(available, family)
       : Math.min(parts.panelWidth, available);
 
   const noted = parts.noteLines > 0;
@@ -84,7 +92,8 @@ export function questionLayout(
     { length: buttonCount },
     (_, i) => parts.buttonWidths?.[i] ?? Math.min(BUTTON.width, width - 2 * MODAL.pad),
   );
-  const arrangement = arrangeActions(
+  const arrangement = arrangeFooter(
+    family,
     {
       pressOverlap: "nearest",
       width: width - 2 * MODAL.pad,

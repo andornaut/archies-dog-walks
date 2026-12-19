@@ -8,6 +8,7 @@ import {
   cardTitleRow,
   closeControl,
   modalActionWidth,
+  type ModalFamily,
   modalTitleLayout,
   type PanelButton,
   panelButton,
@@ -21,6 +22,8 @@ import { NOTE_PLATE, notePartTops, noteTextRoom, questionLayout } from "./pauseM
 
 export interface PanelQuestion {
   readonly avoid?: Rect | undefined;
+  // The panel's width family; default Medium (questionLayout).
+  readonly family?: ModalFamily;
   // Source label and digit order; placement moves the existing primary last.
   readonly labels: readonly string[];
   // No parts draws no note plate.
@@ -47,6 +50,7 @@ export function questionPanelView(
     avoid: question.avoid,
     buttonCount: shown.length,
     buttonWidths: shown.map((label) => modalActionWidth(measure.inkWidth("title", label))),
+    ...(question.family === undefined ? {} : { family: question.family }),
     primary: question.primary === "last" ? shown.length - 1 : 0,
     ...(question.panelWidth === undefined ? {} : { panelWidth: question.panelWidth }),
   };
@@ -108,7 +112,7 @@ export function questionPanelView(
     })),
   );
 
-  // The layout places each button, the primary last (arrangeActions); the buttons run in that
+  // The layout places each button, the primary last (arrangeFooter); the buttons run in that
   // order, their source indices keeping the callbacks and key numbers.
   const actions = buttons
     .map((button, actionIndex) => ({ ...button, actionIndex }))

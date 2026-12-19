@@ -40,8 +40,15 @@ export {
 } from "./interaction.ts";
 export { helpCapDy } from "./labelHelpGap.ts";
 export { type InkRows, type LineInk, lineInk, textBlockInk } from "./lineInk.ts";
+export { arrangeFooter, FOOTER_ALIGN } from "./modal/actionGroup.ts";
 export { DISMISS_FOOTER_SPACE, dismissFooter } from "./modal/dismissFooter.ts";
-export { modalActionWidth, modalFamilyWidth, modalRect, modalTitleLayout } from "./modal/layout.ts";
+export {
+  modalActionWidth,
+  type ModalFamily,
+  modalFamilyWidth,
+  modalRect,
+  modalTitleLayout,
+} from "./modal/layout.ts";
 export { modalTitleInk } from "./modal/titleRole.ts";
 export { cardTitleRow } from "./modal/titleRow.ts";
 export type {

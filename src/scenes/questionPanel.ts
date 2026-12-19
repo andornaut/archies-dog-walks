@@ -28,6 +28,7 @@ import {
 import {
   type CardAction,
   modalCardView,
+  type ModalFamily,
   type PanelNotePart,
   type QuestionPanelView,
 } from "../ui/index.ts";
@@ -53,6 +54,8 @@ export interface QuestionPanel {
   readonly close: () => void;
   // Source callback and digit order; placement moves the existing primary last.
   readonly entries: readonly PanelEntry[];
+  // The panel's width family; default Medium (questionLayout).
+  readonly family?: ModalFamily;
   // No parts draws no note plate.
   readonly note: readonly PanelNotePart[];
   readonly panelWidth?: number;
@@ -68,6 +71,7 @@ export interface QuestionPanel {
 export function questionView(scene: Scene, area: Rect, question: QuestionPanel): QuestionPanelView {
   const view = questionPanelView(canvasPanelMeasure(scene), area, {
     avoid: question.avoid,
+    ...(question.family === undefined ? {} : { family: question.family }),
     labels: question.entries.map(({ label }) => label),
     note: question.note,
     ...(question.panelWidth === undefined ? {} : { panelWidth: question.panelWidth }),
@@ -209,6 +213,7 @@ export interface CardEntry extends CardAction {
 // A native modal card with caller-owned actions; undefined while its resources are pending.
 export function addHtmlModalCard(
   scene: Scene,
+  family: ModalFamily,
   card: Rect,
   title: string,
   entries: readonly CardEntry[],
@@ -221,7 +226,7 @@ export function addHtmlModalCard(
     return undefined;
   }
   const measure = canvasPanelMeasure(scene);
-  const view = modalCardView(measure, card, title, entries);
+  const view = modalCardView(measure, family, card, title, entries);
   const presses = entries.map(({ press }) => press);
   const panel = showQuestionPanel(place.layer, {
     ...(backgroundCancel === undefined ? {} : { backgroundCancel }),

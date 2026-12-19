@@ -313,7 +313,7 @@ describe("an HTML modal card", () => {
       numberKeys: false,
       presses: [update],
       toGame: (point) => point,
-      view: modalCardView(MEASURE, card, words.title, [
+      view: modalCardView(MEASURE, "medium", card, words.title, [
         { label: words.button, primary: true, rect: { height: 44, width: 200, x: 80, y: 252 } },
       ]),
     });
@@ -364,7 +364,7 @@ describe("an HTML detail card that takes no presses", () => {
             y: 240,
           },
         ],
-        card: modalCardView(MEASURE, card, "Casey", []),
+        card: modalCardView(MEASURE, "medium", card, "Casey", []),
         framed: [],
         texts: [{ capTop: 280, colour: 0, lines: [line], x: 52 }],
         title: "Casey",
@@ -422,7 +422,13 @@ describe("an HTML panel's part controls", () => {
       ],
       presses: [],
       toGame: (point) => point,
-      view: modalCardView(MEASURE, { height: 120, width: 280, x: 40, y: 200 }, "Settings", []),
+      view: modalCardView(
+        MEASURE,
+        "medium",
+        { height: 120, width: 280, x: 40, y: 200 },
+        "Settings",
+        [],
+      ),
     });
     const [dialog] = layerViews(element);
     key(dialog!, "Tab");
@@ -585,7 +591,13 @@ it("dismisses a native detail region only while its modal owns input", () => {
     numberKeys: false,
     presses: [],
     toGame: (point) => point,
-    view: modalCardView(MEASURE, { height: 100, width: 280, x: 40, y: 100 }, "Detail", []),
+    view: modalCardView(
+      MEASURE,
+      "medium",
+      { height: 100, width: 280, x: 40, y: 100 },
+      "Detail",
+      [],
+    ),
   });
   const dialog = layerViews(element)[0]!;
   expect(dialog.className).not.toContain("adw-passive");
@@ -624,7 +636,13 @@ it("keeps a base page with custom native controls interactive without a modal sc
     ],
     presses: [],
     toGame: (point) => point,
-    view: modalCardView(MEASURE, { height: 100, width: 280, x: 40, y: 100 }, "Results", []),
+    view: modalCardView(
+      MEASURE,
+      "medium",
+      { height: 100, width: 280, x: 40, y: 100 },
+      "Results",
+      [],
+    ),
   });
   expect(layerViews(element)[0]?.className).not.toContain("adw-passive");
   expect(layer.input.accepts()).toBe(true);
@@ -679,7 +697,13 @@ it("keeps a native panel inert until its part JSON readiness and image barrier s
     ],
     presses: [],
     toGame: (point) => point,
-    view: modalCardView(MEASURE, { height: 100, width: 280, x: 40, y: 100 }, "Detail", []),
+    view: modalCardView(
+      MEASURE,
+      "medium",
+      { height: 100, width: 280, x: 40, y: 100 },
+      "Detail",
+      [],
+    ),
   });
   expect(shown.accepts()).toBe(false);
   expect(onPaint).not.toHaveBeenCalled();
@@ -696,7 +720,7 @@ it("routes an explicit footer to dismissal without changing semantic actions or 
   const close = vi.fn();
   const buy = vi.fn();
   const rect = { height: 260, width: 280, x: 40, y: 120 };
-  const card = modalCardView(MEASURE, rect, gameData.homeText.shop.title, [
+  const card = modalCardView(MEASURE, "medium", rect, gameData.homeText.shop.title, [
     {
       label: gameData.homeText.shop.confirmBuy,
       primary: true,
@@ -742,7 +766,7 @@ it("keeps a footer-only overlay dismissible without introducing a corner close c
   const { element, layer } = menuContext();
   const close = vi.fn();
   const rect = { height: 240, width: 280, x: 40, y: 120 };
-  const view = modalCardView(MEASURE, rect, gameData.menuText.menu.title, []);
+  const view = modalCardView(MEASURE, "medium", rect, gameData.menuText.menu.title, []);
   const shown = showQuestionPanel(layer, {
     close: null,
     closeLabel: gameData.menuText.common,
@@ -796,7 +820,7 @@ describe("a modal's corner X", () => {
       name: `the ${kind} install steps`,
       title,
       view: {
-        ...modalCardView(MEASURE, rect, title, []),
+        ...modalCardView(MEASURE, "medium", rect, title, []),
         footer: dismissFooter(MEASURE, { label: close, primary: true }, rect),
       },
     };
@@ -848,7 +872,7 @@ it("reads a detail card's title first, then its body, then its actions", () => {
     view: {
       art: [],
       card: {
-        ...modalCardView(MEASURE, rect, "Casey", []),
+        ...modalCardView(MEASURE, "medium", rect, "Casey", []),
         footer: dismissFooter(MEASURE, close, rect),
       },
       framed: [],
@@ -871,7 +895,7 @@ it("uses a detail card's existing any-tap dismissal for its native X and footer"
   const { element, layer } = menuContext();
   const dismiss = vi.fn();
   const rect = { height: 240, width: 280, x: 40, y: 120 };
-  const card = modalCardView(MEASURE, rect, gameData.menuText.menu.title, []);
+  const card = modalCardView(MEASURE, "medium", rect, gameData.menuText.menu.title, []);
   const shared = {
     artUrl: (path: string) => path,
     closeLabel: gameData.menuText.common,
@@ -998,7 +1022,10 @@ it.each([
       x: frame === "card" ? 16 : 48,
       y: 73,
     };
-    const view = { ...modalCardView(MEASURE, panel, gameData.menuText.settings.title, []), frame };
+    const view = {
+      ...modalCardView(MEASURE, "medium", panel, gameData.menuText.settings.title, []),
+      frame,
+    };
     const shown = showQuestionPanel(layer, {
       close: vi.fn(),
       closeLabel: gameData.menuText.common,

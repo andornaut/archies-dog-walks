@@ -99,7 +99,7 @@ describe("update notice", () => {
       title,
     );
     const placed = updateModalLayout(area, { ...sizes, titleExtraHeight: heading.extraHeight });
-    const view = modalCardView(measure, placed.panel, title, []);
+    const view = modalCardView(measure, "medium", placed.panel, title, []);
     expect(placed.panel.width).toBe(264);
     expect(rectContains(insetRect(MODAL.margin, area), placed.panel)).toBe(true);
     for (const line of view.title) {

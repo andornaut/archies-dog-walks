@@ -96,7 +96,7 @@ it.each([gameData.homeText.update.title, gameData.homeText.update.failure])(
       ...sizes,
       titleExtraHeight: heading.extraHeight,
     });
-    const view = modalCardView(measure, layout.panel, title, []);
+    const view = modalCardView(measure, "medium", layout.panel, title, []);
     expect(view.title.length).toBeGreaterThan(1);
     balanced(layout.panel.y, view.title, Math.min(layout.cancel.y, layout.button.y));
     expect(MODAL.header).toBe(63);
@@ -165,7 +165,7 @@ it.each([INSTALL_STEPS_TEXT.firefoxAndroid, INSTALL_STEPS_TEXT.firefoxDesktop])(
       ...sizes,
       titleExtraHeight: heading.extraHeight,
     });
-    const view = modalCardView(measure, layout.card, title, []);
+    const view = modalCardView(measure, "large", layout.card, title, []);
     expect(view.title.length).toBeGreaterThan(1);
     balanced(layout.card.y, view.title, layout.icon.y);
   },

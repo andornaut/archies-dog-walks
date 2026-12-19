@@ -176,6 +176,7 @@ export function openCheatsPage(
         { label: words.cancel, press: closeQuestion },
         { label: words.confirm, press: reset },
       ],
+      family: "large",
       note: [{ colour: PALETTE.plum, text: words.note }],
       panelWidth: RESET_WIDTH,
       primary: "last",

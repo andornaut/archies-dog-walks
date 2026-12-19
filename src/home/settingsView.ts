@@ -430,7 +430,7 @@ function stepsView(
   const icon = stepsIcon(steps.kind);
   return {
     card: {
-      ...modalCardView(measure, steps.card, text.title, []),
+      ...modalCardView(measure, "large", steps.card, text.title, []),
       footer: dismissFooter(measure, { label: MENU_TEXT.common.close, primary: true }, steps.card),
     },
     dim: state.dim,

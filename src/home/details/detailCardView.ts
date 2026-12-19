@@ -1,13 +1,13 @@
 import { wrapWords } from "@andornaut/game-kit/runtime/lines";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 
 import { DETAIL_WELL_KEY, ownerFaceKey } from "../../assets/index.ts";
 import { BUTTON_SIZE, type GameData } from "../../data/index.ts";
 import { MENU_TEXT } from "../../data/menuText.ts";
 import { withNamePills } from "../../presentation/index.ts";
 import {
+  arrangeFooter,
   barTitleRoom,
   cardTitleRow,
   closeControl,
@@ -16,6 +16,7 @@ import {
   MODAL,
   modalActionWidth,
   modalCardView,
+  type ModalFamily,
   modalFamilyWidth,
   modalRect,
   modalTitleLayout,
@@ -235,7 +236,7 @@ export function detailCardView(
     part.tone === "line" ? withNamePills(data, part.text) : part.text;
   const bodyInk = (lines: readonly string[]) =>
     textBlockInk(measure.bodyInk, measure.body.lineHeight * TEXT_SCALE, lines);
-  const measureFamily = (family: "large" | "medium") => {
+  const measureFamily = (family: ModalFamily) => {
     const width = modalFamilyWidth(dim.width - 2 * MODAL.margin, family);
     const rooms = cardTextRooms(width);
     let bodyFits = true;
@@ -321,11 +322,12 @@ export function detailCardView(
         : [detail.purchase.cancel, detail.purchase.buy].map((label) =>
             modalActionWidth(measure.inkWidth("title", label)),
           );
-    // Cancel and Buy sit in a row when both fit the card's room, else stack (arrangeActions).
+    // Cancel and Buy sit in a row when both fit the card's room, else stack (arrangeFooter).
     const room = Math.floor(rooms.full);
     const stacked =
       widths.some((width) => width > room) ||
-      arrangeActions(
+      arrangeFooter(
+        family,
         { pressOverlap: "nearest", width: room },
         widths.map((width, i) => ({
           key: i,
@@ -367,6 +369,7 @@ export function detailCardView(
     }
     const height = layout.height + heading.extraHeight + footerGap + layout.footerHeight;
     return {
+      family,
       fits: bodyFits && height <= dim.height - 2 * MODAL.margin,
       heading,
       layout,
@@ -380,7 +383,7 @@ export function detailCardView(
   const large = measureFamily("large")!;
   const selected =
     medium?.fits && medium.heading.lines.length <= large.heading.lines.length ? medium : large;
-  const { heading, layout, width } = selected;
+  const { family, heading, layout, width } = selected;
   const { well } = CARD;
   const wellRect = { height: well.size, width: well.size, x: well.x, y: layout.wellY };
   const content: Content = { art: [], framed: [], right: -Infinity, texts: [] };
@@ -466,7 +469,7 @@ export function detailCardView(
     x: at.x + rect.x,
     y: at.y + rect.y + extra,
   });
-  let panel = modalCardView(measure, rect, card.title, []);
+  let panel = modalCardView(measure, family, rect, card.title, []);
   if (detail.purchase === undefined) {
     panel = {
       ...panel,
@@ -475,7 +478,7 @@ export function detailCardView(
   } else {
     const buy = dismissFooter(measure, { label: detail.purchase.buy, primary: true }, rect);
     const cancel = dismissFooter(measure, { label: detail.purchase.cancel, primary: false }, rect);
-    panel = modalCardView(measure, rect, card.title, [
+    panel = modalCardView(measure, family, rect, card.title, [
       {
         label: cancel.label,
         primary: false,

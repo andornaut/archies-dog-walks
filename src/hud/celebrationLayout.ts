@@ -1,11 +1,11 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { type FontMetrics, inkRowsFromCapTop } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 
 import { ROAD_SPRITE_SIZE } from "../assets/index.ts";
 import { BUTTON_SIZE, CELEBRATIONS, SCREEN_CONFIG } from "../data/index.ts";
 import { SCREEN_LAYOUT, WIDE_BUTTON } from "../layout/index.ts";
 import {
+  arrangeFooter,
   type InkRows,
   MODAL,
   modalActionWidth,
@@ -282,11 +282,13 @@ export function ordinaryBadgeModalLayout(
     height: body.height + MODAL.gap + BUTTON_SIZE.compact.height,
     width: body.width,
   });
-  // The sole action centred in the padding (arrangeActions).
+  // The sole action centred in the padding by the Large footer (arrangeFooter).
   const height = BUTTON_SIZE.compact.height;
-  const [action] = arrangeActions({ pressOverlap: "nearest", width: panel.width - 2 * MODAL.pad }, [
-    { key: "close", role: "primary", size: { height, width: body.buttonWidth } },
-  ]).actions;
+  const [action] = arrangeFooter(
+    "large",
+    { pressOverlap: "nearest", width: panel.width - 2 * MODAL.pad },
+    [{ key: "close", role: "primary", size: { height, width: body.buttonWidth } }],
+  ).actions;
   if (action === undefined || action.hidden) {
     throw new Error("A badge modal shows its action");
   }

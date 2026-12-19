@@ -1,11 +1,11 @@
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import type { FontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
-import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 
 import { BUTTON_SIZE } from "../data/index.ts";
 import {
   ACTION_LABEL_SCALE,
   actionLabelCapTop,
+  arrangeFooter,
   MODAL,
   modalActionWidth,
   modalFamilyWidth,
@@ -29,8 +29,9 @@ export function updateModalLayout(
   const width = modalFamilyWidth(area.width - 2 * MODAL.margin, "medium");
   const height = BUTTON_SIZE.compact.height;
   // Cancel then Update now in a row when both fit inside the padding, else stacked, Update now
-  // last (arrangeActions).
-  const { actions, group } = arrangeActions(
+  // last (arrangeFooter).
+  const { actions, group } = arrangeFooter(
+    "medium",
     { pressOverlap: "nearest", width: width - 2 * MODAL.pad },
     [
       { key: "cancel", role: "secondary", size: { height, width: modalActionWidth(ink.cancel) } },

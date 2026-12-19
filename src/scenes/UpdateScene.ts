@@ -201,7 +201,16 @@ export class UpdateScene extends Scene {
           rect: button,
         },
       ];
-      this.card = addHtmlModalCard(this, panel, this.title, entries, dismiss, dismiss, true);
+      this.card = addHtmlModalCard(
+        this,
+        "medium",
+        panel,
+        this.title,
+        entries,
+        dismiss,
+        dismiss,
+        true,
+      );
     }
     this.placed = this.card !== undefined;
     return this.placed;

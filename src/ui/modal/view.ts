@@ -7,7 +7,7 @@ import { PALETTE } from "../palette.ts";
 import { BUTTON_COLOURS } from "../selection.ts";
 import { ACTION_LABEL_SCALE, MODAL_TITLE_SCALE, TEXT_SCALE } from "../textFit.ts";
 import { arrangePanelActions } from "./actionGroup.ts";
-import { modalTitleLayout } from "./layout.ts";
+import { type ModalFamily, modalTitleLayout } from "./layout.ts";
 import { modalTitleWidthAtScale } from "./titleRole.ts";
 import { cardTitleRow } from "./titleRow.ts";
 import type {
@@ -114,9 +114,11 @@ export function panelButton(
   };
 }
 
-// A native modal card keeps its caller-owned bounds, shared title row and action geometry.
+// A native modal card keeps its caller-owned bounds, shared title row and action geometry, its
+// actions placed by its family's footer arrangement (arrangePanelActions).
 export function modalCardView(
   measure: PanelMeasure,
+  family: ModalFamily,
   card: Rect,
   title: string,
   actions: readonly CardAction[],
@@ -127,6 +129,7 @@ export function modalCardView(
   }));
   const placed = arrangePanelActions(
     measure,
+    family,
     card,
     actions.some(({ rect }) => rect.y !== actions[0]?.rect.y) ? "stack" : "row",
     buttons,

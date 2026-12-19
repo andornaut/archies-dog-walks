@@ -31,7 +31,7 @@ const buttons = labels.map((label, index) =>
 );
 
 it("stacks the safe primary last with equal widths, hits and original action identities", () => {
-  const result = arrangePanelActions(measure, panel, "stack", buttons);
+  const result = arrangePanelActions(measure, "medium", panel, "stack", buttons);
   expect(result.map(({ label }) => label)).toEqual([labels[1], labels[0]]);
   expect(result.map(({ primary }) => primary)).toEqual([false, true]);
   expect(result.map(({ actionIndex }) => actionIndex)).toEqual([1, 0]);
@@ -46,7 +46,7 @@ it("stacks the safe primary last with equal widths, hits and original action ide
     expect(button.hit).toEqual(button.rect);
     expect(button.text.centreX).toBe(panel.x + panel.width / 2);
   }
-  const only = arrangePanelActions(measure, panel, "stack", [buttons[1]!]);
+  const only = arrangePanelActions(measure, "medium", panel, "stack", [buttons[1]!]);
   expect(only[0]!.rect.width).toBe(modalActionWidth(measure.inkWidth("title", labels[1]!)));
 });
 
@@ -55,7 +55,7 @@ it("does not reserve the widest action after it leaves the visible group", () =>
     (a, b) => measure.inkWidth("title", b.text.text) - measure.inkWidth("title", a.text.text),
   );
   const visible = widestFirst.slice(1);
-  const result = arrangePanelActions(measure, panel, "stack", visible);
+  const result = arrangePanelActions(measure, "medium", panel, "stack", visible);
   expect(result[0]!.rect.width).toBe(
     modalActionWidth(measure.inkWidth("title", visible[0]!.text.text)),
   );
@@ -66,7 +66,7 @@ it("centres a two-action row as one group with the primary rightmost", () => {
     (label, index) => panelButton(measure, buttons[index]!.rect, index === 0, label),
   );
   const panel = SCREEN_LAYOUT.screen;
-  const row = arrangePanelActions(measure, panel, "row", short);
+  const row = arrangePanelActions(measure, "medium", panel, "row", short);
   expect(row.map(({ actionIndex }) => actionIndex)).toEqual([1, 0]);
   expect(row[0]!.rect.y).toBe(row[1]!.rect.y);
   expect(row[0]!.rect.x + row[0]!.rect.width + BUTTON_SIZE.gap).toBe(row[1]!.rect.x);

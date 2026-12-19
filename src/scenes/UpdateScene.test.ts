@@ -72,6 +72,7 @@ vi.mock("./profileStore.ts", () => ({ profileWritesSettled: () => Promise.resolv
 vi.mock("./questionPanel.ts", () => ({
   addHtmlModalCard: (
     _scene: unknown,
+    _family: unknown,
     _rect: unknown,
     title: string,
     entries: readonly CardEntry[],
