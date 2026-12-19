@@ -14,6 +14,7 @@ const pointer = (pointerId: number, target: FakeElement, type = "pointerdown") =
   pointerId,
   preventDefault: vi.fn(),
   stopImmediatePropagation: vi.fn(),
+  stopPropagation: vi.fn(),
   target,
   timeStamp: 10,
   type,
@@ -106,6 +107,49 @@ it("still suppresses the old carried release when no fresh dialog pointerdown oc
   expect(f.up).toHaveBeenCalledOnce();
   f.dispose();
 });
+
+// The Logbook's top bar and page: a drag from a page row lifted over a top bar button.
+it.each(
+  (["pointercancel", "pointerup"] as const).flatMap((type) =>
+    [true, false].map((barFirst) => ({ barFirst, type })),
+  ),
+)(
+  "hands a $type over another root to the root that admitted it (bar first: $barFirst)",
+  ({ barFirst, type }) => {
+    const doc = new FakeDocument();
+    const bar = doc.createElement("div");
+    const page = doc.createElement("div");
+    doc.body.append(bar, page);
+    const gate = createModalInputGate();
+    const press = createPressAdmission(() => false);
+    const barDown = vi.fn();
+    const pageUp = vi.fn();
+    const mount = (root: FakeElement, hooks: { down?: () => void; up?: () => void }) =>
+      guardNativeInput(
+        { ...hooks, claim: press.claim, gate, subscribe: gate.subscribe },
+        root as unknown as HTMLElement,
+      );
+    const stops = barFirst
+      ? [mount(bar, { down: barDown }), mount(page, { up: pageUp })]
+      : [mount(page, { up: pageUp }), mount(bar, { down: barDown })];
+    const later = vi.fn();
+    doc.addEventListener(type, later, true);
+    freshDown(doc, page);
+    const release = pointer(1, bar, type);
+    documentCapture(doc, release);
+    const next = pointer(2, bar);
+    documentCapture(doc, next);
+    bar.fire("pointerdown", next);
+    expect({
+      barAdmitted: barDown.mock.calls.length,
+      keptFromBar: release.stopPropagation.mock.calls.length,
+      laterHeard: later.mock.calls.length,
+      pageUp: pageUp.mock.calls.length,
+      stoppedImmediately: release.stopImmediatePropagation.mock.calls.length,
+    }).toEqual({ barAdmitted: 1, keptFromBar: 1, laterHeard: 1, pageUp: 1, stoppedImmediately: 0 });
+    stops.forEach((stop) => stop());
+  },
+);
 
 it("admits one native pointer and cancels its hold across a modal even after that modal closes", () => {
   const doc = new FakeDocument();

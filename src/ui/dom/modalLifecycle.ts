@@ -124,8 +124,11 @@ export function guardNativeInput(guard: NativeInputGuard, root: HTMLElement): ()
       return;
     }
     if (owner !== event.pointerId) {
+      // Keep another root's release from this root's controls, but let every document listener,
+      // the root that admitted the pointer among them, still end its contact.
       if (root.contains(event.target as Node)) {
-        reject(event);
+        event.preventDefault();
+        event.stopPropagation();
       }
       return;
     }
