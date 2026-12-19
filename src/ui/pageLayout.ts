@@ -39,6 +39,16 @@ const FRAME = placeModalFrame(PAGE_FRAME.context, {
 // A titled page's title row.
 export const PAGE_TITLE_ROW: Rect = FRAME.title;
 
+// A page row's target keeps this many rows between its edges and its visible ink, so the focus
+// ring outside it never touches the ink.
+export const ROW_TARGET_CLEARANCE = 2;
+
+// A titled page's body starts titleGap rows under its title row, where the page frame's body
+// starts, and its first content's visible top, ink or face, sits ROW_TARGET_CLEARANCE rows under
+// that, so every titled page leaves the same gap under its title.
+const BODY_TOP = PAGE_TITLE_ROW.y + PAGE_TITLE_ROW.height + ROWS_PAGE.titleGap;
+const CONTENT_TOP = BODY_TOP + ROW_TARGET_CLEARANCE;
+
 // The pages' Back: a leave action, content-sized in the slot centred over the page's foot. A
 // separate role from the end screen's Back to title (END_LAYOUT.backToTitle), its main next step.
 const BACK = {
@@ -47,13 +57,15 @@ const BACK = {
   y: FRAME.footer!.y,
 } as const;
 
-// The Help, Logbook and Pet shop pages share this geometry. Each page fills the screen under the
-// live top bar edge to edge, with no frame, border, margin or close control. Its content takes
-// inset columns from each side, its scrollbar's track ends inset columns in from the screen's
-// right edge, beside a list or body longer than its view, and the primary Back button, its only
-// leave, is centred backFoot rows over the screen's foot.
+// The pages share this geometry. Each page fills the screen under the live top bar edge to edge,
+// with no frame, border, margin or close control. A titled page's first content (the Pet shop's
+// and Logbook's tabs, Settings' and Cheats' first row) starts its visible ink or face at
+// contentTop. Its content takes inset columns from each side, its scrollbar's track ends inset
+// columns in from the screen's right edge, beside a list or body longer than its view, and the
+// primary Back button, its only leave, is centred backFoot rows over the screen's foot.
 export const PAGE_LAYOUT = {
   back: BACK,
+  contentTop: CONTENT_TOP,
   inset: PAGE.inset,
   rect: RECT,
   scrollbar: { ...SHOP_PAGE.scrollbar, x: width - PAGE.inset - SHOP_PAGE.scrollbar.trackWidth },
@@ -65,7 +77,7 @@ export const PAGE_LAYOUT = {
 // above Back (labelFoot).
 export const ROWS_PAGE_LAYOUT = {
   bodyFoot: ROWS_PAGE.bodyFoot,
-  bodyTop: PAGE_TITLE_ROW.y + PAGE_TITLE_ROW.height + ROWS_PAGE.titleGap,
+  bodyTop: BODY_TOP,
   column: {
     width: PAGE_LAYOUT.scrollbar.x - PAGE.trackGap - PAGE.inset,
     x: PAGE.inset,

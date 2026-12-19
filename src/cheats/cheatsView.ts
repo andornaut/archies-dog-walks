@@ -41,6 +41,7 @@ import {
   type PanelMeasure,
   type PanelText,
   panelTitle,
+  ROW_TARGET_CLEARANCE,
   ROWS_PAGE_LAYOUT,
   selectLook,
   separatorBetween,
@@ -201,9 +202,9 @@ export function cheatRows(
 const { compact, stackGap } = BUTTON_SIZE;
 const ROW = SETTINGS_CARD.row;
 const HEADING_HEIGHT = 24;
-// A switch row's target keeps this many rows between its edges and its visible ink, so the focus
-// ring outside the target never touches the ink (art/layout.md#switch-rows).
-const SWITCH_TARGET_CLEARANCE = 2;
+// A switch row's target keeps the page rows' clearance between its edges and its visible ink
+// (art/layout.md#switch-rows).
+const SWITCH_TARGET_CLEARANCE = ROW_TARGET_CLEARANCE;
 // A switch row carries no icon, so its label and note start at the icon's inset.
 export const CHEATS_LABEL_DX = ROW.icon.dx;
 // The pairs and the Unlocks/Money columns are side-by-side standard buttons.
@@ -391,16 +392,19 @@ function placeRows(
 }
 
 // The rows down the page's body across the rows' column (ROWS_PAGE_LAYOUT), from the body's top
-// to bodyFoot rows over Back's face; rows past it scroll.
+// to bodyFoot rows over Back's face; rows past it scroll. The first row paints from the page's
+// content top.
 function layoutCheats(
   measure: PanelMeasure,
   rows: readonly CheatRow[],
 ): { layout: CheatsLayout; rows: readonly CheatRowView[] } {
   const { bodyFoot, bodyTop, column } = ROWS_PAGE_LAYOUT;
-  const placed = placeRows(measure, { ...column, y: bodyTop }, rows);
+  const first = rows[0];
+  const top = PAGE_LAYOUT.contentTop - (first === undefined ? 0 : firstPaintOffset(measure, first));
+  const placed = placeRows(measure, { ...column, y: top }, rows);
   return {
     layout: {
-      contentHeight: placed.contentHeight,
+      contentHeight: top - bodyTop + placed.contentHeight,
       viewport: { ...column, height: PAGE_LAYOUT.back.y - bodyFoot - bodyTop, y: bodyTop },
     },
     rows: placed.rows,

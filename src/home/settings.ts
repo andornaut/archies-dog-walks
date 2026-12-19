@@ -263,13 +263,14 @@ export function switchRowHeight(title: FontMetrics): number {
   );
 }
 
-// Fit the rows above the fixed version, graphics diagnostics and footer actions.
+// Fit the rows above the fixed version, graphics diagnostics and footer actions. The first field
+// paints from the rows' viewport's top, so the viewport starts at the page's content top.
 export function settingsLayout(
   fonts: SettingsFonts,
   shapes: readonly SettingsRowShape[],
 ): SettingsLayout {
   const { bodyFoot, column } = ROWS_PAGE_LAYOUT;
-  const bodyTop = ROWS_PAGE_LAYOUT.bodyTop - 2 * bodyFoot;
+  const bodyTop = PAGE_LAYOUT.contentTop;
   const inkHeight = (fonts.body.inkBottom - fonts.body.letterTop) * TEXT_SCALE;
   const underline = 2 * TEXT_SCALE;
   const pageFoot = SCREEN_CONFIG.height - PAGE_LAYOUT.back.y - PAGE_LAYOUT.back.height;

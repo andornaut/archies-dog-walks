@@ -24,7 +24,6 @@ import {
   TEXT_STYLE,
   TITLE_CAP_ROWS,
 } from "../ui/index.ts";
-import { FEEDBACK } from "./feedback.ts";
 
 // The Pet shop page under the home screen's top bar, which stays in view with the bank: a
 // frameless page (PAGE_LAYOUT) with its heading, the Dogs and Gear tabs, each tab's lists and
@@ -40,13 +39,12 @@ const TRACK_X = PAGE_LAYOUT.scrollbar.x;
 const ROW_X = PANEL.x + PAGE_LAYOUT.inset;
 const TAB_SPAN = PANEL.width - 2 * PAGE_LAYOUT.inset;
 const ROW_WIDTH = TRACK_X - PAGE.trackGap - ROW_X;
-// The tabs' targets sit under the heading, each selected face lifted below it and centred in its
-// target.
-const TAB_Y =
-  PANEL.y + MODAL.header - (SHOP.tab.height - SHOP.tab.drawHeight) / 2 + FEEDBACK.liftPx;
+// The tabs' targets sit under the heading, each face starting at the page's content top and
+// centred in its target.
+const TAB_Y = PAGE_LAYOUT.contentTop - Math.floor((SHOP.tab.height - SHOP.tab.drawHeight) / 2);
 const TAB = {
   drawHeight: SHOP.tab.drawHeight,
-  drawY: TAB_Y + Math.floor((SHOP.tab.height - SHOP.tab.drawHeight) / 2),
+  drawY: PAGE_LAYOUT.contentTop,
   gap: SHOP.tab.gap,
   height: SHOP.tab.height,
   span: TAB_SPAN,

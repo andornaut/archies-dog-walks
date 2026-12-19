@@ -644,7 +644,9 @@ it.each([
     const list = element.all().find((node) => node.classList.contains("adw-form-rows"))!;
     expect(list.style.getPropertyValue("--ui-form-icon-text-gap")).toBe("8");
     expect(list.style.getPropertyValue("--ui-form-row-column-gap")).toBe("4");
-    expect(clearances[0]).toBe(deviceY(scale, SETTINGS_FIELD_CLEARANCE));
+    // The preferred clearance, or narrower where the rows need it to fit (settings.test.ts).
+    expect(clearances[0]).toBeGreaterThan(0);
+    expect(clearances[0]).toBeLessThanOrEqual(deviceY(scale, SETTINGS_FIELD_CLEARANCE));
     expect(view().rowsContentHeight).toBeLessThanOrEqual(view().rowsViewport.height);
     shown.destroy();
   }

@@ -12,17 +12,14 @@ import { sizeHearts } from "../rules/dogs.ts";
 import { capitalize, SIZE_NAMES } from "../rules/effectText.ts";
 import { startingDogSlots, unlockPrice } from "../rules/shop.ts";
 import type { Owned } from "../save/schema.ts";
-import { gameFont, inkWidth } from "../testing/fontInk.ts";
+import { inkWidth } from "../testing/fontInk.ts";
 import { newPlayerSave } from "../testing/saves.ts";
 import { TEST_TUNING } from "../testing/tuning.ts";
 import { BUTTON_SIZE } from "../ui/buttonGeometry.ts";
-import { modalTitleInk } from "../ui/modal/titleRole.ts";
-import { MODAL } from "../ui/modalGeometry.ts";
 import { PAGE_LAYOUT, stackRows } from "../ui/pageLayout.ts";
 import { scrollbarRects } from "../ui/scrollbar.ts";
 import { GREYED, pictureBox, SELECT_OUTSET } from "../ui/selection.ts";
 import { cents } from "../units.ts";
-import { FEEDBACK } from "./feedback.ts";
 import { gearByPrice, type Purchase } from "./home.ts";
 import {
   dogRows,
@@ -376,7 +373,7 @@ describe("the shop's tabs", () => {
   it.each([
     ["Pet shop", SHOP_TABS.length, [160, 160]],
     ["Logbook", STATS_TABS.length, [99, 99, 98]],
-  ])("%s: split the tab span evenly and clear the heading", (title, count, widths) => {
+  ])("%s: split the tab span evenly and clear the heading", (_title, count, widths) => {
     const { span, x } = SHOP_LAYOUT.tab;
     const tabs = shopTabRects(count);
     const faces = tabs.map(shopTabFace);
@@ -395,9 +392,7 @@ describe("the shop's tabs", () => {
     });
     for (const tab of tabs) {
       expect(Math.min(tab.width, tab.height)).toBeGreaterThanOrEqual(MIN_TAP_SIZE);
-      const titleBottom =
-        SHOP_LAYOUT.title.capTop + modalTitleInk(gameFont("font-title"), title).bottom;
-      expect(shopTabFace(tab).y - titleBottom).toBe(MODAL.titleTop + FEEDBACK.liftPx);
+      expect(shopTabFace(tab).y).toBe(PAGE_LAYOUT.contentTop);
     }
   });
 });

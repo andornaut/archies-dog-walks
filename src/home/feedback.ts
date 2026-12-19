@@ -13,7 +13,6 @@ export const FEEDBACK = {
   dustFrameMs: 80,
   hopMs: 480,
   hopPx: 4,
-  liftPx: 2,
   pressDipMs: 140,
   pressDipPx: 2,
 } as const;
