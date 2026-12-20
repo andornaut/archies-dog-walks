@@ -91,6 +91,28 @@ describe("the HTML badge card", () => {
     expect(dialog?.children.some((part) => part.className === "adw-shade")).toBe(false);
   });
 
+  it("exposes the badge name once and describes the dialog with its remaining text", async () => {
+    const { dialog } = await card(true, vi.fn());
+    const nodes = dialog!.all();
+    const heading = nodes.find((node) => node.id === dialog!.getAttribute("aria-labelledby"));
+    expect(heading?.tagName).toBe("h2");
+    expect(heading?.getAttribute("aria-label")).toBe(EARNED!.name);
+    expect(heading?.getAttribute("aria-hidden")).toBeNull();
+
+    const description = nodes.find((node) => node.id === dialog!.getAttribute("aria-describedby"));
+    expect(description?.getAttribute("aria-hidden")).toBeNull();
+    const [visualTitle, ...body] = description!.children;
+    expect(visualTitle?.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      visualTitle?.all().find((node) => node.className === "ui-visually-hidden")?.textContent,
+    ).toBe(`${EARNED!.name.toUpperCase()} `);
+    expect(body).toHaveLength(3);
+    expect(body.map((node) => node.getAttribute("aria-hidden"))).toEqual([null, null, null]);
+    expect(
+      body[1]?.all().find((node) => node.className === "ui-visually-hidden")?.textContent,
+    ).toBe(`${EARNED!.goal} `);
+  });
+
   it("plays the confetti's frames for their JSON durations by the scene's clock, then hides it", async () => {
     const { at } = await card(false);
     const first = FRAMES[0]?.duration ?? 0;

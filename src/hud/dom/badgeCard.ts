@@ -138,6 +138,8 @@ export function showBadgeCard(layer: UiLayer, input: DomBadgeCardInput): DomQues
   texts.className = "adw-lines";
   texts.id = `adw-badge-${cards}`;
   const textParts = view.texts.map((text) => textPart(doc, input, text));
+  // The first part paints the badge name; the dialog heading already names it for readers.
+  textParts[0]?.element.setAttribute("aria-hidden", "true");
   texts.append(...textParts.map(({ element }) => element));
   const confetti =
     view.confetti === undefined ? undefined : confettiPart(doc, input, view.panel, view.confetti);
