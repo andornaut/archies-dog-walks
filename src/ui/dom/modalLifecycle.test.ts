@@ -62,7 +62,10 @@ function crossRootFixture() {
       stopDialog();
       stopBackground();
       modal.close();
-      expect(doc.listeners.get("pointerdown") ?? []).toHaveLength(0);
+      expect(background.listeners.get("pointerdown") ?? []).toHaveLength(0);
+      expect(dialog.listeners.get("pointerdown") ?? []).toHaveLength(0);
+      // The Kit's touch compatibility listener lives for the document's lifetime.
+      expect(doc.listeners.get("pointerdown") ?? []).toHaveLength(1);
     },
     doc,
     up,
@@ -370,7 +373,8 @@ it("releases an unfinished modal contact on window blur and accepts one fresh ac
   nested.close();
   expect(view.accepts()).toBe(true);
   view.destroy();
-  expect(doc.defaultView.listeners.get("blur") ?? []).toHaveLength(0);
+  // Only the document's shared touch compatibility blur listener remains.
+  expect(doc.defaultView.listeners.get("blur") ?? []).toHaveLength(1);
 });
 
 it("drops a completed contact's delayed click on hiding and accepts fresh mouse and keyboard actions", () => {
@@ -427,10 +431,11 @@ it("drops a completed contact's delayed click on hiding and accepts fresh mouse 
   root.fire("pointerdown", pointer(23, button));
   doc.defaultView.fire("blur");
   expect(root.listeners.get("pointerdown") ?? []).toHaveLength(0);
-  expect(doc.listeners.get("pointerup") ?? []).toHaveLength(0);
+  // The document's touch compatibility listeners survive disposal of every root.
+  expect(doc.listeners.get("pointerup") ?? []).toHaveLength(1);
   stop();
-  expect(doc.listeners.get("visibilitychange") ?? []).toHaveLength(0);
-  expect(doc.defaultView.listeners.get("blur") ?? []).toHaveLength(0);
+  expect(doc.listeners.get("visibilitychange") ?? []).toHaveLength(1);
+  expect(doc.defaultView.listeners.get("blur") ?? []).toHaveLength(1);
 });
 
 describe("a modal view's host", () => {

@@ -544,10 +544,20 @@ it("accepts Shop Back's first touch after an older canceled surface reused its p
       .all()
       .find((node) => node.getAttribute("aria-label") === gameData.menuText.pageBack)!;
     const target = footer.children[0]!;
+    const ancestry: unknown[] = [];
+    for (
+      let element: FakeElement | undefined = target;
+      element !== undefined;
+      element = element.parent
+    ) {
+      ancestry.push(element);
+    }
+    ancestry.push(f.doc.documentElement, f.doc, f.doc.defaultView);
     const touch = (type: string) => ({
       ...pointer(target, 1, type),
       button: 0,
       buttons: type === "pointerdown" ? 1 : 0,
+      composedPath: () => ancestry,
       isPrimary: true,
       pointerType: "touch",
     });
