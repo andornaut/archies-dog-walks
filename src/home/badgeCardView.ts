@@ -67,9 +67,14 @@ export function badgeCardView(
     "art" | "body" | "hasTag" | "inkWidth" | "title" | "titleInk" | "wrapBody"
   >,
   dim: Rect,
-  card: { readonly badge: BadgeView; readonly burst: boolean; readonly reduced: boolean },
+  card: {
+    readonly badge: BadgeView;
+    readonly burst: boolean;
+    readonly dismissTo: "parent" | "standalone";
+    readonly reduced: boolean;
+  },
 ): BadgeCardView {
-  const { badge, burst, reduced } = card;
+  const { badge, burst, dismissTo, reduced } = card;
   const width = modalFamilyWidth(dim.width - 2 * MODAL.margin, "large");
   const words = data.menuText.stats;
   const wrap = (text: string) =>
@@ -133,6 +138,7 @@ export function badgeCardView(
     scale: TEXT_SCALE,
     x: panel.x + panel.width / 2,
   });
+  const label = dismissTo === "parent" ? data.menuText.pageBack : data.menuText.common.close;
   return {
     art,
     close: closeControl(panel),
@@ -142,7 +148,7 @@ export function badgeCardView(
         : undefined,
     dim,
     fills,
-    footer: dismissFooter(measure, { label: data.menuText.common.close, primary: true }, panel),
+    footer: dismissFooter(measure, { label, primary: true }, panel),
     panel,
     texts: [
       centred(DETAIL_TEXT.nameY, [badge.name], colours.name, "title"),

@@ -594,6 +594,7 @@ export class ShopScene extends Scene {
     const layout = () =>
       detailView(this, dim, {
         card: item.card,
+        dismissTo: "parent",
         kind: purchase.kind,
         picture: purchasePicture(purchase),
         ...(item.purchase === undefined ? {} : { purchase: item.purchase }),

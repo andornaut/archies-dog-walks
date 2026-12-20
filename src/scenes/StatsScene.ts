@@ -313,6 +313,7 @@ export class StatsScene extends Scene {
         : badgeCard(this, overlayRegion("home"), {
             badge: open,
             burst: this.burst,
+            dismissTo: "parent",
             reduced: currentSettings(this).reducedMotion,
           });
     this.burst = false;

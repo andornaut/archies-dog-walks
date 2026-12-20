@@ -360,6 +360,7 @@ export class EndScene extends Scene {
     const view = badgeCard(this, SCREEN_LAYOUT.screen, {
       badge,
       burst: true,
+      dismissTo: "parent",
       reduced: this.reduced,
     });
     this.card = this.add.container(0, 0).setDepth(CARD_DEPTH);

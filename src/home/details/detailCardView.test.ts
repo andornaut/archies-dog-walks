@@ -152,6 +152,7 @@ it("shows only the price below an affordable card with Cancel and primary Buy", 
   };
   const view = detailCardView(gameData, measure, SCREEN_LAYOUT.screen, {
     card,
+    dismissTo: "parent",
     kind: "dog",
     picture,
     purchase,

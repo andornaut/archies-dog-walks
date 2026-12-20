@@ -41,8 +41,13 @@ const measure: DetailInkMeasure & SettingsMeasure = {
   wrapNote: wrap,
 };
 
-function footer(panel: Rect, action: PanelButton | undefined, primary: boolean): PanelButton {
-  expect(action?.label).toBe(gameData.menuText.common.close);
+function footer(
+  panel: Rect,
+  action: PanelButton | undefined,
+  primary: boolean,
+  label: string,
+): PanelButton {
+  expect(action?.label).toBe(label);
   expect(action?.primary).toBe(primary);
   expect(action?.rect.height).toBe(48);
   expect(action!.rect.x + action!.rect.width / 2).toBe(panel.x + panel.width / 2);
@@ -76,45 +81,52 @@ it("keeps the install steps above their centred dismiss control", () => {
     },
   );
   const step = view.steps!;
-  const close = footer(step.card.panel, step.card.footer, true);
+  const close = footer(step.card.panel, step.card.footer, true, gameData.menuText.pageBack);
   expect(
     step.steps.capTop + inkRowsOfLines(fonts.body, step.steps.lines.length) * 2,
   ).toBeLessThanOrEqual(close.rect.y - MODAL.gap);
 });
 
-it("grows and recentres detail and badge cards rather than covering the final body lines", () => {
-  const card = detailCardView(gameData, measure, SCREEN_LAYOUT.screen, {
-    card: {
-      lines: [gameData.homeText.detail.gearSubtitle],
-      locked: false,
-      status: gameData.homeText.shop.owned,
-      subtitle: gameData.homeText.detail.gearSubtitle,
-      title: gameData.shopGear.runningShoes.name,
-    },
-    kind: "gear",
-    picture: { key: "missing-test-art", scale: 1 },
-  });
-  const action = footer(card.card.panel, card.card.footer, true);
-  for (const text of card.texts) {
-    expect(
-      text.capTop +
-        inkRowsOfLines(fonts[text.font ?? "body"], text.lines.length) * (text.scale ?? 2),
-    ).toBeLessThanOrEqual(action.rect.y - MODAL.gap);
-  }
-  const badge = badgeWall(gameData, [gameData.achievements[0]!.id])[0]!;
-  const view = badgeCardView(gameData, measure, SCREEN_LAYOUT.screen, {
-    badge,
-    burst: false,
-    reduced: true,
-  });
-  const close = footer(view.panel, view.footer, true);
-  for (const text of view.texts) {
-    expect(
-      text.capTop +
-        inkRowsOfLines(fonts[text.font ?? "body"], text.lines.length) * (text.scale ?? 2),
-    ).toBeLessThanOrEqual(close.rect.y - MODAL.gap);
-  }
-});
+it.each(["parent", "standalone"] as const)(
+  "fits and centres %s detail and badge dismissal below all body lines",
+  (dismissTo) => {
+    const label =
+      dismissTo === "parent" ? gameData.menuText.pageBack : gameData.menuText.common.close;
+    const card = detailCardView(gameData, measure, SCREEN_LAYOUT.screen, {
+      card: {
+        lines: [gameData.homeText.detail.gearSubtitle],
+        locked: false,
+        status: gameData.homeText.shop.owned,
+        subtitle: gameData.homeText.detail.gearSubtitle,
+        title: gameData.shopGear.runningShoes.name,
+      },
+      dismissTo,
+      kind: "gear",
+      picture: { key: "missing-test-art", scale: 1 },
+    });
+    const action = footer(card.card.panel, card.card.footer, true, label);
+    for (const text of card.texts) {
+      expect(
+        text.capTop +
+          inkRowsOfLines(fonts[text.font ?? "body"], text.lines.length) * (text.scale ?? 2),
+      ).toBeLessThanOrEqual(action.rect.y - MODAL.gap);
+    }
+    const badge = badgeWall(gameData, [gameData.achievements[0]!.id])[0]!;
+    const view = badgeCardView(gameData, measure, SCREEN_LAYOUT.screen, {
+      badge,
+      burst: false,
+      dismissTo,
+      reduced: true,
+    });
+    const close = footer(view.panel, view.footer, true, label);
+    for (const text of view.texts) {
+      expect(
+        text.capTop +
+          inkRowsOfLines(fonts[text.font ?? "body"], text.lines.length) * (text.scale ?? 2),
+      ).toBeLessThanOrEqual(close.rect.y - MODAL.gap);
+    }
+  },
+);
 
 it("keeps the Shop and Logbook scroll viewport clear of their fixed Back", () => {
   const { back } = shopPageView(measure, { tabs: [], title: gameData.menuText.stats.title });

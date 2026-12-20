@@ -210,6 +210,7 @@ function addArt(content: Content, art: DetailArt): void {
 
 export interface DetailViewInput {
   readonly card: DetailCard;
+  readonly dismissTo?: "parent" | "standalone";
   readonly kind: "dog" | "dogSlot" | "gear" | "walker";
   readonly picture: DetailPicture;
   readonly purchase?: { readonly buy: string; readonly cancel: string };
@@ -217,7 +218,7 @@ export interface DetailViewInput {
 }
 
 // Item details use one content-sized modal: primary art and information, an optional owner
-// row, centred status lines and either purchase actions or a centred Close footer.
+// row, centred status lines and either purchase actions or a centred dismissal footer.
 export function detailCardView(
   data: Pick<GameData, "debuffs" | "dogs" | "shopGear" | "upgrades" | "walkerPerks">,
   measure: DetailInkMeasure,
@@ -471,9 +472,10 @@ export function detailCardView(
   });
   let panel = modalCardView(measure, family, rect, card.title, []);
   if (detail.purchase === undefined) {
+    const label = detail.dismissTo === "parent" ? MENU_TEXT.pageBack : MENU_TEXT.common.close;
     panel = {
       ...panel,
-      footer: dismissFooter(measure, { label: MENU_TEXT.common.close, primary: true }, rect),
+      footer: dismissFooter(measure, { label, primary: true }, rect),
     };
   } else {
     const buy = dismissFooter(measure, { label: detail.purchase.buy, primary: true }, rect);

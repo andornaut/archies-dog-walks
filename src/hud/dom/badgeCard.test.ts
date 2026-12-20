@@ -30,7 +30,11 @@ const FRAMES = Object.values(CONFETTI_JSON.frames);
 const [EARNED] = badgeWall(gameData, [gameData.achievements[0]?.id ?? "roundTrip"]);
 
 // An earned badge's card, its confetti playing on a clock at now, or held still.
-async function card(still: boolean, dismiss?: () => void) {
+async function card(
+  still: boolean,
+  dismiss?: () => void,
+  dismissTo: "parent" | "standalone" = "parent",
+) {
   if (EARNED === undefined) {
     throw new Error("No badge");
   }
@@ -57,6 +61,7 @@ async function card(still: boolean, dismiss?: () => void) {
       {
         badge: EARNED,
         burst: true,
+        dismissTo,
         reduced: still,
       },
     ),
@@ -95,14 +100,21 @@ describe("the HTML badge card", () => {
     expect(at(total)).toBeUndefined();
   });
 
-  it("names its corner X the titled close, apart from its footer Close", async () => {
-    const { dialog } = await card(true, vi.fn());
-    const { close, closeTitled } = gameData.menuText.common;
-    const names = (dialog?.all() ?? [])
-      .filter((node) => node.tagName === "button")
-      .map((node) => node.getAttribute("aria-label"));
-    expect(names).toEqual([close, fillNames(closeTitled, { title: EARNED!.name })]);
-  });
+  it.each(["parent", "standalone"] as const)(
+    "gives the %s badge footer and corner X distinct names",
+    async (dismissTo) => {
+      const { dialog } = await card(true, vi.fn(), dismissTo);
+      const { close, closeTitled } = gameData.menuText.common;
+      const names = (dialog?.all() ?? [])
+        .filter((node) => node.tagName === "button")
+        .map((node) => node.getAttribute("aria-label"));
+      expect(names).toEqual(
+        dismissTo === "parent"
+          ? [gameData.menuText.pageBack, close]
+          : [close, fillNames(closeTitled, { title: EARNED!.name })],
+      );
+    },
+  );
 
   it("holds the canvas's still frame under reduced motion", async () => {
     const { at } = await card(true);

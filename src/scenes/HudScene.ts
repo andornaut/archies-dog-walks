@@ -481,7 +481,7 @@ export class HudScene extends Scene {
     }
     const html = addHtmlDetailCard(
       overlay,
-      () => detailView(overlay, LAYOUT.screen, detail),
+      () => detailView(overlay, LAYOUT.screen, { ...detail, dismissTo: "standalone" }),
       undefined,
       () => this.run?.closeExplanation(),
     );

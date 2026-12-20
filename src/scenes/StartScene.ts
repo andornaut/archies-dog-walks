@@ -1189,6 +1189,7 @@ export class StartScene extends Scene {
     const layout = () => {
       const view = detailView(this, HOME_REGION, {
         card,
+        dismissTo: "standalone",
         kind: target.kind,
         picture,
         ...(item === undefined ? {} : { statusLines: item.statusLines }),

@@ -431,7 +431,7 @@ function stepsView(
   return {
     card: {
       ...modalCardView(measure, "large", steps.card, text.title, []),
-      footer: dismissFooter(measure, { label: MENU_TEXT.common.close, primary: true }, steps.card),
+      footer: dismissFooter(measure, { label: MENU_TEXT.pageBack, primary: true }, steps.card),
     },
     dim: state.dim,
     icon: iconView(icon === undefined ? undefined : art(icon), icon, steps.icon),
