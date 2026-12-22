@@ -49,7 +49,7 @@
     "@types/pngjs": "^6.0.5",
     "cf": "1.1.0",
     "eslint": "^10.17.0",
-    "eslint-plugin-import-x": "4.20.1",
+    "eslint-plugin-import-x": "4.20.2",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-sort-destructure-keys": "^3.0.0",
     "globals": "^17.14.0",
