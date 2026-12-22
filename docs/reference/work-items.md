@@ -12,7 +12,7 @@ progress (implementation, blocks, verification and delivery evidence) stays in t
 | `title`      | A short imperative title.                                                                                                          |
 | `status`     | `proposed` (until the user approves), `approved`, `done`, `declined` (the user declined), `cancelled` or `superseded`.             |
 | `approved`   | A short approval reference, such as `user, 2026-11-18`; see the backfill forms below. A proposed item records the request instead. |
-| `owner`      | The registered role that owns the item, such as `archies-dog-walks/tech`; the only record of a work item's owner.                  |
+| `crew`       | The registered crew that owns the item, such as `archies-dog-walks/tech`; the only record of a work item's crew.                   |
 | `related`    | A list of related work IDs.                                                                                                        |
 | `supersedes` | The ID of the item this one replaces; omitted otherwise.                                                                           |
 
@@ -25,8 +25,8 @@ or pending checks.
   (`work new` writes it), which allocates the ID; approval sets `approved`.
 - Workers edit only their own work file and the design prose that ships with their feature.
   Set `status: done` on `main` when the item's criteria and verification are complete. Once that
-  commit is on `origin/main` with green CI, its owner closes the live record with
-  `work verify <id>`.
+  commit is on `origin/main` with green CI, its crew closes the live record with
+  `work close <id>`.
 - A changed or reverted decision is a new work item with `supersedes`. A finished item's outcome
   is never rewritten.
 - A backfilled item whose approval date comes only from handoff records reads

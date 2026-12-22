@@ -8,8 +8,8 @@ node_modules/
 # npm run art:depth-preview writes its PNGs here.
 out/
 
-# Agent state, local only, except the committed project skills in .agents/skills and
-# the .claude/skills link to them. The skills link has no trailing slash so it matches.
+# Agent state, local only. Project skills in .agents/skills and the .claude/skills link
+# to them may be committed. The skills link has no trailing slash so it matches.
 /.agents/*
 !/.agents/skills/
 /.claude/*
