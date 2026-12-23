@@ -12,6 +12,7 @@ The project gate is `make check`. Make uses the shared launcher in `tests/contai
 | `make check`                                    | Run lint, test and build in isolated snapshots, without exporting generated files                                           |
 | `make exec COMMAND='npm run format'`            | Run an explicit writable checkout command; its marker blocks snapshot checks until execution is closed                      |
 | `make lint`                                     | TypeScript, ShellCheck, Prettier, ESLint and Markdownlint                                                                   |
+| `make smoke`                                    | Run the headless boot and loading tests, the delivery gate's boot check                                                     |
 | `make test`                                     | Run the game tests with two workers by default                                                                              |
 | `make test ARGS='src/home/modalLayout.test.ts'` | Run a focused selection                                                                                                     |
 | `make typecheck`                                | TypeScript only                                                                                                             |

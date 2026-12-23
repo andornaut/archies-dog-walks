@@ -1,9 +1,6 @@
 {
   "schema": 1,
   "cron": "10 * * * *",
-  "gate": [
-    "make typecheck",
-    "make test ARGS='src/pwa/launchGame.test.ts src/scenes/bootPhaserArt.test.ts src/scenes/loadingProgress.test.ts'"
-  ],
+  "gate": ["make typecheck", "make smoke"],
   "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/(?!fonts/))" }
 }

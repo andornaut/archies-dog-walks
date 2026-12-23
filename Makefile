@@ -7,6 +7,8 @@ CONTAINER_BUILD_ARGS := NODE_VERSION=$(patsubst v%,%,$(shell cat .nvmrc))
 CHECK_ADMISSION := tests/container/admit
 # The receipt and every path an art build writes (CHECK_PATHS in art/tools/build.ts).
 ART_OUTPUTS := art/build-receipt.json public/art public/icons public/og-image.png shared/palette.json shared/roadside.json shared/verges.json
+# The headless boot and loading tests, which also validate the shipped art and its manifest.
+SMOKE_TESTS := src/pwa/launchGame.test.ts src/scenes/bootPhaserArt.test.ts src/scenes/loadingProgress.test.ts
 
 override COMMAND := $(value COMMAND)
 # ARGS counts only on the make command line: one left in the environment would narrow a full test run.
@@ -16,7 +18,7 @@ export CHECK_TASKS BUILD_OUTPUTS TEST_OUTPUTS CONTAINER_BUILD_ARGS ARGS COMMAND
 export CHECK_TIMEOUT_SECONDS CHECK_MEMORY CHECK_SCRATCH_SIZE CHECK_WORK_SIZE CHECK_TMP_SIZE CHECK_NETWORK_LINT CONTAINER_IMAGE
 export CHECK_ADMISSION
 
-.PHONY: art-check art-regenerate check lint test build exec typecheck
+.PHONY: art-check art-regenerate check lint test build exec smoke typecheck
 
 check lint test build:
 	@./tests/container/run $@
@@ -24,6 +26,10 @@ check lint test build:
 exec:
 	@if [ -z "$${COMMAND}" ]; then printf '%s\n' "COMMAND is required: make exec COMMAND='...'" >&2; exit 2; fi
 	@./tests/container/run $@
+
+# The delivery gate's boot check.
+smoke:
+	@ARGS='$(SMOKE_TESTS)' ./tests/container/run test
 
 typecheck:
 	@./tests/container/run command /opt/check/run typecheck
