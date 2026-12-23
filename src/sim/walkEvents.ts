@@ -59,7 +59,7 @@ export interface ZoneWalkEvents {
   // Runtime configured counts retain original jobs, including unselected optional jobs.
   // Per-kind requests describe selected kinds and known omissions only.
   readonly configured: number;
-  readonly slots?: ZoneSlotDelivery;
+  readonly slots: ZoneSlotDelivery;
   readonly herringRendering: "not-simulated";
   readonly modifiers: RunState["modifiers"];
   readonly route: RunState["route"];
@@ -89,29 +89,28 @@ export function plannedWalkEvents(
   run: Pick<RunState, "modifiers" | "route" | "zoneIndex">,
   zone: ZoneId,
   road: {
-    readonly slots?: ZoneSlotDelivery;
+    readonly slots: ZoneSlotDelivery;
     readonly herrings: readonly { readonly kind: WalkItemKind }[];
     readonly pending: readonly { readonly kind: WalkItemKind }[];
     readonly planned: readonly { readonly count: number; readonly kind: WalkItemKind }[];
   },
 ): ZoneWalkEvents {
   const events: ZoneWalkEvents = {
-    configured:
-      road.slots?.delivery.configured ?? road.planned.reduce((sum, { count }) => sum + count, 0),
-    ...(road.slots === undefined ? {} : { slots: road.slots }),
+    configured: road.slots.delivery.configured,
     herringRendering: "not-simulated",
     kinds: {},
     modifiers: run.modifiers,
     position: run.zoneIndex + 1,
     route: [...run.route],
     seed,
+    slots: road.slots,
     validation: "unverified",
     zone,
   };
   for (const { count, kind } of road.planned) {
     flow(events, kind).requested += count;
   }
-  for (const omission of road.slots?.delivery.omissions ?? []) {
+  for (const omission of road.slots.delivery.omissions) {
     if (omission.kind !== undefined) {
       flow(events, omission.kind).requested += 1;
     }

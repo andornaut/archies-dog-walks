@@ -171,7 +171,7 @@ describe("a walk resumed from its checkpoint", { timeout: 60_000 }, () => {
         ...checkpointOf(gameData, saved.walk.session.walk.run),
         resume: encoded.value,
       };
-      const launched = launchWalk(gameData, true, checkpoint);
+      const launched = launchWalk(gameData, checkpoint);
       if (launched.kind !== "resume") {
         throw new Error(`the walk did not resume: ${JSON.stringify(launched)}`);
       }

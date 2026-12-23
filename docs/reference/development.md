@@ -27,21 +27,21 @@ Native npm aliases call the project recipes directly in the current environment.
 
 Development and art utilities retain their npm commands:
 
-| Command                                                                     | Does                                                                                                               |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `npm run art:build`                                                         | Rebuild the art sets in the toolchain image; the [art method](../../art/README.md#method) lists its options        |
-| `npm run art:depth-preview`                                                 | Draw a road sprite contact sheet into the `--out` directory                                                        |
-| `npm run art:manifest -- --check`                                           | Check the art manifest                                                                                             |
-| `npm run art:unused`                                                        | List unused art keys                                                                                               |
-| `npm run check:art`                                                         | Run the art tests                                                                                                  |
-| `npm run clean`                                                             | Delete `.cloudflare/` and `.wrangler/`                                                                             |
-| `npm run dev`                                                               | Start the Vite dev server                                                                                          |
-| `npm run export:data -- --check`                                            | Check generated data exports                                                                                       |
-| `npm run format`                                                            | Apply Prettier and ESLint fixes                                                                                    |
-| `npm run planner:acceptance -- <attempt-dir> --commit <sha> --owner <role>` | Run the approved planner acceptance batch. See the [isolated invocation](../../src/README.md#tests-and-simulator). |
-| `npm run preview`                                                           | Build, then serve the Build Output in the Workers runtime (`vite preview`)                                         |
-| `npm run simulate -- --help`                                                | Describe simulator options                                                                                         |
-| `npm run test:game-kit`                                                     | Run the three Game Kit consumer suites within the container limits                                                 |
+| Command                                                                     | Does                                                                                                                                                                                      |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run art:build`                                                         | Run the art build tool in the current environment; [Rebuilding](../../art/README.md#rebuilding) lists its options, and `make art-check` and `make art-regenerate` run it in the container |
+| `npm run art:depth-preview`                                                 | Draw a road sprite contact sheet into the `--out` directory                                                                                                                               |
+| `npm run art:manifest -- --check`                                           | Check the art manifest                                                                                                                                                                    |
+| `npm run art:unused`                                                        | List unused art keys                                                                                                                                                                      |
+| `npm run check:art`                                                         | Run the art tests                                                                                                                                                                         |
+| `npm run clean`                                                             | Delete `.cloudflare/` and `.wrangler/`                                                                                                                                                    |
+| `npm run dev`                                                               | Start the Vite dev server                                                                                                                                                                 |
+| `npm run export:data -- --check`                                            | Check generated data exports                                                                                                                                                              |
+| `npm run format`                                                            | Apply Prettier and ESLint fixes                                                                                                                                                           |
+| `npm run planner:acceptance -- <attempt-dir> --commit <sha> --owner <role>` | Run the approved planner acceptance batch. See the [isolated invocation](../../src/README.md#tests-and-simulator).                                                                        |
+| `npm run preview`                                                           | Build, then serve the Build Output in the Workers runtime (`vite preview`)                                                                                                                |
+| `npm run simulate -- --help`                                                | Describe simulator options                                                                                                                                                                |
+| `npm run test:game-kit`                                                     | Run the three Game Kit consumer suites within the container limits                                                                                                                        |
 
 Run `npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]` with a scoped output
 directory. It writes `contact-sheet.png` there and

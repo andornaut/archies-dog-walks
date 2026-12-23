@@ -15,6 +15,7 @@ import { ZonePlanningError } from "../runner/walk/session.ts";
 import type { WalkItemKind } from "../runner/walkItems.ts";
 import { replayZoneSlots, type ZoneSlotInput } from "../runner/zoneSlotInput.ts";
 import type { PackDogs, RunState } from "../state/runState.ts";
+import { replayedSlots, slotsDelivering } from "../testing/slotEvidence.ts";
 import { cents } from "../units.ts";
 import {
   DEFAULT_MATRIX,
@@ -98,6 +99,7 @@ vi.mock("./simulate.ts", async (importOriginal) => {
         zoneDelivery(data, 1, data.world.zones[0]?.id as ZoneId, {
           pending: [{ kind: "tip" }],
           planned: [{ count: 2, kind: "tip", movement: null }],
+          slots: replayedSlots(),
         }),
       ],
       earnings: cents(random() * 10_000),
@@ -426,7 +428,8 @@ function spawnAudit(counts: SpawnAudit["counts"], changes: Partial<SpawnAudit> =
   };
 }
 
-// A validated walk's first zone, highPark, configured for 10.
+// A validated walk's first zone, highPark, configured for 10 unless changed, with a complete
+// certified delivery of as many.
 const zoneEvents = (changes: Partial<ZoneWalkEvents>): ZoneWalkEvents => ({
   configured: 10,
   herringRendering: "not-simulated",
@@ -435,6 +438,7 @@ const zoneEvents = (changes: Partial<ZoneWalkEvents>): ZoneWalkEvents => ({
   position: 1,
   route: ["highPark"],
   seed: 7,
+  slots: slotsDelivering(changes.configured ?? 10),
   validation: "valid",
   zone: "highPark",
   ...changes,
@@ -616,7 +620,7 @@ describe("spawn reporting", () => {
       validation: "unverified",
     });
     expect(sumSpawnEvents([zone])[0]).toMatchObject({
-      configured: null,
+      configured: 10,
       encountered: 2,
       generated: 9,
       goal: "unverified",
@@ -630,7 +634,12 @@ describe("spawn reporting", () => {
       });
     const zones = [
       { ...zone, audit: audit(10), validation: "valid" as const },
-      { ...zone, audit: audit(6), kinds: {}, validation: "valid" as const },
+      {
+        ...zone,
+        audit: audit(6),
+        kinds: { bench: flow({ requested: 10, valid: 6 }) },
+        validation: "valid" as const,
+      },
     ];
     expect(sumSpawnEvents(zones)[0]).toMatchObject({
       configured: 20,
@@ -645,7 +654,7 @@ describe("spawn reporting", () => {
         admitted: { max: 10, mean: 5, min: 0 },
         requested: { max: 10, mean: 10, min: 10 },
       },
-      planned: 10,
+      planned: 20,
       requested: 20,
     });
     const row = itemAt(
@@ -664,6 +673,7 @@ describe("spawn reporting", () => {
       ...zone,
       audit: spawnAudit([benchCount(90, 100)], { minimumPlaced: 90 }),
       configured: 100,
+      slots: slotsDelivering(100),
     };
     expect(failures([partial])).toEqual([]);
     expect(failures([partial], parseSpawnTarget("1"))).toEqual([
@@ -788,6 +798,7 @@ describe("spawn reporting", () => {
       ),
       configured: kinds.length * 3,
       kinds: flows,
+      slots: slotsDelivering(kinds.length * 3, (kinds.length - road.length) * 3),
     });
     expect(sumRoadObstacleEvents(gameData, [zone])).toEqual([
       {

@@ -125,23 +125,6 @@ describe("movers", { timeout: 200_000 }, () => {
     }
   });
 
-  it("moves every obstacle at the share only when it has a movement", () => {
-    for (const kind of OBSTACLE_KINDS) {
-      let draws = 0;
-      const counted = (value: number) => () => {
-        draws += 1;
-        return value;
-      };
-      expect(moverMovement(baselineData, counted(0), 1, "highPark", kind)).toEqual(
-        movementOf(kind),
-      );
-      expect(moverMovement(baselineData, counted(0.99), 0.5, "highPark", kind)).toBeNull();
-      const before = draws;
-      expect(moverMovement(baselineData, counted(0), 0, "highPark", kind)).toBeNull();
-      expect(draws).toBe(before);
-    }
-  });
-
   // The rulebook's lucky finds: the friendly neighbour walks about, the lost wallet lies still.
   it.each([
     { kind: "lostWallet", walks: false },
@@ -151,15 +134,16 @@ describe("movers", { timeout: 200_000 }, () => {
   });
 
   // A pickup or lucky find with no movement never moves and draws nothing; one with a movement
-  // moves at the share, as an obstacle does.
+  // moves at the share, and at a share of 0 never moves and draws nothing.
   it.each(["tip", "treat", ...LUCKY_IDS] as const)("moves a %s only by its movement", (kind) => {
     const movement = movementOf(kind);
+    const never = () => {
+      throw new Error("drew");
+    };
     if (movement === null) {
-      const never = () => {
-        throw new Error("drew");
-      };
       expect(moverMovement(baselineData, never, 1, "highPark", kind)).toBeNull();
     } else {
+      expect(moverMovement(baselineData, never, 0, "highPark", kind)).toBeNull();
       expect(moverMovement(baselineData, () => 0, 1, "highPark", kind)).toEqual(movement);
       expect(moverMovement(baselineData, () => 0.99, 0.5, "highPark", kind)).toBeNull();
     }

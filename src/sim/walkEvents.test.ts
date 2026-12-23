@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { gameData } from "../data/index.ts";
-import { SLOT_LIMITS } from "../runner/slotPlanner.ts";
 import type { SpawnAudit } from "../runner/spawnValidation.ts";
 import { ZonePlanningError } from "../runner/walk/session.ts";
 import type { WalkItemKind } from "../runner/walkItems.ts";
 import type { ZoneSlotDelivery } from "../runner/zonePlan.ts";
 import { replayZoneSlots, type ZoneSlotInput } from "../runner/zoneSlotInput.ts";
+import { replayedSlots, slotInput } from "../testing/slotEvidence.ts";
 import { step, walkWith } from "../testing/walk.ts";
 import { sumDeliveries, zoneDelivery } from "./delivery.ts";
 import {
@@ -15,54 +15,6 @@ import {
   plannedWalkEvents,
   recordWalkEvents,
 } from "./walkEvents.ts";
-
-const geometry: ZoneSlotInput<WalkItemKind>["geometry"] = {
-  cellInset: 0,
-  cellLength: 10,
-  laneCount: 5,
-  laneInset: 0,
-  laneMoveSeconds: 0.1,
-  maxEmptyRows: null,
-  minOpenLanes: 2,
-  minSpacing: 20,
-  moverCaps: { darts: 6, slowVehicles: 4, total: 10 },
-  packHitLength: 10,
-  packLength: 10,
-  pathLaneMoveSeconds: 0.3,
-  pathStart: 2,
-  reactionSeconds: 0.5,
-  riderFollowGap: 10,
-  roadLength: 100,
-  scrollSpeed: 100,
-  sightLength: 90,
-  stepSeconds: 1 / 60,
-  zoneLength: 1000,
-};
-
-function slotInput(): ZoneSlotInput<WalkItemKind> {
-  return {
-    actualRun: walkWith(["ginger"]).run,
-    auxiliary: [],
-    catalogue: [
-      {
-        footprint: { lanes: 1, rows: 1 },
-        kind: "tip",
-        movement: null,
-        role: "minorFixed",
-        spec: { blocksLane: false },
-        weight: 1,
-      },
-    ],
-    config: {
-      active: { encounterFixed: 0, encounterMoving: 0, minorFixed: 1, minorMoving: 0 },
-      capacity: { encounterFixed: 0, encounterMoving: 0, minorFixed: 2, minorMoving: 0 },
-      guarantees: [],
-    },
-    context: { limits: SLOT_LIMITS, seed: 7, zoneIndex: 3 },
-    geometry,
-    tuning: gameData.tuning,
-  };
-}
 
 describe("simulator spawn observations", () => {
   it("replays an audited optional omission with the original runtime denominator and policy", () => {
@@ -94,7 +46,7 @@ describe("simulator spawn observations", () => {
     });
     attachSpawnAudit(events, result.partialAudit.geometry);
     expect(events.configured).toBe(10);
-    expect(events.slots?.delivery).toMatchObject({ configured: 10, delivered: 9, required: 9 });
+    expect(events.slots.delivery).toMatchObject({ configured: 10, delivered: 9, required: 9 });
     expect(events.kinds.tip).toMatchObject({ admitted: 9, requested: 9, valid: 9 });
     expect(events.kinds.treat).toMatchObject({ admitted: 0, requested: 1, valid: 0 });
     const counts = zoneDelivery(gameData, 1, "highPark", {
@@ -177,9 +129,12 @@ describe("simulator spawn observations", () => {
     before.road.planned = [{ count: 2, kind: "touristTrain", movement: null }];
     before.road.pending = [{ distance: 0, kind: "touristTrain", lane: 0 }];
     before.road.herrings = [{ distance: 20, kind: "touristTrain", lane: 0 }];
-    const events = plannedWalkEvents(7, before.run, "highPark", before.road);
+    const events = plannedWalkEvents(7, before.run, "highPark", {
+      ...before.road,
+      slots: replayedSlots(),
+    });
     recordWalkEvents(new Map(), events, before, step(before, 0));
-    expect(events.configured).toBe(2);
+    expect(events.configured).toBe(replayedSlots().delivery.configured);
     expect(events.kinds.touristTrain).toMatchObject({
       admitted: 2,
       encountered: 0,
@@ -195,7 +150,10 @@ describe("simulator spawn observations", () => {
     before.road.pending = [];
     before.road.items = [{ height: 10, id: 8, kind: "bench", lane: 0, laneSpan: 1, y: 0 }];
     before.road.planned = [{ count: 1, kind: "bench", movement: null }];
-    const events = plannedWalkEvents(7, before.run, "highPark", before.road);
+    const events = plannedWalkEvents(7, before.run, "highPark", {
+      ...before.road,
+      slots: replayedSlots(),
+    });
     const moved = step(before, 0);
     moved.walk.road.items = [];
     recordWalkEvents(new Map([[8, events]]), events, before, moved);
@@ -241,13 +199,12 @@ describe("simulator spawn observations", () => {
         { count: 1, kind: "bench" },
         { count: 1, kind: "thief" },
       ],
+      slots: replayedSlots(),
     });
-    const current = plannedWalkEvents(
-      7,
-      { ...before.run, zoneIndex: 1 },
-      "cabbagetown",
-      before.road,
-    );
+    const current = plannedWalkEvents(7, { ...before.run, zoneIndex: 1 }, "cabbagetown", {
+      ...before.road,
+      slots: replayedSlots(),
+    });
     const origins = new Map([
       [9, original],
       [8, original],
@@ -290,7 +247,7 @@ describe("simulator spawn observations", () => {
       originalBench: [1, 1, 1, 0, 1, 0],
       originalThief: [1, 1, 1, 0, 1, 1],
     });
-    expect(current.configured).toBe(3);
+    expect(current.configured).toBe(replayedSlots().delivery.configured);
     expect(origins.has(12)).toBe(false);
     expect(origins.get(10)).toBe(current);
     expect(origins.get(11)).toBe(current);

@@ -51,7 +51,7 @@ export function liveSwitchRuns(
   if (!resume.ok) {
     throw new Error(resume.reason);
   }
-  const launch = launchWalk(gameData, true, {
+  const launch = launchWalk(gameData, {
     ...checkpointOf(gameData, switched),
     resume: resume.value,
   });

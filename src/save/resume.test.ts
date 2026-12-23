@@ -176,7 +176,7 @@ describe("encodeResume and launchWalk", () => {
     { name: "a zone's start", walk: ZONE_START },
     { name: "a fork", walk: AT_FORK },
   ])("resumes $name as stored", ({ walk }) => {
-    expect(launchWalk(gameData, true, checkpointFor(walk))).toEqual({
+    expect(launchWalk(gameData, checkpointFor(walk))).toEqual({
       kind: "resume",
       walk: asStored(walk),
     });
@@ -202,7 +202,7 @@ describe("encodeResume and launchWalk", () => {
         },
       },
     };
-    expect(launchWalk(gameData, true, checkpointFor(walk))).toEqual({
+    expect(launchWalk(gameData, checkpointFor(walk))).toEqual({
       kind: "resume",
       walk: asStored(walk),
     });
@@ -210,7 +210,7 @@ describe("encodeResume and launchWalk", () => {
       const session = stored.session as { walk: { road: { items: { skin: string }[] } } };
       session.walk.road.items[0]!.skin = "unknownCart";
     });
-    expect(launchWalk(gameData, true, corrupt)).toMatchObject({
+    expect(launchWalk(gameData, corrupt)).toMatchObject({
       kind: "bank",
       reason: expect.stringContaining("unknown obstacle skin"),
     });
@@ -259,7 +259,7 @@ describe("encodeResume and launchWalk", () => {
     expect(stored.draws).toEqual(walk.draws);
     expect(stored.session.zoomiesSeconds).toBe(0);
     expect(stored.version).toBe(RESUME_VERSION);
-    const restored = launchWalk(gameData, true, checkpointFor(runtime, encoded));
+    const restored = launchWalk(gameData, checkpointFor(runtime, encoded));
     expect(restored.kind).toBe("resume");
     if (restored.kind !== "resume") {
       throw new Error("Expected a saved boundary");
@@ -273,7 +273,7 @@ describe("encodeResume and launchWalk", () => {
     const checkpoint = edited(AT_FORK, (stored) => {
       (stored.session as Record<string, unknown>).zoomiesSeconds = 1.75;
     });
-    const restored = launchWalk(gameData, true, checkpoint);
+    const restored = launchWalk(gameData, checkpoint);
     expect(restored).toEqual({ kind: "resume", walk: asStored(AT_FORK) });
     if (restored.kind !== "resume") {
       throw new Error("Expected a legacy boundary");
@@ -333,7 +333,7 @@ describe("encodeResume and launchWalk", () => {
         },
       },
     };
-    const restored = launchWalk(gameData, true, checkpointFor(walk));
+    const restored = launchWalk(gameData, checkpointFor(walk));
     expect(restored).toEqual({ kind: "resume", walk: asStored(walk) });
     if (restored.kind !== "resume") {
       throw new Error("Expected a resumable signature checkpoint");
@@ -444,22 +444,15 @@ describe("encodeResume and launchWalk", () => {
     },
   ])("banks $name as heading home", ({ backup, checkpoint, reason }) => {
     const stored = checkpoint();
-    const decided = launchWalk(gameData, true, stored);
+    const decided = launchWalk(gameData, stored);
     expect(decided).toMatchObject({ kind: "bank", reason: expect.stringMatching(reason) });
     expect(decided.kind === "bank" ? decided.backup : undefined).toBe(
       backup ? stored.resume : undefined,
     );
   });
 
-  it("banks a good resume point when a run link starts its own walk", () => {
-    expect(launchWalk(gameData, false, checkpointFor(ZONE_START))).toEqual({
-      kind: "bank",
-      reason: "a run link starts its own walk",
-    });
-  });
-
   it("does nothing without a checkpoint", () => {
-    expect(launchWalk(gameData, true, null)).toEqual({ kind: "none" });
+    expect(launchWalk(gameData, null)).toEqual({ kind: "none" });
   });
 
   it("stores no point it could not read back", () => {

@@ -46,7 +46,7 @@ describe("the HTML interface's layer", () => {
 
     const layer = mountUiLayer(page as unknown as Document, canvas as unknown as HTMLCanvasElement);
 
-    expect(layer?.element).toBe(element);
+    expect(layer.element).toBe(element);
     expect(element.hidden).toBe(false);
     expect(fonts.faces.size).toBe(Object.keys(WEB_FONTS).length);
     expect(createElement).not.toHaveBeenCalled();
@@ -87,20 +87,20 @@ it("promotes fonts without changing the provided world view or notifying dispose
     (box) => ({ height: 560, width: 360, x: box.x + 120, y: box.y }),
     press,
   );
-  expect(layer?.press).toBe(press);
+  expect(layer.press).toBe(press);
   const changed = vi.fn();
-  const off = layer?.onReady(changed);
+  const off = layer.onReady(changed);
   expect(changed).not.toHaveBeenCalled();
-  expect(layer?.ready()).toBe(false);
-  expect(layer?.scale()).toMatchObject({ origin: { x: 120, y: 0 }, unit: 1 });
+  expect(layer.ready()).toBe(false);
+  expect(layer.scale()).toMatchObject({ origin: { x: 120, y: 0 }, unit: 1 });
   loads.forEach((load) => load.resolve());
   await Promise.resolve();
-  expect(layer?.ready()).toBe(true);
+  expect(layer.ready()).toBe(true);
   expect(changed).toHaveBeenCalledTimes(Object.keys(WEB_FONTS).length);
   off?.();
-  layer?.dispose();
-  expect(layer?.ready()).toBe(false);
-  const stale = layer?.reveal([], element as unknown as HTMLElement);
+  layer.dispose();
+  expect(layer.ready()).toBe(false);
+  const stale = layer.reveal([], element as unknown as HTMLElement);
   await expect(stale?.revealed).resolves.toBe(false);
 });
 

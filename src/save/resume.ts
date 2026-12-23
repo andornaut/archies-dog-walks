@@ -451,19 +451,11 @@ function sameWalk(checkpoint: Checkpoint, walk: ResumeWalk): boolean {
   );
 }
 
-// A checkpoint resumes when resuming is allowed (a run link's walk never resumes one) and its
-// resume point reads at this version, names only content the game has and is the checkpoint's
-// own walk; any other banks as heading home.
-export function launchWalk(
-  data: ResumeData,
-  allowed: boolean,
-  checkpoint: Checkpoint | null,
-): LaunchWalk {
+// A checkpoint resumes when its resume point reads at this version, names only content the game
+// has and is the checkpoint's own walk; any other banks as heading home.
+export function launchWalk(data: ResumeData, checkpoint: Checkpoint | null): LaunchWalk {
   if (checkpoint === null) {
     return { kind: "none" };
-  }
-  if (!allowed) {
-    return { kind: "bank", reason: "a run link starts its own walk" };
   }
   if (checkpoint.resume === undefined) {
     return { kind: "bank", reason: "the checkpoint has no resume point" };

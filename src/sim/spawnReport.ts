@@ -40,18 +40,17 @@ export function parseSpawnTarget(text: string): number {
 function inconsistentSpawnAudit(zone: ZoneWalkEvents): boolean {
   const audit = zone.audit;
   const slots = zone.slots;
-  const delivery = slots?.delivery;
-  const certificate = slots?.status === "complete" ? slots.active : slots?.partialAudit;
+  const delivery = slots.delivery;
+  const certificate = slots.status === "complete" ? slots.active : slots.partialAudit;
   return (
-    (delivery !== undefined &&
-      (delivery.configured !== zone.configured ||
-        delivery.delivered + delivery.omissions.length !== delivery.configured ||
-        certificate?.status !== "valid" ||
-        delivery.required !== minimumSlotDelivery(delivery.policy, delivery.configured) ||
-        delivery.delivered < delivery.required ||
-        (slots?.status === "complete" && delivery.omissions.length !== 0))) ||
+    delivery.configured !== zone.configured ||
+    delivery.delivered + delivery.omissions.length !== delivery.configured ||
+    certificate.status !== "valid" ||
+    delivery.required !== minimumSlotDelivery(delivery.policy, delivery.configured) ||
+    delivery.delivered < delivery.required ||
+    (slots.status === "complete" && delivery.omissions.length !== 0) ||
     (audit !== undefined &&
-      (audit.requested !== (delivery?.delivered ?? zone.configured) ||
+      (audit.requested !== delivery.delivered ||
         audit.validPlaced > audit.requested ||
         ![audit.requested, audit.placed, audit.validPlaced].every(isNonnegativeSafeInteger) ||
         audit.counts.reduce((n, count) => n + count.requested, 0) !== audit.requested ||
@@ -119,17 +118,10 @@ export function sumRoadObstacleEvents(
         zone.audit.status === "unverified" ||
         zone.audit.missingCoverage.length > 0 ||
         flows.some((flow) => flow.valid === null);
-      const frozenRequested = zone.audit?.counts
-        .filter(({ kind }) => isRoadObstacle(kind))
-        .reduce((sum, count) => sum + count.requested, 0);
       const configured =
-        unknown ||
-        inconsistentSpawnAudit(zone) ||
-        (zone.slots === undefined && frozenRequested !== requested)
+        unknown || inconsistentSpawnAudit(zone)
           ? null
-          : zone.slots === undefined
-            ? requested
-            : slotCountTotal(zone.slots.delivery.configuredByRole);
+          : slotCountTotal(zone.slots.delivery.configuredByRole);
       return {
         admitted: flows.reduce((sum, flow) => sum + flow.admitted, 0),
         configured,
@@ -243,13 +235,11 @@ export function sumSpawnEvents(
         ) as Record<SpawnCountField, (number | null)[]>);
       const audited = zone.audit?.counts.filter((count) => kind === "all" || count.kind === kind);
       const configured =
-        zone.slots === undefined
-          ? (audited?.reduce((n, count) => n + count.requested, 0) ?? null)
-          : kind === "all"
-            ? zone.configured
-            : zone.slots.delivery.omissions.some((omission) => omission.kind === undefined)
-              ? null
-              : (zone.kinds[kind as WalkItemKind]?.requested ?? 0);
+        kind === "all"
+          ? zone.configured
+          : zone.slots.delivery.omissions.some((omission) => omission.kind === undefined)
+            ? null
+            : (zone.kinds[kind as WalkItemKind]?.requested ?? 0);
       exposure.configured = configured;
       sum.configured =
         sum.configured === null || configured === null ? null : sum.configured + configured;
@@ -410,7 +400,7 @@ export function spawnValidationFailures(target: number, rows: readonly MatrixRow
             }
             const floor = Math.max(
               Math.ceil(zone.configured * target),
-              zone.slots?.delivery.required ?? 0,
+              zone.slots.delivery.required,
             );
             if (
               (target === 1 ? audit.validPlaced !== zone.configured : audit.validPlaced < floor) ||

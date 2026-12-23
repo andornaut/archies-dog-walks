@@ -13,7 +13,7 @@ import {
 // count and movement, null standing still, and each placed spawn's kind and movement, with no
 // mover standing still.
 export interface ZonePlanView {
-  readonly slots?: ZoneSlotDelivery;
+  readonly slots: ZoneSlotDelivery;
   readonly pending: readonly {
     readonly kind: WalkItemKind;
     readonly mover?: { readonly movement: MovementKind };
@@ -52,7 +52,7 @@ export interface Delivered {
 // One zone's counts, or, summed, every plan of a zone at a walk position: plans counts them.
 // position is 1 for the walk's first zone.
 export interface ZoneDelivery {
-  readonly runtime?: {
+  readonly runtime: {
     readonly completePlans: number;
     readonly configured: number;
     readonly delivered: number;
@@ -137,17 +137,13 @@ export function zoneDelivery(
     kinds,
     plans: 1,
     position,
-    ...(plan.slots === undefined
-      ? {}
-      : {
-          runtime: {
-            completePlans: Number(plan.slots.status === "complete"),
-            configured: plan.slots.delivery.configured,
-            delivered: plan.slots.delivery.delivered,
-            omitted: plan.slots.delivery.omissions.length,
-            partialPlans: Number(plan.slots.status === "partial"),
-          },
-        }),
+    runtime: {
+      completePlans: Number(plan.slots.status === "complete"),
+      configured: plan.slots.delivery.configured,
+      delivered: plan.slots.delivery.delivered,
+      omitted: plan.slots.delivery.omissions.length,
+      partialPlans: Number(plan.slots.status === "partial"),
+    },
     zone,
   };
 }
@@ -162,6 +158,7 @@ export function sumDeliveries(deliveries: readonly ZoneDelivery[]): ZoneDelivery
       kinds: {},
       plans: 0,
       position: delivery.position,
+      runtime: { completePlans: 0, configured: 0, delivered: 0, omitted: 0, partialPlans: 0 },
       zone: delivery.zone,
     };
     for (const group of DELIVERY_GROUPS) {
@@ -174,17 +171,13 @@ export function sumDeliveries(deliveries: readonly ZoneDelivery[]): ZoneDelivery
     sums.set(key, {
       ...sum,
       plans: sum.plans + delivery.plans,
-      ...(runtime === undefined
-        ? {}
-        : {
-            runtime: {
-              completePlans: (sum.runtime?.completePlans ?? 0) + runtime.completePlans,
-              configured: (sum.runtime?.configured ?? 0) + runtime.configured,
-              delivered: (sum.runtime?.delivered ?? 0) + runtime.delivered,
-              omitted: (sum.runtime?.omitted ?? 0) + runtime.omitted,
-              partialPlans: (sum.runtime?.partialPlans ?? 0) + runtime.partialPlans,
-            },
-          }),
+      runtime: {
+        completePlans: sum.runtime.completePlans + runtime.completePlans,
+        configured: sum.runtime.configured + runtime.configured,
+        delivered: sum.runtime.delivered + runtime.delivered,
+        omitted: sum.runtime.omitted + runtime.omitted,
+        partialPlans: sum.runtime.partialPlans + runtime.partialPlans,
+      },
     });
   }
   return [...sums.values()].sort((a, b) => a.position - b.position || a.zone.localeCompare(b.zone));

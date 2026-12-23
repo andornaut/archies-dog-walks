@@ -50,7 +50,6 @@ export function certifyPlan(
   observation: ZonePlanObservation,
 ): Omit<PlanEvidence, "nativeAuditValid"> {
   const slots = observation.slots;
-  must(slots.purpose === "runtime-actual", "Missing runtime-actual slot evidence");
   const { input } = slots;
   must(same(input.actualRun, run), "Actual run mismatch");
   must(

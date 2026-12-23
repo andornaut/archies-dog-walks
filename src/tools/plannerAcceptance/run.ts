@@ -39,10 +39,10 @@ function walkErrors(observed: readonly Observed[], zones: readonly ZoneWalkEvent
   }
   for (const zone of zones) {
     const { audit, slots } = zone;
-    if (slots === undefined || zone.configured !== slots.delivery.configured) {
+    if (zone.configured !== slots.delivery.configured) {
       errors.push(`${zone.zone}: configured mismatch`);
     }
-    const delivered = slots?.delivery.delivered;
+    const delivered = slots.delivery.delivered;
     if (
       audit !== undefined &&
       (audit.requested !== delivered ||

@@ -580,7 +580,10 @@
       "save": "archies-dog-walks.save"
     },
     "text": {
-      "pull": "{dog} spotted a squirrel!"
+      "cheats": "Cheats",
+      "invincible": "Invincible owners",
+      "pull": "{dog} spotted a squirrel!",
+      "startWalk": "Start walk"
     }
   },
   "dogs": [

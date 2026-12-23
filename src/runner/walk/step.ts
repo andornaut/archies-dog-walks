@@ -115,7 +115,8 @@ export type WalkData = Pick<
 // empty before the first zone is planned. planned is what this zone's plan asked for from the
 // tuning counts and weights, which the simulator compares with what it placed. herrings are this
 // zone's red herring crossers, at zone distances, scenery the walk never reads. speedFactor scales
-// the scroll speed, for testing. hitStop is set while a hit or a firing holds the walk still.
+// the scroll speed: stored for saved resumes, and always 1 on a new walk. hitStop is set while a
+// hit or a firing holds the walk still.
 interface Road {
   admission?: AdmissionReport<WalkItemKind>;
   control: LaneControl;

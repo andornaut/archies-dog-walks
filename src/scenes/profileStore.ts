@@ -55,7 +55,7 @@ function session(scene: Scene): ProfileSession {
 // is kept under RESUME_BACKUP_KEY.
 export async function openProfile(scene: Scene): Promise<StoreLoadResult<SaveDocument>> {
   const launch = (checkpoint: Checkpoint) => {
-    const decided = launchWalk(gameData, true, checkpoint);
+    const decided = launchWalk(gameData, checkpoint);
     if (decided.kind === "bank") {
       if (decided.backup !== undefined) {
         localSaveStorage()

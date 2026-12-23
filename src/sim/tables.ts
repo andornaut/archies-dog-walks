@@ -200,7 +200,7 @@ export function formatDeliveryTable(rows: readonly MatrixRow[]): string {
       sum.zone,
       String(sum.plans),
       ...(["configured", "delivered", "omitted", "completePlans", "partialPlans"] as const).map(
-        (field) => (sum.runtime === undefined ? "unavailable" : String(sum.runtime[field])),
+        (field) => String(sum.runtime[field]),
       ),
       ...DELIVERY_GROUPS.map((group) => perPlan(sum.plans, sum.groups[group])),
     ]),

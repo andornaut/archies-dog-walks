@@ -61,7 +61,7 @@
     "art/tools/obstacles.ts": "dd14c7a5fdfbe5b152dc981a25e3752d8d3a48f0e97665993864c95d8cae7890",
     "art/tools/owners.ts": "982c2b5f38fd74149f8a81682a9df614ed8371f6cf682db7f8ade9f2dcea0db6",
     "art/tools/people.ts": "3baf78dab124dc1c17e74364f5b16120b5ebf73b89312e532aee7c77760ab93f",
-    "art/tools/pixel.ts": "21877acf058fe341d7a9108020d88f1f5abba79c2f9c01a5c2d7066727a779a1",
+    "art/tools/pixel.ts": "46ca3816b36eee886c35c3c71ce0292a2ab5045635c012d66bee031cd7ae1b1a",
     "art/tools/portraits.ts": "b0c2f771986d49486c6be6a65deed863cf51164c2abe7d720b24f23d3b9ce538",
     "art/tools/road.ts": "c81d4e277959d2499e7c40864ace504af3cb6257a88c35f65a960c5f270f344a",
     "art/tools/road/animals.ts": "e227f6abfe1a1030f1d4ad9a4c072347ea3ae017e297e0a59ec0b0e86fc0a657",
@@ -85,7 +85,7 @@
     "art/tools/webfont.ts": "c60906766efa06d56cfd8add8d9790fd3206ffeed3ade3de066d731f4db47d68",
     "package-lock.json": "e8e8a1e0e16736a120a4d9d0806814c5c5f012508e50af3908aa809166598e13",
     "shared/depth-steps.json": "1ec1ecd650020546169f628a1516285bdc565497020c40d918a75af5e2c8dd63",
-    "shared/export/game-data.json": "1e3e95afe4e08df77ab1966a7c3b577a035d1918b0bd18d0a9a1efd648de2a4e",
+    "shared/export/game-data.json": "3e847811df3ebcaba84b6dd73b3b4138e8ab36c2e21df920709407d3c86cc959",
     "shared/export/layout.json": "7cc6d355b09d8b2d909e75c947c854fa2bace399d2ba1a10b3be6414ab287490"
   },
   "outputs": {

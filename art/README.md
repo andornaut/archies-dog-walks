@@ -19,7 +19,7 @@ The game's pixel art, effects and sound, drawn by script.
 
 The sources are the generators in `art/tools/`, TypeScript modules that Node 24 runs directly; the exports are their outputs. They use the art-kit Node package and its `skia-canvas` peer, pinned in `package-lock.json` and installed by `npm ci`. Drawing, raster operations, sprite sheet export (`@andornaut/art-kit/build/spriteSheet`, which writes each sheet PNG and its JSON in Aseprite's json-hash format), preview composition and font mechanisms delegate to art-kit, and sox and ffmpeg render the sounds. House palettes, glyph policy, depth geometry and output paths remain local.
 
-Builds and previews run in the check image, the art toolchain image `archie-check:node<version>-sox-ffmpeg`: the `toolchain` stage of [`tests/container/Dockerfile`](../tests/container/Dockerfile), with Node at the version in [`.nvmrc`](../.nvmrc) and `sox` and `ffmpeg` at exact versions from a pinned Debian snapshot. [Build the toolchain image](../docs/guides/gate-image.md) gives its build command; delivery does not use it. The Dockerfile's `local-check` stage adds the locked dependencies for local checks. The commands below name the image from `.nvmrc`.
+Builds and previews run in the check image, the art toolchain image `archie-check:node<version>-sox-ffmpeg`: the `toolchain` stage of [`tests/container/Dockerfile`](../tests/container/Dockerfile), with Node at the version in [`.nvmrc`](../.nvmrc) and `sox` and `ffmpeg` at exact versions from a pinned Debian snapshot. [Build the toolchain image](../docs/guides/gate-image.md) gives its build command; delivery does not use it. The Dockerfile's `local-check` stage adds the locked dependencies for local checks. The Make targets under [Rebuilding](#rebuilding) run in the `local-check` image.
 
 ### Tools
 
@@ -79,28 +79,33 @@ A regeneration that fails, is interrupted or finds the source changed during the
 
 `home_grabs.ts` retakes `public/art/site/home-road.png` and `home-start.png` from the built game (its header comment names each grab's scene, seed, save and frame). Retake them after any change they show:
 
-1. Build the site in the check image with `--network none`: copy `node_modules/` in from the dependency volume (below), run `npm run build`, which writes `.cloudflare/output/v1/`, and `docker cp` the built checkout (with `node_modules/`) out.
-2. Serve it as `adw-preview` (the container name in the export's `devHarness.previewHost`, whose source is `src/tools/previewHost.ts`, and which the tool's default URL reads) on the `playwright-mcp` network, the built checkout mounted read-only: `node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort --configLoader runner`.
-3. In `mcr.microsoft.com/playwright/mcp:v0.0.83` with `--entrypoint node`, on the same network and mount, run `node art/tools/home_grabs.ts /tmp/grabs` from the checkout, `docker cp` the two PNGs into `public/art/site/`, and stop both containers.
-4. Run `make art-regenerate ALL=1`: the grabs are hand-kept files in the receipt, and validation rejects a changed one until then.
+1. Run `make build`, which writes `.cloudflare/output/v1/` into the checkout. If the checkout has no `node_modules/`, run `make exec COMMAND=true`, which copies the locked dependencies in.
+2. Serve the build as `adw-preview` on the `playwright-mcp` network, the checkout mounted read-only. The name is the export's `devHarness.previewHost` (source `src/tools/previewHost.ts`), which the tool's default URL reads and the only Host the preview server accepts. The preview writes its state under `.cloudflare/state/`, so that directory is a tmpfs:
 
-Step 1's dependency volume is a named Docker volume of Art's own (never the gate's), which an online container fills from the lockfile, mounted at `/tmp` so the container's user can write it; repeat this after `package-lock.json` changes:
+   ```sh
+   mkdir -p .cloudflare/state
+   docker run --detach --name adw-preview --network playwright-mcp --cpus 2 --memory 2g \
+     --user "$(id -u):$(id -g)" -e HOME=/tmp --tmpfs /tmp \
+     --mount type=bind,src="$PWD",dst="$PWD",readonly \
+     --tmpfs "$PWD/.cloudflare/state:uid=$(id -u)" -w "$PWD" \
+     "node:$(sed 's/^v//' .nvmrc)" \
+     node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort --configLoader runner
+   ```
 
-```sh
-image="archie-check:node$(sed 's/^v//' .nvmrc)-sox-ffmpeg"
-docker volume create art-npm-deps
-docker run --rm --cpus 4 --memory 4g \
-  --user 19001:19001 --group-add "$(stat -c %g .)" -e HOME=/tmp \
-  --mount type=bind,src="$PWD/package.json",dst=/src/package.json,readonly \
-  --mount type=bind,src="$PWD/package-lock.json",dst=/src/package-lock.json,readonly \
-  --mount type=volume,src=art-npm-deps,dst=/tmp \
-  "$image" \
-  sh -c 'mkdir -p /tmp/deps && cp /src/package.json /src/package-lock.json /tmp/deps/ \
-    && cd /tmp/deps && npm ci --ignore-scripts --cache /tmp/npm-cache \
-    && rm -rf /tmp/npm-cache'
-```
+3. Run the tool in the Playwright image on the same network and mount, writing to a scratch directory:
 
-The tool imports Playwright from the image (`PLAYWRIGHT_MODULE`), since the repository does not depend on it. It fails on a grab that is not 360×560 or not opaque, and lists the colours outside the house palette (see Consistency checks).
+   ```sh
+   docker run --rm --network playwright-mcp --cpus 3 --memory 3g \
+     --user "$(id -u):$(id -g)" -e HOME=/tmp --tmpfs /tmp \
+     --mount type=bind,src="$PWD",dst="$PWD",readonly \
+     --mount type=bind,src="$OUT",dst=/out -w "$PWD" \
+     --entrypoint node mcr.microsoft.com/playwright/mcp:v0.0.83 art/tools/home_grabs.ts /out
+   ```
+
+4. Look at both pictures, copy them into `public/art/site/` and remove the preview with `docker rm --force adw-preview`.
+5. Run `make art-regenerate ALL=1`: the grabs are hand-kept files in the receipt, and validation rejects a changed one until then.
+
+The tool imports Playwright from the image (`PLAYWRIGHT_MODULE`), since the repository does not depend on it. It treats the preview's HTTP origin as secure, since the game needs a service worker. The road grab starts its walk as a player does: from a seeded save, with Invincible owners turned on in Menu's Cheats page and `Math.random` pinned so the walk draws the tool's seed. It fails on a grab that is not 360×560 or not opaque, and lists the colours outside the house palette (see Consistency checks).
 
 ### Rules
 

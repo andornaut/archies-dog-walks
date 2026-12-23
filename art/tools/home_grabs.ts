@@ -1,15 +1,16 @@
 // Retake the home page's canvas grabs, home-road.png and home-start.png (360x560, the game canvas
 // at 1x), from a built game served at BASE_URL (default http://<previewHost>:4173, the preview
 // container the export's devHarness.previewHost names), and write them to OUT_DIR. The game's
-// dev=1 global (PAGE_GLOBAL), the save's storage key and the pull message (PULL_TEXT) come from
-// devHarness too. Copy them to public/art/site/ to update the home page. Run from the repository
-// root.
+// dev=1 global (PAGE_GLOBAL), the save's storage key, the pull message (PULL_TEXT) and the labels
+// of the controls the road grab presses come from devHarness too. Copy them to public/art/site/ to
+// update the home page. Run from the repository root.
 //
-// - home-road: High Park on ROAD_QUERY's seed, Trista walking Archie, Lady and Ginger with Running
-//   shoes and $50, ROAD_HOLD_MS after the message strip first reads PULL_TEXT (on seed 1, Ginger
-//   straining toward a squirrel), with Invincible owners. Nothing steers; each card that opens
-//   takes its first option. The run URL sets the walk up, and the grab fails on any of its
-//   parameters the game ignores.
+// - home-road: High Park on seed ROAD_SEED, Trista walking Archie, Lady and Ginger with Running
+//   shoes, ROAD_HOLD_MS after the message strip first reads PULL_TEXT, with Invincible owners.
+//   Nothing steers; each card that opens takes the first option the walk's cash pays for. The walk starts as a player
+//   starts it: from a save with ROAD_SAVE's fields over a new player's, Menu's Cheats page turns
+//   Invincible owners on and Start walk sets off. The game draws the walk's seed from Math.random,
+//   which the page pins so the draw is ROAD_SEED.
 // - home-start: the start screen on a first visit, from a new player's save with $600 in the bank
 //   and START_SAVE's fields over it: Trista picked from four walkers, Archie, Ginger and Kilo
 //   picked, Lady owned, both dog slots bought, and Running shoes picked and the Whistle owned. The
@@ -45,16 +46,12 @@ interface Clock {
   pauseAt(time: number): Promise<void>;
   runFor(ms: number): Promise<void>;
 }
-interface ConsoleMessage {
-  text(): string;
-  type(): string;
-}
 interface Page {
   clock: Clock;
   evaluate<R, A>(fn: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
   goto(url: string): Promise<unknown>;
   keyboard: { press(key: string): Promise<void> };
-  on(event: "console", listener: (message: ConsoleMessage) => void): void;
+  mouse: { click(x: number, y: number): Promise<void> };
   screenshot(options: {
     clip: { height: number; width: number; x: number; y: number };
   }): Promise<Uint8Array>;
@@ -104,7 +101,10 @@ const PAGE_GLOBAL = HARNESS.pageGlobal;
 
 // The preview server, by its container name.
 const BASE_URL = `http://${HARNESS.previewHost}:4173`;
-// How long a card that opens on the walk shows before its first option is picked (key 1).
+// The card scene, and the keys that pick its options, first to last.
+const CARD = [HARNESS.pageGlobal, "card"] as const;
+const CARD_KEYS = ["1", "2", "3"];
+// How long a card that opens on the walk shows before an option is picked.
 const CARD_READ_MS = 640;
 // 2026-10-15 09:00 in Toronto: a weekday autumn morning.
 const CLOCK_START = Date.parse("2026-10-15T09:00:00-04:00");
@@ -125,21 +125,17 @@ if (PULL_TEXT === HARNESS.text.pull) {
   throw new Error(`devHarness.text.pull "${HARNESS.text.pull}" does not start with "{dog} "`);
 }
 const ROAD_HOLD_MS = 400;
-// invincible=1 is Invincible owners: the unsteered walk's bumps cost no hearts, so no owner fires
-// you before the grab.
-const ROAD_QUERY =
-  "dev=1&gear=runningShoes&invincible=1&money=5000&pack=archie,lady,ginger&seed=1&walker=trista";
-// The game's console warning for a run parameter it ignores.
-const RUN_SETUP_WARNING = /^Run setup: /;
+// The walk's seed. The game draws it as floor(Math.random() * 2^32), so the page's Math.random
+// returns ROAD_SEED / 2^32.
+const ROAD_SEED = 1;
 const SAVE_KEY = HARNESS.storageKeys.save;
 // The start screen's bank, in place of a new player's $0.
 const START_BANK_CENTS = 60_000;
 // The frames the start screen settles for before its grab.
 const START_SETTLE_MS = 2000;
-const START_SAVE = {
-  bankCents: START_BANK_CENTS,
+// What both grabs' saves own and pick, over a new player's save.
+const OWNED_SAVE = {
   helpSeen: true,
-  lastLoadout: { dogs: ["archie", "ginger", "kilo"], gear: "runningShoes" },
   owned: {
     dogSlots: [2, 3],
     dogs: ["ginger", "kilo", "lady"],
@@ -147,6 +143,15 @@ const START_SAVE = {
     walkers: ["ada", "mrB", "trista"],
   },
   walker: "trista",
+};
+const ROAD_SAVE = {
+  ...OWNED_SAVE,
+  lastLoadout: { dogs: ["archie", "lady", "ginger"], gear: "runningShoes" },
+};
+const START_SAVE = {
+  ...OWNED_SAVE,
+  bankCents: START_BANK_CENTS,
+  lastLoadout: { dogs: ["archie", "ginger", "kilo"], gear: "runningShoes" },
 };
 const USAGE = `Usage:
   node art/tools/home_grabs.ts OUT_DIR [BASE_URL]   write OUT_DIR/home-road.png and home-start.png,
@@ -166,6 +171,28 @@ function stored(key: string): boolean {
 function sceneActive([pageGlobal, key]: readonly [string, string]): boolean {
   const game = (globalThis as unknown as PageGames)[pageGlobal];
   return game?.scene.scenes.some((s) => s.sys.settings.key === key && s.sys.isActive()) ?? false;
+}
+
+/**
+ * The centre of the visible button or switch named `label` (its accessible label, else its text or
+ * the text of a part of it, as a switch row holds its label beside its note and state), with a
+ * switch's state, or null when the page shows none.
+ */
+function controlNamed(label: string): { on: boolean; x: number; y: number } | null {
+  for (const element of document.querySelectorAll("button, [role=switch]")) {
+    const named =
+      element.getAttribute("aria-label") === label ||
+      [element, ...element.querySelectorAll("*")].some((part) => part.textContent.trim() === label);
+    const rect = element.getBoundingClientRect();
+    if (named && rect.width > 0 && rect.height > 0) {
+      return {
+        on: element.getAttribute("aria-checked") === "true",
+        x: rect.x + rect.width / 2,
+        y: rect.y + rect.height / 2,
+      };
+    }
+  }
+  return null;
 }
 
 /**
@@ -202,19 +229,39 @@ function loadState(pageGlobal: string): { counts: string; inflight: number } | n
 }
 
 /**
+ * Runs `fn` in the page. A first visit installs the build and then loads the page again, which
+ * ends a call in flight: such a call runs again on the new page, for up to LOAD_WAIT_MS.
+ */
+async function inPage<R, A>(page: Page, fn: (arg: A) => R | Promise<R>, arg: A): Promise<R> {
+  const deadline = Date.now() + LOAD_WAIT_MS;
+  for (;;) {
+    try {
+      return await page.evaluate(fn, arg);
+    } catch (error) {
+      const reloaded =
+        error instanceof Error && error.message.includes("Execution context was destroyed");
+      if (!reloaded || Date.now() > deadline) {
+        throw error;
+      }
+      await setTimeout(LOAD_SETTLE_MS);
+    }
+  }
+}
+
+/**
  * Steps the paused clock one frame. While anything loads, it first waits in real time until no
  * file is in flight and the loaders' counts hold for LOAD_SETTLE_MS, so the frames a download or
  * decode takes in real time never shift the game's clock or the animations that follow it.
  */
 async function step(page: Page): Promise<void> {
   const deadline = Date.now() + LOAD_WAIT_MS;
-  let state = await page.evaluate(loadState, PAGE_GLOBAL);
+  let state = await inPage(page, loadState, PAGE_GLOBAL);
   while (state !== null) {
     if (Date.now() > deadline) {
       throw new Error(`a load took more than ${LOAD_WAIT_MS} ms`);
     }
     await setTimeout(LOAD_SETTLE_MS);
-    const now = await page.evaluate(loadState, PAGE_GLOBAL);
+    const now = await inPage(page, loadState, PAGE_GLOBAL);
     if (now !== null && now.inflight === 0 && now.counts === state.counts) {
       break;
     }
@@ -226,7 +273,7 @@ async function step(page: Page): Promise<void> {
 /** Steps a frame at a time until `ready` holds in the page. */
 async function stepUntil<A>(page: Page, ready: (arg: A) => boolean, arg: A): Promise<void> {
   for (let frame = 0; frame < MAX_FRAMES; frame += 1) {
-    if (await page.evaluate(ready, arg)) {
+    if (await inPage(page, ready, arg)) {
       return;
     }
     await step(page);
@@ -245,13 +292,28 @@ async function pressUntil<A>(
   arg: A,
 ): Promise<void> {
   for (let elapsed = 0; elapsed < MAX_FRAMES * FRAME_MS; elapsed += KEY_RETRY_MS) {
-    if (await page.evaluate(ready, arg)) {
+    if (await inPage(page, ready, arg)) {
       return;
     }
     await page.keyboard.press(key);
     await stepFor(page, KEY_RETRY_MS);
   }
   throw new Error(`gave up pressing ${key} for ${ready.name}(${JSON.stringify(arg)})`);
+}
+
+/** Clicks the control named `label` and steps KEY_RETRY_MS, again until `done` holds. */
+async function clickUntil(page: Page, label: string, done: () => Promise<boolean>): Promise<void> {
+  for (let elapsed = 0; elapsed < MAX_FRAMES * FRAME_MS; elapsed += KEY_RETRY_MS) {
+    if (await done()) {
+      return;
+    }
+    const control = await inPage(page, controlNamed, label);
+    if (control !== null) {
+      await page.mouse.click(control.x, control.y);
+    }
+    await stepFor(page, KEY_RETRY_MS);
+  }
+  throw new Error(`gave up clicking "${label}"`);
 }
 
 /** Steps `ms`, a frame at a time. */
@@ -275,7 +337,7 @@ function canvasRect(): { height: number; width: number; x: number; y: number } |
  */
 async function snapshot(page: Page): Promise<RgbaImage> {
   await step(page);
-  const rect = await page.evaluate(canvasRect, null);
+  const rect = await inPage(page, canvasRect, null);
   if (
     rect === null ||
     rect.x !== 0 ||
@@ -303,37 +365,6 @@ async function freshPage(browser: Browser): Promise<[Context, Page]> {
   return [context, page];
 }
 
-/** The walk grab. */
-async function roadGrab(baseUrl: string, browser: Browser): Promise<RgbaImage> {
-  const [context, page] = await freshPage(browser);
-  const ignored: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "warning" && RUN_SETUP_WARNING.test(message.text())) {
-      ignored.push(message.text());
-    }
-  });
-  await page.goto(`${baseUrl}/play/?${ROAD_QUERY}`);
-  await stepUntil(page, sceneActive, [PAGE_GLOBAL, "run"] as const);
-  if (ignored.length) {
-    throw new Error(`the game ignored part of ROAD_QUERY:\n${ignored.join("\n")}`);
-  }
-  const pull = [PAGE_GLOBAL, PULL_TEXT] as const;
-  for (let frame = 0; !(await page.evaluate(showsText, pull)); frame += 1) {
-    if (frame === MAX_FRAMES) {
-      throw new Error(`gave up waiting for "${PULL_TEXT}"`);
-    }
-    if (await page.evaluate(sceneActive, [PAGE_GLOBAL, "card"] as const)) {
-      await stepFor(page, CARD_READ_MS);
-      await page.keyboard.press("1");
-    }
-    await step(page);
-  }
-  await stepFor(page, ROAD_HOLD_MS);
-  const image = await snapshot(page);
-  await context.close();
-  return image;
-}
-
 /**
  * A new player's save as stored: a first visit stores nothing until something changes the save,
  * and closing Help marks it seen.
@@ -344,7 +375,7 @@ async function newSave(baseUrl: string, browser: Browser): Promise<Record<string
   await stepUntil(page, sceneActive, [PAGE_GLOBAL, "start"] as const);
   await pressUntil(page, "Shift+Slash", sceneActive, [PAGE_GLOBAL, "help"] as const);
   await pressUntil(page, "Escape", stored, SAVE_KEY);
-  const text = await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY);
+  const text = await inPage(page, (key) => localStorage.getItem(key), SAVE_KEY);
   await context.close();
   if (text === null) {
     throw new Error(`no ${SAVE_KEY} after Help closed`);
@@ -352,9 +383,8 @@ async function newSave(baseUrl: string, browser: Browser): Promise<Record<string
   return JSON.parse(text) as Record<string, unknown>;
 }
 
-/** The start screen grab. */
-async function startGrab(baseUrl: string, browser: Browser): Promise<RgbaImage> {
-  const save = { ...(await newSave(baseUrl, browser)), ...START_SAVE };
+/** A new page whose first load finds `save` stored. */
+async function savedPage(browser: Browser, save: unknown): Promise<[Context, Page]> {
   const [context, page] = await freshPage(browser);
   await context.addInitScript(
     ([key, text]) => {
@@ -362,6 +392,61 @@ async function startGrab(baseUrl: string, browser: Browser): Promise<RgbaImage> 
     },
     [SAVE_KEY, JSON.stringify(save)] as const,
   );
+  return [context, page];
+}
+
+/** The walk grab. */
+async function roadGrab(baseUrl: string, browser: Browser, save: unknown): Promise<RgbaImage> {
+  const [context, page] = await savedPage(browser, save);
+  await context.addInitScript(
+    (value) => {
+      Math.random = () => value;
+    },
+    ROAD_SEED / 2 ** 32,
+  );
+  await page.goto(`${baseUrl}/play/?dev=1`);
+  await stepUntil(page, sceneActive, [PAGE_GLOBAL, "start"] as const);
+  // Invincible owners: the unsteered walk's bumps cost no hearts, so no owner fires you before
+  // the grab. Escape opens Menu, which pauses Start, and leaves the Cheats page and then Menu.
+  await pressUntil(page, "Escape", sceneActive, [PAGE_GLOBAL, "menu"] as const);
+  const { cheats, invincible, startWalk } = HARNESS.text;
+  const active = (key: string) => () => inPage(page, sceneActive, [PAGE_GLOBAL, key] as const);
+  await clickUntil(page, cheats, active("cheats"));
+  await clickUntil(
+    page,
+    invincible,
+    async () => (await inPage(page, controlNamed, invincible))?.on ?? false,
+  );
+  await pressUntil(page, "Escape", sceneActive, [PAGE_GLOBAL, "start"] as const);
+  await clickUntil(page, startWalk, active("run"));
+  const pull = [PAGE_GLOBAL, PULL_TEXT] as const;
+  for (let frame = 0; !(await inPage(page, showsText, pull)); frame += 1) {
+    if (frame === MAX_FRAMES) {
+      throw new Error(`gave up waiting for "${PULL_TEXT}"`);
+    }
+    if (await inPage(page, sceneActive, CARD)) {
+      await stepFor(page, CARD_READ_MS);
+      // The walk starts with no cash, so the card refuses an option that costs more than it has
+      // earned: the next key takes the next option.
+      for (const key of CARD_KEYS) {
+        await page.keyboard.press(key);
+        await stepFor(page, KEY_RETRY_MS);
+        if (!(await inPage(page, sceneActive, CARD))) {
+          break;
+        }
+      }
+    }
+    await step(page);
+  }
+  await stepFor(page, ROAD_HOLD_MS);
+  const image = await snapshot(page);
+  await context.close();
+  return image;
+}
+
+/** The start screen grab. */
+async function startGrab(baseUrl: string, browser: Browser, save: unknown): Promise<RgbaImage> {
+  const [context, page] = await savedPage(browser, save);
   await page.goto(`${baseUrl}/play/?dev=1`);
   await stepUntil(page, sceneActive, [PAGE_GLOBAL, "start"] as const);
   await stepFor(page, START_SETTLE_MS);
@@ -394,17 +479,20 @@ function strayColours(image: RgbaImage): Map<string, number> {
 // Grab both pictures from the game at baseUrl into outDir, and fail on a fault.
 async function grabAll(baseUrl: string, outDir: string): Promise<void> {
   const { chromium } = (await import(PLAYWRIGHT_MODULE)) as Playwright;
+  // The game needs a service worker, which a browser allows only in a secure context: the preview
+  // container's plain HTTP origin is treated as one.
   const browser = await chromium.launch({
-    args: ["--no-sandbox"],
+    args: ["--no-sandbox", `--unsafely-treat-insecure-origin-as-secure=${new URL(baseUrl).origin}`],
     channel: "chromium",
     headless: true,
   });
   const faults: string[] = [];
   try {
     mkdirSync(outDir, { recursive: true });
+    const fresh = await newSave(baseUrl, browser);
     const grabs: [string, RgbaImage][] = [
-      ["home-road", await roadGrab(baseUrl, browser)],
-      ["home-start", await startGrab(baseUrl, browser)],
+      ["home-road", await roadGrab(baseUrl, browser, { ...fresh, ...ROAD_SAVE })],
+      ["home-start", await startGrab(baseUrl, browser, { ...fresh, ...START_SAVE })],
     ];
     for (const [name, image] of grabs) {
       faults.push(...grabFaults(name, image));

@@ -5,6 +5,7 @@ import { gameData } from "../data/index.ts";
 import type { EncounterId, MinorObstacleId, MovementKind, ZoneId } from "../data/types.ts";
 import type { WalkItemKind } from "../runner/walkItems.ts";
 import { defined } from "../testing/defined.ts";
+import { replayedSlots } from "../testing/slotEvidence.ts";
 import {
   DELIVERY_GROUPS,
   type DeliveryGroup,
@@ -88,6 +89,7 @@ const PLAN: ZonePlanView = {
     quota(CARD, 2, "approach"),
     quota(CONTACT, 1),
   ],
+  slots: replayedSlots(),
 };
 
 const delivery = zoneDelivery(gameData, 2, FIRST_ZONE, PLAN);
