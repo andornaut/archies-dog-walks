@@ -7,7 +7,7 @@ import {
   type RunFacts,
 } from "../rules/index.ts";
 import type { EndReason } from "../state/index.ts";
-import { addCents, type Cents, cents } from "../units.ts";
+import { addCents, addCount, type Cents, cents } from "../units.ts";
 import type { Checkpoint, DogRun, DogStats, LastWalk, SaveDocument, SaveStats } from "./schema.ts";
 import { bestWalkCents, ZERO_DOG_STATS } from "./stats.ts";
 
@@ -57,7 +57,7 @@ function addCounts<Key extends string>(
 ): Partial<Record<Key, number>> {
   const sum: Partial<Record<Key, number>> = { ...lifetime };
   for (const [key, count] of Object.entries(run) as [Key, number][]) {
-    sum[key] = (sum[key] ?? 0) + count;
+    sum[key] = addCount(sum[key] ?? 0, count);
   }
   return sum;
 }
@@ -78,7 +78,7 @@ function nextNoFiringStreak(streak: number, finished: boolean, firings: number):
   if (firings > 0) {
     return 0;
   }
-  return finished ? streak + 1 : streak;
+  return finished ? addCount(streak, 1) : streak;
 }
 
 // Whether a walk of packSize dogs banking earnedCents beats every walk yet with that many
@@ -131,9 +131,9 @@ function bankRun(context: AwardContext, run: BankedRun, save: SaveDocument): Sav
     // A dog fired in a zone was paid for the zones before it.
     const paid = firedInZone === null ? zonesFinished : firedInZone - 1;
     dogs[id] = {
-      timesFired: current.timesFired + (firedInZone === null ? 0 : 1),
-      walks: current.walks + 1,
-      zonesFinished: current.zonesFinished + walkedOf(paid),
+      timesFired: addCount(current.timesFired, firedInZone === null ? 0 : 1),
+      walks: addCount(current.walks, 1),
+      zonesFinished: addCount(current.zonesFinished, walkedOf(paid)),
     };
   }
 
@@ -180,7 +180,7 @@ function bankRun(context: AwardContext, run: BankedRun, save: SaveDocument): Sav
       lifetimeStartCents: addCents(stats.lifetimeStartCents, run.counters.startCents),
       noFiringStreak: nextNoFiringStreak(stats.noFiringStreak, finished, firedBy.length),
       optionPicks: addPicks(stats.optionPicks, run.counters.optionPicks),
-      runs: { ...stats.runs, [outcome]: stats.runs[outcome] + 1 },
+      runs: { ...stats.runs, [outcome]: addCount(stats.runs[outcome], 1) },
       tallies: addCounts(stats.tallies, run.counters.tallies),
       walkersFinishedWith:
         finished && run.walker !== null

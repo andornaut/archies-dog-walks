@@ -54,6 +54,13 @@ describe("the HTML interface's layer", () => {
   });
 });
 
+it("fails, naming the element, on a page with no #ui", () => {
+  const page = { getElementById: () => null };
+  expect(() => mountUiLayer(page as unknown as Document, {} as HTMLCanvasElement)).toThrow(
+    `#${UI_LAYER_ID}`,
+  );
+});
+
 it("promotes fonts without changing the provided world view or notifying disposed consumers", async () => {
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("document", { body: null });

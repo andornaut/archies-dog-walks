@@ -554,6 +554,44 @@ describe("cheats", () => {
   });
 });
 
+// The largest amounts and counts the save's schema accepts: adding to them holds them there, so
+// every later change still saves.
+describe("a save at the largest values it can hold", () => {
+  const most = Number.MAX_SAFE_INTEGER;
+  const full = (): SaveDocument => {
+    const save = veteranSave();
+    return {
+      ...save,
+      bankCents: cents(most - 1),
+      stats: {
+        ...save.stats,
+        lifetimeCents: cents(most - 1),
+        runs: { ...save.stats.runs, finished: most },
+        tallies: { ...save.stats.tallies, tips: most },
+      },
+    };
+  };
+
+  it("holds the bank there when a grant adds to it, and saves the change after", async () => {
+    const { entries, session } = await openedVeteran(full());
+    await session.update((save) => addToBank(BANK_GRANTS[0]!, save));
+    await session.markHintShown("pothole");
+    expect(session.storage).toBe("available");
+    expect(stored(entries).bankCents).toBe(most);
+    expect(stored(entries).shownHints).toContain("pothole");
+  });
+
+  it("holds the bank, the lifetime earnings and the counts there when a walk is banked", async () => {
+    const { entries, session } = await openedVeteran(full());
+    const tipped = { ...result.counters, tallies: { ...result.counters.tallies, tips: 3 } };
+    await session.finishRun({ ...result, counters: tipped, outcome: "finished" }, []);
+    expect(stored(entries)).toMatchObject({
+      bankCents: most,
+      stats: { lifetimeCents: most, runs: { finished: most }, tallies: { tips: most } },
+    });
+  });
+});
+
 describe("resetSave", () => {
   it("requires successfully stored play rather than boot data", async () => {
     const { entries, session } = await opened(newPlayerSave);

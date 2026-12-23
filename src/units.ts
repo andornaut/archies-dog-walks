@@ -6,8 +6,12 @@ export type Cents = Unit<"Cents">;
 // An owner's happiness meter, always within 0 and its dog's max.
 export type Hearts = Unit<"Hearts">;
 
+// The largest whole number a saved amount or count holds (the save schema's safe integers).
+const MOST = Number.MAX_SAFE_INTEGER;
+
+// Whole cents, held within the amounts the save can store: a sum past the largest stays there.
 export function cents(value: number): Cents {
-  return Math.round(value) as Cents;
+  return clamp(-MOST, MOST, Math.round(value)) as Cents;
 }
 
 // Money charged or paid is whole dollars: an amount a multiplier changed, such as a fee in a
@@ -23,7 +27,12 @@ export function dollarsToCents(dollars: number): Cents {
 }
 
 export function addCents(a: Cents, b: Cents): Cents {
-  return (a + b) as Cents;
+  return cents(a + b);
+}
+
+// A saved count with more added, held at the largest count the save can store.
+export function addCount(count: number, more: number): number {
+  return Math.min(MOST, count + more);
 }
 
 // The only way to make Hearts.

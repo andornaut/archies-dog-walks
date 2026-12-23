@@ -105,16 +105,17 @@ const SOURCE = { artUrl: domArtUrl, loadSheet };
 // The art cut from its sheets for CSS: the stylesheet's art.
 const CUTS: RequiredAsset = { kind: "cuts", url: "dom-cuts" };
 
-// The layer in doc over canvas, its web fonts loading, or undefined where the page has no #ui.
+// The layer in doc over canvas, its web fonts loading. Throws where the page has no #ui, so the
+// crash screen shows rather than a game that never finishes loading.
 export function mountUiLayer(
   doc: Document,
   canvas: HTMLCanvasElement,
   viewBox?: (canvasBox: Rect) => Rect,
   press: PressAdmission = createPressAdmission(() => false),
-): UiLayer | undefined {
+): UiLayer {
   const element = doc.getElementById(UI_LAYER_ID);
   if (element === null) {
-    return undefined;
+    throw new Error(`The page has no #${UI_LAYER_ID} element for the game's interface`);
   }
   for (const [name, colour] of Object.entries(PALETTE)) {
     element.style.setProperty(`--adw-${name}`, cssHex(colour));

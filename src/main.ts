@@ -151,17 +151,18 @@ function bootGame(context: GameStartup): Game {
   // Phaser fits, places and reads pointers through the page frame's turn, and refits as #game,
   // the visible area or the turn changes.
   const parent = document.getElementById(GAME_PARENT_ID);
-  if (parent !== null) {
-    followFrameTurn(
-      {
-        deviceResolution: { max: MAX_RENDER_SCALE },
-        gameSize: game.scale.gameSize,
-        parent,
-        watch: pageFrameWatch(),
-      },
-      game,
-    );
+  if (parent === null) {
+    throw new Error(`The page has no #${GAME_PARENT_ID} element for the game's canvas`);
   }
+  followFrameTurn(
+    {
+      deviceResolution: { max: MAX_RENDER_SCALE },
+      gameSize: game.scale.gameSize,
+      parent,
+      watch: pageFrameWatch(),
+    },
+    game,
+  );
   followWorldCameras(game);
   const press = createCanvasPressAdmission(game);
   game.events.once(
@@ -189,9 +190,6 @@ function bootGame(context: GameStartup): Game {
       press,
     );
     setUiLayer(layer);
-    if (layer === undefined) {
-      return;
-    }
     const required = createRequiredUi({ layer, progress: context.nativeProgress }, (retry) =>
       pauseLoadingError(game, mountLoadingError({ layer, retry }, document.body)),
     );
