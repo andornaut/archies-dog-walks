@@ -10,5 +10,3 @@ Facts about commands, configuration, checks and delivery. Use [Guides](../guides
 | [Work items](work-items.md)                     | Work-file metadata, milestones and integration                           |
 
 Shared references are maintained in [Coordination Kit](https://github.com/andornaut/coordination-kit/blob/main/docs/reference/README.md). Cross-game [policies](https://github.com/andornaut/games-workspace/blob/main/docs/design/game-policies.md) and [roles](https://github.com/andornaut/games-workspace/blob/main/docs/design/architecture.md#roles-and-sessions) belong to Games Workspace.
-
-[Documentation](../README.md) · [Project](../../README.md)

@@ -9,7 +9,8 @@ CHECK_ADMISSION := tests/container/admit
 ART_OUTPUTS := art/build-receipt.json public/art public/icons public/og-image.png shared/palette.json shared/roadside.json shared/verges.json
 
 override COMMAND := $(value COMMAND)
-override ARGS := $(value ARGS)
+# ARGS counts only on the make command line: one left in the environment would narrow a full test run.
+override ARGS := $(if $(filter command,$(origin ARGS)),$(value ARGS))
 
 export CHECK_TASKS BUILD_OUTPUTS TEST_OUTPUTS CONTAINER_BUILD_ARGS ARGS COMMAND
 export CHECK_TIMEOUT_SECONDS CHECK_MEMORY CHECK_SCRATCH_SIZE CHECK_WORK_SIZE CHECK_TMP_SIZE CHECK_NETWORK_LINT CONTAINER_IMAGE

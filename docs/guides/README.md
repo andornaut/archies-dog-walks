@@ -8,5 +8,3 @@ The shared [project documentation guide](https://github.com/andornaut/coordinati
 | -------------------------------- | ---------------------------------------------------- |
 | [Development](development.md)    | Install dependencies, run locally and check a change |
 | [Toolchain image](gate-image.md) | Build the art toolchain image                        |
-
-[Documentation](../README.md) · [Project](../../README.md)

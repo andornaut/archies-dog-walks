@@ -13,7 +13,3 @@ rules. Each area's owner writes its summary and work-file bodies; the [work-item
 | [ui](ui.md)           | Tech     | The HTML interface, modals, layout, fonts and Phaser art loading                         | [src](../../src/README.md), [controls](../../art/controls.md), [layout](../../art/layout.md) |
 
 The [gameplay subdirectory](gameplay/README.md) holds the rules, player copy, tuning and playtesting guides.
-
-## Navigation
-
-[Documentation](../README.md) · [Gameplay topics](gameplay/README.md) · [Work items](../work/README.md) · [Project](../../README.md)

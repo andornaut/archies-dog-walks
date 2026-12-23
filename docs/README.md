@@ -17,7 +17,3 @@ This directory describes the game's design, development and approved work. The t
 - [Cross-game policies](https://github.com/andornaut/games-workspace/blob/main/docs/design/game-policies.md) covers shared product, development and delivery rules.
 - [Gameplay](design/gameplay/README.md) covers rules, player copy, tuning and playtesting.
 - [Source](../src/README.md) covers architecture, saves, data and private development tools.
-
-## Navigation
-
-[Project](../README.md) · [Design](design/README.md) · [Work](work/README.md)
