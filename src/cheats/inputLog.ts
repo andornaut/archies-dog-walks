@@ -2,10 +2,10 @@ import { assertNever } from "@andornaut/game-kit/runtime/assertNever";
 import * as v from "valibot";
 
 import type { LaneDirection } from "../layout/index.ts";
-import { parseRunSetup, type RunSetup, type RunSetupLimits, runSetupToQuery } from "./runSetup.ts";
+import { type RunSetup, type RunSetupLimits, runSetupSchema } from "./runSetup.ts";
 
 // The replay version covers encoded inputs and seeded planning; other versions are rejected.
-export const INPUT_LOG_VERSION = 6;
+export const INPUT_LOG_VERSION = 7;
 
 // A card option's index in its source's data, or the Skip option, as chooseOption takes it.
 export type CardChoice = number | "skip";
@@ -80,8 +80,8 @@ export function takeCardChoice(
     : { choice: undefined, next };
 }
 
-// Each event is a tuple, [timeMs, "l", direction], [timeMs, "c", choice] or [timeMs, "h"], and
-// the setup is its URL query, which keeps a long replay small.
+// Each event is a tuple, [timeMs, "l", direction], [timeMs, "c", choice] or [timeMs, "h"], which
+// keeps a long replay small. decodeInputLog checks the setup against the game's limits.
 const timeMs = v.pipe(v.number(), v.finite(), v.minValue(0));
 const index = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 const laneTuple = v.tuple([timeMs, v.literal("l"), v.picklist([-1, 1])]);
@@ -89,7 +89,7 @@ const cardTuple = v.tuple([timeMs, v.literal("c"), v.union([index, v.literal("sk
 const homeTuple = v.tuple([timeMs, v.literal("h")]);
 const encodedSchema = v.object({
   events: v.array(v.union([laneTuple, cardTuple, homeTuple])),
-  setup: v.string(),
+  setup: v.unknown(),
   version: v.literal(INPUT_LOG_VERSION),
 });
 type EncodedEvent =
@@ -126,13 +126,13 @@ function decodeEvent(event: EncodedEvent): InputEvent {
 export function encodeInputLog(log: InputLog): string {
   return JSON.stringify({
     events: log.events.map(encodeEvent),
-    setup: runSetupToQuery(log.setup),
+    setup: log.setup,
     version: INPUT_LOG_VERSION,
   });
 }
 
-// Fails, rather than warning, on any setup value the current game data rejects: a replay
-// that starts from a different setup would not reproduce its run.
+// Fails on any setup value the current game data rejects: a replay that starts from a different
+// setup would not reproduce its run.
 export function decodeInputLog<DogId extends string, GearId extends string>(
   limits: RunSetupLimits<DogId, GearId>,
   json: string,
@@ -143,25 +143,15 @@ export function decodeInputLog<DogId extends string, GearId extends string>(
   } catch (error) {
     return { errors: [`Not JSON: ${String(error)}`], ok: false };
   }
+  const errorsOf = (name: string, issues: readonly v.BaseIssue<unknown>[]) =>
+    issues.map((issue) => `${v.getDotPath(issue) ?? name}: ${issue.message}`);
   const parsed = v.safeParse(encodedSchema, raw);
   if (!parsed.success) {
-    return {
-      errors: parsed.issues.map((issue) => `${v.getDotPath(issue) ?? "log"}: ${issue.message}`),
-      ok: false,
-    };
+    return { errors: errorsOf("log", parsed.issues), ok: false };
   }
-  let seedMissing = false;
-  const { setup, warnings } = parseRunSetup(
-    limits,
-    () => {
-      seedMissing = true;
-      return 0;
-    },
-    parsed.output.setup,
-  );
-  const errors = seedMissing ? [...warnings, "The setup has no seed"] : warnings;
-  if (errors.length > 0) {
-    return { errors, ok: false };
+  const setup = v.safeParse(runSetupSchema(limits), parsed.output.setup);
+  if (!setup.success) {
+    return { errors: errorsOf("setup", setup.issues), ok: false };
   }
-  return { log: { events: parsed.output.events.map(decodeEvent), setup }, ok: true };
+  return { log: { events: parsed.output.events.map(decodeEvent), setup: setup.output }, ok: true };
 }

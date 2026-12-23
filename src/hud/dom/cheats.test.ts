@@ -48,7 +48,6 @@ async function cheatsScreen(
     },
   );
   const act = vi.fn();
-  const seed = vi.fn();
   const shown = showCheats(layer, {
     act,
     artUrl: (path) => path,
@@ -57,7 +56,6 @@ async function cheatsScreen(
     fonts: { body: gameFont("font-body"), title: gameFont("font-title") },
     loadSheet: async (path) => ownArtFrames(path),
     reducedMotion: () => true,
-    seed,
     toGame: (point) => point,
     view,
   });
@@ -82,11 +80,11 @@ async function cheatsScreen(
       control.fire("click", click);
     }
   };
-  return { act, doc, element, pointerClick, seed, shown, view };
+  return { act, doc, element, pointerClick, shown, view };
 }
 
 it("keeps Cheats actions guarded and disposable and renders only the approved controls", async () => {
-  const { act, element, pointerClick, seed, shown, view } = await cheatsScreen();
+  const { act, element, pointerClick, shown, view } = await cheatsScreen();
   const action = view.rows.flatMap((row) => row.buttons).find((button) => button.locked !== true)!;
   const button = element.all().find((node) => node.getAttribute("aria-label") === action.label)!;
   expect(button.classList.contains("adw-standard-button")).toBe(true);
@@ -121,7 +119,6 @@ it("keeps Cheats actions guarded and disposable and renders only the approved co
   expect(refused.getAttribute("aria-disabled")).toBe("true");
   expect(refused.classList.contains("adw-refusing-still")).toBe(true);
   expect(element.all().some((node) => node.tagName === "input")).toBe(false);
-  expect(seed).not.toHaveBeenCalled();
   shown.destroy();
   button.fire("click");
   expect(act).toHaveBeenCalledTimes(1);

@@ -43,10 +43,10 @@ export function runSceneData(start: RunStart, pick: RunPick): RunSceneData {
   };
 }
 
-// The walk a launch resumes: its own pack, gear, walker, seed and road speed, its setup at the
-// zone it resumes in, no cheats and no replay. dev keeps the page's dev mode.
-export function resumedRunSceneData(dev: boolean, resume: ResumeWalk): RunSceneData {
-  const { road, run } = resume.session.walk;
+// The walk a launch resumes: its own pack, gear, walker and seed, its setup at the zone it resumes
+// in, no cheats and no replay.
+export function resumedRunSceneData(resume: ResumeWalk): RunSceneData {
+  const { run } = resume.session.walk;
   const dogs = run.pack.map(({ dog }) => dog) as readonly DogId[] as PackDogs;
   return {
     cheats: WALK_CHEATS_OFF,
@@ -54,12 +54,6 @@ export function resumedRunSceneData(dev: boolean, resume: ResumeWalk): RunSceneD
     loadout: { dogs, gear: run.gear, walker: run.walker },
     replay: undefined,
     resume,
-    setup: {
-      dev,
-      invincible: false,
-      seed: resume.seed,
-      speed: road.speedFactor,
-      zone: run.zoneIndex + 1,
-    },
+    setup: { invincible: false, seed: resume.seed, zone: run.zoneIndex + 1 },
   };
 }

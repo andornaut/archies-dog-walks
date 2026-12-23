@@ -1,41 +1,25 @@
 import { assertNever } from "@andornaut/game-kit/runtime/assertNever";
-import { copyText } from "@andornaut/game-kit/runtime/web/ui/dom/copyText";
 import type { Scene } from "phaser";
 
 import { domArtUrl } from "../assets/files/index.ts";
-import { pageRunSetup, randomSeed } from "../cheats/dom/index.ts";
 import {
   addToBank,
   type CheatAction,
   type CheatsState,
   cheatsView,
   grantOwned,
-  nextChoice,
   type NextWalk,
-  nextWalkLink,
-  pocketChoices,
-  seedFrom,
-  SPEEDS,
-  stripRunOverrides,
 } from "../cheats/index.ts";
 import type { ZoneId } from "../data/ids.ts";
 import { gameData, SCREEN_CONFIG } from "../data/index.ts";
 import { overlayRegion } from "../home/index.ts";
 import { showCheats, showQuestionPanel } from "../hud/dom/index.ts";
-import { packDogsOf } from "../state/index.ts";
 import { type DomQuestionPanel, loadSheet } from "../ui/dom/index.ts";
 import { MODAL, modalFamilyWidth, PALETTE } from "../ui/index.ts";
 import { CHEATS_CHANGED_EVENT, nextWalk, setNextWalk } from "./cheatChoices.ts";
 import { canvasPanelMeasure } from "./modalMeasure.ts";
 import { nativeModalShade } from "./nativeModalShade.ts";
-import {
-  canResetSave,
-  currentSettings,
-  profileSave,
-  resetSave,
-  updateProfile,
-  walkerInUse,
-} from "./profileStore.ts";
+import { canResetSave, currentSettings, resetSave, updateProfile } from "./profileStore.ts";
 import { followScene, htmlPanelInput, htmlPanelPlace, questionView } from "./questionPanel.ts";
 import type { RunScene } from "./RunScene.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
@@ -60,25 +44,6 @@ function runOf(scene: Scene, inWalk: boolean): RunScene | undefined {
   }
   const run = plugin.get(SCENE_KEYS.run) as RunScene;
   return run.cheatsApply() ? run : undefined;
-}
-
-// A link that starts the next walk as set up: its seed, start, Pocket item and Invincible owners
-// over the Start screen's pack, Pocket item and walker.
-function runLink(scene: Scene, next: NextWalk & { readonly seed: number }): string {
-  const save = profileSave(scene);
-  const dogs = packDogsOf(save.lastLoadout.dogs);
-  const base = {
-    dev: pageRunSetup().setup.dev,
-    gear: save.lastLoadout.gear,
-    invincible: false,
-    ...(dogs === undefined ? {} : { pack: dogs }),
-    seed: next.seed,
-    speed: 1,
-    walker: walkerInUse(save),
-    zone: 1,
-  };
-  const page = new URL("/play/", globalThis.location.href).href;
-  return nextWalkLink(gameData, page, next, base);
 }
 
 // Runs work in the task after the browser next paints, so what the press drew shows first: a
@@ -137,16 +102,6 @@ export function openCheatsPage(
     void updateProfile(scene, change);
     changed();
   };
-  const copyLink = () => {
-    const seed = nextWalk(scene).seed ?? randomSeed();
-    setNext((next) => ({ ...next, seed }));
-    const link = runLink(scene, { ...nextWalk(scene), seed });
-    void copyText({ document: globalThis.document }, link).then((result) => {
-      if (result === "manual") {
-        console.warn("Copy run link: the link was not copied");
-      }
-    });
-  };
   const closeQuestion = () => {
     question?.destroy();
     question = undefined;
@@ -161,10 +116,9 @@ export function openCheatsPage(
     }
     const words = gameData.menuText.cheats.reset;
     const reset = () => {
-      const home = stripRunOverrides(globalThis.location.href, false);
       void resetSave(scene).then((started) => {
         if (started) {
-          globalThis.location.replace(home);
+          globalThis.location.reload();
         } else {
           closeQuestion();
         }
@@ -232,20 +186,8 @@ export function openCheatsPage(
       finishSwitch();
     }
     switch (action.kind) {
-      case "addMoney":
-      case "debuff":
-      case "finishZone":
-      case "refillHearts":
-      case "upgrade":
-      case "upgrades":
-        runOf(scene, inWalk)?.cheat(action);
-        render();
-        return;
       case "addBank":
         grant((save) => addToBank(action.amount, save));
-        return;
-      case "copyRunLink":
-        copyLink();
         return;
       case "invincible": {
         if (inWalk) {
@@ -259,17 +201,9 @@ export function openCheatsPage(
       case "own":
         grant((save) => grantOwned(gameData, action.grant, save));
         return;
-      case "pocket":
-        setNext((next) => ({ ...next, pocket: nextChoice(pocketChoices(gameData), next.pocket) }));
-        return;
       case "resetSave":
         askReset();
         return;
-      case "speed": {
-        const speeds = SPEEDS.map(({ id }) => id);
-        setNext((next) => ({ ...next, speed: nextChoice(speeds, next.speed) }));
-        return;
-      }
       case "startAt": {
         if (inWalk) {
           switchZone(action.zone);
@@ -291,14 +225,6 @@ export function openCheatsPage(
       close,
       loadSheet,
       reducedMotion: () => currentSettings(scene).reducedMotion,
-      seed: (text) => {
-        const seed = seedFrom(text);
-        if (seed !== undefined && seed !== nextWalk(scene).seed) {
-          setNext((next) => ({ ...next, seed }));
-        } else {
-          render();
-        }
-      },
       view: view(),
     }),
   );

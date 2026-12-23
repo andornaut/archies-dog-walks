@@ -1,4 +1,3 @@
-import { finishZone, type WalkCheat, walkCheat } from "../../cheats/index.ts";
 import type { ZoneId } from "../../data/ids.ts";
 import { gameData, LANE_COUNT } from "../../data/index.ts";
 import { currentZoneId } from "../../rules/index.ts";
@@ -10,7 +9,6 @@ import {
   screenRoadGeometry,
   type Session,
   type SessionStep,
-  type Walk,
   withZonePlan,
 } from "../../runner/index.ts";
 import type { RunState } from "../../state/index.ts";
@@ -51,10 +49,4 @@ export function cheatZoneJump(streams: RunStreams, zone: ZoneId, session: Sessio
     zone,
     session,
   );
-}
-
-export function applyWalkCheat(cheat: WalkCheat, walk: Walk): Walk {
-  return cheat.kind === "finishZone"
-    ? finishZone(gameData, walk)
-    : { ...walk, run: walkCheat(gameData, cheat, walk.run) };
 }

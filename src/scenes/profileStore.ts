@@ -50,15 +50,12 @@ function session(scene: Scene): ProfileSession {
 }
 
 // Loads the save and the earned badges from localStorage and applies the device settings'
-// volumes. A run left at a checkpoint resumes when resume allows it and its resume point is good
+// volumes. A run left at a checkpoint resumes when its resume point is good
 // (launchWalk), and is banked as heading home otherwise; a resume point that could not be read
 // is kept under RESUME_BACKUP_KEY.
-export async function openProfile(
-  scene: Scene,
-  resume: boolean,
-): Promise<StoreLoadResult<SaveDocument>> {
+export async function openProfile(scene: Scene): Promise<StoreLoadResult<SaveDocument>> {
   const launch = (checkpoint: Checkpoint) => {
-    const decided = launchWalk(gameData, resume, checkpoint);
+    const decided = launchWalk(gameData, true, checkpoint);
     if (decided.kind === "bank") {
       if (decided.backup !== undefined) {
         localSaveStorage()
@@ -214,8 +211,7 @@ export function finishRun(
   return session(scene).finishRun(result, changes);
 }
 
-// The walker a walk uses: the one picked, or the default while none is, as after a run link
-// starts a run.
+// The walker a walk uses: the one picked, or the default while none is.
 export function walkerInUse(save: Pick<SaveDocument, "walker">): WalkerId {
   return save.walker ?? gameData.defaultWalker;
 }

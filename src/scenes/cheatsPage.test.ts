@@ -23,7 +23,6 @@ const fake = vi.hoisted(() => ({
   reset: vi.fn(() => Promise.resolve(true)),
   run: {
     activeCheats: vi.fn(),
-    cheat: vi.fn(),
     cheatsApply: vi.fn(() => true),
     jumpToZone: vi.fn(),
     toggleInvincible: vi.fn(),
@@ -107,21 +106,11 @@ function open(inWalk: boolean) {
   return { close, input: fake.input!, modal, scene };
 }
 
-it("applies a bank grant to the save and keeps a valid seed for the next walk", () => {
+it("applies a bank grant to the save", () => {
   const { close, input, scene } = open(false);
   input.act({ amount: cents(100), kind: "addBank" });
   expect(fake.update).toHaveBeenCalledWith(scene, expect.any(Function));
-  input.seed("123");
-  expect(fake.next?.seed).toBe(123);
-  input.seed("invalid");
-  expect(fake.next?.seed).toBe(123);
   expect(close).not.toHaveBeenCalled();
-});
-
-it.each([false, true])("keeps walk-only actions scoped to the invoking context (%s)", (inWalk) => {
-  const { input } = open(inWalk);
-  input.act({ kind: "refillHearts" });
-  expect(fake.run.cheat).toHaveBeenCalledTimes(inWalk ? 1 : 0);
 });
 
 it("selects a Start neighbourhood without changing other setup choices", () => {
@@ -189,7 +178,7 @@ it("shows a live neighbourhood selected on the press and switches the walk after
 });
 
 it.each([
-  ["another cheat", (modal: ReturnType<typeof open>) => modal.input.act({ kind: "refillHearts" })],
+  ["another cheat", (modal: ReturnType<typeof open>) => modal.input.act({ kind: "invincible" })],
   ["closing Cheats", (modal: ReturnType<typeof open>) => modal.modal.destroy()],
 ])("applies a pending neighbourhood switch before %s", (_name, then) => {
   const { paint } = frames();
@@ -199,7 +188,9 @@ it.each([
   then(modal);
   expect(fake.run.jumpToZone).toHaveBeenCalledExactlyOnceWith(zone);
   const order = fake.run.jumpToZone.mock.invocationCallOrder[0]!;
-  expect(fake.run.cheat.mock.invocationCallOrder.every((call) => call > order)).toBe(true);
+  expect(fake.run.toggleInvincible.mock.invocationCallOrder.every((call) => call > order)).toBe(
+    true,
+  );
   paint();
   expect(fake.run.jumpToZone).toHaveBeenCalledOnce();
 });
@@ -225,8 +216,8 @@ it("applies bank and ownership grants immediately while Cheats remains over the 
 });
 
 it("requires Reset confirmation in an installed app and Back closes only that question", async () => {
-  const replace = vi.fn();
-  vi.stubGlobal("location", { href: import.meta.url, replace });
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
   const { close, input, modal, scene } = open(false);
   fake.canResetSave.mockReturnValue(false);
   input.act({ kind: "resetSave" });
@@ -241,7 +232,7 @@ it("requires Reset confirmation in an installed app and Back closes only that qu
   expect(close).not.toHaveBeenCalled();
   input.act({ kind: "resetSave" });
   fake.question!.presses[1]!();
-  await vi.waitFor(() => expect(replace).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
   expect(fake.reset).toHaveBeenCalledExactlyOnceWith(scene);
   modal.destroy();
 });

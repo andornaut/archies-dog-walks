@@ -9,10 +9,8 @@ import { loadoutFor, withSetupStart } from "./setupRun.ts";
 
 const fallback: Loadout = { dogs: ["lady"], gear: "luckyCollar", walker: "casey" };
 const setup: RunSetup<DogId, GearId, WalkerId> = {
-  dev: false,
   invincible: false,
   seed: 1,
-  speed: 1,
   zone: 1,
 };
 
@@ -44,14 +42,13 @@ describe("loadoutFor", () => {
 describe("withSetupStart", () => {
   const state = testState({ kilo: 3 });
 
-  it("moves the run to the setup's zone on the pre-fork route, its money the setup's if set", () => {
+  it("moves the run to the setup's zone on the pre-fork route", () => {
     expect(withSetupStart(gameData, { ...setup, zone: 3 }, state)).toEqual({
       ...state,
       firstZone: 2,
       route: gameData.world.preForkRoute.slice(0, 3),
       zoneIndex: 2,
     });
-    expect(withSetupStart(gameData, { ...setup, money: 1250 }, state).money).toBe(1250);
   });
 
   const route = ["distilleryDistrict", "theBeaches", "cabbagetown", "highPark"];

@@ -16,7 +16,6 @@ import { focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModalit
 import { Core, type GameObjects, Scene, Scenes, type Time } from "phaser";
 
 import { walkerPortraitKey } from "../assets/index.ts";
-import { clearRunOverrides } from "../cheats/dom/index.ts";
 import type { DogId, WalkerId } from "../data/ids.ts";
 import { gameData } from "../data/index.ts";
 import { startWalkOpensHelp } from "../help/index.ts";
@@ -268,7 +267,6 @@ export class StartScene extends Scene {
       noteInstallNudged();
     }
     stopWakeLock();
-    clearRunOverrides();
     this.nativeHome = undefined;
     this.nativeView = undefined;
     this.nativeReady = false;

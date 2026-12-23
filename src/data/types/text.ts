@@ -350,21 +350,12 @@ export interface MenuText {
     readonly titleMany: string;
     readonly titleOne: string;
   };
-  // The Cheats page (docs/design/gameplay/cheats.md). A {cash},
-  // {debuff} or {upgrade} is filled in by the game.
+  // The Cheats page (docs/design/gameplay/cheats.md). A {cash} is filled in by the game.
   readonly cheats: {
     readonly add: string;
-    readonly applyDebuff: string;
-    readonly copyRunLink: string;
-    readonly finishZone: string;
-    readonly grantAllUpgrades: string;
-    readonly grantUpgrade: string;
     // The groups' headings, in the modal's order.
     readonly groups: {
       readonly money: string;
-      readonly other: string;
-      readonly startScreen: string;
-      readonly thisWalk: string;
       readonly unlocks: string;
     };
     readonly invincible: string;
@@ -375,10 +366,6 @@ export interface MenuText {
     readonly ownDogSlots: string;
     readonly ownDogs: string;
     readonly ownGear: string;
-    readonly pocket: string;
-    readonly pocketNone: string;
-    readonly pocketPicked: string;
-    readonly refillHearts: string;
     // Reset save's confirmation.
     readonly reset: {
       readonly cancel: string;
@@ -387,10 +374,6 @@ export interface MenuText {
       readonly title: string;
     };
     readonly resetSave: string;
-    readonly seed: string;
-    readonly seedRandom: string;
-    readonly speed: string;
-    readonly speeds: { readonly fast: string; readonly normal: string; readonly slow: string };
     readonly startAt: string;
     readonly title: string;
     readonly unlockWalkers: string;

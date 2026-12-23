@@ -36,7 +36,7 @@ function replay(log: InputLog): RunState {
   );
   const run = withSetupStart(gameData, setup, newRun(gameData, loadout.dogs.length, loadout));
   const streams = runStreams(setup.seed);
-  const road = startRoad(LANE_COUNT, setup.speed);
+  const road = startRoad(LANE_COUNT);
   let session = startSession(gameData, streams, screenRoadGeometry, { road, run });
   const events = [...replayInputs(log)];
   let next = 0;
@@ -115,12 +115,10 @@ function record(row: ReplayRow): Recorded {
   const log: InputLog = {
     events: result.inputs,
     setup: {
-      dev: false,
       gear,
       invincible: false,
       pack: dogs,
       seed,
-      speed: 1,
       walker: gameData.defaultWalker,
       zone: 1,
     },

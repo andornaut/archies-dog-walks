@@ -4,7 +4,7 @@ Browser tabs and installed apps offer one **Cheats** entry in the applicable Men
 
 ## Saving
 
-Cheats act on the real save, as normal play does. Cash and unlocks they grant, and walks played with cheats on, walks started from a run link included, save, bank and earn badges like any other walk. Reset save is the way back to a new save.
+Cheats act on the real save, as normal play does. Cash and unlocks they grant, and walks played with cheats on, save, bank and earn badges like any other walk. Reset save is the way back to a new save.
 
 ## Page
 
@@ -20,7 +20,7 @@ Cheats act on the real save, as normal play does. Cash and unlocks they grant, a
 - **Unlocks** lists Unlock Walkers, Unlock Dog Slots, Unlock Dogs and Unlock Gear in that order. Each immediately grants the corresponding group in the save.
 - Under **Money**, Add $100, Add $1,000 and Add $10,000 each immediately add their stated amount to the bank on every press.
 
-Pocket item, Seed, Copy run link and Movement speed have no visible controls on the page. Existing browser-tab run links and test setup still support run overrides.
+The page's controls are the only cheats. The page's address sets up no walk: every walk draws its own seed and takes its pack, Pocket item and walker from Start.
 
 ## Other actions
 

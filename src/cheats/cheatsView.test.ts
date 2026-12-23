@@ -77,9 +77,6 @@ describe("Cheats actions", () => {
       ...(row.action === undefined ? [] : [row.action.kind]),
       ...row.buttons.map(({ action }) => action.kind),
     ]);
-    expect(visible).not.toContain("copyRunLink");
-    expect(visible).not.toContain("pocket");
-    expect(visible).not.toContain("speed");
     expect(visible).not.toContain("fpsCounter");
   });
 

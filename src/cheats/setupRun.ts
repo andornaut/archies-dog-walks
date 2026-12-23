@@ -1,7 +1,6 @@
 import type { DogId, GearId, WalkerId, ZoneId } from "../data/ids.ts";
 import { defaultRoute, type RouteData } from "../rules/index.ts";
 import { type Loadout, packDogsOf, type RunState } from "../state/index.ts";
-import { cents } from "../units.ts";
 import type { RunSetup } from "./runSetup.ts";
 
 // The setup's pack, gear and walker over a fallback loadout, such as the save's last one.
@@ -14,7 +13,7 @@ export function loadoutFor(fallback: Loadout, setup: RunSetup<DogId, GearId, Wal
 }
 
 // The route a setup starts on: its own route up to its zone, the run's own route from the
-// first zone, or the pre-fork route up to a later zone. parseRunSetup checked its ids.
+// first zone, or the pre-fork route up to a later zone. Its ids are known ones (runSetupSchema).
 function setupRoute(data: RouteData, setup: RunSetup, state: RunState): readonly ZoneId[] {
   if (setup.route !== undefined) {
     return setup.route.slice(0, setup.zone) as ZoneId[];
@@ -22,18 +21,13 @@ function setupRoute(data: RouteData, setup: RunSetup, state: RunState): readonly
   return setup.zone === 1 ? state.route : defaultRoute(data, setup.zone);
 }
 
-// A new run moved to the setup's zone, on the setup's route, and given its money, applied
-// after newRun so the override replaces the starting purse, which an early end keeps as its
-// zone end money. The zones before the setup's are skipped.
+// A new run moved to the setup's zone, on the setup's route. The zones before the setup's are
+// skipped.
 export function withSetupStart(data: RouteData, setup: RunSetup, state: RunState): RunState {
-  const money = setup.money === undefined ? state.money : cents(setup.money);
   return {
     ...state,
     firstZone: setup.zone - 1,
-    money,
     route: setupRoute(data, setup, state),
-    startMoney: money,
-    zoneEndMoney: money,
     zoneIndex: setup.zone - 1,
   };
 }

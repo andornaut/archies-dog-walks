@@ -12,10 +12,10 @@ import { MAX_RENDER_SCALE } from "@andornaut/game-kit/runtime/view/renderScale";
 import { followFrameTurn } from "@andornaut/game-kit/runtime/web/view/phaser/followFrameTurn";
 import { Core, Game, Scale, type Types, WEBGL } from "phaser";
 
-import { pageRunSetup } from "./cheats/dom/index.ts";
 import { DEV_GAME_GLOBAL } from "./cheats/index.ts";
 import { CRASH_SCREEN } from "./crash/index.ts";
 import { SCREEN_CONFIG } from "./data/index.ts";
+import { pageDev } from "./devMode.ts";
 import { lostTouches, noteKeyPress } from "./input/index.ts";
 import { bindPressAdmission, createCanvasPressAdmission } from "./input/phaser/index.ts";
 import { pageFrameWatch, pageInsets, setupPhoneApp } from "./pwa/index.ts";
@@ -233,7 +233,7 @@ function bootGame(context: GameStartup): Game {
   game.events.once(Core.Events.DESTROY, releaseLostTouchesOf(game));
 
   // With dev=1, the game is reachable from the console and from headless checks.
-  if (pageRunSetup().setup.dev) {
+  if (pageDev()) {
     Object.assign(globalThis, { [DEV_GAME_GLOBAL]: game });
   }
 

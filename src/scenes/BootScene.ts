@@ -1,4 +1,3 @@
-import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { type LoaderWatch, watchLoader } from "@andornaut/game-kit/runtime/load/phaser/watchLoader";
 import { GameObjects, Scene, Scenes, Sound } from "phaser";
 
@@ -11,8 +10,6 @@ import {
   MANIFEST_CACHE_KEY,
   playTag,
 } from "../assets/phaser/index.ts";
-import { pageRunSetup, pageSearch } from "../cheats/dom/index.ts";
-import { namesRunSetup, runLinkLoadout } from "../cheats/index.ts";
 import { waitedLoad } from "../loadingProgress.ts";
 import {
   bootHandedOver,
@@ -48,14 +45,11 @@ import { waitForNativeHome } from "./nativeHomeReady.ts";
 import {
   currentSettings,
   openProfile,
-  profileSave,
   resumesWalk,
   storageState,
   takeResumedWalk,
-  walkerInUse,
 } from "./profileStore.ts";
-import { nextRunStart } from "./run/runRecorder.ts";
-import { resumedRunSceneData, runSceneData } from "./run/runStart.ts";
+import { resumedRunSceneData } from "./run/runStart.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 
 // Processing yields to the next frame once a batch has run this long.
@@ -130,12 +124,9 @@ export class BootScene extends Scene {
       this.manifestReady = false;
       console.error("The art manifest is invalid; required UI is unavailable.", error);
     }
-    // A run link that names a run starts its walk, and banks a walk left unfinished rather than
-    // resuming it.
-    const walkNow = namesRunSetup(pageSearch());
     // Open the profile while the art loads. A save from a newer version requires that version.
     // The loading walker then follows the saved reduced-motion setting.
-    const profileOpened = openProfile(this, !walkNow).then((load) => {
+    const profileOpened = openProfile(this).then((load) => {
       if (load.status === "corrupt" || load.status === "newer" || load.status === "unavailable") {
         console.warn(`The save is ${load.status}, so play starts fresh: ${load.reason}`);
       }
@@ -173,8 +164,6 @@ export class BootScene extends Scene {
           }
           if (requiredUpdate() !== undefined) {
             this.showHome();
-          } else if (walkNow) {
-            this.startWalk();
           } else if (resumesWalk(this)) {
             this.resumeWalk();
           } else {
@@ -431,30 +420,7 @@ export class BootScene extends Scene {
         return;
       }
       startWakeLock();
-      this.leaveFor(SCENE_KEYS.run, resumedRunSceneData(pageRunSetup().setup.dev, walk));
-      this.stopOnceRetried();
-    });
-  }
-
-  // Starts the walk a run link names, with everything loaded. It saves like any walk.
-  private startWalk(): void {
-    this.requireNativeUi(HUD_UI_KEYS, () => {
-      if (requiredUpdate() !== undefined) {
-        this.showHome();
-        return;
-      }
-      markArtReady(this);
-      const { lastLoadout, owned } = profileSave(this);
-      const walker = walkerInUse(profileSave(this));
-      const loadout = runLinkLoadout(
-        lastLoadout,
-        walker,
-        itemAt(owned.dogs, 0),
-        pageRunSetup().setup,
-      );
-      const pick = { dogSlots: owned.dogSlots.length, loadout };
-      startWakeLock();
-      this.leaveFor(SCENE_KEYS.run, runSceneData(nextRunStart(), pick));
+      this.leaveFor(SCENE_KEYS.run, resumedRunSceneData(walk));
       this.stopOnceRetried();
     });
   }

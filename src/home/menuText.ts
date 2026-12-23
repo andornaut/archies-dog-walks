@@ -12,7 +12,7 @@ export const STATS_TEXT_FIELDS = {
 // filled with fillLine using its flat group or STATS_TEXT_FIELDS for the mixed stats group.
 export const MENU_TEXT_FIELDS = {
   celebration: { titleMany: ["count"] },
-  cheats: { add: ["cash"], applyDebuff: ["debuff"], grantUpgrade: ["upgrade"] },
+  cheats: { add: ["cash"] },
   common: { closeTitled: ["title"] },
   end: { firedYou: ["owner"] },
   help: { pageCount: ["n", "total"] },

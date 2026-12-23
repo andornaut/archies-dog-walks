@@ -13,9 +13,7 @@ import { musicKey } from "../audio/index.ts";
 import {
   type InputEvent,
   type RunSetup,
-  timeScaleOf,
   WALK_CHEATS_OFF,
-  type WalkCheat,
   type WalkCheats,
   withCheats,
   withSetupStart,
@@ -94,13 +92,7 @@ import { ensureRoadPlaceholders } from "./run/itemViews.ts";
 import { MenuFlow } from "./run/menuFlow.ts";
 import { ZoneBanner, zoneBannerMs } from "./run/roadBanners.ts";
 import { RoadArt } from "./run/roadView.ts";
-import {
-  activeCheatsOf,
-  applyWalkCheat,
-  cheatZoneJump,
-  cheatZonePlan,
-  liveCheatRun,
-} from "./run/runCheats.ts";
+import { activeCheatsOf, cheatZoneJump, cheatZonePlan, liveCheatRun } from "./run/runCheats.ts";
 import { RunInput } from "./run/runInput.ts";
 import { RunMoments, showHint } from "./run/runMoments.ts";
 import { RunRecorder } from "./run/runRecorder.ts";
@@ -211,7 +203,7 @@ export class RunScene extends Scene implements HudRun {
         walker: run.walker,
         ...(setup.zone === 1 ? {} : { route: run.route }),
       });
-      const walk = { road: startRoad(LANE_COUNT, setup.speed), run };
+      const walk = { road: startRoad(LANE_COUNT), run };
       this.session = startSession(gameData, streams, screenRoadGeometry, walk);
       this.resumePoint = this.pointAt(streams, unplannedStart(walk));
     } else {
@@ -443,10 +435,7 @@ export class RunScene extends Scene implements HudRun {
       return;
     }
     this.world?.input.tick(this.game.loop.time);
-    const timeScale = timeScaleOf(this.cheats);
-    this.time.timeScale = timeScale;
-    this.tweens.timeScale = timeScale;
-    const frame = frameSteps({ ...STEPPING, timeScale }, time, this.stepClock);
+    const frame = frameSteps(STEPPING, time, this.stepClock);
     this.stepClock = frame.clock;
     for (let step = 0; step < frame.steps && this.walking(); step++) {
       this.stepBefore = this.session?.walk;
@@ -466,7 +455,7 @@ export class RunScene extends Scene implements HudRun {
     this.draw(halted);
   }
 
-  // Whether the walk is on, for This walk's cheats: started and not ended.
+  // Whether the walk is on, for the cheats that change it: started and not ended.
   cheatsApply(): boolean {
     return liveCheatRun(this.session) !== undefined;
   }
@@ -505,19 +494,6 @@ export class RunScene extends Scene implements HudRun {
     this.stepClock = holdStepClock(this.stepClock);
     this.stepBefore = next.session.walk;
     this.apply(next, { zoneReplaced: next.session !== session });
-    this.draw();
-  }
-
-  // The walk as This walk's cheat leaves it; it saves like any walk, and its replay recording
-  // stops, as for every live run edit.
-  cheat(cheat: WalkCheat): void {
-    if (this.session === undefined || !this.cheatsApply()) {
-      return;
-    }
-    const session = this.planDueZoneNow(this.session);
-    this.world?.recorder.abandon();
-    this.session = { ...session, walk: applyWalkCheat(cheat, session.walk) };
-    this.stepBefore = this.session.walk;
     this.draw();
   }
 

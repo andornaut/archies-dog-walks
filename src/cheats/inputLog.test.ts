@@ -13,24 +13,21 @@ import {
   takeCardChoice,
   takeDueInputs,
 } from "./inputLog.ts";
-import type { RunSetup, RunSetupLimits } from "./runSetup.ts";
+import { MAX_SEED, type RunSetup, type RunSetupLimits } from "./runSetup.ts";
 
 const limits: RunSetupLimits<"bo" | "kilo", "collar"> = {
   dogIds: ["bo", "kilo"],
   gearIds: ["collar"],
   maxPackSize: 3,
-  speed: { max: 10, min: 0.1 },
   walkerIds: ["ada", "casey"],
   zoneCount: 4,
   zoneIds: ["distilleryDistrict", "highPark", "kensingtonMarket", "yongeStreet", "theBeaches"],
 };
 const setup: RunSetup<"bo" | "kilo", "collar"> = {
-  dev: false,
   gear: "collar",
   invincible: true,
   pack: ["kilo", "bo"],
   seed: 31337,
-  speed: 1,
   zone: 2,
 };
 const events: InputEvent[] = [
@@ -54,8 +51,10 @@ const decodeErrors = (json: string) => {
   const decoded = decodeInputLog(limits, json);
   return decoded.ok ? [] : decoded.errors;
 };
+const plain = { invincible: false, seed: 1, zone: 1 };
 const encoded = (body: object) =>
-  JSON.stringify({ setup: "seed=1", version: INPUT_LOG_VERSION, ...body });
+  JSON.stringify({ setup: plain, version: INPUT_LOG_VERSION, ...body });
+const withSetup = (change: object) => encoded({ events: [], setup: { ...plain, ...change } });
 
 describe("recording", () => {
   it("appends each event without changing the log it was given", () => {
@@ -71,16 +70,14 @@ describe("encodeInputLog and decodeInputLog", () => {
     const log = logOf(events);
     expect(decodeOk(encodeInputLog(log))).toEqual(log);
     const empty = startInputLog<string, string>({
-      dev: false,
       invincible: false,
       seed: 0,
-      speed: 1,
       zone: 1,
     });
     expect(decodeOk(encodeInputLog(empty))).toEqual(empty);
   });
 
-  it("write the format version, the setup as a query and each event as a tuple", () => {
+  it("write the format version, the setup and each event as a tuple", () => {
     expect(JSON.parse(encodeInputLog(logOf(events.slice(1))))).toEqual({
       events: [
         [2500.5, "l", 1],
@@ -88,7 +85,7 @@ describe("encodeInputLog and decodeInputLog", () => {
         [9000, "c", "skip"],
         [10_000, "h"],
       ],
-      setup: "seed=31337&pack=kilo,bo&gear=collar&zone=2&invincible=1",
+      setup,
       version: INPUT_LOG_VERSION,
     });
   });
@@ -102,9 +99,19 @@ describe("encodeInputLog and decodeInputLog", () => {
     ["a lane move of 2", encoded({ events: [[0, "l", 2]] })],
     ["a negative time", encoded({ events: [[-1, "l", 1]] })],
     ["a fractional choice", encoded({ events: [[0, "c", 1.5]] })],
-    ["a setup with no seed", encoded({ events: [], setup: "zone=2" })],
-    ["a setup with an unknown dog", encoded({ events: [], setup: "seed=1&pack=ghost" })],
-    ["a setup with unknown gear", encoded({ events: [], setup: "seed=1&gear=bags" })],
+    ["a setup with no seed", encoded({ events: [], setup: { invincible: false, zone: 1 } })],
+    ["a setup that is text", encoded({ events: [], setup: "seed=1" })],
+    ["a setup with a seed past the largest", withSetup({ seed: MAX_SEED + 1 })],
+    ["a setup with a fractional seed", withSetup({ seed: 1.5 })],
+    ["a setup with an unknown dog", withSetup({ pack: ["ghost"] })],
+    ["a setup with a repeated dog", withSetup({ pack: ["kilo", "kilo"] })],
+    ["a setup with an empty pack", withSetup({ pack: [] })],
+    ["a setup with unknown gear", withSetup({ gear: "bags" })],
+    ["a setup with an unknown walker", withSetup({ walker: "ghost" })],
+    ["a setup with a zone past the walk's last", withSetup({ zone: limits.zoneCount + 1 })],
+    ["a setup with a route shorter than its zone", withSetup({ route: ["highPark"], zone: 2 })],
+    ["a setup with an unknown zone", withSetup({ route: ["ghost"] })],
+    ["a setup with an unknown key", withSetup({ speed: 3 })],
   ];
 
   it("reject a log of another version or with an event or setup they cannot read", () => {

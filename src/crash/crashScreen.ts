@@ -14,8 +14,7 @@ import crashArt from "virtual:adw-crash-art";
 
 import palette from "../../shared/palette.json" with { type: "json" };
 import { BUILD_LABEL } from "../buildLabel.ts";
-import { pageSearch } from "../cheats/dom/index.ts";
-import { devInSearch } from "../cheats/index.ts";
+import { pageDev } from "../devMode.ts";
 import { pageDeviceSettings } from "../save/dom/index.ts";
 import { bindGameHoldAction, gameForegroundInput, mountMuteControl } from "../ui/dom/index.ts";
 
@@ -47,7 +46,7 @@ export const CRASH_SCREEN = installCrashScreen(
       ink: colour("ink"),
       text: colour("cream"),
     },
-    dev: devInSearch(pageSearch()),
+    dev: pageDev(),
     foregroundInput: gameForegroundInput(document),
   },
   window,

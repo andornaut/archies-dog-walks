@@ -7,7 +7,7 @@ import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { inkRowsOfLines } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { arrangeActions } from "@andornaut/game-kit/runtime/ui/actionGroup";
 
-import type { DebuffId, UpgradeId, ZoneId } from "../data/ids.ts";
+import type { ZoneId } from "../data/ids.ts";
 import {
   BUTTON_LIP_PX,
   BUTTON_SIZE,
@@ -54,19 +54,10 @@ import { BANK_GRANTS, type NextWalk, type OwnGrant, startZones } from "./cheats.
 // What a press on a row or button does.
 export type CheatAction =
   | { readonly amount: Cents; readonly kind: "addBank" }
-  | { readonly debuff: DebuffId; readonly kind: "debuff" }
   | { readonly grant: OwnGrant; readonly kind: "own" }
-  | { readonly kind: "addMoney" }
-  | { readonly kind: "copyRunLink" }
-  | { readonly kind: "finishZone" }
   | { readonly kind: "invincible" }
-  | { readonly kind: "pocket" }
-  | { readonly kind: "refillHearts" }
   | { readonly kind: "resetSave" }
-  | { readonly kind: "speed" }
-  | { readonly kind: "startAt"; readonly zone: ZoneId }
-  | { readonly kind: "upgrade"; readonly upgrade: UpgradeId }
-  | { readonly kind: "upgrades" };
+  | { readonly kind: "startAt"; readonly zone: ZoneId };
 
 interface CheatButton {
   readonly action: CheatAction;
@@ -114,7 +105,7 @@ export interface CheatsState {
   readonly walk: { readonly invincible: boolean; readonly zone: ZoneId } | undefined;
 }
 
-type CheatsData = Pick<GameData, "debuffs" | "upgradeDrawOrder" | "upgrades" | "world">;
+type CheatsData = Pick<GameData, "world">;
 
 // The rows in display order; actions unavailable in the current context remain visible.
 export function cheatRows(

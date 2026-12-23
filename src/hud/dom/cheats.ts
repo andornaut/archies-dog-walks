@@ -45,8 +45,6 @@ export interface DomCheatsInput
   // What Back does.
   readonly close: () => void;
   readonly reducedMotion: () => boolean;
-  // The scene retains the seed callback for its separate developer tools.
-  readonly seed: (text: string) => void;
   readonly view: CheatsView;
 }
 

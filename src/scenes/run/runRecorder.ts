@@ -4,7 +4,7 @@ import {
   sessionWrite,
 } from "@andornaut/game-kit/runtime/web/save/dom/pageSessionStore";
 
-import { browserToolsOn, pageRunSetup } from "../../cheats/dom/index.ts";
+import { browserToolsOn, randomSeed } from "../../cheats/dom/index.ts";
 import {
   type CardChoice,
   decodeInputLog,
@@ -23,7 +23,6 @@ import {
   startInputLog,
   takeCardChoice,
   takeDueInputs,
-  WALK_CHEATS_OFF,
   type WalkCheats,
 } from "../../cheats/index.ts";
 import { gameData } from "../../data/index.ts";
@@ -38,8 +37,8 @@ export interface RunStart {
 }
 
 // A replay log waiting in the session starts the next run from its setup and drives its inputs,
-// with no cheats but the setup's Invincible owners; otherwise the page's URL sets the run up, with
-// the next walk's cheats over it. Reading the log clears it. The installed app reads no log.
+// with no cheats but the setup's Invincible owners; otherwise the next walk's choices set the run
+// up, on a seed drawn for it. Reading the log clears it. The installed app reads no log.
 export function nextRunStart(next: NextWalk = NEXT_WALK_OFF): RunStart {
   const raw = browserToolsOn() ? sessionRead(DEV_REPLAY_KEY) : null;
   if (raw !== null) {
@@ -48,19 +47,15 @@ export function nextRunStart(next: NextWalk = NEXT_WALK_OFF): RunStart {
     if (decoded.ok) {
       const { setup } = decoded.log;
       return {
-        cheats: { ...WALK_CHEATS_OFF, invincible: setup.invincible },
+        cheats: { invincible: setup.invincible },
         replay: [...replayInputs(decoded.log)],
         setup,
       };
     }
     console.warn("Replay log rejected:", decoded.errors.join("; "));
   }
-  const setup = nextWalkSetup(gameData, next, pageRunSetup().setup);
-  return {
-    cheats: { invincible: setup.invincible, speed: next.speed },
-    replay: undefined,
-    setup,
-  };
+  const setup = nextWalkSetup(gameData, next, randomSeed());
+  return { cheats: { invincible: setup.invincible }, replay: undefined, setup };
 }
 
 // The run's cheat hooks: the input log it records and the replay that drives it.

@@ -78,7 +78,7 @@ const BANDS = [
   {
     band: "Platform",
     rows: [
-      ["src/audio/dom", "src/cheats/dom", "src/runner/dom", "src/save/dom"],
+      ["src/audio/dom", "src/cheats/dom", "src/devMode.ts", "src/runner/dom", "src/save/dom"],
       ["src/assets/files", "src/pwa"],
       ["src/loadingProgress.ts"],
     ],
