@@ -3,31 +3,13 @@ import { describe, expect, it } from "vitest";
 import { cents } from "../units.ts";
 import {
   type ArtLook,
-  type InteractionInput,
   type ItemTile,
   itemTile,
   type ItemTileInput,
   itemTileLook,
-  PLAIN_ITEM,
   type TileState,
-  tileState,
 } from "./interaction.ts";
 import { GREYED, type PictureBox, pictureBox } from "./selection.ts";
-
-describe("tileState", () => {
-  it("shows each item as normal, selected or disabled by its pick and room", () => {
-    for (const [, expected, input] of [
-      ["an owned item with room", "normal", {}],
-      ["an unavailable item", "disabled", { available: false }],
-      ["a picked item", "selected", { picked: true }],
-      ["a picked item in a full choice", "selected", { full: true, picked: true }],
-      ["a picked item made unavailable", "disabled", { available: false, picked: true }],
-      ["an unpicked item in a full choice", "disabled", { full: true }],
-    ] satisfies readonly [string, TileState, Partial<InteractionInput>][]) {
-      expect(tileState({ ...PLAIN_ITEM, ...input })).toBe(expected);
-    }
-  });
-});
 
 describe("itemTile", () => {
   const owned: ItemTileInput = {

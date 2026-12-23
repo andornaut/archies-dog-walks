@@ -1,5 +1,4 @@
 import { clampIndex } from "@andornaut/game-kit/runtime/arrays";
-import { scrollMax } from "@andornaut/game-kit/runtime/input/listScroll";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { describe, expect, it, vi } from "vitest";
@@ -40,7 +39,6 @@ import {
   SHOP_LAYOUT,
   SHOP_MESSAGE_FIT,
   shopHeadingBand,
-  shopListBottom,
   shopListFrame,
   shopTabFace,
   shopTabRects,
@@ -397,11 +395,9 @@ describe("the shop's tabs", () => {
   });
 });
 
-// Each tab's list, with nothing bought and with everything bought, scrolls far enough to bring
-// its last row inside the list area, and no further than its padding below it.
+// Each tab's list, with nothing bought and with everything bought.
 describe("the shop's list", () => {
-  const { padBottom, rect } = SHOP_LAYOUT.list;
-  const listBottom = rect.y + rect.height;
+  const { rect } = SHOP_LAYOUT.list;
   const lists = [
     ["gear, nothing bought", SHOP_LAYOUT.gear.rows, gearRows(data, owned).length],
     ["gear, everything bought", SHOP_LAYOUT.gear.rows, gearRows(data, everything).length],
@@ -429,14 +425,9 @@ describe("the shop's list", () => {
     }
   });
 
-  // Each list scrolls its last row into view. Its rows and heading note end short of the track
-  // whether or not it scrolls, and a selected row's frame stays inside the list area.
-  it.each(lists)("%s: scrolls to its last row, rows to their edge", (_, spec, count) => {
-    const bottom = shopListBottom(spec, count);
-    const max = scrollMax(rect, bottom);
-    const lastRowBottom = spec.y + (Math.max(1, count) - 1) * spec.pitch + spec.height;
-    expect(lastRowBottom - max).toBeLessThanOrEqual(listBottom - padBottom);
-    expect(bottom - max).toBeLessThanOrEqual(listBottom);
+  // Its rows and heading note end short of the track whether or not it scrolls, and a selected
+  // row's frame stays inside the list area.
+  it.each(lists)("%s: rows end at their edge, clear of the track", (_, spec, count) => {
     const frame = shopListFrame();
     const track = shopScrollbar(1, 0)!.track;
     for (const row of stackRows(

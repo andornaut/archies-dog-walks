@@ -102,7 +102,7 @@ describe("blendWalk", () => {
   });
 });
 
-// Its queued-steps case takes about 4 s in an idle 4-CPU container; the limit is over 4 times that.
+// Its queued-steps case plans a zone, which takes over a second in an idle 4-CPU container.
 describe("leadWalk", { timeout: 30_000 }, () => {
   // The pack's lane motion drawn for a walk, the inputs queued for its next step and the
   // seconds banked toward that step.
@@ -176,26 +176,24 @@ describe("leadWalk", { timeout: 30_000 }, () => {
     expect(leadWalk(gameData, 5, BANKED, [right], held)).toBe(held);
   });
 
-  // A started walk stepped `steps` times with a move right on the first step, so a lane move
-  // may be under way. Each count's session is started and stepped once for every case that reads
-  // it, since starting a walk plans its first zone.
-  const stepped = new Map<number, Session>();
-  function steppedSession(steps: number): Session {
-    let session = stepped.get(steps);
-    if (session === undefined) {
-      session = stepFreshSession(steps);
-      stepped.set(steps, session);
-    }
-    return session;
+  // One started walk stepped with a move right on its first step, so a lane move may be under
+  // way, kept at each count of steps the cases read. It is started once, since starting a walk
+  // plans its first zone.
+  const STEPS = [0, 5, 11] as const;
+  let stepped: Map<number, Session> | undefined;
+  function steppedSession(steps: (typeof STEPS)[number]): Session {
+    stepped ??= steppedSessions();
+    return stepped.get(steps)!;
   }
 
-  function stepFreshSession(steps: number): Session {
+  function steppedSessions(): Map<number, Session> {
     const streams = runStreams(3);
     let session = startSession(gameData, streams, screenRoadGeometry, {
       road: startRoad(LANE_COUNT),
       run: RUN,
     });
-    for (let step = 0; step < steps; step++) {
+    const sessions = new Map<number, Session>([[0, session]]);
+    for (let step = 0; step < Math.max(...STEPS); step++) {
       const inputs = step === 0 ? [right] : [];
       session = stepSession(
         gameData,
@@ -205,8 +203,9 @@ describe("leadWalk", { timeout: 30_000 }, () => {
         inputs,
         session,
       ).session;
+      sessions.set(step + 1, session);
     }
-    return session;
+    return sessions;
   }
 
   // A full step's lead is the control the step itself reaches, for the same queued inputs.
@@ -220,7 +219,7 @@ describe("leadWalk", { timeout: 30_000 }, () => {
       { queued: [left], steps: 5 },
       { queued: [right], steps: 5 },
       { queued: [], steps: 11 },
-    ] satisfies readonly { queued: SessionInput[]; steps: number }[]) {
+    ] satisfies readonly { queued: SessionInput[]; steps: (typeof STEPS)[number] }[]) {
       const session = steppedSession(steps);
       const stepped = stepSession(
         gameData,

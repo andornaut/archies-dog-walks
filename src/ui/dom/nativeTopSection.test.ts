@@ -702,3 +702,18 @@ it("contains a control click even when its Kit action disposes the input root", 
   root.fire("click", { detail: 0, stopPropagation: background, target: view.element });
   expect(background).not.toHaveBeenCalled();
 });
+
+it.each(["Enter", "NumpadEnter", "Space"])(
+  "keeps a %s press on a bar button from the scene and prevents only its repeat",
+  (code) => {
+    const { buttons, view } = fixture();
+    const first = { code, preventDefault: vi.fn(), repeat: false, stopPropagation: vi.fn() };
+    buttons[0]!.fire("keydown", first);
+    expect(first.stopPropagation).toHaveBeenCalledOnce();
+    expect(first.preventDefault).not.toHaveBeenCalled();
+    const held = { ...first, preventDefault: vi.fn(), repeat: true };
+    buttons[0]!.fire("keydown", held);
+    expect(held.preventDefault).toHaveBeenCalledOnce();
+    view.dispose();
+  },
+);

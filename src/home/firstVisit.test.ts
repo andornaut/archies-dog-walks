@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { gameData } from "../data/index.ts";
 import type { DogId } from "../data/types.ts";
 import { newPlayerSave } from "../testing/saves.ts";
-import { homeSections, startReady } from "./sections.ts";
+import { homeSections } from "./sections.ts";
 
 describe("a first visit", () => {
-  it("is ready to start with a dog: the saved walker counts", () => {
+  it("completes the walker section from the saved walker, and the dogs section with a dog", () => {
     for (const row of [
       { dogs: [], ready: false },
       { dogs: newPlayerSave.owned.dogs.slice(0, 1), ready: true },
@@ -16,7 +16,7 @@ describe("a first visit", () => {
         walker: newPlayerSave.walker,
       });
       expect(sections.walker.state).toBe("complete");
-      expect(startReady(sections)).toBe(row.ready);
+      expect(sections.dogs.state === "complete").toBe(row.ready);
     }
   });
 });

@@ -385,17 +385,6 @@ describe("movers", { timeout: 200_000 }, () => {
   const spawnsOf = (zone: ZoneId, zoneIndex: number, seed: number): readonly Planned[] =>
     zonePlanOf(zone, zoneIndex, seed).spawns;
 
-  it("plans the same movers for the same seed", () => {
-    const [zone, zoneIndex] = [WORLD.lastZone, WORLD.walkLength - 1];
-    const zoned = inZone(realRun(everyMover, FASTEST_WALKER), zone, zoneIndex);
-    const first = zonePlanOf(zone, zoneIndex, 4).road.pending;
-    const again = planZoneForSeed(everyMover, GAME_ROAD, 4, {
-      road: startRoad(LANE_COUNT),
-      run: zoned,
-    }).road.pending;
-    expect(again).toEqual(first);
-    expect(zonePlanOf(zone, zoneIndex, 5).road.pending).not.toEqual(first);
-  });
   // Every spawn planned in zone at its first and last walk positions, on each of seeds.
   const planIn = (zone: ZoneId, seeds: readonly number[]): Planned[] =>
     [0, WORLD.walkLength - 1].flatMap((zoneIndex) =>

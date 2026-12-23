@@ -6,7 +6,7 @@ import type { DogId, GearId, WalkerId } from "../data/types.ts";
 import type { Owned } from "../save/schema.ts";
 import { TEST_TUNING } from "../testing/tuning.ts";
 import { tapDog, tapGear, togglePick } from "./home.ts";
-import { homeSections, type SectionId, startReady } from "./sections.ts";
+import { homeSections, type SectionId } from "./sections.ts";
 import { tapWalker } from "./walkers.ts";
 
 const data = { ...gameData, tuning: TEST_TUNING };
@@ -60,22 +60,19 @@ const none: Picks = { dog: null, gear: null, walker: null };
 const all: Picks = { dog, gear, walker };
 
 describe("a tap on the one item of a kind", () => {
-  // Walker, dogs and Pocket toggle alike; the Pocket is optional for Start walk.
-  it("toggles each kind alike, Start walk ready with a dog and a walker", () => {
-    const cases: readonly { after: Picks; kind: Kind; ready: boolean; start: Picks }[] = [
-      { after: { ...none, dog }, kind: "dog", ready: false, start: none },
-      { after: { ...all, dog: null }, kind: "dog", ready: false, start: all },
-      { after: { ...none, dog, walker }, kind: "dog", ready: true, start: { ...none, walker } },
-      { after: { ...none, gear }, kind: "gear", ready: false, start: none },
-      { after: { ...all, gear: null }, kind: "gear", ready: true, start: all },
-      { after: { ...none, walker }, kind: "walker", ready: false, start: none },
-      { after: { ...all, walker: null }, kind: "walker", ready: false, start: all },
-      { after: { ...none, dog, walker }, kind: "walker", ready: true, start: { ...none, dog } },
+  it("toggles walker, dog and Pocket picks alike", () => {
+    const cases: readonly { after: Picks; kind: Kind; start: Picks }[] = [
+      { after: { ...none, dog }, kind: "dog", start: none },
+      { after: { ...all, dog: null }, kind: "dog", start: all },
+      { after: { ...none, dog, walker }, kind: "dog", start: { ...none, walker } },
+      { after: { ...none, gear }, kind: "gear", start: none },
+      { after: { ...all, gear: null }, kind: "gear", start: all },
+      { after: { ...none, walker }, kind: "walker", start: none },
+      { after: { ...all, walker: null }, kind: "walker", start: all },
+      { after: { ...none, dog, walker }, kind: "walker", start: { ...none, dog } },
     ];
-    for (const { after, kind, ready, start } of cases) {
-      const result = tap[kind](start);
-      expect(result).toEqual(after);
-      expect(startReady(sectionsOf(result))).toBe(ready);
+    for (const { after, kind, start } of cases) {
+      expect(tap[kind](start)).toEqual(after);
     }
   });
 

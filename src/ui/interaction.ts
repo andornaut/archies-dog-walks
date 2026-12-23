@@ -9,35 +9,6 @@ type InteractionState = "disabled" | "normal" | "primary" | "selected";
 export type TileState = Exclude<InteractionState, "primary">;
 export type ButtonState = Exclude<InteractionState, "selected">;
 
-export interface InteractionInput {
-  // False when something outside the item rules it out, such as a volume while muted or a
-  // card option the run cannot pay for.
-  readonly available: boolean;
-  // The choice holds all it can, so an unpicked item needs a pick undone first.
-  readonly full: boolean;
-  readonly picked: boolean;
-  readonly primary: boolean;
-}
-
-// An owned, available item in a choice with room, not picked: spread it and set what differs.
-export const PLAIN_ITEM: InteractionInput = {
-  available: true,
-  full: false,
-  picked: false,
-  primary: false,
-};
-
-export function tileState(input: Omit<InteractionInput, "primary">): TileState {
-  const { available, full, picked } = input;
-  if (!available) {
-    return "disabled";
-  }
-  if (picked) {
-    return "selected";
-  }
-  return full ? "disabled" : "normal";
-}
-
 // How a dog or Pocket gear tile on the home screen shows itself. available: owned, unpicked,
 // with room. picked: in the pack or the Pocket. packFull: owned and unpicked while every slot
 // of a pack of 2 or more is filled; with 1 slot, or in the Pocket, a tap swaps the choice

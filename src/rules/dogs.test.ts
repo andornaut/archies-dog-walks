@@ -97,6 +97,12 @@ describe("zoneStats", () => {
     speed: 1,
   } satisfies Pick<Zone, "density" | "speed" | "spawnSlots">;
 
+  it("names a walk position the zone has no slot counts for", () => {
+    expect(() => zoneStats(TEST_TUNING, plain, plain.spawnSlots.counts.length)).toThrow(
+      `zone position ${plain.spawnSlots.counts.length}`,
+    );
+  });
+
   it("raises the speed per zone, so the same distance takes less time", () => {
     const first = zoneStats(TEST_TUNING, plain, 0);
     const fourth = zoneStats(TEST_TUNING, plain, 3);

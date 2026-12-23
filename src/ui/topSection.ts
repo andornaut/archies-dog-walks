@@ -133,16 +133,6 @@ export function topSectionLayout<T extends TopSectionButton>(
   };
 }
 
-// Button backings share the currency well's vertical extent without changing faces or hits.
-export function topSectionButtonBacking(face: Point): Rect {
-  return {
-    height: TOP_BAR_WELL.height,
-    width: TOP_BAR_WELL.height,
-    x: face.x + (TOP_BAR_FACE.size - TOP_BAR_WELL.height) / 2,
-    y: TOP_BAR_WELL.y,
-  };
-}
-
 // art: where a top bar button's glyph sits on its face, in from the face's corner.
 const TOP_BAR_GLYPH = { x: 2, y: 1 } as const;
 

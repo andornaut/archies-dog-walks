@@ -135,13 +135,3 @@ export function simulateCell(
     results.map((_, run) => cellRunSeed(seed, cell, run)),
   );
 }
-
-// One row per cell, in matrix order. The same seed always gives the same rows.
-export function simulateMatrix(
-  data: SimData,
-  seed: number,
-  runsPerCell: number,
-  matrix: Matrix,
-): MatrixRow[] {
-  return matrixCells(matrix).map((cell) => simulateCell(data, seed, runsPerCell, cell));
-}

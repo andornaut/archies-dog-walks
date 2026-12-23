@@ -22,7 +22,6 @@ import {
   matrixCells,
   type NamedPack,
   simulateCell,
-  simulateMatrix,
 } from "./matrix.ts";
 import { POLICY_IDS } from "./policies.ts";
 import { writeSimulationReport } from "./reportFile.ts";
@@ -151,7 +150,12 @@ const SMALL: Matrix = {
 
 const [A, B] = Object.keys(DOGS).sort() as [DogId, DogId];
 
-describe("simulateMatrix", () => {
+// One row per cell, in matrix order, as the CLI's workers give them between them.
+function simulateMatrix(data: typeof gameData, seed: number, runsPerCell: number, matrix: Matrix) {
+  return matrixCells(matrix).map((cell) => simulateCell(data, seed, runsPerCell, cell));
+}
+
+describe("a simulated matrix", () => {
   it("covers every policy, skill preset and pack of the default matrix", () => {
     const cells = matrixCells(DEFAULT_MATRIX);
 

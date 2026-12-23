@@ -17,7 +17,14 @@ import { PACK_PLACES } from "../testing/packPlaces.ts";
 import { plainMarks } from "../ui/pixelFont.ts";
 import { TEXT_SCALE } from "../ui/textFit.ts";
 import { cents, clampHearts } from "../units.ts";
-import { linePanels, messageRows, ownerLeadLayout, stripLeadSlot } from "./messageStrip.ts";
+import {
+  MESSAGE_STRIP,
+  messagePanel,
+  messageRows,
+  ownerLeadLayout,
+  ownerLeadPanel,
+  stripLeadSlot,
+} from "./messageStrip.ts";
 import {
   arcControl,
   bowRightControl,
@@ -390,7 +397,17 @@ describe("a fired line's bubble", () => {
           .length,
     ),
   );
-  const panels = bars.flatMap((count) => linePanels(BODY, ownerRows, count, topBar));
+  // Every panel a line can take: the strip on each count of its rows, and each grown to an
+  // owner's lead.
+  const panels = bars.flatMap((count) => {
+    const lead = ownerLeadLayout(stripLeadSlot(BODY, count, topBar));
+    return [
+      ...Array.from({ length: MESSAGE_STRIP.rows }, (_, row) =>
+        messagePanel(BODY, row + 1, count, topBar),
+      ),
+      ...ownerRows.map((rows) => ownerLeadPanel(messagePanel(BODY, rows, count, topBar), lead)),
+    ];
+  });
   const stripBottom = Math.max(...panels.map((panel) => panel.y + panel.height));
   const fired = Object.values(gameData.quips).flatMap(({ fired: lines }) => lines);
   it.each(fired)("holds %j", (text) => {

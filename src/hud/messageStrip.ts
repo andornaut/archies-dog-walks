@@ -177,24 +177,6 @@ export function ownerLeadPanel(panel: Rect, lead: OwnerLeadLayout): Rect {
   return { ...panel, height: Math.max(panel.height, height) };
 }
 
-// Every panel a line can take under bars debuff bars: the strip on each count of its rows, and
-// each grown to an owner's lead.
-export function linePanels(
-  body: FontMetrics,
-  ownerRows: readonly number[],
-  bars: number,
-  bar: Rect = WALK_BAR_RECT,
-): Rect[] {
-  const plain = Array.from({ length: MESSAGE_STRIP.rows }, (_, row) =>
-    messagePanel(body, row + 1, bars, bar),
-  );
-  const lead = ownerLeadLayout(stripLeadSlot(body, bars, bar));
-  return [
-    ...plain,
-    ...ownerRows.map((rows) => ownerLeadPanel(messagePanel(body, rows, bars, bar), lead)),
-  ];
-}
-
 // A line broken at spaces outside its owners' names into rows no wider than room, as width
 // measures a run of text, each name led by its face in box. Owner leads retain all rows;
 // icon-led notices retain the existing MESSAGE_STRIP.rows cap.

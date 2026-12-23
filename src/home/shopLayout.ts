@@ -151,15 +151,6 @@ export const SHOP_MESSAGE_FIT = {
   style: TEXT_STYLE,
 } as const;
 
-// The bottom of a list of count rows, with the list area's padding under it. A list with no
-// rows keeps one row's room, for the line saying so.
-export function shopListBottom(
-  spec: { height: number; pitch: number; y: number },
-  count: number,
-): number {
-  return spec.y + (Math.max(1, count) - 1) * spec.pitch + spec.height + SHOP_LAYOUT.list.padBottom;
-}
-
 // The list's area (its mask and hit area), its rows' width and its heading notes' right edge,
 // the same whether or not the list scrolls.
 export function shopListFrame(): { headingRight: number; rect: Rect; rowWidth: number } {

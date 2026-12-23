@@ -3,7 +3,16 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { ONE_STEP_DARKER, PALETTE_COLOURS, paletteColour } from "./housePalette.ts";
+import palette from "../../shared/palette.json" with { type: "json" };
+import { PALETTE_COLOURS, paletteColour } from "./housePalette.ts";
+
+// Each colour and the colour one step down its ramp, as art names it; an unknown name throws.
+const ONE_STEP_DARKER: ReadonlyMap<number, number> = new Map(
+  Object.values(palette).map(({ darker, hex }) => [
+    Number.parseInt(hex, 16),
+    paletteColour(darker),
+  ]),
+);
 
 describe("the house ramp", () => {
   it("defines a path from every palette colour to ink without another cycle", () => {

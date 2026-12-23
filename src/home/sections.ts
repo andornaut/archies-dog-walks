@@ -44,8 +44,3 @@ export function homeSections(
         : { heading: text.sectionWalker, note: data.walkers[walker].name, state: "complete" },
   };
 }
-
-// Start walk is ready once a walker and a dog are picked; the Pocket is optional.
-export function startReady(sections: Sections): boolean {
-  return sections.walker.state === "complete" && sections.dogs.state === "complete";
-}

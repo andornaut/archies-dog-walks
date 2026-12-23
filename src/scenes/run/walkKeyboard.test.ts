@@ -1,9 +1,13 @@
 import type { Scene } from "phaser";
 import { expect, it, vi } from "vitest";
 
+import { gameData } from "../../data/index.ts";
 import { NOTHING_PAUSED, type RunPause } from "../../hud/index.ts";
+import type { Press } from "../../input/index.ts";
 import { bindPressAdmission } from "../../input/phaser/index.ts";
+import { SCREEN_LAYOUT } from "../../layout/index.ts";
 import { createPressAdmission } from "../../pressAdmission.ts";
+import { read } from "../../rules/index.ts";
 import type { Walk } from "../../runner/index.ts";
 import { FakeDocument } from "../../testing/fakeDom.ts";
 import { HudScene } from "../HudScene.ts";
@@ -93,6 +97,36 @@ it("accepts each horizontal lane binding once and yields to vertical keys, overl
 
   expect(input.takePending()).toEqual([]);
   unbind();
+});
+
+it("opens a dog card's explanation once its press is held still, and drops it as the menu opens", () => {
+  const game = { loop: { time: 0 } };
+  let pause: RunPause = { ...NOTHING_PAUSED };
+  const walk = { run: { phase: { kind: "walking" } } } as Walk;
+  const input = new RunInput({ game } as Scene, {
+    explainShown: () => ({ debuffs: [], dogs: ["archie"], effects: [] }),
+    replaying: () => false,
+    runPause: () => pause,
+    walk: () => walk,
+  });
+  const slot = SCREEN_LAYOUT.dogSlots[0]!;
+  const point = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
+  const holdMs = read(gameData.tuning, "seconds", "holdSeconds") * 1000;
+  const route = input as unknown as {
+    onPress(phase: "down", press: Press, at: { x: number; y: number }, onButton: boolean): void;
+  };
+
+  input.tick(0);
+  route.onPress("down", { downTime: 0, id: 0 }, point, false);
+  input.tick(holdMs - 1);
+  expect(input.explanation()).toBeUndefined();
+  input.tick(holdMs);
+  expect(input.explanation()).toEqual({ dog: "archie", kind: "dog" });
+  expect(input.takePending()).toEqual([]);
+
+  pause = { ...NOTHING_PAUSED, menu: "open" };
+  input.tick(holdMs + 1);
+  expect(input.explanation()).toBeUndefined();
 });
 
 it("opens Pause once and grants covered Escape only to the admitted walk surface", () => {

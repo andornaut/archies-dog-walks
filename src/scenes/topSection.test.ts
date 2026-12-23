@@ -5,7 +5,7 @@ import { HOME_BAR_BUTTONS, homeBarButtons } from "../home/homeLayout.ts";
 import { topBarButtonAt } from "../hud/topBar.ts";
 import { WALK_BAR_BUTTONS, walkBarLayout } from "../hud/walkHud.ts";
 import { SCREEN_LAYOUT } from "../layout/screen.ts";
-import { topSectionButtonBacking, topSectionCurrency, topSectionLayout } from "../ui/topSection.ts";
+import { topSectionCurrency, topSectionLayout } from "../ui/topSection.ts";
 
 // These are the same owners under their overlays, not separate overlay layouts.
 describe("the shared top section", () => {
@@ -75,10 +75,6 @@ describe("the shared top section", () => {
     expect(few.effectHolds).toEqual([
       { height: 40, width: 26, x: 154, y: 0 },
       { height: 40, width: 26, x: 180, y: 0 },
-    ]);
-    expect(max.controls.map(([, control]) => topSectionButtonBacking(control.face))).toEqual([
-      { height: 29, width: 29, x: 277.5, y: 4 },
-      { height: 29, width: 29, x: 321.5, y: 4 },
     ]);
     const cash = topSectionCurrency(max, 66);
     expect(cash).toMatchObject({ left: 20, room: 84, scale: 3 });

@@ -1,8 +1,7 @@
 import palette from "../../shared/palette.json" with { type: "json" };
 
 // The house palette as art writes it (shared/palette.json, from art/tools/pixel.ts): every
-// colour by name, as RGB, and the colour one step down its ramp. Ink is the darkest step and
-// stays ink.
+// colour by name, as RGB.
 
 export const PALETTE_COLOURS: ReadonlyMap<string, number> = new Map(
   Object.entries(palette).map(([name, { hex }]) => [name, Number.parseInt(hex, 16)]),
@@ -17,10 +16,3 @@ export function paletteColour(name: string): number {
   }
   return colour;
 }
-
-export const ONE_STEP_DARKER: ReadonlyMap<number, number> = new Map(
-  Object.values(palette).map(({ darker, hex }) => [
-    Number.parseInt(hex, 16),
-    paletteColour(darker),
-  ]),
-);
