@@ -86,7 +86,7 @@ class Soundboard {
   playMusic(key: string): void {
     this.guard("play music", () => {
       if (!this.game.cache.audio.exists(key)) {
-        this.reportOnce(key, `Sound ${key} did not load; playing nothing in its place.`);
+        this.reportOnce(key, `Sound ${key} did not load; the music playing goes on.`);
         return;
       }
       this.music = playMusic(key, this.music);

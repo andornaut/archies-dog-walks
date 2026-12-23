@@ -5,6 +5,7 @@ import {
   type LoadingAttemptState,
 } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import { mountLoadingFailure } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
+import { focusDefault } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { createModalLayer } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
 
 import { bindRetryHoldAction } from "./actionBinding.ts";
@@ -110,6 +111,9 @@ export function mountLoadingError(
           { ...(panel.hidden ? {} : { focus: button }), isolation: "dialog" },
           root,
         );
+      } else if (!panel.hidden && !root.contains(doc.activeElement)) {
+        // A retry disables and hides Retry, which drops its focus; a repeated failure takes it back.
+        focusDefault(button);
       }
     },
   };

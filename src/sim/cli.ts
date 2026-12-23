@@ -324,8 +324,15 @@ async function main(): Promise<void> {
 
 if (isMainThread) {
   main().catch((error: unknown) => {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.exitCode = error instanceof UsageError ? USAGE_EXIT_CODE : 1;
+    if (error instanceof UsageError) {
+      process.stderr.write(`${error.message}\n`);
+      process.exitCode = USAGE_EXIT_CODE;
+      return;
+    }
+    // An internal failure keeps its stack, which names where the rules or the planner threw.
+    const detail = error instanceof Error ? (error.stack ?? error.message) : String(error);
+    process.stderr.write(`${detail}\n`);
+    process.exitCode = 1;
   });
 } else {
   parentPort?.postMessage(runJob(workerData as Job));

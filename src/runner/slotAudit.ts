@@ -2,7 +2,12 @@ import type { SpawnSlotCounts, SpawnSlotRole } from "../data/index.ts";
 import { canonicalJson } from "./canonicalJson.ts";
 import { moverLeavesMinimumLanes } from "./laneAlternatives.ts";
 import { moverPlacementsWithWork } from "./moverPlanning.ts";
-import { compileSlotKindDomain, describeSlotKind, slotMotionSelections } from "./slotCandidates.ts";
+import {
+  compileSlotKindDomain,
+  describeSlotKind,
+  slotMotionSelections,
+  SlotProfileError,
+} from "./slotCandidates.ts";
 import {
   SLOT_ROLES,
   type SlotConfiguration,
@@ -251,7 +256,10 @@ function auditSlotAssignments<Kind extends string>(
         if (!entry.herring && entry.event.mover !== undefined && !motionMatches) {
           violations.push("slot-motion-capability");
         }
-      } catch {
+      } catch (error) {
+        if (!(error instanceof SlotProfileError)) {
+          throw error;
+        }
         violations.push("slot-profile-definition");
       }
     }

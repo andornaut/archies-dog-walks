@@ -285,7 +285,11 @@ export function noteChoice(
     return;
   }
   const option = view.options.find(({ index }) => index === choice);
+  if (option === undefined && choice !== "skip") {
+    throw new RangeError(`Card ${view.title} has no option ${choice}`);
+  }
   tally.cardsSeen += 1;
+  // A Skip costs nothing.
   tally.choices.push({ cost: option?.cost ?? cents(0), fellBack });
 }
 

@@ -125,6 +125,10 @@ export class RunInput {
   // Each frame: a press held still on an element long enough opens its explanation.
   tick(nowMs: number): void {
     const presses = this.presses();
+    // Only a hold candidate reads the context, which is built from the run.
+    if (presses !== "none" && this.pointers.hold === undefined) {
+      return;
+    }
     this.pointers = tickTrack(this.context(), presses, nowMs, this.pointers);
   }
 
@@ -173,8 +177,9 @@ export class RunInput {
     if (point === undefined) {
       return;
     }
-    const debuffs = this.host.explainShown().debuffs.length;
-    const onButton = phase === "down" && topBarButtonAt(debuffs, point.x, point.y) !== undefined;
+    const onButton =
+      phase === "down" &&
+      topBarButtonAt(this.host.explainShown().debuffs.length, point.x, point.y) !== undefined;
     this.onPress(phase === "up" && pointer.wasCanceled ? "cancel" : phase, press, point, onButton);
   }
 

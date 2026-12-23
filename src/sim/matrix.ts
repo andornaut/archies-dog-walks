@@ -104,8 +104,12 @@ function simPlayer(sight: BotSight, player: MatrixPlayer): SimPlayer {
 // Run number run of a cell. It is seeded by the seed, the pack's dog ids in pack order and the
 // run number alone, so every policy, route policy, player, gear and walker meets the same first
 // zone plan and their rows differ by the choices and the play, not by the draw.
+function cellRunSeed(seed: number, cell: MatrixCell, run: number): number {
+  return fnv1a(FNV_BASIS, `${seed}:${cell.pack.dogs.join(",")}:${run}`);
+}
+
 function simulateCellRun(data: SimData, seed: number, cell: MatrixCell, run: number): RunResult {
-  return simulateRun(data, fnv1a(FNV_BASIS, `${seed}:${cell.pack.dogs.join(",")}:${run}`), {
+  return simulateRun(data, cellRunSeed(seed, cell, run), {
     gear: cell.gear,
     pack: cell.pack.dogs,
     player: simPlayer(cell.sight, cell.player),
@@ -128,7 +132,7 @@ export function simulateCell(
     data,
     cell,
     results,
-    results.map((_, run) => fnv1a(FNV_BASIS, `${seed}:${cell.pack.dogs.join(",")}:${run}`)),
+    results.map((_, run) => cellRunSeed(seed, cell, run)),
   );
 }
 

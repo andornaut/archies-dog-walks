@@ -119,20 +119,22 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return ASSETS.fetch(request);
     }
+    const { pathname } = new URL(request.url);
     try {
       origin ??= openOrigin(ASSETS, request.url).catch((error: unknown) => {
         origin = undefined;
         throw error;
       });
       const { digests, reader } = await origin;
-      const path = new URL(request.url).pathname;
-      const response = await reader.read(path);
-      const digest = digests.get(path);
+      const response = await reader.read(pathname);
+      const digest = digests.get(pathname);
       if (response === undefined || digest === undefined) {
         return await ASSETS.fetch(request);
       }
       return await memberResponse(request, response, digest);
-    } catch {
+    } catch (error) {
+      // The path alone: the query string and the request's headers stay out of the log.
+      console.error(`Archived asset unavailable: ${pathname}`, error);
       return new Response("Archived asset unavailable", {
         headers: { "Cache-Control": "no-store" },
         status: 502,

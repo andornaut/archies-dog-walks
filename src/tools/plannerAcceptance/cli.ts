@@ -3,7 +3,7 @@ import { acceptanceAttempt } from "./evidence.ts";
 import { runBatch } from "./run.ts";
 
 const USAGE =
-  "Usage: planner:acceptance <attempt-dir> --commit <sha> --owner <role> [--diagnostics-for <role>]";
+  "npm run planner:acceptance -- <attempt-dir> --commit <sha> --owner <role> [--diagnostics-for <role>]";
 
 function parse(args: readonly string[]) {
   const [out, commitOption, commit, ownerOption, owner, diagnosticsOption, diagnosticsFor] = args;

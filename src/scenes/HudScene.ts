@@ -69,7 +69,6 @@ import {
   markHintShown,
   onSettingsChanged,
   profileSave,
-  shownHints,
   toggleMuted,
 } from "./profileStore.ts";
 import { addHtmlDetailCard } from "./questionPanel.ts";
@@ -574,12 +573,11 @@ export class HudScene extends Scene {
     if (triggers.length === 0) {
       return;
     }
-    const shown = [...shownHints(this)];
     for (const trigger of triggers) {
-      const hint = hintFor(gameData, shown, trigger);
+      // Read per trigger: sayHint marks its hint shown in the save at once.
+      const hint = hintFor(gameData, profileSave(this).shownHints, trigger);
       if (hint !== null) {
         this.sayHint(hint);
-        shown.push(hint.id);
       }
     }
   }

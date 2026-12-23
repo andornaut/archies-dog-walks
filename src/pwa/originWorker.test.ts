@@ -90,8 +90,15 @@ describe("originWorker", () => {
   });
 
   it("refuses a member whose archive fails verification", async () => {
-    const response = await serve(deployment(true), ART_URL);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const response = await serve(deployment(true), `${ART_URL}?token=private`, { Cookie: "id=1" });
     expect(response.status).toBe(502);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+    // The cause is logged with the asset's path, and neither the query string nor a header.
+    expect(logged).toHaveBeenCalledExactlyOnceWith(
+      `Archived asset unavailable: ${ART_URL}`,
+      expect.any(Error),
+    );
+    logged.mockRestore();
   });
 });

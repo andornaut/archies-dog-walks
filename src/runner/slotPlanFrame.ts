@@ -75,12 +75,7 @@ export function createSlotPlanFrame<Kind extends string>(
     return { failures, status: "unsupported" };
   }
   const base: SpawnPlan<Kind> = { ...geometry, quotas: [] };
-  let spacing: number;
-  try {
-    spacing = rowSpacing(base);
-  } catch {
-    return { failures: [{ code: "invalid-row-grid" }], status: "unsupported" };
-  }
+  const spacing = rowSpacing(base);
   if (
     !isPositive(spacing) ||
     !Number.isFinite(geometry.zoneLength) ||

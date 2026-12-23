@@ -1,11 +1,17 @@
 // npm run art:unused
 // Lists the art manifest's keys that no source file, game data, shared table or site page names.
-// Informational: it exits 0 whatever it finds.
+// Informational: it exits 0 whatever it finds. It takes no arguments.
 import { readdirSync, readFileSync } from "node:fs";
 
 import { parseManifest } from "../assets/index.ts";
 import { gameData } from "../data/index.ts";
 import { keyNames, unusedKeys } from "./unusedArt.ts";
+import { USAGE_EXIT_CODE } from "./usage.ts";
+
+if (process.argv.length > 2) {
+  process.stderr.write("npm run art:unused\n");
+  process.exit(USAGE_EXIT_CODE);
+}
 
 const sources = readdirSync("src", { encoding: "utf8", recursive: true })
   .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"))

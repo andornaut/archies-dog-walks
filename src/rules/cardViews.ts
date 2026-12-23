@@ -1,3 +1,4 @@
+import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { fillNames } from "@andornaut/game-kit/runtime/lines";
 
 import { cardZoneKey } from "../assets/index.ts";
@@ -305,7 +306,7 @@ export function effectCard(
     options:
       skip && views.length >= MAX_CARD_OPTIONS
         ? withoutCostliest((view) => {
-            const effects = options[view.index]?.option.effects ?? [];
+            const { effects } = itemAt(options, view.index).option;
             return [baseHeartsCost(effects), baseMoneyCost(data, effects)];
           }, views)
         : views,

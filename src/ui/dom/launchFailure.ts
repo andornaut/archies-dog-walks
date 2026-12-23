@@ -6,6 +6,7 @@ import {
 } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import { viewScale } from "@andornaut/game-kit/runtime/view/playView";
 import { mountLoadingFailure } from "@andornaut/game-kit/runtime/web/progress/dom/loadingFailure";
+import { focusDefault } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { createModalLayer } from "@andornaut/game-kit/runtime/web/ui/dom/modalLayer";
 
 import { SCREEN_CONFIG } from "../../data/index.ts";
@@ -68,6 +69,9 @@ export function mountLaunchFailure(
           { ...(button === null ? {} : { focus: button }), isolation: "dialog" },
           root,
         );
+      } else if (button !== null && state.kind === "failed" && !root.contains(doc.activeElement)) {
+        // A retry disables and hides Retry, which drops its focus; a repeated failure takes it back.
+        focusDefault(button);
       }
     },
   };
