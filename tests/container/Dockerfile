@@ -1,11 +1,10 @@
-# toolchain is the art build image. It holds no project files and carries the keep label so the
-# host's weekly image prune, which skips label keep, leaves it. local-check, built on demand by
-# Make from the same unlabelled base, adds the locked dependencies at /opt/check/node_modules.
-# Make and the toolchain image build pass NODE_VERSION from .nvmrc; the version check below fails the
-# build when the digest-pinned base is not that version. SoX and ffmpeg come from a pinned Debian
-# snapshot at exact versions because the sound builds must reproduce byte-identical output.
+# The image for local checks, art builds and previews: the pinned tools, with the locked dependencies
+# at /opt/check/node_modules. Make builds it on demand and passes NODE_VERSION from .nvmrc; the
+# version check below fails the build when the digest-pinned base is not that version. SoX and ffmpeg
+# come from a pinned Debian snapshot at exact versions because the sound builds must reproduce
+# byte-identical output.
 ARG NODE_VERSION=24.24.0
-FROM node:${NODE_VERSION}@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS base
+FROM node:${NODE_VERSION}@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624
 ARG NODE_VERSION
 
 COPY --from=koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 \
@@ -35,13 +34,6 @@ RUN set -eu \
 
 USER 19001:19001
 ENV HOME=/tmp
-WORKDIR /work
-
-FROM base AS toolchain
-LABEL keep=true
-
-FROM base AS local-check
-
 WORKDIR /opt/check
 COPY --chown=19001:19001 package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund

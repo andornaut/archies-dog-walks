@@ -10,7 +10,7 @@
 // git. Builds are deterministic, so on a clean checkout every difference is a generator change.
 // Named sets rebuild those sets and every set downstream of them.
 //
-// Run from the repository root in the archie-check image (SoX and ffmpeg). It spawns only node and
+// Run from the repository root in the check image (SoX and ffmpeg). It spawns only node and
 // reaches no network.
 import {
   buildCommand,

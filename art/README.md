@@ -19,7 +19,7 @@ The game's pixel art, effects and sound, drawn by script.
 
 The sources are the generators in `art/tools/`, TypeScript modules that Node 24 runs directly; the exports are their outputs. They use the art-kit Node package and its `skia-canvas` peer, pinned in `package-lock.json` and installed by `npm ci`. Drawing, raster operations, sprite sheet export (`@andornaut/art-kit/build/spriteSheet`, which writes each sheet PNG and its JSON in Aseprite's json-hash format), preview composition and font mechanisms delegate to art-kit, and sox and ffmpeg render the sounds. House palettes, glyph policy, depth geometry and output paths remain local.
 
-Builds and previews run in the check image, the art toolchain image `archie-check:node<version>-sox-ffmpeg`: the `toolchain` stage of [`tests/container/Dockerfile`](../tests/container/Dockerfile), with Node at the version in [`.nvmrc`](../.nvmrc) and `sox` and `ffmpeg` at exact versions from a pinned Debian snapshot. [Build the toolchain image](../docs/guides/gate-image.md) gives its build command; delivery does not use it. The Dockerfile's `local-check` stage adds the locked dependencies for local checks. The Make targets under [Rebuilding](#rebuilding) run in the `local-check` image.
+Builds and previews run in the check image, which Make builds on demand from [`tests/container/Dockerfile`](../tests/container/Dockerfile): Node at the version in [`.nvmrc`](../.nvmrc), `sox` and `ffmpeg` at exact versions from a pinned Debian snapshot, and the locked dependencies. The Make targets under [Rebuilding](#rebuilding) use it.
 
 ### Tools
 
