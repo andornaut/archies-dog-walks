@@ -179,7 +179,7 @@ export function ownerLeadPanel(panel: Rect, lead: OwnerLeadLayout): Rect {
 
 // A line broken at spaces outside its owners' names into rows no wider than room, as width
 // measures a run of text, each name led by its face in box. Owner leads retain all rows;
-// icon-led notices retain the existing MESSAGE_STRIP.rows cap.
+// icon-led notices keep the MESSAGE_STRIP.rows cap.
 export function messageRows(
   width: (text: string) => number,
   room: number,

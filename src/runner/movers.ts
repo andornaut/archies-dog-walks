@@ -8,8 +8,10 @@ import { signatureAlive, type SignaturePath, signaturePlace } from "./signatureP
 
 // Moving hazards. Everything here is measured in road scroll rather than time, so a mover
 // keeps step with the road: it freezes when the road does, and a replay of the same scroll
-// puts it in the same place. A lane position is fractional: lane i spans i - 0.5 to i + 0.5.
-// A mover is an obstacle of a kind that moves: it meets the pack as its kind does.
+// puts it in the same place. A lane position is fractional and is a mover's leftmost lane's: at
+// position p the mover covers the road from p to p plus its span, in lane widths, and is in the
+// lane p rounds to (laneAt). A mover is an obstacle of a kind that moves: it meets the pack as its
+// kind does.
 
 // One step of a stepping mover. at is the scroll since it spawned when the step starts, and
 // its cue shows for the path's warning before that, unless uncued; the step lasts length of

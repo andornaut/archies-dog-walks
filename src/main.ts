@@ -64,11 +64,6 @@ import { startupLoad, worldViewBox } from "./ui/index.ts";
 // The element in pages/play/index.html that holds the canvas.
 const GAME_PARENT_ID = "game";
 
-// Scenes render in list order: the HUD over the road, cards, the zone celebration and the
-// pause menu over the HUD, help (its page's picture of the walk, HUD and card over it),
-// settings and stats over those, and the Update now prompt over every screen.
-// Boot runs first and starts the start screen. The canvas clears to the page's ink, so launch
-// shows no rectangle before the loading screen's art; the walk fills its own ink.
 export interface GameStartup {
   readonly loading: LoadingBar | undefined;
   readonly nativeProgress: { begin(): ProgressHandle };
@@ -76,6 +71,8 @@ export interface GameStartup {
 
 function gameConfig(): Types.Core.GameConfig {
   return {
+    // The canvas clears to the page's ink, so launch shows no rectangle before the loading
+    // screen's art; the walk fills its own ink.
     backgroundColor: "#181425",
     height: SCREEN_CONFIG.height,
     // Two touch pointers, so the walk sees a finger that lands while another rests.
@@ -88,10 +85,10 @@ function gameConfig(): Types.Core.GameConfig {
     // logical screen at the safe top, centred across (worldViewport); the HTML layer follows that
     // same view rather than the bands around it.
     scale: { autoCenter: Scale.CENTER_HORIZONTALLY, mode: Scale.NONE },
-    // Scenes draw in this order. The Logbook and help, which the home top bar opens over the Pet
-    // shop, come after it, help's pictures after help, the Menu and the settings, modals that
-    // open over help, after its pictures so their dim covers them, the Update now prompt over
-    // every screen, and the tap bursts over every scene.
+    // Scenes draw in this order; Boot, the first, starts the start screen. The Logbook and help,
+    // which the home top bar opens over the Pet shop, come after it, help's pictures after help,
+    // the Menu and the settings, modals that open over help, after its pictures so their dim
+    // covers them, the Update now prompt over every screen, and the tap bursts over every scene.
     scene: [
       BootScene,
       StartScene,

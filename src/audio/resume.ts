@@ -1,6 +1,6 @@
 // Whether the player's settings let the game make sound. No Phaser here: the soundboard in
-// src/scenes/ asks on each gesture, on each return to the foreground, and when the settings
-// unmute, and resumes a stopped audio context only while this holds.
+// src/scenes/ asks on each gesture, on each return to the foreground, and when the mute or a
+// volume is set, and resumes a stopped audio context only while this holds.
 
 import type { Mix } from "./sound.ts";
 

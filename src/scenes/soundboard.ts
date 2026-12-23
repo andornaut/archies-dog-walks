@@ -82,7 +82,8 @@ class Soundboard {
     });
   }
 
-  // Fades in key's loop, if it loaded, fading out any other loop.
+  // Fades in key's loop, fading out any other loop. A key that did not load changes nothing, so
+  // the loop playing goes on.
   playMusic(key: string): void {
     this.guard("play music", () => {
       if (!this.game.cache.audio.exists(key)) {

@@ -42,9 +42,9 @@ export interface AtlasBuild {
   warnings: string[];
 }
 
-// image as a lossless PNG: indexed when it has at most MAX_PALETTE colours, as every atlas page
-// does, else RGBA. Pixel art's flat runs compress best unfiltered and with zlib's default
-// strategy: about half the size of pngjs's adaptive filters and run-length strategy.
+// image as a lossless PNG: indexed when it has at most 256 colours (art-kit's limit), as every
+// atlas page does, else RGBA. Pixel art's flat runs compress best unfiltered and with zlib's
+// default strategy: about half the size of pngjs's adaptive filters and run-length strategy.
 export function encodePng(image: RgbaImage): Uint8Array {
   const indexed = encodeIndexedPng({ level: 9, memLevel: 9 }, image);
   if (indexed !== undefined) {

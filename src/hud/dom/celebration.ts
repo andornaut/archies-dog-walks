@@ -170,7 +170,7 @@ export interface BadgeStripParts {
   setPop(index: number, scale: number): void;
 }
 
-// The scene owns its existing pop tweens and delayed burst callbacks; parts only render their values.
+// The scene owns its pop tweens and delayed burst callbacks; parts only render their values.
 export function badgeStripParts(
   doc: Document,
   input: Shared & Pick<DomBadgeCardInput, "everyFrame" | "now">,

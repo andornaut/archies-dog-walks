@@ -23,7 +23,7 @@ import type { PickupKind } from "./walkItems.ts";
 // sprites, which obstacles hit; and its outline, the bounding box of everything drawn for it,
 // which pickups touch. packBand is the outline's rows. tallestPackBand is the longest any pack's
 // outline runs, so spawns stay avoidable whoever walks. A footprint is cell.length per lane and
-// row; an obstacle hits as it is drawn (solidItemBox), anything else with its footprint less
+// row; an obstacle hits as it is drawn (obstacleHitBox), anything else with its footprint less
 // cell.inset at each side, itemHeights long. lens is the projection that draws the road.
 // roadTop is the far edge of the road in view, where spawns come into view, and sightLength
 // the road in view above the tallest pack.

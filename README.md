@@ -13,7 +13,7 @@ Play at <https://archie.tristamittermayer.com/play/>. The custom domains are con
 
 ## Developing
 
-Run `npm run dev` for local development and `make check` for the isolated project gate. See [development commands and tooling](docs/guides/development.md).
+Install the dependencies with `npm ci`, then run `npm run dev` for local development and `make check` for the isolated project gate. See [development commands and tooling](docs/guides/development.md).
 
 ## Deploying
 

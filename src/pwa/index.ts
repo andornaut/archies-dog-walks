@@ -70,8 +70,9 @@ export function setupPhoneApp(): void {
     dispatchPhoneEvent(window, visible ? PHONE_EVENTS.appVisible : PHONE_EVENTS.appHidden),
   );
   // On a touch screen in landscape the page frame turns onto its side, so the portrait game
-  // stays upright for the device (the kit's frameTurnPortraitGame.css, imported by main.ts).
-  // Where the browser allows it, the installed app holds the screen in portrait instead.
+  // stays upright for the device (the kit's frameTurnPortraitGame.css, imported by startup.ts
+  // and main.ts). Where the browser allows it, the installed app holds the screen in portrait
+  // instead.
   pageFrameWatch();
   lockGameOrientation("portrait", screen);
   // The page's one Back owner (the kit's currentPageBackNavigation): it reads Exit eligibility

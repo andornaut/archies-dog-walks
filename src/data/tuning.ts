@@ -1,9 +1,9 @@
 import { MAX_PACK_DOGS } from "../packCapacity.ts";
 import type { Tuning } from "./types.ts";
 
-// Every number the game is tuned by, grouped by unit. Starting values, to be tuned by playing.
-// Cards, gear and debuffs name these keys rather than repeating the numbers, and the
-// running game picks up an edit here without a page reload.
+// Every number the game is tuned by, grouped by unit, against the targets in
+// docs/design/gameplay/tuning.md. Cards, gear and debuffs name these keys rather than repeating
+// the numbers, and in development the running game picks up an edit here without a page reload.
 export const TUNING = {
   // Plain counts.
   counts: {

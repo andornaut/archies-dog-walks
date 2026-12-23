@@ -236,7 +236,7 @@ function focusedControl(): HTMLElement | null {
 
 // Focuses invoking again once the screens it held have rendered, unless another prompt opened
 // meanwhile or the control can no longer take focus. Resumed native views restore admission at
-// their existing render boundary.
+// their render boundary.
 function restoreFocusAfterRender(game: Game, invoking: HTMLElement, open: () => boolean): void {
   game.events.once(Core.Events.POST_RENDER, () => {
     if (

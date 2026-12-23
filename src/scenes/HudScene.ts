@@ -392,7 +392,7 @@ export class HudScene extends Scene {
     this.barPressActive = button === undefined ? undefined : active;
     this.barButtons.forEach((control, id) => control.setPressed(id === button));
   }
-  // The icon art when it is loaded, else cream pause bars or play triangle drawn on the face.
+  // The bar's entry shows Pause while the walk can pause and is not paused, else Menu.
   private showPauseIcon(pausable: boolean, pause: RunPause): void {
     this.topSection?.setPaused(pauseButtonIcon(pausable, pause) === "icon-menu");
   }

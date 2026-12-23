@@ -44,7 +44,7 @@ import {
 import { type PageFill, type PageTab, shopTabRects } from "../index.ts";
 import { createPageTab } from "./shopPage.ts";
 
-// The page template the Pet shop, the Logbook and Help share in HTML over the canvas: the kit's
+// The page template the Pet shop, Logbook, Help, Settings and Cheats share over the canvas: the kit's
 // page frame (createModalFrame's page variant, PAGE_FRAME) under the live top bar, with no close
 // control, placed on the art-pixel grid (gridX, gridY). The frame is the dialog and owns its name,
 // title box and footer, whose kit action group places Back (pageBack) on the grid; the page draws

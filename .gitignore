@@ -5,7 +5,7 @@ node_modules/
 # Delivery Kit runner state, local only.
 .delivery-kit/
 
-# npm run art:depth-preview writes its PNGs here.
+# Local tool output, such as an npm run art:depth-preview --out directory.
 out/
 
 # Agent state, local only. Project skills in .agents/skills and the .claude/skills link

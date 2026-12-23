@@ -12,7 +12,7 @@ import { addHtmlQuestionPanel, type QuestionPanel } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 
-// The Start confirmation shares its existing native cancellation and focus restoration.
+// The Start confirmation shares its native cancellation and focus restoration.
 // Explicit Quit keeps its original controls; platform Back uses Cancel/Exit and the Kit guard.
 export interface QuitSceneData extends OverlayData {
   readonly platformBack?: boolean;

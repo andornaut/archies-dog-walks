@@ -3,7 +3,7 @@ import type { Scene } from "phaser";
 import type { RunScene } from "./RunScene.ts";
 import { SCENE_KEYS, sceneShown } from "./sceneKeys.ts";
 
-// An unfinished walk confirms and settles through its existing Home question and save path.
+// An unfinished walk confirms and settles through its Home question and save path.
 // Settled and home pages can return immediately without leaving covered scenes running.
 export function requestTitleReturn(scene: Scene): void {
   const shown = (key: string) => sceneShown(scene.scene, key);

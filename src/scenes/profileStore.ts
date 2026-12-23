@@ -35,6 +35,7 @@ export { currentSettings } from "./sceneSettings.ts";
 
 // The player's save, shared by every scene through the game's registry. BootScene opens it
 // before any other scene runs.
+
 // The opened profile, or undefined before BootScene opens it.
 function openedSession(scene: Scene): ProfileSession | undefined {
   return scene.registry.get(SESSION_KEY) as ProfileSession | undefined;
@@ -178,9 +179,9 @@ export function shownHints(scene: Scene): ReadonlySet<HintId> {
   return session(scene).shownHints();
 }
 
-// At each fork, as each zone after the first starts, and as the tab hides. src/save/runSlices.ts
-// builds the slice from the run; resume is where the next launch resumes the walk, or null for a
-// walk that does not resume.
+// At each fork, as each zone after the first starts, as the tab hides, and before Update now
+// switches builds. src/save/runSlices.ts builds the slice from the run; resume is where the next
+// launch resumes the walk, or null for a walk that does not resume.
 export function checkpointRun(
   scene: Scene,
   slice: Checkpoint,

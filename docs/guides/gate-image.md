@@ -4,7 +4,7 @@ Build the repository's art toolchain when its recipe changes. Run from the repos
 
 ```sh
 node_version=$(sed 's/^v//' .nvmrc)
-tests/container/admit build-image
+tests/container/admit
 docker build --resource cpu-period=100000 --resource cpu-quota=400000 --resource memory=4g \
   --build-arg NODE_VERSION="${node_version}" \
   --target toolchain --tag "archie-check:node${node_version}-sox-ffmpeg" \

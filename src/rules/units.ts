@@ -52,8 +52,8 @@ export function read<G extends UnitGroup>(
   return TO_UNIT[group](value);
 }
 
-// Reads one row of a table in a tuning group: readTable(tuning, "seconds",
-// "pullIntervalByEnergy", "calm") is Seconds.
+// Reads one row of a table in a tuning group: readTable(tuning, "hearts", "maxBySize", "small")
+// is a number.
 export function readTable<G extends UnitGroup, T extends TableKeys<LiveTuning[G]>>(
   tuning: LiveTuning,
   group: G,

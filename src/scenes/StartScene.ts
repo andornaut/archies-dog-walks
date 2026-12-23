@@ -485,7 +485,7 @@ export class StartScene extends Scene {
     }
     this.actAfterDip(target);
   }
-  // These two authored canvas targets share their existing hit geometry and accepted action.
+  // These two authored canvas targets share their hit geometry and accepted action.
   private onContextMenu(event: MouseEvent): void {
     if (
       event.button !== 2 ||

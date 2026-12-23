@@ -28,7 +28,7 @@ export const EARNED_KEYS: SaveKeys = {
   save: "archies-dog-walks.achievements",
 };
 
-// The earned record's format version. Until the user declares the first release, a change to the
+// The earned record's format version. In the current pre-1.0 game, a change to the
 // record's format bumps it and an older record resets, with no migrations.
 export const EARNED_VERSION = 1;
 

@@ -5,8 +5,8 @@ import { currentZone, packAgility, read, zoneScrollSpeed } from "../rules/index.
 import type { RunState } from "../state/index.ts";
 import type { LaneMotionConfig } from "./walk/laneMotion.ts";
 
-// The last lane move time, scroll speed and zone length worked out, with the data groups and run
-// fields they were worked out from. A walk asks for the same ones every step until its pack, zone,
+// The last lane move time and scroll speed worked out, with the data groups and run fields they
+// were worked out from. A walk asks for the same ones every step until its pack, zone,
 // modifiers or debuffs or the data change; data and run states are never changed in place.
 let lastLaneMove:
   | (Pick<GameData, "debuffs" | "dogs" | "tuning" | "walkers"> &

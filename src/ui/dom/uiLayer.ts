@@ -37,7 +37,7 @@ import { loadSheet, onSheetReady } from "./sheetFrames.ts";
 
 // The HTML interface's layer: #ui in pages/play/index.html, over the canvas's box, its parts
 // placed in game pixels by domScale. Only its controls take presses; everywhere else a press
-// goes through to the canvas, so the walk bar's buttons work under an HTML menu.
+// goes through to the canvas, unless a modal's backdrop covers the layer.
 
 export const UI_LAYER_ID = "ui";
 

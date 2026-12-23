@@ -8,7 +8,7 @@ import { loadSheet } from "../ui/dom/index.ts";
 import { everyFrame } from "./everyFrame.ts";
 import { followScene, htmlPanelInput, htmlPanelPlace } from "./questionPanel.ts";
 
-// Native badge parts keep the existing scene clock, pop timings and cheering motion.
+// Native badge parts run on the scene clock, with its pop timings and cheering motion.
 export function addNativeBadgeCelebration(
   scene: Scene,
   view: BadgeCelebrationView,

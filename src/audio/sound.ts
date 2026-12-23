@@ -79,7 +79,7 @@ export function soundKeyFor(isLoaded: (key: string) => boolean, cue: SoundCue): 
 }
 
 // The music plays at this fraction of the player's music volume while the player has paused the
-// walk (the pause menu, Settings, Help, the Home question or a strip bubble).
+// walk (the pause menu and the pages it opens, or the Home question).
 export const PAUSED_MUSIC_DUCK = 0.3;
 
 // At most this many plays of one effect start within the window, so a burst does not stack.

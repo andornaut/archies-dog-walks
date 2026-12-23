@@ -76,6 +76,6 @@ export interface DomQuestionPanel {
   // Lets the panel take no presses and no focus while another's dim covers it (a celebration
   // under the pause menu), and take them again.
   setInert(inert: boolean): void;
-  // Hides the panel while a canvas page covers it (help, the settings), and shows it again.
+  // Hides the panel while its scene is hidden, as under Help or Settings, and shows it again.
   setShown(shown: boolean): void;
 }

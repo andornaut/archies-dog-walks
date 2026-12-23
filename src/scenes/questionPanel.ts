@@ -53,7 +53,7 @@ export interface QuestionPanel {
   readonly backgroundCancel?: () => void;
   // What the close control in the panel's top-right corner does, as a tap outside the panel does.
   readonly close: () => void;
-  // Source callback and digit order; placement moves the existing primary last.
+  // Source callback and digit order; placement moves the primary last.
   readonly entries: readonly PanelEntry[];
   // The panel's width family; default Medium (questionLayout).
   readonly family?: ModalFamily;
