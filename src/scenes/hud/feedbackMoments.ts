@@ -1,9 +1,9 @@
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
 import type { Scene } from "phaser";
 
-import type { DogId } from "../data/ids.ts";
-import { FACE_SIZE } from "../data/index.ts";
-import type { HudMoment, HudMomentPainter } from "../hud/dom/index.ts";
+import type { DogId } from "../../data/ids.ts";
+import { FACE_SIZE } from "../../data/index.ts";
+import type { HudMoment, HudMomentPainter } from "../../hud/dom/index.ts";
 import {
   arcControl,
   bowRightControl,
@@ -28,17 +28,17 @@ import {
   TREAT_EVENT,
   type TreatCue,
   walkPaused,
-} from "../hud/index.ts";
-import { SCREEN_LAYOUT } from "../layout/index.ts";
-import { type RunState, slotIndexOf } from "../state/index.ts";
-import { PALETTE } from "../ui/index.ts";
-import { type Cents, cents } from "../units.ts";
+} from "../../hud/index.ts";
+import { SCREEN_LAYOUT } from "../../layout/index.ts";
+import { type RunState, slotIndexOf } from "../../state/index.ts";
+import { PALETTE } from "../../ui/index.ts";
+import { type Cents, cents } from "../../units.ts";
+import type { HudWalk } from "../hudWalk.ts";
+import { onSceneEvent } from "../overlay.ts";
 import { arcFlight } from "./arcFlight.ts";
 import { FiringMoment } from "./firingMoment.ts";
 import { HUD_DEPTH } from "./hudDepth.ts";
-import type { HudWalk } from "./hudWalk.ts";
 import { LowHeartsWarning } from "./lowHeartsWarning.ts";
-import { onSceneEvent } from "./overlay.ts";
 import { TimedGroup } from "./timedGroup.ts";
 const LAYOUT = SCREEN_LAYOUT;
 interface HudFeedbackHooks {

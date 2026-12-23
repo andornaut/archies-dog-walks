@@ -330,6 +330,7 @@ export class RunScene extends Scene implements HudRun {
         headHome: (destination) => this.headHome(destination),
         homeNote: () =>
           this.session === undefined ? [] : homeQuestionNote(gameData, this.session.walk.run),
+        keepAwake: (awake) => (awake ? startWakeLock() : stopWakeLock()),
         over: () => this.session === undefined || this.session.walk.run.phase.kind === "ended",
         pauseNote: () =>
           this.session === undefined ? "" : pauseNote(gameData, this.session.walk.run),

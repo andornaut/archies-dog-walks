@@ -2,10 +2,10 @@ import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import type { Scene, Tweens } from "phaser";
 
-import { WARNING_KEY, WARNING_TAG } from "../assets/index.ts";
-import type { DogId } from "../data/ids.ts";
-import { gameData, LOW_CHIP, SCREEN_CONFIG } from "../data/index.ts";
-import type { HudMoment, HudMomentPainter } from "../hud/dom/index.ts";
+import { WARNING_KEY, WARNING_TAG } from "../../assets/index.ts";
+import type { DogId } from "../../data/ids.ts";
+import { gameData, LOW_CHIP, SCREEN_CONFIG } from "../../data/index.ts";
+import type { HudMoment, HudMomentPainter } from "../../hud/dom/index.ts";
 import {
   LOW_CHIP_FIT,
   lowChipPlace,
@@ -14,13 +14,13 @@ import {
   MOMENTS,
   newlyLow,
   styledNoticeRows,
-} from "../hud/index.ts";
-import { SCREEN_LAYOUT } from "../layout/index.ts";
-import type { RunState } from "../state/index.ts";
-import { PALETTE } from "../ui/index.ts";
+} from "../../hud/index.ts";
+import { SCREEN_LAYOUT } from "../../layout/index.ts";
+import type { RunState } from "../../state/index.ts";
+import { PALETTE } from "../../ui/index.ts";
+import type { HudWalk } from "../hudWalk.ts";
 import { fadeFeedback } from "./feedbackFade.ts";
 import { HUD_DEPTH } from "./hudDepth.ts";
-import type { HudWalk } from "./hudWalk.ts";
 import type { TimedGroup } from "./timedGroup.ts";
 
 interface SlotWarning {

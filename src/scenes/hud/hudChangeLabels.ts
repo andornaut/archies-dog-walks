@@ -3,8 +3,8 @@ import { inkWidth } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import type { Scene } from "phaser";
 
-import { SCREEN_CONFIG } from "../data/index.ts";
-import type { HudMoment, HudMomentPainter } from "../hud/dom/index.ts";
+import { SCREEN_CONFIG } from "../../data/index.ts";
+import type { HudMoment, HudMomentPainter } from "../../hud/dom/index.ts";
 import {
   cashChipPlace,
   CHANGE_LABEL_STYLE,
@@ -21,8 +21,8 @@ import {
   REACH_ICON,
   reachChipPlace,
   stackOrders,
-} from "../hud/index.ts";
-import { pixelFontMetrics } from "../ui/phaser/index.ts";
+} from "../../hud/index.ts";
+import { pixelFontMetrics } from "../../ui/phaser/index.ts";
 import { arcFlight } from "./arcFlight.ts";
 import { changeLabelColour } from "./changeLabelColours.ts";
 import { HUD_DEPTH } from "./hudDepth.ts";

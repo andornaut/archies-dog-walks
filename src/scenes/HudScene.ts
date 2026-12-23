@@ -49,21 +49,22 @@ import {
   uiLayer,
 } from "../ui/dom/index.ts";
 import { type Cents, cents } from "../units.ts";
-import { BumpBorder } from "./bumpBorder.ts";
 import { CardScene } from "./CardScene.ts";
 import type { CheatsScene } from "./CheatsScene.ts";
-import { DEBUFF_COLOURS } from "./debuffColours.ts";
-import { HudFeedback } from "./feedbackMoments.ts";
-import { HeartFeedback, heartPops } from "./heartFeedback.ts";
 import type { HelpScene } from "./HelpScene.ts";
 import { detailView } from "./homePanels.ts";
-import { HudChangeLabels } from "./hudChangeLabels.ts";
-import { HUD_DEPTH } from "./hudDepth.ts";
-import { createHudSceneProjection } from "./hudSceneProjection.ts";
+import { BumpBorder } from "./hud/bumpBorder.ts";
+import { DEBUFF_COLOURS } from "./hud/debuffColours.ts";
+import { HudFeedback } from "./hud/feedbackMoments.ts";
+import { HeartFeedback, heartPops } from "./hud/heartFeedback.ts";
+import { HudChangeLabels } from "./hud/hudChangeLabels.ts";
+import { HUD_DEPTH } from "./hud/hudDepth.ts";
+import { createHudSceneProjection } from "./hud/hudSceneProjection.ts";
+import { OwnerTabs } from "./hud/ownerTabs.ts";
+import { TimedGroup } from "./hud/timedGroup.ts";
 import type { HudRun, HudWalk, RunHudView } from "./hudWalk.ts";
 import { MESSAGE_EVENT, MessageStrip } from "./messageStripView.ts";
 import { BAR_MUTED_EVENT, nativeSceneAccepts, onSceneEvent } from "./overlay.ts";
-import { OwnerTabs } from "./ownerTabs.ts";
 import {
   isMuted,
   markHintShown,
@@ -87,7 +88,6 @@ import { SCENE_KEYS, type SceneKey, sceneShown } from "./sceneKeys.ts";
 import type { ScenePicture } from "./scenePicture.ts";
 import type { SettingsScene } from "./SettingsScene.ts";
 import { soundboardOf } from "./soundboard.ts";
-import { TimedGroup } from "./timedGroup.ts";
 import { joinTopSection } from "./topSection.ts";
 const LAYOUT = SCREEN_LAYOUT;
 const BAR = walkBarLayout(LAYOUT.topBar);
@@ -422,8 +422,9 @@ export class HudScene extends Scene {
     }
     const overlay = this.overlayScene();
     this.showExplanation(view, overlay);
-    this.chrome?.update(view.pressedEffect, view.run);
-    this.topSection?.setEffectCount(effectItems(gameData, view.run).length);
+    const effects = effectItems(gameData, view.run);
+    this.chrome?.update(view.pressedEffect, effects, view.run);
+    this.topSection?.setEffectCount(effects.length);
     this.topSection?.setEffectPressed(view.pressedEffect);
     this.debuffBars = [...(this.chrome?.bars() ?? [])];
     this.topSection?.setInputBottom(

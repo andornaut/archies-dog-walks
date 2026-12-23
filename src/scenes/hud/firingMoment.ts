@@ -3,7 +3,7 @@ import { fontMetrics } from "@andornaut/game-kit/runtime/text/bitmapFont";
 import { fittingText } from "@andornaut/game-kit/runtime/text/textFit";
 import type { Scene } from "phaser";
 
-import { ownerFaceKey } from "../assets/index.ts";
+import { ownerFaceKey } from "../../assets/index.ts";
 import {
   FACE_SIZE,
   FIRED_LINE,
@@ -11,8 +11,8 @@ import {
   MOMENT_PARTS,
   SCREEN_CONFIG,
   SLICES,
-} from "../data/index.ts";
-import type { HudMoment, HudMomentPainter } from "../hud/dom/index.ts";
+} from "../../data/index.ts";
+import type { HudMoment, HudMomentPainter } from "../../hud/dom/index.ts";
 import {
   downTail,
   FIRED_LINE_FIT,
@@ -22,12 +22,12 @@ import {
   type FiringCue,
   firingLayout,
   firingTimeline,
-} from "../hud/index.ts";
-import { SCREEN_LAYOUT } from "../layout/index.ts";
-import { PALETTE } from "../ui/index.ts";
+} from "../../hud/index.ts";
+import { SCREEN_LAYOUT } from "../../layout/index.ts";
+import { PALETTE } from "../../ui/index.ts";
+import type { HudWalk } from "../hudWalk.ts";
 import { fadeFeedback } from "./feedbackFade.ts";
 import { HUD_DEPTH } from "./hudDepth.ts";
-import type { HudWalk } from "./hudWalk.ts";
 import { TimedGroup } from "./timedGroup.ts";
 
 const FACE = { scale: MOMENT_PARTS.firing.faceScale, size: FACE_SIZE };

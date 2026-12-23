@@ -7,7 +7,6 @@ import { SCREEN_LAYOUT } from "../../layout/index.ts";
 import {
   effectIconFallback,
   type EffectItem,
-  effectItems,
   effectItemsKey,
   hudEffectIconKey,
   spareTreatWell,
@@ -98,7 +97,8 @@ export function createHudChrome(
       groups.clear();
     },
     // pressedEffect: the effect well a press is down on, whose icon and pip dip with it.
-    update(pressedEffect: number | undefined, run: RunState) {
+    // effects: the run's effectItems.
+    update(pressedEffect: number | undefined, effects: readonly EffectItem[], run: RunState) {
       const debuffs = run.debuffs.map(({ debuff }) => debuff);
       if (debuffs.join() !== barsKey) {
         barsKey = debuffs.join();
@@ -227,8 +227,7 @@ export function createHudChrome(
           progress.fills.forEach(({ colour, ...rect }) => solid(group, PALETTE[colour], rect));
         });
       }
-      const effects = effectItems(gameData, run),
-        spare = spareTreatWell(effects, run);
+      const spare = spareTreatWell(effects, run);
       const key = `${effectItemsKey(effects)}:${spare}:${pressedEffect}`;
       if (effectsKey !== key) {
         effectsKey = key;

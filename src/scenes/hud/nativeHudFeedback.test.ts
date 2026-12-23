@@ -3,15 +3,15 @@ import { EventEmitter } from "node:events";
 import type { Scene } from "phaser";
 import { expect, it, vi } from "vitest";
 
-import { gameData } from "../data/index.ts";
-import type { HudMoment, HudMomentPainter } from "../hud/dom/hudMoments.ts";
-import { MESSAGE_ICONS } from "../hud/messageStrip.ts";
-import { FIRING_EVENT } from "../hud/moments.ts";
-import { gameFont } from "../testing/fontInk.ts";
-import { PALETTE } from "../ui/palette.ts";
+import { gameData } from "../../data/index.ts";
+import type { HudMoment, HudMomentPainter } from "../../hud/dom/hudMoments.ts";
+import { MESSAGE_ICONS } from "../../hud/messageStrip.ts";
+import { FIRING_EVENT } from "../../hud/moments.ts";
+import { gameFont } from "../../testing/fontInk.ts";
+import { PALETTE } from "../../ui/palette.ts";
+import type { HudWalk } from "../hudWalk.ts";
+import { MessageStrip } from "../messageStripView.ts";
 import { HudFeedback } from "./feedbackMoments.ts";
-import type { HudWalk } from "./hudWalk.ts";
-import { MessageStrip } from "./messageStripView.ts";
 import { OwnerTabs } from "./ownerTabs.ts";
 import { TimedGroup } from "./timedGroup.ts";
 function painterFixture() {

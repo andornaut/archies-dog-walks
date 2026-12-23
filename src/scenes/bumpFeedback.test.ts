@@ -3,7 +3,7 @@ import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
 import type { HudMoment, HudMomentPainter } from "../hud/dom/hudMoments.ts";
-import { BumpBorder } from "./bumpBorder.ts";
+import { BumpBorder } from "./hud/bumpBorder.ts";
 import { BumpOverscan } from "./run/bumpOverscan.ts";
 import { cancelRoadShake, shakeRoad } from "./run/hitFx.ts";
 vi.mock("phaser", () => ({ TintModes: { FILL: 1 } }));

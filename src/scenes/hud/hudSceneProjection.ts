@@ -1,26 +1,26 @@
 import type { Scene } from "phaser";
 
-import { domArtUrl } from "../assets/files/index.ts";
-import { gameData } from "../data/index.ts";
+import { domArtUrl } from "../../assets/files/index.ts";
+import { gameData } from "../../data/index.ts";
 import {
   createHudCards,
   createHudMoments,
   projectHudCards,
   projectHudMoments,
   projectHudTopSections,
-} from "../hud/dom/index.ts";
-import { pillKind } from "../presentation/index.ts";
+} from "../../hud/dom/index.ts";
+import { pillKind } from "../../presentation/index.ts";
 import {
   createNativeTopSection,
   loadSheet,
   type NativeTopSectionConfig,
   type UiLayer,
-} from "../ui/dom/index.ts";
-import { displayBitmapFont, pixelBitmapFont } from "../ui/phaser/index.ts";
-import { pillColours } from "./effectNameColours.ts";
-import { createNativePicture } from "./nativePicture.ts";
-import type { ScenePicture } from "./scenePicture.ts";
-import { addNativeTopSection } from "./topSection.ts";
+} from "../../ui/dom/index.ts";
+import { displayBitmapFont, pixelBitmapFont } from "../../ui/phaser/index.ts";
+import { pillColours } from "../effectNameColours.ts";
+import { createNativePicture } from "../nativePicture.ts";
+import type { ScenePicture } from "../scenePicture.ts";
+import { addNativeTopSection } from "../topSection.ts";
 
 interface HudPicture {
   readonly stillFrames?: Readonly<Record<string, number>>;

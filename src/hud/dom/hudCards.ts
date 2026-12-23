@@ -73,11 +73,20 @@ interface CardView {
   readonly ready: Promise<boolean>;
   readonly reveal: { cancel(): void };
 }
+// What a slot's key was last built from: while each is the same value, so is the key.
+interface SlotInputs {
+  readonly dog: unknown;
+  readonly lead: boolean;
+  readonly max: number | undefined;
+  readonly part: unknown;
+  readonly shown: string;
+}
 interface Slot {
   readonly host: HTMLElement;
   current?: CardView;
   flashes: Flash[];
   generation: number;
+  inputs?: SlotInputs;
   key: string;
   pending?: CardView | undefined;
 }
@@ -85,7 +94,19 @@ const ORIGIN = { x: 0, y: 0 } as const;
 const LOSS_TAG = "heart-loss";
 // ui-lead-tag's native dimensions, placed at the card layout's lead anchor.
 const LEAD_ART = { height: 11, width: 27 } as const;
-// Art uses the scene clock; feedback uses the caller's held moment clock.
+// A draw made from the scale alone: made again only at another scale.
+function atScale(draw: (scale: DomScale) => void): (scale: DomScale) => void {
+  let drawn: DomScale | undefined;
+  return (scale) => {
+    if (scale !== drawn) {
+      drawn = scale;
+      draw(scale);
+    }
+  };
+}
+// Art uses the scene clock; feedback uses the caller's held moment clock. Every part writes to
+// the DOM only when the scale, which changes identity when the canvas does, or its frame
+// differs from the last it drew.
 export function createHudCards(
   layer: UiLayer,
   source: DomArtSource,
@@ -122,6 +143,7 @@ export function createHudCards(
         cleanups.push(off);
       });
   let lossFrames: readonly TagFrame[] = [];
+  let lossDurations: readonly number[] = [];
   let lossMs = 0;
   let lossSettled = false;
   const lossReady = source
@@ -130,6 +152,7 @@ export function createHudCards(
       (json) => {
         const tags = sheetTagFrames(json);
         lossFrames = tags.get(LOSS_TAG) ?? [];
+        lossDurations = lossFrames.map(({ duration }) => duration);
         lossMs = tags.has(LOSS_TAG) ? tagMs(tags, LOSS_TAG) : 0;
       },
       () => undefined,
@@ -152,7 +175,7 @@ export function createHudCards(
   const frame = (parent: HTMLElement, placed: Draw[], colour: number, rect: Rect) => {
     const part = gridFillPart(doc, ORIGIN, { colour, rect }, "span");
     parent.append(part.element);
-    placed.push((scale) => part.place(scale));
+    placed.push(atScale((scale) => part.place(scale)));
   };
   const build = (index: number, lead: number | undefined, run: RunState): CardView => {
     const rect = SCREEN_LAYOUT.dogSlots[index]!;
@@ -171,33 +194,36 @@ export function createHudCards(
         element.setAttribute("aria-hidden", "true");
       }
       holder.append(element);
-      draws.push((scale) =>
-        backing === undefined
-          ? placeText(fonts[line.font], scale, ORIGIN, element, line)
-          : placeBackedText(fonts[line.font], scale, ORIGIN, backing, [{ element, line }]),
+      draws.push(
+        atScale((scale) =>
+          backing === undefined
+            ? placeText(fonts[line.font], scale, ORIGIN, element, line)
+            : placeBackedText(fonts[line.font], scale, ORIGIN, backing, [{ element, line }]),
+        ),
       );
     };
     const sprite = (key: string, tag: string, at: Point) => {
       const art = sheetArt(doc, source, key);
       const started = context.now;
       let frames: readonly TagFrame[] = [];
+      let durations: readonly number[] = [];
+      let placed: { readonly frame: TagFrame | undefined; readonly on: DomScale } | undefined;
       holder.append(art.element);
       ready.push(art.ready);
       source.loadSheet(source.artUrl(domArtPath("sheet", key, "json"))).then(
         (json) => {
           frames = sheetTagFrames(json).get(tag) ?? [];
+          durations = frames.map(({ duration }) => duration);
         },
         () => undefined,
       );
       draws.push((scale, clock) => {
         const selected =
-          frames[
-            loopFrame(
-              clock.reducedMotion,
-              frames.map(({ duration }) => duration),
-              Math.max(0, clock.now - started),
-            )
-          ];
+          frames[loopFrame(clock.reducedMotion, durations, Math.max(0, clock.now - started))];
+        if (placed?.on === scale && placed.frame === selected) {
+          return;
+        }
+        placed = { frame: selected, on: scale };
         art.place(scale, ORIGIN, {
           ...at,
           projection: "layout",
@@ -208,7 +234,11 @@ export function createHudCards(
     };
     const flashHost = doc.createElement("div");
     flashHost.className = "adw-lines";
-    const flashParts = new Map<Flash, ReturnType<typeof sheetArt>>();
+    const flashParts = new Map<
+      Flash,
+      { readonly art: ReturnType<typeof sheetArt>; frame?: TagFrame; on?: DomScale }
+    >();
+    let shift: number | undefined;
     if (shown === "hidden") {
       holder.hidden = true;
     } else if (shown === "empty" || part === undefined) {
@@ -260,13 +290,15 @@ export function createHudCards(
         const art = imageArt(doc, source, "ui-lead-tag");
         ready.push(art.ready);
         holder.append(art.element);
-        draws.push((scale) =>
-          art.place(scale, ORIGIN, {
-            ...LEAD_ART,
-            projection: "layout",
-            x: rect.x + DOG_CARD.lead.x,
-            y: rect.y + DOG_CARD.lead.y,
-          }),
+        draws.push(
+          atScale((scale) =>
+            art.place(scale, ORIGIN, {
+              ...LEAD_ART,
+              projection: "layout",
+              x: rect.x + DOG_CARD.lead.x,
+              y: rect.y + DOG_CARD.lead.y,
+            }),
+          ),
         );
       }
       if (!fired) {
@@ -339,12 +371,12 @@ export function createHudCards(
     return {
       draw(scale, clock) {
         draws.forEach((draw) => draw(scale, clock));
-        if (lossSettled) {
+        if (lossSettled && slot.flashes.length > 0) {
           slot.flashes = slot.flashes.filter(({ start }) => clock.momentNow - start < lossMs);
         }
-        for (const [flash, art] of flashParts) {
+        for (const [flash, part] of flashParts) {
           if (!slot.flashes.includes(flash)) {
-            art.element.remove();
+            part.art.element.remove();
             flashParts.delete(flash);
           }
         }
@@ -353,23 +385,21 @@ export function createHudCards(
           const selected =
             lossFrames.length === 0
               ? undefined
-              : frameAtMs(
-                  { repeat: "end" },
-                  lossFrames.map(({ duration }) => duration),
-                  clock.momentNow - flash.start,
-                );
+              : frameAtMs({ repeat: "end" }, lossDurations, clock.momentNow - flash.start);
           if (selected === undefined) {
             continue;
           }
-          let art = flashParts.get(flash);
-          if (art === undefined) {
-            art = sheetArt(doc, source, "ui-dog-card");
-            flashHost.append(art.element);
-            flashParts.set(flash, art);
+          let part = flashParts.get(flash);
+          if (part === undefined) {
+            part = { art: sheetArt(doc, source, "ui-dog-card") };
+            flashHost.append(part.art.element);
+            flashParts.set(flash, part);
           }
           const current = lossFrames[selected];
-          if (current !== undefined) {
-            art.place(scale, ORIGIN, {
+          if (current !== undefined && (part.frame !== current || part.on !== scale)) {
+            part.frame = current;
+            part.on = scale;
+            part.art.place(scale, ORIGIN, {
               frame: current,
               projection: "layout",
               x: rect.x,
@@ -380,15 +410,18 @@ export function createHudCards(
             dx = FEEDBACK.heart.shakeDx[selected] ?? 0;
           }
         }
-        holder.style.transform = `translateX(${dx * artPixel(scale)}px)`;
+        const across = dx * artPixel(scale);
+        if (across !== shift) {
+          shift = across;
+          holder.style.transform = `translateX(${across}px)`;
+        }
       },
       element: holder,
       ready: reveal.revealed,
       reveal,
     };
   };
-  const place = () => {
-    const scale = layer.scale();
+  const placeRoot = atScale((scale) => {
     setBox(root, {
       height: deviceY(scale, SCREEN_CONFIG.height),
       left: 0,
@@ -396,6 +429,10 @@ export function createHudCards(
       width: deviceX(scale, SCREEN_CONFIG.width),
     });
     root.style.transform = gridTransform(scale);
+  });
+  const place = () => {
+    const scale = layer.scale();
+    placeRoot(scale);
     for (const slot of slots) {
       slot.current?.draw(scale, context);
       slot.pending?.draw(scale, context);
@@ -447,11 +484,27 @@ export function createHudCards(
       const lead = leadSlot(run.pack.map(({ status }) => status === "walking"));
       slots.forEach((slot, index) => {
         const part = run.pack[index];
+        const dog = part === undefined ? undefined : data.dogs[part.dog];
+        const max = part === undefined ? undefined : ownerMaxHearts(data, run, part.dog);
+        const shown = slotShown(context.ownedSlots, index, part !== undefined);
+        const last = slot.inputs;
+        if (
+          last !== undefined &&
+          last.part === part &&
+          last.dog === dog &&
+          last.lead === (index === lead) &&
+          last.max === max &&
+          last.shown === shown
+        ) {
+          return;
+        }
+        slot.inputs = { dog, lead: index === lead, max, part, shown };
+        // A slot rebuilt by the rules with the same values keeps its card.
         const key = JSON.stringify([
-          slotShown(context.ownedSlots, index, part !== undefined),
+          shown,
           part,
           index === lead,
-          part === undefined ? null : [ownerMaxHearts(data, run, part.dog), data.dogs[part.dog]],
+          part === undefined ? null : [max, dog],
         ]);
         if (slot.key === key) {
           return;

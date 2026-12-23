@@ -10,6 +10,7 @@ vi.mock("../soundboard.ts", () => ({ soundboardOf: () => ({ setPaused: vi.fn() }
 function fixture() {
   let current: PauseSceneData | undefined;
   const headHome = vi.fn();
+  const keepAwake = vi.fn();
   const shown = new Set<string>();
   const scene = {
     scene: {
@@ -25,6 +26,9 @@ function fixture() {
       launch: (_key: string, data: PauseSceneData) => {
         current = data;
       },
+      pause: vi.fn(),
+      resume: vi.fn(),
+      setVisible: vi.fn(),
       stop: vi.fn((key: string) => shown.delete(key)),
     },
     time: { paused: false },
@@ -34,10 +38,11 @@ function fixture() {
     dropPress: vi.fn(),
     headHome,
     homeNote: () => [],
+    keepAwake,
     over: () => false,
     pauseNote: () => "",
   });
-  return { current: () => current!, flow, headHome, scene, shown };
+  return { current: () => current!, flow, headHome, keepAwake, scene, shown };
 }
 
 it("confirms navigation before requesting a title destination and retains fork settlement", () => {
@@ -81,4 +86,19 @@ it("counts the Cheats page as the menu's and stops it with Pause when the walk r
   expect(scene.scene.stop).toHaveBeenCalledWith("cheats");
   expect(scene.scene.stop).toHaveBeenCalledWith("pause");
   expect(flow.pause().menu).toBe("closed");
+});
+
+it("lets the screen sleep while the player has paused the walk, and never for a card or celebration", () => {
+  const { current, flow, keepAwake } = fixture();
+  flow.holdForCard({} as never);
+  flow.holdForCelebration();
+  expect(keepAwake).not.toHaveBeenCalled();
+  flow.openPause("menu");
+  flow.openTitleQuestion();
+  expect(keepAwake.mock.calls).toEqual([[false]]);
+  current().onResume();
+  expect(keepAwake.mock.calls).toEqual([[false], [true]]);
+  flow.openPause("homeQuestion");
+  current().onHeadHome();
+  expect(keepAwake.mock.calls).toEqual([[false], [true], [false], [true]]);
 });

@@ -16,9 +16,9 @@ import { NEUTRAL_RAMP, PALETTE } from "../ui/palette.ts";
 import { CREAM_PANEL_COLOURS } from "../ui/phaser/draw.ts";
 import { BUTTON_COLOURS, GREYED, pictureBox, PLATE_LOOKS, selectLook } from "../ui/selection.ts";
 import { cents } from "../units.ts";
-import { CHANGE_COLOURS, changeLabelColour } from "./changeLabelColours.ts";
-import { DEBUFF_COLOURS } from "./debuffColours.ts";
 import { EFFECT_PILLS, pillColours } from "./effectNameColours.ts";
+import { CHANGE_COLOURS, changeLabelColour } from "./hud/changeLabelColours.ts";
+import { DEBUFF_COLOURS } from "./hud/debuffColours.ts";
 
 // The band an earned badge's row lies on, and the end screen's TOTAL row's.
 const BAND = PALETTE[STATS_LAYOUT.wall.earned.fill];

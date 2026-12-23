@@ -1,12 +1,12 @@
 import type { Scene } from "phaser";
 
-import { ownerFaceKey } from "../assets/index.ts";
-import type { DogId } from "../data/ids.ts";
-import { gameData, OWNER_TAB } from "../data/index.ts";
-import type { HudMoment, HudMomentPainter } from "../hud/dom/index.ts";
-import { ownerTabRect } from "../hud/index.ts";
-import { SCREEN_LAYOUT } from "../layout/index.ts";
-import { PALETTE } from "../ui/index.ts";
+import { ownerFaceKey } from "../../assets/index.ts";
+import type { DogId } from "../../data/ids.ts";
+import { gameData, OWNER_TAB } from "../../data/index.ts";
+import type { HudMoment, HudMomentPainter } from "../../hud/dom/index.ts";
+import { ownerTabRect } from "../../hud/index.ts";
+import { SCREEN_LAYOUT } from "../../layout/index.ts";
+import { PALETTE } from "../../ui/index.ts";
 import { HUD_DEPTH } from "./hudDepth.ts";
 import type { TimedGroup } from "./timedGroup.ts";
 const POP_MS = 120;

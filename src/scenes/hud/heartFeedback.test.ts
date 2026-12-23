@@ -2,13 +2,13 @@ import { sceneStub } from "@andornaut/game-kit/test/phaser/sceneStub";
 import type { Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
-import { ICON_LABEL_GAP } from "../data/layout.ts";
-import type { HudMoment, HudMomentPainter, MomentArt } from "../hud/dom/hudMoments.ts";
-import { ABOVE_DOG_GAP, FLY_HEART, heartPopFrame } from "../hud/feedback.ts";
-import type { ChangeLabel } from "../hud/hudView.ts";
-import { gameFont } from "../testing/fontInk.ts";
-import type { DomTextBlock } from "../ui/dom/pixelLine.ts";
-import { FEEDBACK_ART } from "./feedbackArt.ts";
+import { ICON_LABEL_GAP } from "../../data/layout.ts";
+import type { HudMoment, HudMomentPainter, MomentArt } from "../../hud/dom/hudMoments.ts";
+import { ABOVE_DOG_GAP, FLY_HEART, heartPopFrame } from "../../hud/feedback.ts";
+import type { ChangeLabel } from "../../hud/hudView.ts";
+import { gameFont } from "../../testing/fontInk.ts";
+import type { DomTextBlock } from "../../ui/dom/pixelLine.ts";
+import { FEEDBACK_ART } from "../feedbackArt.ts";
 import { HeartFeedback } from "./heartFeedback.ts";
 function fixture(still = false, hasFrames = false) {
   const timers: {

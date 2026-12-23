@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 
 import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom.ts";
 import { gameFont } from "../../testing/fontInk.ts";
+import { countStyleWrites } from "../../testing/styleWrites.ts";
 import { artPixel, domScale, gridRect } from "../../ui/domScale.ts";
 import { createHudMoments } from "./hudMoments.ts";
 function setup(scale = domScale(1, { height: 560, width: 360, x: 0, y: 0 })) {
@@ -34,6 +35,7 @@ function setup(scale = domScale(1, { height: 560, width: 360, x: 0, y: 0 })) {
   );
   return {
     element: painter.element as unknown as FakeElement,
+    layer,
     layerElement: element,
     painter,
     source,
@@ -196,5 +198,77 @@ it("paints a single logical shade row without border inflation at fractional fit
   expect(solid!.style.borderWidth).toBe("0px");
   expect(solid!.style.height).toBe(`${gridRect(scale, row).height}px`);
   expect(bordered!.style.borderWidth).toBe(`${artPixel(scale)}px`);
+  painter.dispose();
+});
+
+it("writes no style on an unchanged frame and writes for each change", async () => {
+  const { element, layer, painter } = setup();
+  const view = painter.group(60);
+  view.ring({ height: 32, width: 112, x: 4, y: 44 }, 0xff0000, 2);
+  view.panel({ height: 13, width: 100, x: 0, y: 40 });
+  view.text({ capTop: 0, colour: 0, font: "body", lines: ["Walk"], scale: 1, x: 0 });
+  view.art({ at: { x: 0, y: 0 }, image: { height: 16, width: 16 }, key: "icon-treat" });
+  await view.art({ at: { x: 0, y: 0 }, key: "fx-heart-loss", tags: ["play"] }).ready;
+  const time = { firingNow: 0, momentNow: 0, now: 0 };
+  painter.update(time);
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+  const writes = countStyleWrites(element);
+  painter.update(time);
+  // The first frame lasts 60ms: the clock moves within it.
+  painter.update({ ...time, momentNow: 59 });
+  expect(writes()).toBe(0);
+  painter.update({ ...time, momentNow: 60 });
+  expect(writes(), "the next frame").toBeGreaterThan(0);
+  for (const change of [
+    { x: 7 },
+    { y: 3 },
+    { alpha: 0.5 },
+    { scale: 2 },
+    { visible: false },
+    { visible: true },
+  ]) {
+    Object.assign(view.state, change);
+    painter.update({ ...time, momentNow: 60 });
+    expect(writes(), JSON.stringify(change)).toBeGreaterThan(0);
+    painter.update({ ...time, momentNow: 60 });
+    expect(writes(), JSON.stringify(change)).toBe(0);
+  }
+  const resized = domScale(2, { height: 1120, width: 720, x: 0, y: 0 });
+  Object.assign(layer, { scale: () => resized });
+  // Each part's styles with those under it, as a text part places its runs.
+  const styles = () =>
+    element.children[0]!.children.map((part) =>
+      JSON.stringify([part, ...part.all()].map(({ style }) => style)),
+    );
+  const before = styles();
+  painter.update({ ...time, momentNow: 60 });
+  expect(writes(), "resize").toBeGreaterThan(0);
+  styles().forEach((style, index) => expect(style, String(index)).not.toBe(before[index]));
+  painter.dispose();
+});
+it("paints art whose frames arrive after its first frames have drawn", async () => {
+  const { element, painter, source } = setup();
+  const sheet = await source.loadSheet("");
+  let arrive: (json: unknown) => void = () => undefined;
+  source.loadSheet.mockReturnValue(
+    new Promise((resolve) => {
+      arrive = resolve;
+    }),
+  );
+  const view = painter.group(60);
+  const playback = view.art({ at: { x: 0, y: 0 }, key: "fx-heart-loss", tags: ["play"] });
+  const time = { firingNow: 0, momentNow: 0, now: 0 };
+  painter.update(time);
+  painter.update(time);
+  const art = element.children[0]!.children[0]!;
+  expect(art.style.backgroundPosition).toBeUndefined();
+  arrive(sheet);
+  await playback.ready;
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+  expect(art.style.backgroundPosition).toBe("0px 0px");
   painter.dispose();
 });

@@ -19,6 +19,8 @@ interface MenuFlowHost {
   homeNote: () => readonly HomeNoteLine[];
   // Whether the walk is over or not yet started, when the menu stays shut.
   over: () => boolean;
+  // Holds the screen awake, or lets it sleep while the player has paused the walk.
+  keepAwake: (awake: boolean) => void;
   // What the pause menu's note says End walk keeps.
   pauseNote: () => string;
 }
@@ -233,8 +235,8 @@ export class MenuFlow {
     }
   }
 
-  // Stops or restarts the run scene's tweens and timers, and ducks or restores the music, as
-  // the player's pause starts or ends.
+  // Stops or restarts the run scene's tweens and timers, ducks or restores the music, and lets
+  // the screen sleep or holds it awake again, as the player's pause starts or ends.
   private hold(): void {
     const held = playerPaused(this.pause());
     if (held === this.held) {
@@ -243,6 +245,7 @@ export class MenuFlow {
     this.held = held;
     const { scene } = this;
     soundboardOf(scene).setPaused(held);
+    this.host.keepAwake(!held);
     if (held) {
       scene.tweens.pauseAll();
     } else {

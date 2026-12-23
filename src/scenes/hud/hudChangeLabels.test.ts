@@ -1,10 +1,10 @@
 import type { Scene, Tweens } from "phaser";
 import { expect, it, vi } from "vitest";
 
-import type { HudMoment } from "../hud/dom/index.ts";
-import { type ChangeLabel, FEEDBACK, MONEY_LABEL } from "../hud/index.ts";
-import { amountText } from "../rules/index.ts";
-import { gameFont, phaserFontData } from "../testing/fontInk.ts";
+import type { HudMoment } from "../../hud/dom/index.ts";
+import { type ChangeLabel, FEEDBACK, MONEY_LABEL } from "../../hud/index.ts";
+import { amountText } from "../../rules/index.ts";
+import { gameFont, phaserFontData } from "../../testing/fontInk.ts";
 import { HudChangeLabels } from "./hudChangeLabels.ts";
 import type { TimedGroup } from "./timedGroup.ts";
 

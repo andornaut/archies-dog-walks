@@ -86,7 +86,7 @@ export function setupPhoneApp(): void {
   const wakeLock = "wakeLock" in navigator ? navigator.wakeLock : undefined;
   screenWakeLock = createScreenWakeLock(window, document, wakeLock);
   // Held whenever the game is visible until the scenes take over with stopWakeLock and
-  // startWakeLock (for example, letting the screen sleep on a menu).
+  // startWakeLock (for example, letting the screen sleep on a menu or a paused walk).
   screenWakeLock.start();
 }
 

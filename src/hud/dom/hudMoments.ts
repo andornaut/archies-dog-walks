@@ -120,6 +120,9 @@ export interface HudMomentPainter {
   dispose(): void;
 }
 const ORIGIN = { x: 0, y: 0 };
+// Each group and part remembers what it last drew from (the layer's scale, which changes
+// identity when the canvas does, its state and its frame) and writes to the DOM only when one
+// of them differs, so a frame that changes nothing writes nothing.
 // Scene clocks own lifetimes and tweens. This painter owns only native pixels and asset readiness.
 export function createHudMoments(
   layer: UiLayer,
@@ -158,20 +161,42 @@ export function createHudMoments(
       cancel(): void;
     }[] = [];
     let disposed = false;
+    element.style.transformOrigin = "0 0";
+    let drawn: (HudMomentState & { readonly on: DomScale }) | undefined;
     const draw = (scale: DomScale) => {
       if (disposed) {
         return;
       }
-      element.style.display = state.visible && alive && layer.ready() ? "" : "none";
-      element.style.opacity = String(state.alpha);
-      element.style.transformOrigin = "0 0";
-      const dx = gridX(scale, state.x) - gridX(scale, 0);
-      const dy = gridY(scale, state.y) - gridY(scale, 0);
-      const translate = `translate(${dx}px, ${dy}px)`;
-      element.style.transform = `${gridTransform(scale)} ${translate} scale(${state.scale})`;
+      const visible = state.visible && alive && layer.ready();
+      if (
+        drawn?.on !== scale ||
+        drawn.visible !== visible ||
+        drawn.alpha !== state.alpha ||
+        drawn.x !== state.x ||
+        drawn.y !== state.y ||
+        drawn.scale !== state.scale
+      ) {
+        drawn = { ...state, on: scale, visible };
+        element.style.display = visible ? "" : "none";
+        element.style.opacity = String(state.alpha);
+        const dx = gridX(scale, state.x) - gridX(scale, 0);
+        const dy = gridY(scale, state.y) - gridY(scale, 0);
+        const translate = `translate(${dx}px, ${dy}px)`;
+        element.style.transform = `${gridTransform(scale)} ${translate} scale(${state.scale})`;
+      }
       draws.forEach((part) => part(scale));
     };
     views.add(draw);
+    // A part placed from the scale alone: placed again only at another scale.
+    const atScale = (place: (scale: DomScale) => void) => {
+      let placed: DomScale | undefined;
+      return (scale: DomScale) => {
+        if (scale !== placed) {
+          placed = scale;
+          place(scale);
+        }
+      };
+    };
     const mount = (
       node: HTMLElement,
       urls: Promise<readonly string[]>,
@@ -195,18 +220,24 @@ export function createHudMoments(
         }
         if (art.image !== undefined) {
           const image = imageArt(doc, source, art.key);
-          const unmount = mount(image.element, image.ready, (scale) =>
-            image.place(scale, ORIGIN, {
-              ...art.at,
-              ...art.image!,
-              projection: art.projection ?? "art",
-            }),
+          const unmount = mount(
+            image.element,
+            image.ready,
+            atScale((scale) =>
+              image.place(scale, ORIGIN, {
+                ...art.at,
+                ...art.image!,
+                projection: art.projection ?? "art",
+              }),
+            ),
           );
           return { dispose: unmount, ready: Promise.resolve([]) };
         }
         const sheet = sheetArt(doc, source, art.key);
         let frames: readonly TagFrame[] = [];
+        let durations: readonly number[] = [];
         let duration = 0;
+        let placed: { readonly frame: TagFrame; readonly on: DomScale } | undefined;
         const artClock = art.clock ?? clock;
         const began = time[artClock];
         let completed = false;
@@ -219,6 +250,7 @@ export function createHudMoments(
             const tag = (art.tags ?? ["idle"]).find((name) => (tags.get(name)?.length ?? 0) > 0);
             if (tag !== undefined) {
               frames = tags.get(tag)!;
+              durations = frames.map(({ duration: ms }) => ms);
               duration = tagMs(tags, tag);
             }
             paint();
@@ -234,24 +266,23 @@ export function createHudMoments(
             const elapsed = Math.max(0, time[artClock] - began);
             const index = art.still
               ? (art.frameIndex ?? (art.last ? frames.length - 1 : 0))
-              : frameAtMs(
-                  { repeat: art.loop ? "loop" : "hold" },
-                  frames.map(({ duration: ms }) => ms),
-                  elapsed,
-                );
+              : frameAtMs({ repeat: art.loop ? "loop" : "hold" }, durations, elapsed);
             const frame = frames[index];
             if (frame === undefined) {
               return;
             }
-            const size = art.scale ?? 1;
-            const origin = art.origin ?? ORIGIN;
-            sheet.place(scale, ORIGIN, {
-              frame,
-              projection: art.projection ?? "art",
-              scale: size,
-              x: art.at.x - frame.width * size * origin.x,
-              y: art.at.y - frame.height * size * origin.y,
-            });
+            if (placed?.frame !== frame || placed.on !== scale) {
+              placed = { frame, on: scale };
+              const size = art.scale ?? 1;
+              const origin = art.origin ?? ORIGIN;
+              sheet.place(scale, ORIGIN, {
+                frame,
+                projection: art.projection ?? "art",
+                scale: size,
+                x: art.at.x - frame.width * size * origin.x,
+                y: art.at.y - frame.height * size * origin.y,
+              });
+            }
             if (index !== previousFrame) {
               previousFrame = index;
               art.onFrame?.(index);
@@ -286,14 +317,22 @@ export function createHudMoments(
         if (art !== undefined && hasArt(art.key)) {
           if (art.kind === "image") {
             const panel = imageNineSlice(doc, source, art.key, art.native, art.slices);
-            mount(panel.element, panel.ready, (scale) => panel.place(scale, ORIGIN, rect));
+            mount(
+              panel.element,
+              panel.ready,
+              atScale((scale) => panel.place(scale, ORIGIN, rect)),
+            );
           } else {
             const panel = sheetNineSlice(doc, source, art.key, art.slices);
-            mount(panel.element, panel.ready, (scale) =>
-              panel.place(scale, ORIGIN, {
-                ...rect,
-                ...(art.tag === undefined ? {} : { tag: art.tag }),
-              }),
+            mount(
+              panel.element,
+              panel.ready,
+              atScale((scale) =>
+                panel.place(scale, ORIGIN, {
+                  ...rect,
+                  ...(art.tag === undefined ? {} : { tag: art.tag }),
+                }),
+              ),
             );
           }
           return;
@@ -306,27 +345,24 @@ export function createHudMoments(
           borderStyle: "solid",
           boxSizing: "border-box",
         });
-        mount(fallback, Promise.resolve([]), (scale) => {
-          placeBox(scale, ORIGIN, fallback, rect);
-          fallback.style.borderWidth =
-            colours.border === colours.fill ? "0px" : `${artPixel(scale)}px`;
-        });
+        mount(
+          fallback,
+          Promise.resolve([]),
+          atScale((scale) => {
+            placeBox(scale, ORIGIN, fallback, rect);
+            fallback.style.borderWidth =
+              colours.border === colours.fill ? "0px" : `${artPixel(scale)}px`;
+          }),
+        );
       },
       ring(rect, colour, width) {
         const rim = ringPart(doc, ORIGIN, { colour, rect, width });
-        mount(rim.element, Promise.resolve([]), rim.place);
+        mount(rim.element, Promise.resolve([]), atScale(rim.place));
       },
       state,
       text(text) {
         const part = textBlock(doc, { fonts, pillColours, spoken: true, tag: "div" }, text);
-        let previous = "";
-        mount(part.element, part.ready, (scale) => {
-          const key = JSON.stringify(scale);
-          if (key !== previous) {
-            previous = key;
-            part.place(scale);
-          }
-        });
+        mount(part.element, part.ready, atScale(part.place));
       },
     };
     roots.add(api.dispose);

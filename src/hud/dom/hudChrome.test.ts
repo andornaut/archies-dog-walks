@@ -8,6 +8,7 @@ import { SCREEN_LAYOUT } from "../../layout/screen.ts";
 import { effectItems, hudEffectIconKey, spareTreatWell } from "../../presentation/effectIcons.ts";
 import { modifiersOf } from "../../rules/modifiers.ts";
 import { currentZone } from "../../rules/route.ts";
+import type { RunState } from "../../state/runState.ts";
 import { FakeDocument } from "../../testing/fakeDom.ts";
 import { fontInk, fontInkRows, gameFont } from "../../testing/fontInk.ts";
 import { liveSwitchRuns } from "../../testing/liveSwitch.ts";
@@ -26,6 +27,14 @@ import {
 } from "../walkHud.ts";
 import { createHudChrome } from "./hudChrome.ts";
 import type { HudMoment, HudMomentPainter } from "./hudMoments.ts";
+
+function update(
+  chrome: ReturnType<typeof createHudChrome>,
+  pressedEffect: number | undefined,
+  run: RunState,
+): void {
+  chrome.update(pressedEffect, effectItems(gameData, run), run);
+}
 function fixture(hasArt: (key: string) => boolean = () => true) {
   const doc = new FakeDocument();
   const views: HudMoment[] = [];
@@ -66,16 +75,16 @@ function fixture(hasArt: (key: string) => boolean = () => true) {
 it("retains unchanged native chrome and repaints only changed debuff and progress groups", () => {
   const { chrome, views } = fixture();
   const run = testState({ archie: 3 });
-  chrome.update(undefined, run);
+  update(chrome, undefined, run);
   const count = views.length;
-  chrome.update(undefined, run);
+  update(chrome, undefined, run);
   expect(views).toHaveLength(count);
   const debuffed = {
     ...run,
     debuffs: [{ debuff: "muddy" as const, secondsLeft: 1, untilZone: run.zoneIndex }],
     zoneDistance: pixels(100),
   };
-  chrome.update(undefined, debuffed);
+  update(chrome, undefined, debuffed);
   expect(chrome.bars()).toEqual([{ debuff: "muddy", rect: expect.objectContaining({ x: 0 }) }]);
   expect(views.flatMap((view) => vi.mocked(view.art).mock.calls).map(([art]) => art.key)).toContain(
     "icon-muddy",
@@ -93,7 +102,7 @@ it("retains unchanged native chrome and repaints only changed debuff and progres
 it("uses actual visible wells for one or six HUD icons and the spare treat pip", () => {
   const { chrome, views } = fixture();
   const few = testState({ archie: 3 });
-  chrome.update(undefined, few);
+  update(chrome, undefined, few);
   const oneWell = walkBarLayout(SCREEN_LAYOUT.topBar, 1).effectWells[0]!;
   expect(vi.mocked(views.at(-1)!.art).mock.calls.map(([art]) => art)).toEqual([
     {
@@ -126,7 +135,7 @@ it("uses actual visible wells for one or six HUD icons and the spare treat pip",
   );
   const items = effectItems(gameData, full);
   expect(items).toHaveLength(6);
-  chrome.update(undefined, full);
+  update(chrome, undefined, full);
   const wells = walkBarLayout(SCREEN_LAYOUT.topBar, items.length).effectWells;
   const calls = vi.mocked(views.at(-1)!.art).mock.calls.map(([art]) => art);
   expect(calls.slice(0, items.length)).toEqual(
@@ -153,16 +162,16 @@ it("dips the pressed effect well's icon with its well", () => {
   const well = walkBarLayout(SCREEN_LAYOUT.topBar, 1).effectWells[0]!;
   const inset = WALK_BAR.effects.icon;
   const iconAt = () => vi.mocked(views.at(-1)!.art).mock.calls.at(-1)![0].at;
-  chrome.update(undefined, run);
+  update(chrome, undefined, run);
   expect(iconAt()).toEqual({ x: well.x + inset, y: well.y + inset });
-  chrome.update(0, run);
+  update(chrome, 0, run);
   expect(iconAt()).toEqual({ x: well.x + inset, y: well.y + inset + BUTTON_SIZE.press });
   chrome.dispose();
 });
 
 it("centres a missing optional HUD icon's glyph in the authored well without drawing a legacy icon", () => {
   const { chrome, views } = fixture((key) => !key.startsWith("icon-hud-effect-"));
-  chrome.update(undefined, testState({ archie: 3 }));
+  update(chrome, undefined, testState({ archie: 3 }));
   const effect = views.at(-1)!;
   const well = walkBarLayout(SCREEN_LAYOUT.topBar, 1).effectWells[0]!;
   expect(effect.art).not.toHaveBeenCalled();
@@ -182,7 +191,7 @@ it("reserves every current full-size effect name and centres actual body ink abo
       return ink.right - ink.left;
     }),
   );
-  chrome.update(undefined, {
+  update(chrome, undefined, {
     ...run,
     debuffs: [{ debuff: "muddy", secondsLeft: 1, untilZone: run.zoneIndex }],
   });
@@ -204,7 +213,7 @@ it("reserves every current full-size effect name and centres actual body ink abo
   const debuffs = (Object.keys(gameData.debuffs) as (keyof typeof gameData.debuffs)[]).map(
     (debuff) => ({ debuff, secondsLeft: 1, untilZone: run.zoneIndex }),
   );
-  chrome.update(undefined, { ...run, debuffs });
+  update(chrome, undefined, { ...run, debuffs });
   const texts = views
     .slice(before)
     .flatMap((view) => vi.mocked(view.text).mock.calls)
@@ -232,7 +241,7 @@ it("reserves every current full-size effect name and centres actual body ink abo
 it("renders the neighbourhood pill at the shared body role with measured ink and padding", () => {
   const { chrome, views } = fixture();
   const run = testState({ archie: 3 });
-  chrome.update(undefined, run);
+  update(chrome, undefined, run);
   const zone = views.find((view) =>
     vi.mocked(view.panel).mock.calls.some(([, art]) => art?.key === "ui-zone-pill"),
   )!;
@@ -268,20 +277,20 @@ it.each([
       return vi.mocked(pill.text).mock.calls.map(([text]) => text.lines[0]);
     };
     const { chrome, views } = fixture();
-    chrome.update(undefined, { ...runs.switched, route });
+    update(chrome, undefined, { ...runs.switched, route });
     expect(pillTexts(views)).toEqual([
       zoneName(route.at(-1)!),
       zoneProgressText(gameData, route.length - 1),
     ]);
-    chrome.update(undefined, runs.switched);
+    update(chrome, undefined, runs.switched);
     expect(pillTexts(views)).toEqual([
       zoneName(zone),
       zoneProgressText(gameData, route.length - 1),
     ]);
-    chrome.update(undefined, runs.next);
+    update(chrome, undefined, runs.next);
     expect(pillTexts(views)).toEqual([zoneName(next), zoneProgressText(gameData, route.length)]);
     const resumed = fixture();
-    resumed.chrome.update(undefined, runs.resumed);
+    update(resumed.chrome, undefined, runs.resumed);
     expect(pillTexts(resumed.views)).toEqual([
       zoneName(zone),
       zoneProgressText(gameData, route.length - 1),

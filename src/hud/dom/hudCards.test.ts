@@ -8,6 +8,7 @@ import { FakeDocument, type FakeElement, fakeLayer } from "../../testing/fakeDom
 import { gameFont } from "../../testing/fontInk.ts";
 import { ownArtFrames } from "../../testing/ownArtFrames.ts";
 import { testState } from "../../testing/runState.ts";
+import { countStyleWrites } from "../../testing/styleWrites.ts";
 import { backedTextPlaces, shownText } from "../../ui/dom/pixelLine.ts";
 import { sheetFrame, sheetTagFrames } from "../../ui/dom/sheetFrames.ts";
 import { domScale, exactDeviceX, fontPixel, gridRect, wholeArtPixels } from "../../ui/domScale.ts";
@@ -85,7 +86,7 @@ function fixture(scale = scale1) {
       ?.all()
       .filter((node) => node.className.includes("adw-text"))
       .map((node) => node.textContent);
-  return { blocked, cards, delays, element, text, unlock, view };
+  return { blocked, cards, delays, element, layer, text, unlock, view };
 }
 
 describe("native HUD cards", () => {
@@ -305,5 +306,39 @@ it("speaks intact owner names once while keeping their visual lines hidden", asy
     ).toHaveLength(1);
     expect(fragments.map((node) => node.textContent).join(" ")).toBe(original);
   });
+  view.dispose();
+});
+
+it("writes no style on an unchanged frame, and writes for a flash, its frames and a resize", async () => {
+  const { cards, element, layer, unlock, view } = fixture();
+  const run = testState({ archie: 3, ginger: 2 });
+  view.update(clock(1000), run);
+  unlock();
+  await view.revealed;
+  await flush();
+  view.update(clock(1000), run);
+  const before = cards();
+  const writes = countStyleWrites(element);
+  view.update(clock(1000), run);
+  // The rules rebuilt the slots with the same values: the cards stay.
+  view.update(clock(1000), { ...run, pack: run.pack.map((slot) => ({ ...slot })) as never });
+  await flush();
+  expect(writes()).toBe(0);
+  expect(cards().every((card, index) => card === before[index])).toBe(true);
+  const durations = (sheetTagFrames(json("sprites/ui-dog-card.json")).get("heart-loss") ?? []).map(
+    ({ duration }) => duration,
+  );
+  view.flashCard({ now: 1000, reducedMotion: false }, 0);
+  expect(writes(), "flash").toBeGreaterThan(0);
+  view.update(clock(1000 + durations[0]! - 1), run);
+  expect(writes(), "the same flash frame").toBe(0);
+  view.update(clock(1000 + durations[0]!), run);
+  expect(writes(), "the next flash frame").toBeGreaterThan(0);
+  const resized = domScale(2, { height: 1120, width: 720, x: 0, y: 0 });
+  Object.assign(layer, { scale: () => resized });
+  const widths = element.all().map(({ style }) => style.width);
+  view.update(clock(1000 + durations[0]!), run);
+  expect(writes(), "resize").toBeGreaterThan(0);
+  expect(element.all().map(({ style }) => style.width)).not.toEqual(widths);
   view.dispose();
 });

@@ -1,6 +1,6 @@
 import type { Scene } from "phaser";
 
-import type { HudMoment } from "../hud/dom/index.ts";
+import type { HudMoment } from "../../hud/dom/index.ts";
 import type { TimedGroup } from "./timedGroup.ts";
 
 export function fadeFeedback(

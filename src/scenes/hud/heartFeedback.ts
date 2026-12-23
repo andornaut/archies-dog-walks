@@ -2,9 +2,9 @@ import { signedText } from "@andornaut/game-kit/runtime/lines";
 import { insetRect, type Point, type Rect, ringRects } from "@andornaut/game-kit/runtime/rect";
 import type { Scene, Tweens } from "phaser";
 
-import type { DogId } from "../data/ids.ts";
-import { CHANGE_CHIP, gameData, SCREEN_CONFIG } from "../data/index.ts";
-import type { HudMoment, HudMomentPainter } from "../hud/dom/index.ts";
+import type { DogId } from "../../data/ids.ts";
+import { CHANGE_CHIP, gameData, SCREEN_CONFIG } from "../../data/index.ts";
+import type { HudMoment, HudMomentPainter } from "../../hud/dom/index.ts";
 import {
   arcControl,
   cardHearts,
@@ -18,14 +18,14 @@ import {
   heartPopFrame,
   REACH_ICON,
   reachIconBeside,
-} from "../hud/index.ts";
-import { SCREEN_LAYOUT } from "../layout/index.ts";
-import { slotIndexOf } from "../state/index.ts";
-import { lineInk, PALETTE, plainMarks, TEXT_SCALE } from "../ui/index.ts";
+} from "../../hud/index.ts";
+import { SCREEN_LAYOUT } from "../../layout/index.ts";
+import { slotIndexOf } from "../../state/index.ts";
+import { lineInk, PALETTE, plainMarks, TEXT_SCALE } from "../../ui/index.ts";
+import { FEEDBACK_ART } from "../feedbackArt.ts";
+import type { HudWalk } from "../hudWalk.ts";
 import { arcFlight } from "./arcFlight.ts";
-import { FEEDBACK_ART } from "./feedbackArt.ts";
 import { HUD_DEPTH } from "./hudDepth.ts";
-import type { HudWalk } from "./hudWalk.ts";
 import { TimedGroup } from "./timedGroup.ts";
 const CHIP_PAD = 4;
 const OVER_CARD = 8;
