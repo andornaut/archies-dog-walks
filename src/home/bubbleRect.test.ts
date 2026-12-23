@@ -96,12 +96,7 @@ describe("the walker's speech", () => {
       }),
     ]),
   ];
-  const notices = [
-    text.unsaved,
-    text.noticeUpdateNeeded,
-    text.noticeOnlineQuota,
-    text.noticeOnlineUnsupported,
-  ];
+  const notices = [text.unsaved, text.noticeUpdateNeeded];
   // Every speech as the bubble is given it, each once: its paragraphs and the owner who says them.
   const given = [
     ...[...messages, ...notices].map((message) => ({ owner: null, paragraphs: [message] })),

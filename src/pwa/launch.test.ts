@@ -207,21 +207,6 @@ describe("startLaunch", () => {
     },
   );
 
-  it.each(["quota", "unsupported"] as const)(
-    "plays from the network when the device cannot install (%s), with no Loading failed",
-    async (reason) => {
-      const mount = vi.fn(() => ({ dispose() {}, update() {} }));
-      kit.run.mockImplementation(() => {
-        options().onNetworkPlay({ reason });
-        return Promise.resolve("play");
-      });
-      expect(launch.networkPlayReason()).toBeUndefined();
-      await expect(launch.startLaunch(mount, onUnsupported)).resolves.toBe("play");
-      expect(launch.networkPlayReason()).toBe(reason);
-      expect(mount).not.toHaveBeenCalled();
-    },
-  );
-
   it("starts the game at once where no launch runs", async () => {
     vi.stubEnv("PROD", false);
     vi.resetModules();
@@ -393,26 +378,32 @@ describe("Update now", () => {
     expect(updateNow).toHaveBeenCalledTimes(2);
   });
 
-  it("is refused while a newer save requires an update, which alone shows staging", async () => {
+  it("is refused while a newer save requires an update, which alone shows its transfer", async () => {
     await launch.startLaunch(() => ({ dispose() {}, update() {} }), onUnsupported);
     const { requiredUpdateProgress } = await import("./requiredUpdate.ts");
-    const { onUpdateState } = options();
-    if (onUpdateState === undefined) {
-      throw new Error("Archie must observe required staging");
+    const { onUpdateProgress } = options();
+    if (onUpdateProgress === undefined) {
+      throw new Error("Archie must observe a required update's transfer");
     }
-    onUpdateState({ phase: "staging", value: 0.4, version: "next" });
+    const transferring = {
+      phase: "transferring",
+      receivedBytes: 40,
+      totalBytes: 100,
+      version: "next",
+    } as const;
+    onUpdateProgress(transferring);
     expect(snapshot(requiredUpdateProgress).active).toBe(false);
     launch.requireNewer();
     expect(kit.requireNewer).toHaveBeenCalledOnce();
     options().onRequireNewer?.("updating");
     expect(launch.requiredUpdate()).toBe("updating");
-    onUpdateState({ phase: "staging", value: 0.4, version: "next" });
+    onUpdateProgress(transferring);
     expect(snapshot(requiredUpdateProgress)).toEqual({ active: true, value: 0.4 });
     const updateNow = vi.fn(() => Promise.resolve());
     offer(updateNow);
     launch.updateOffers.accept(() => Promise.resolve());
     expect(updateNow).not.toHaveBeenCalled();
-    onUpdateState({ phase: "failed", version: "next" });
+    onUpdateProgress({ phase: "failed", version: "next" });
     options().onRequireNewer?.("unavailable");
     expect(snapshot(requiredUpdateProgress).active).toBe(false);
   });

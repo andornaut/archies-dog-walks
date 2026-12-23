@@ -1,6 +1,6 @@
 import { clamp01 } from "@andornaut/game-kit/runtime/numbers";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import type { SessionStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
+import type { PageStore } from "@andornaut/game-kit/runtime/web/save/dom/pageLocalStore";
 import { decodeSwitch, encodeSwitch } from "@andornaut/game-kit/runtime/web/save/switchSetting";
 
 // The device settings: the FPS counter, the two volumes, mute and reduced motion. Each is kept in localStorage
@@ -48,9 +48,9 @@ export function encodeSetting(value: boolean | number): string {
 
 // The settings as stored, each missing one at its default, reduced motion at the device's
 // preference. Where the browser blocks site data, the store reads nothing and writes nothing
-// (the kit's never-throwing SessionStore): a setting then takes its default, and a change lasts
+// (the kit's never-throwing PageStore): a setting then takes its default, and a change lasts
 // only until the page reloads.
-export function readSettings(storage: SessionStore, prefersReducedMotion: boolean): Settings {
+export function readSettings(storage: PageStore, prefersReducedMotion: boolean): Settings {
   const switchOf = (setting: "fpsCounter" | "muted" | "reducedMotion", fallback: boolean) =>
     decodeSwitch(storage.read(SETTINGS_KEYS[setting])) ?? fallback;
   const volumeOf = (setting: "musicVolume" | "sfxVolume") =>
@@ -66,7 +66,7 @@ export function readSettings(storage: SessionStore, prefersReducedMotion: boolea
 
 // Writes each setting that differs between before and after under its own key, so a setting the
 // player never changed keeps following its default.
-export function writeSettings(storage: SessionStore, before: Settings, after: Settings): void {
+export function writeSettings(storage: PageStore, before: Settings, after: Settings): void {
   for (const setting of SETTING_NAMES) {
     if (before[setting] !== after[setting]) {
       storage.write(SETTINGS_KEYS[setting], encodeSetting(after[setting]));
@@ -80,10 +80,10 @@ type SettingsListener = (settings: Settings) => void;
 // key, each change told to every listener.
 export class DeviceSettings {
   private readonly listeners = new Set<SettingsListener>();
-  private readonly storage: SessionStore;
+  private readonly storage: PageStore;
   private settings: Settings;
 
-  constructor(storage: SessionStore, prefersReducedMotion: boolean) {
+  constructor(storage: PageStore, prefersReducedMotion: boolean) {
     this.storage = storage;
     this.settings = readSettings(storage, prefersReducedMotion);
   }

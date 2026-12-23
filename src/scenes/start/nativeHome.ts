@@ -13,7 +13,6 @@ import {
   type HomeLoadout,
   homeSelectionViews,
   homeSpeechView,
-  networkPlayNotice,
   noticeOrSpeech,
   packBonusLine,
   requiredNotice,
@@ -23,7 +22,7 @@ import {
 } from "../../home/index.ts";
 import { downTail } from "../../hud/index.ts";
 import { pillKind } from "../../presentation/index.ts";
-import { networkPlayReason, requiredUpdate } from "../../pwa/index.ts";
+import { requiredUpdate } from "../../pwa/index.ts";
 import type { SaveDocument } from "../../save/index.ts";
 import { loadSheet } from "../../ui/dom/index.ts";
 import { disabledArtKey } from "../../ui/index.ts";
@@ -93,7 +92,6 @@ export function createStartHomeView(
   const notices = [
     ...requiredNotice(gameData.homeText, requiredUpdate()),
     ...storageNotice(gameData.homeText, storageState(scene)),
-    ...networkPlayNotice(gameData.homeText, networkPlayReason()),
   ];
   const speech = homeSpeechView(
     gameData,

@@ -9,7 +9,6 @@ import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
 import {
   DEFAULT_SERVICE_WORKER_URL,
   type LaunchResult,
-  type NetworkPlayNotice,
 } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 import {
   createLaunch,
@@ -27,7 +26,7 @@ import { browserSoundFormat } from "../audio/dom/index.ts";
 import { CACHE_POLICY } from "./cachePolicy.ts";
 import { dispatchPhoneEvent, PHONE_EVENTS } from "./events.ts";
 import { launchSink } from "./launchProgress.ts";
-import { reportRequiredStaging, reportRequiredUpdate } from "./requiredUpdate.ts";
+import { reportRequiredTransfer, reportRequiredUpdate } from "./requiredUpdate.ts";
 import { acceptedUpdateProgress } from "./updateAcceptance.ts";
 
 // The first install's Loading failed view, shown before the game exists.
@@ -36,15 +35,10 @@ export interface LaunchFailureView {
   update(state: LoadingAttemptState): void;
 }
 
-export type {
-  LaunchResult,
-  NetworkPlayNotice,
-} from "@andornaut/game-kit/runtime/web/pwa/buildContract";
+export type { LaunchResult } from "@andornaut/game-kit/runtime/web/pwa/buildContract";
 
 let launch: ReturnType<typeof createLaunch> | undefined;
 let booted = false;
-// Why this launch plays from the network, where the device could not install the game.
-const networkPlay = createReplayState<NetworkPlayNotice>();
 // The update a newer save requires, from the first report on; none while none is required. Each
 // report goes to the loading line (reportRequiredUpdate) and fires PHONE_EVENTS.requiredUpdate.
 const required = createReplayState<RequiredUpdateState>();
@@ -75,12 +69,9 @@ subscribed = true;
 
 // The production build uses the router. Development plays from the network for hot reloads.
 // Browser preflight requires Service Worker, Cache Storage and DecompressionStream.
-// Registration failure for a known grouped build, and quota or unsupported errors while
-// installing one, are verification failures. They show Loading failed with Retry before play,
-// along with network and other verification failures. The loading bar holds its last value
-// until Retry resumes the install using files already stored.
-// Unsupported or quota failures that reach the outer launch fallback still allow network
-// play. The start screen gives the reason and the next launch tries again.
+// A device that cannot install the build shows Loading failed with Retry before play, whatever
+// the reason. The loading bar holds its last value until Retry resumes the install using files
+// already stored.
 export function startLaunch(
   mountFailure: (retry: () => void) => LaunchFailureView,
   onUnsupported: () => void,
@@ -103,13 +94,12 @@ export function startLaunch(
   });
   const started = createLaunch(prepared.context, {
     onFailure: launchSink.onFailure(failures.reportFailure),
-    onNetworkPlay: (notice) => networkPlay.report(notice),
     onProgress: (next) => launchSink.report(next),
     onRequireNewer: (state) => required.report(state),
-    onUpdateReady: (next) => offers.offer(next),
     // Background staging never shows Loading failed or interrupts play; only a required update's
-    // staging fills the loading line.
-    onUpdateState: reportRequiredStaging,
+    // transfer fills the loading line.
+    onUpdateProgress: reportRequiredTransfer,
+    onUpdateReady: (next) => offers.offer(next),
     serviceWorkerUrl: DEFAULT_SERVICE_WORKER_URL,
     // Only the alternative this page plays installs, counts and is checked; a browser that plays
     // neither format installs no sounds and the game is silent.
@@ -129,12 +119,6 @@ export function startLaunch(
     }
     return result;
   });
-}
-
-// Why this launch plays from the network rather than an installed build, or undefined when it
-// installed (or had no launch to install with).
-export function networkPlayReason(): NetworkPlayNotice["reason"] | undefined {
-  return networkPlay.current()?.reason;
 }
 
 // Whether boot has handed over to the first screen.

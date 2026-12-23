@@ -84,7 +84,6 @@ export {
   bubbleTurnLine,
   type HomeAction,
   messageLine,
-  networkPlayNotice,
   noticeOrSpeech,
   packBonusLine,
   requiredNotice,

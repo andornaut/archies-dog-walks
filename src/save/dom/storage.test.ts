@@ -1,6 +1,6 @@
 import { saveStore } from "@andornaut/game-kit/runtime/save/saveStore";
-import { memoryStorage } from "@andornaut/game-kit/runtime/save/storage";
 import { localSaveStorage } from "@andornaut/game-kit/runtime/web/save/dom/localSaveStorage";
+import { storageFixture } from "@andornaut/game-kit/test/storageFixture";
 import { expect, it, vi } from "vitest";
 
 import { testContext } from "../../testing/saves.ts";
@@ -17,7 +17,7 @@ vi.mock("@andornaut/game-kit/runtime/web/save/dom/localSaveStorage", async (impo
 });
 
 it("uses the browser storage adapter for the page save store", () => {
-  const storage = memoryStorage();
+  const storage = storageFixture();
   vi.mocked(localSaveStorage).mockReturnValueOnce(storage);
   vi.mocked(saveStore).mockClear();
   pageSaveStore(testContext);

@@ -1,6 +1,6 @@
 import type { EarnedRecord } from "@andornaut/game-kit/runtime/achievements";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import { memoryStorage, type SaveStorage } from "@andornaut/game-kit/runtime/save/storage";
+import type { SaveStorage } from "@andornaut/game-kit/runtime/save/storage";
 import { encodeSave } from "@andornaut/game-kit/runtime/save/versionedSave";
 import { storageFixture } from "@andornaut/game-kit/test/storageFixture";
 import { describe, expect, it, vi } from "vitest";
@@ -67,7 +67,10 @@ function entriesOf(
 // A save, with earned the badges it has earned and celebrated.
 async function opened(save: SaveDocument | null = null, earned: readonly AchievementId[] = []) {
   const entries = entriesOf(save, { earned, unannounced: [] });
-  const { load, session } = await ProfileSession.open(awards, storesOn(memoryStorage(entries)));
+  const { load, session } = await ProfileSession.open(
+    awards,
+    storesOn(storageFixture({}, entries)),
+  );
   return { entries, load, session };
 }
 
@@ -82,7 +85,7 @@ const settle = () =>
 
 describe("ProfileSession.open", () => {
   it("starts a new player from the defaults", async () => {
-    const { session } = await ProfileSession.open(awards, storesOn(memoryStorage()));
+    const { session } = await ProfileSession.open(awards, storesOn(storageFixture()));
     expect(session.save.owned.dogSlots).toEqual(testContext.defaults.dogSlots);
     expect(session.save.lastLoadout.dogs).toEqual(testContext.defaults.freeDogs.slice(0, 1));
   });
@@ -102,7 +105,10 @@ describe("ProfileSession.open", () => {
     const old = JSON.stringify({ ...veteranSave(), version: SAVE_VERSION - 1 });
     entries.delete(SAVE_KEYS.save);
     entries.set("archies-dog-walks:save", old);
-    const { load, session } = await ProfileSession.open(awards, storesOn(memoryStorage(entries)));
+    const { load, session } = await ProfileSession.open(
+      awards,
+      storesOn(storageFixture({}, entries)),
+    );
     expect(load.status).toBe("new");
     expect(session.save.bankCents).toBe(0);
     expect(entries.get("archies-dog-walks:save")).toBe(old);
@@ -118,7 +124,7 @@ describe("ProfileSession.open", () => {
   it("drops the earned badges the game no longer has", async () => {
     const record = { earned: ["retiredBadge", "wholeCity"], unannounced: ["retiredBadge"] };
     const entries = entriesOf(veteranSave(), record as EarnedRecord<AchievementId>);
-    const { session } = await ProfileSession.open(awards, storesOn(memoryStorage(entries)));
+    const { session } = await ProfileSession.open(awards, storesOn(storageFixture({}, entries)));
     expect(session.earned).toEqual(["wholeCity"]);
     expect(session.takeCelebrations()).toEqual([]);
   });
@@ -166,7 +172,7 @@ describe("achievements away from a run", () => {
   it("celebrates on launch the badges earned before and not yet celebrated", async () => {
     const record = { earned: VETERAN_EARNED, unannounced: ["squirrel" as const] };
     const entries = entriesOf(veteranSave(), record);
-    const { session } = await ProfileSession.open(awards, storesOn(memoryStorage(entries)));
+    const { session } = await ProfileSession.open(awards, storesOn(storageFixture({}, entries)));
     expect(session.takeCelebrations()).toEqual(["squirrel"]);
   });
 
@@ -180,7 +186,8 @@ describe("achievements away from a run", () => {
   });
 
   it("leaves a save that meets nothing new unwritten", async () => {
-    const storage = memoryStorage(
+    const storage = storageFixture(
+      {},
       entriesOf(veteranSave(), { earned: VETERAN_EARNED, unannounced: [] }),
     );
     const write = vi.spyOn(storage, "write");
@@ -192,7 +199,7 @@ describe("achievements away from a run", () => {
     const entries = entriesOf(veteranSave());
     const older = { earned: VETERAN_EARNED, unannounced: [], version: EARNED_VERSION - 1 };
     entries.set(EARNED_KEYS.save, JSON.stringify(older));
-    const { session } = await ProfileSession.open(awards, storesOn(memoryStorage(entries)));
+    const { session } = await ProfileSession.open(awards, storesOn(storageFixture({}, entries)));
     expect(session.earned).not.toContain("squirrel");
   });
 });
@@ -304,7 +311,8 @@ describe("runs", () => {
       dogs: packOf(gameData, goal.packSize).map((id) => ({ firedInZone: null, id })),
       earnedCents: goal.earnedCents,
     };
-    const storage = memoryStorage(
+    const storage = storageFixture(
+      {},
       entriesOf(veteranSave(), { earned: VETERAN_EARNED, unannounced: [] }),
     );
     const { session } = await ProfileSession.open(awards, storesOn(storage));
@@ -355,7 +363,11 @@ describe("a walk left unfinished", () => {
       { earned: VETERAN_EARNED, unannounced: [] },
     );
     const launch = vi.fn(() => decision);
-    const { session } = await ProfileSession.open(awards, storesOn(memoryStorage(entries)), launch);
+    const { session } = await ProfileSession.open(
+      awards,
+      storesOn(storageFixture({}, entries)),
+      launch,
+    );
     expect(launch).toHaveBeenCalledWith(leftAt);
     return { entries, session };
   }
@@ -421,7 +433,7 @@ const newerRaw = JSON.stringify({ ...veteranSave(), version: SAVE_VERSION + 1 })
 describe("a save from a newer version", () => {
   async function openedNewer() {
     const entries = new Map([[SAVE_KEYS.save, newerRaw]]);
-    const storage = memoryStorage(entries);
+    const storage = storageFixture({}, entries);
     const write = vi.spyOn(storage, "write");
     const { load, session } = await ProfileSession.open(awards, storesOn(storage));
     return { entries, load, session, write };
@@ -468,7 +480,7 @@ it.each([SAVE_VERSION + 0.5, Number.MAX_SAFE_INTEGER + 1])(
   async (version) => {
     const raw = JSON.stringify({ ...veteranSave(), version });
     const entries = new Map([[SAVE_KEYS.save, raw]]);
-    const storage = memoryStorage(entries);
+    const storage = storageFixture({}, entries);
     const write = vi.spyOn(storage, "write");
     const { load, session } = await ProfileSession.open(awards, storesOn(storage));
     expect(load.status).toBe("newer");
@@ -486,7 +498,7 @@ describe("an earned record from a newer version", () => {
     const entries = entriesOf(veteranSave());
     const newer = JSON.stringify({ earned: [], unannounced: [], version: EARNED_VERSION + 1 });
     entries.set(EARNED_KEYS.save, newer);
-    const storage = memoryStorage(entries);
+    const storage = storageFixture({}, entries);
     const write = vi.spyOn(storage, "write");
     const { session } = await ProfileSession.open(awards, storesOn(storage));
     expect(session.storage).toBe("newer");
@@ -530,7 +542,7 @@ describe("cheats", () => {
       ],
     ),
   ])("writes the %s grant, which a reload keeps", async (_name, grant) => {
-    const storage = memoryStorage();
+    const storage = storageFixture();
     const stores = {
       earned: gameEarnedStore(gameData, storage),
       save: gameSaveStore(saveContextFrom(gameData), storage),
@@ -615,14 +627,14 @@ describe("resetSave", () => {
   it("writes a new player's save and no badges, then nothing", async () => {
     const { entries, session } = await openedVeteran();
     const fresh = newPlayerSave;
-    const earnedStore = gameEarnedStore(gameData, memoryStorage(entries));
+    const earnedStore = gameEarnedStore(gameData, storageFixture({}, entries));
     await session.resetSave(async () => {
       const reset = { earned: [], unannounced: [] };
       const encoded = encodeSave(earnedRecordFormat(gameData), reset);
       entries.set(EARNED_KEYS.save, encoded.ok ? encoded.value : "");
       return { status: "saved" } as const;
     }, fresh);
-    const saveStore = gameSaveStore(testContext, memoryStorage(entries));
+    const saveStore = gameSaveStore(testContext, storageFixture({}, entries));
     expect((await saveStore.load()).save).toEqual(fresh);
     expect((await earnedStore.load()).save.earned).toEqual([]);
     const written = new Map(entries);

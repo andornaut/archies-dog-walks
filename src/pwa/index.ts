@@ -39,7 +39,7 @@ import { requireNewer } from "./launch.ts";
 
 export { browserSoundFormat } from "../audio/dom/index.ts";
 export { PHONE_EVENTS } from "./events.ts";
-export { networkPlayReason, requiredUpdate, updateAccepting, updateOffers } from "./launch.ts";
+export { requiredUpdate, updateAccepting, updateOffers } from "./launch.ts";
 export {
   type AudioKeeper,
   keepAudioRunning,
