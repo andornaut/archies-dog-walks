@@ -25,7 +25,7 @@ Builds and previews run in the check image, the art toolchain image `archie-chec
 
 `art/tools/<set>.ts` draws every asset except the home page's canvas grabs (see [Home page grabs](#home-page-grabs)). Run every tool from the repository root.
 
-- Each tool with commands parses them with `pixel.ts`'s `run`: `--help` or `-h` prints the tool's usage to stdout, and an unknown command prints it to stderr and exits 1.
+- Each tool with commands parses them with `pixel.ts`'s `run`: `--help` or `-h` prints the tool's usage to stdout, and an unknown command prints it to stderr and exits 2.
 - Each tool's header comment names its output folders and holds its assets' sizes, tags, timings and placement coordinates.
 - Shared drawing tools are in `pixel.ts` (whose build writes `shared/palette.json`), for pictures composed from exported art in `scene.ts`, and for redrawing a sprite at a depth step in `mini.ts`.
 - `sounds.ts` reads each walk loop's score from `music_<art id with underscores>.ts`.
@@ -58,14 +58,33 @@ Builds read earlier exports. `node art/tools/build.ts` (also `npm run art:build 
 | `[SET...]`         | Rebuilds every set, or the named sets and every set that reads their exports, in build order. An unknown set exits 2. It does not update the receipt. |
 | `--check [SET...]` | As `[SET...]`, then fails on any file the rebuild changed, removed or added and lists the paths.                                                      |
 
-- After a generator change, run `--plan` to preview, then `--regenerate`. A direct `<set>.ts build` or `build.ts [SET...]` does not update the receipt, so `--validate` fails on the changed inputs or exports until `--regenerate` runs.
+- After a generator change, run `--plan` to preview, then `make art-regenerate`. A direct `<set>.ts build` or `build.ts [SET...]` does not update the receipt, so `--validate` fails on the changed inputs or exports until `--regenerate` runs.
 - Keep exact producer output paths in `art/build-outputs.json`. Review additions and retirements together with the on-disk files. Commit the receipt with its matching inputs and exports.
 - Regenerate the aggregate inventory once with `npm run art:manifest` after affected producers finish, and before committing new or renamed exports. The manifest, the data export, the depth steps, the depth preview and the art checks are described under Assets in [`src/README.md`](../src/README.md).
-- A regeneration that is killed leaves `art/build-receipt.json.lock` and any `art/.art-output-backup-*` directory behind, and the next one fails with `Art regeneration already holds art/build-receipt.json.lock`. Recover with art-kit's [interrupted regeneration](https://github.com/andornaut/art-kit/blob/main/docs/reference/build-runner.md#interrupted-regeneration) steps.
+- A `build.ts --regenerate` run directly in a checkout and killed leaves `art/build-receipt.json.lock` and any `art/.art-output-backup-*` directory behind, and the next one fails with `Art regeneration already holds art/build-receipt.json.lock`. Recover with art-kit's [interrupted regeneration](https://github.com/andornaut/art-kit/blob/main/docs/reference/build-runner.md#interrupted-regeneration) steps.
 
-`--check` snapshots every file under `art/`, which no set's build writes, and the paths the builds write (`public/art/`, `public/icons/`, `public/og-image.png`, `shared/palette.json`, `shared/roadside.json` and `shared/verges.json`). It needs no git, so on a clean clone or commit copy it proves the committed art reproduces. `make exec COMMAND='./tests/container/check art-check'` runs it on a copy of the working tree and writes nothing back.
+`--check` snapshots every file under `art/`, which no set's build writes, and the paths the builds write (`public/art/`, `public/icons/`, `public/og-image.png`, `shared/palette.json`, `shared/roadside.json` and `shared/verges.json`). It needs no git, so on a clean clone or commit copy it proves the committed art reproduces.
 
-To run it offline in the toolchain image from any checkout or worktree, use two steps. First, an online container installs the lockfile's dependencies into a named Docker volume of Art's own (never the gate's), mounted at `/tmp` so the container's user can write it; repeat this after `package-lock.json` changes:
+Run the rebuilds through Make, which uses the gate's container (SoX and ffmpeg included) on a snapshot of the working tree with no network:
+
+| Command                     | Does                                                                                                                        |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `make art-check`            | Runs `build.ts --check` and writes nothing to the checkout. `SETS='roads cards'` limits it to those sets and their readers. |
+| `make art-regenerate`       | Runs `build.ts --regenerate`, then copies `art/build-receipt.json` and the paths the builds write into the checkout.        |
+| `make art-regenerate ALL=1` | The same with `--regenerate-all`.                                                                                           |
+
+A regeneration that fails, is interrupted or finds the source changed during the run copies nothing.
+
+### Home page grabs
+
+`home_grabs.ts` retakes `public/art/site/home-road.png` and `home-start.png` from the built game (its header comment names each grab's scene, seed, save and frame). Retake them after any change they show:
+
+1. Build the site in the check image with `--network none`: copy `node_modules/` in from the dependency volume (below), run `npm run build`, which writes `.cloudflare/output/v1/`, and `docker cp` the built checkout (with `node_modules/`) out.
+2. Serve it as `adw-preview` (the container name in the export's `devHarness.previewHost`, whose source is `src/tools/previewHost.ts`, and which the tool's default URL reads) on the `playwright-mcp` network, the built checkout mounted read-only: `node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort --configLoader runner`.
+3. In `mcr.microsoft.com/playwright/mcp:v0.0.83` with `--entrypoint node`, on the same network and mount, run `node art/tools/home_grabs.ts /tmp/grabs` from the checkout, `docker cp` the two PNGs into `public/art/site/`, and stop both containers.
+4. Run `make art-regenerate ALL=1`: the grabs are hand-kept files in the receipt, and validation rejects a changed one until then.
+
+Step 1's dependency volume is a named Docker volume of Art's own (never the gate's), which an online container fills from the lockfile, mounted at `/tmp` so the container's user can write it; repeat this after `package-lock.json` changes:
 
 ```sh
 image="archie-check:node$(sed 's/^v//' .nvmrc)-sox-ffmpeg"
@@ -80,34 +99,6 @@ docker run --rm --cpus 4 --memory 4g \
     && cd /tmp/deps && npm ci --ignore-scripts --cache /tmp/npm-cache \
     && rm -rf /tmp/npm-cache'
 ```
-
-Then the check runs with `--network none`. It mounts the checkout and the repository's common git directory read-only at their own paths and the volume read-only, clones the checked-out commit inside the container and copies `node_modules/` in from the volume:
-
-```sh
-image="archie-check:node$(sed 's/^v//' .nvmrc)-sox-ffmpeg"
-common="$(git rev-parse --path-format=absolute --git-common-dir)"
-docker run --rm --network none --cpus 4 --memory 4g \
-  --user 19001:19001 --group-add "$(stat -c %g .)" -e HOME=/tmp -e SRC="$PWD" \
-  --mount type=bind,src="$PWD",dst="$PWD",readonly \
-  --mount type=bind,src="$common",dst="$common",readonly \
-  --mount type=volume,src=art-npm-deps,dst=/deps,readonly \
-  "$image" \
-  sh -c 'git config --global safe.directory "*" \
-    && git clone -q "$SRC" /tmp/work \
-    && cd /tmp/work && cp -a /deps/deps/node_modules node_modules \
-    && node art/tools/build.ts --check'
-```
-
-To keep a rebuild, drop `--rm` and `--check` and copy the trees out with `docker cp`.
-
-### Home page grabs
-
-`home_grabs.ts` retakes `public/art/site/home-road.png` and `home-start.png` from the built game (its header comment names each grab's scene, seed, save and frame). Retake them after any change they show:
-
-1. Build the site in the check image with `--network none`: copy `node_modules/` in from the dependency volume (see [Rebuilding](#rebuilding)), run `npm run build`, which writes `.cloudflare/output/v1/`, and `docker cp` the built checkout (with `node_modules/`) out.
-2. Serve it as `adw-preview` (the container name in the export's `devHarness.previewHost`, whose source is `src/tools/previewHost.ts`, and which the tool's default URL reads) on the `playwright-mcp` network, the built checkout mounted read-only: `node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort --configLoader runner`.
-3. In `mcr.microsoft.com/playwright/mcp:v0.0.83` with `--entrypoint node`, on the same network and mount, run `node art/tools/home_grabs.ts /tmp/grabs` from the checkout, `docker cp` the two PNGs into `public/art/site/`, and stop both containers.
-4. Run `npm run art:build -- --regenerate-all`: the grabs are hand-kept files in the receipt, and validation rejects a changed one until then.
 
 The tool imports Playwright from the image (`PLAYWRIGHT_MODULE`), since the repository does not depend on it. It fails on a grab that is not 360×560 or not opaque, and lists the colours outside the house palette (see Consistency checks).
 

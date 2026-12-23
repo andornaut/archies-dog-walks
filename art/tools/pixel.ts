@@ -1465,7 +1465,7 @@ function matched(
 // the tool's name: an upper-case word (OUT.png, KEY) takes one argument, a last one ending in "..."
 // (KEY...) one or more, and any other word (preview, --write) must appear as written; the empty
 // pattern takes no arguments. --help or -h prints doc to stdout; no match, or a command that throws
-// UsageError, prints it to stderr and exits 1.
+// UsageError, prints it to stderr and exits 2.
 export async function run(
   { commands, doc }: { commands: Readonly<Record<string, Command>>; doc: string },
   argv: readonly string[] = process.argv.slice(2),
@@ -1485,7 +1485,7 @@ export async function run(
       throw error;
     }
     console.error(doc);
-    process.exit(1);
+    process.exit(2);
   }
 }
 

@@ -5,6 +5,10 @@ node_modules/
 # Delivery Kit runner state, local only.
 .delivery-kit/
 
+# An interrupted art regeneration leaves these beside the receipt.
+art/build-receipt.json.lock
+art/.art-output-backup-*
+
 # Local tool output, such as an npm run art:depth-preview --out directory.
 out/
 

@@ -5,7 +5,7 @@ set -eu
 category=${1:-check}
 if [ "$#" -gt 0 ]; then shift; fi
 case "${category}" in
-    typecheck|lint-only|test|bundle|art-check|exec)
+    typecheck|lint-only|test|bundle|art-check|art-regenerate|exec)
         if [ ! -d node_modules ]; then
             if [ ! -d /opt/check/node_modules ]; then
                 printf '%s\n' 'node_modules is missing: run npm ci, or use make for the container.' >&2
@@ -92,6 +92,14 @@ case "${category}" in
         ;;
     art-check)
         exec node art/tools/build.ts --check "$@"
+        ;;
+    art-regenerate)
+        # Arguments: the build.ts receipt command, then the paths to return. stdout carries only
+        # their tar archive, which Make extracts into the checkout after a successful run.
+        mode=${1:?receipt command is required}
+        shift
+        node art/tools/build.ts "${mode}" >&2
+        exec tar --create --file - -- "$@"
         ;;
     exec)
         if [ "$#" -gt 0 ]; then exec "$@"; fi
