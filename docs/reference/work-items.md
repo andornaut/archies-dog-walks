@@ -6,15 +6,11 @@ Each tracked request has a file under `docs/work/<id>.md` with its scope and out
 progress (implementation, blocks, verification and delivery evidence) stays in the
 [Coordination Kit store](https://github.com/andornaut/coordination-kit/blob/main/docs/reference/store.md#work-records).
 
-| Front matter | Content                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `id`         | `adw-` and a zero-padded sequence (`adw-0001`), allocated in order on `main`. An allocated ID never changes.                       |
-| `title`      | A short imperative title.                                                                                                          |
-| `status`     | `proposed` (until the user approves), `approved`, `done`, `declined` (the user declined), `cancelled` or `superseded`.             |
-| `approved`   | A short approval reference, such as `user, 2026-11-18`; see the backfill forms below. A proposed item records the request instead. |
-| `crew`       | The registered crew that owns the item, such as `archies-dog-walks/tech`; the only record of a work item's crew.                   |
-| `related`    | A list of related work IDs.                                                                                                        |
-| `supersedes` | The ID of the item this one replaces; omitted otherwise.                                                                           |
+The [work file format](https://github.com/andornaut/coordination-kit/blob/main/docs/reference/work-files.md) defines the front matter and statuses. In this project:
+
+- `id` is `adw-` and a zero-padded sequence (`adw-0001`), allocated in order on `main`. An allocated ID never changes.
+- `approved` takes a backfill form, listed below, when no approval was recorded at the time.
+- `crew` is always present, and is the only record of an item's crew.
 
 Work files use Scope, Criteria, Decisions, References, Verification and Outcome. For new approved
 implementation, write Verification before starting work. Name the checks, expected results and

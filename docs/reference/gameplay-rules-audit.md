@@ -1,4 +1,4 @@
-# Gameplay rules pilot
+# Gameplay rules audit
 
 Audited Archie at `9e8515df5a57b3f8c99f0e939cbdb1cebe16cb77`. The audit covers the eleven
 tracked gameplay Markdown files and their Git-owned references, the rules work index, and

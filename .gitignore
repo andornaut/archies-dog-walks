@@ -1,4 +1,4 @@
-node_modules/
+/node_modules/
 .cloudflare/
 .wrangler/
 
@@ -20,7 +20,7 @@ out/
 !/.claude/skills
 
 # Agent worktrees: full copies of the repository, local only.
-.worktrees/
+/.worktrees/
 
 # Local secrets. None are needed yet; listed so one cannot be committed by accident.
 .dev.vars

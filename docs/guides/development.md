@@ -2,7 +2,7 @@
 
 Work from the repository root with the Node version in `.nvmrc` and the dependencies pinned in `package-lock.json`. The `make` checks also need Git, Bash, GNU Make and a Docker whose `docker build` accepts `--resource` limits.
 
-1. Install the locked dependencies with `npm ci`.
+1. Install the locked dependencies with `npm ci --ignore-scripts && npm run prepare`. The second command installs the Git hooks.
 2. Start the local Vite server with `npm run dev`.
 3. Make a scoped change and run its focused checks. For example, `make test TEST_ARGS='src/home/modalLayout.test.ts'` runs one test file in isolation.
 4. Run the complete project gate with `make check` on the exact integrated revision before publication or deployment.
