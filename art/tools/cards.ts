@@ -16,7 +16,7 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import type { Frame } from "@andornaut/art-kit/build/grid";
 import { crop, fill, filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
@@ -40,6 +40,7 @@ import {
   type Sprite,
   type Tag,
   toImage,
+  writeImage,
 } from "./pixel.ts";
 import * as road from "./road.ts";
 import * as roads from "./roads.ts";
@@ -112,7 +113,7 @@ function counted<T>(items: Iterable<T>): Map<T, number> {
 // title's rows plain face, and a recessed art window (an ink line over its top in shadow, plum on
 // the other sides). The badge spot stays the cream face: the game lays card-cost there only on an
 // option that costs cash. Every kind is alike.
-export function cardFrame(kind: string): Grid {
+function cardFrame(kind: string): Grid {
   void kind;
   const g = chrome(new Grid(CW, CH), 0, 0, CW, CH);
   // recessed art window
@@ -146,7 +147,7 @@ function cardFrameLarge(kind: string): Grid {
 
 // The 71x13 cost texture, or the same chrome at the small preview's taller size. The cream face
 // starts 2px down and ends above the 3px bottom cap.
-export function cardCost(height = COST_H): Grid {
+function cardCost(height = COST_H): Grid {
   return chrome(new Grid(COST_W, height), 0, 0, COST_W, height);
 }
 
@@ -1915,13 +1916,11 @@ function preview(out: string, scale = 3): void {
 
 async function build(): Promise<void> {
   await buildSprites({}, frameSprite());
-  mkdirSync("public/art/images", { recursive: true });
   for (const [key, draw] of ILLUSTRATIONS) {
-    const png = `public/art/images/${key}.png`;
     const art = draw();
-    writeFileSync(png, art.clear ? savePng(art.img) : rgbPng(art.img));
+    writeImage(key, art.clear ? savePng(art.img) : rgbPng(art.img));
   }
-  writeFileSync("public/art/images/card-cost.png", savePng(toImage(cardCost().bare())));
+  writeImage("card-cost", savePng(toImage(cardCost().bare())));
   console.log("built", [...ILLUSTRATIONS.keys(), "card-cost"].join(", "));
 }
 

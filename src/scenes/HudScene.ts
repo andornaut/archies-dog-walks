@@ -83,7 +83,7 @@ import {
   QUIPS_EVENT,
   type RaisedHint,
 } from "./run/runMomentEvents.ts";
-import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
+import { SCENE_KEYS, type SceneKey, sceneShown } from "./sceneKeys.ts";
 import type { ScenePicture } from "./scenePicture.ts";
 import type { SettingsScene } from "./SettingsScene.ts";
 import { soundboardOf } from "./soundboard.ts";
@@ -339,7 +339,7 @@ export class HudScene extends Scene {
   // pause menu, the card or the zone celebration), else the HUD itself. A picture of the HUD has none.
   // Each counts while paused, under an explanation or an overlay over it.
   private overlayScene(): Scene {
-    const shown = (key: SceneKey) => this.scene.isActive(key) || this.scene.isPaused(key);
+    const shown = (key: SceneKey) => sceneShown(this.scene, key);
     const overlays = [
       SCENE_KEYS.cheats,
       SCENE_KEYS.settings,

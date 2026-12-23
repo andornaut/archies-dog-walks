@@ -61,7 +61,7 @@ export interface ChoiceCardFonts {
   readonly title: BitmapFont;
 }
 
-export function choiceCardInk(
+function choiceCardInk(
   fonts: ChoiceCardFonts,
   role: "body" | "title",
   style: TextFitStyle,

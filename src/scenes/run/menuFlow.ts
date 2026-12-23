@@ -4,7 +4,7 @@ import { type HomeNoteLine, playerPaused, type RunPause } from "../../hud/index.
 import type { CardView, Choice } from "../../rules/index.ts";
 import type { CardSceneData } from "../CardScene.ts";
 import type { PauseOverlay, PauseSceneData } from "../PauseScene.ts";
-import { SCENE_KEYS, type SceneKey } from "../sceneKeys.ts";
+import { SCENE_KEYS, type SceneKey, sceneShown } from "../sceneKeys.ts";
 import type { SettingsScene } from "../SettingsScene.ts";
 import { soundboardOf } from "../soundboard.ts";
 import type { ZoneCelebrationSceneData } from "../ZoneCelebrationScene.ts";
@@ -131,7 +131,7 @@ export class MenuFlow {
       return "closed";
     }
     const { scene } = this.scene;
-    const shown = (key: SceneKey) => scene.isActive(key) || scene.isPaused(key);
+    const shown = (key: SceneKey) => sceneShown(scene, key);
     if (shown(SCENE_KEYS.help)) {
       return "help";
     }
@@ -255,7 +255,7 @@ export class MenuFlow {
   // close. Returns whether the settings were open.
   private stopSettings(): boolean {
     const { scene } = this.scene;
-    const shown = (key: SceneKey) => scene.isActive(key) || scene.isPaused(key);
+    const shown = (key: SceneKey) => sceneShown(scene, key);
     const open = shown(SCENE_KEYS.settings);
     if (open) {
       scene.stop(SCENE_KEYS.settings);

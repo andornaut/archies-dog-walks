@@ -25,7 +25,7 @@ export function buttonIcon(button: BarButton): Point {
 
 // Each button's press area with debuffs debuff bars showing: its hit area, which reaches under
 // the walk bar, less the rows a showing debuff bar keeps.
-export function topBarButtonHits(debuffs: number): Readonly<Record<WalkBarButtonId, Rect>> {
+function topBarButtonHits(debuffs: number): Readonly<Record<WalkBarButtonId, Rect>> {
   const [first] = debuffBarRects(SCREEN_LAYOUT.topBar, debuffs);
   const pressed = (hit: Rect): Rect =>
     first === undefined ? hit : { ...hit, height: Math.min(hit.height, first.y - hit.y) };

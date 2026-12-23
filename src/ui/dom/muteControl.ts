@@ -8,6 +8,7 @@ import crashArt from "virtual:adw-crash-art";
 
 import { BUTTON_SIZE, SCREEN_CONFIG } from "../../data/index.ts";
 import { MENU_TEXT } from "../../data/menuText.ts";
+import { isMuteKey } from "../../input/index.ts";
 import { cssHex, PALETTE, TOP_BAR_FACE, topBarGlyphRect, topSectionLayout } from "../index.ts";
 import { bindGameActionRoot } from "./actionBinding.ts";
 import { createGameButton } from "./gameButton.ts";
@@ -105,7 +106,7 @@ export function mountMuteControl(settings: MuteControlSettings, parent: HTMLElem
     button.setAttribute("data-muted", String(muted));
   };
   const key = (event: KeyboardEvent) => {
-    if (active() && event.code === "KeyM" && !event.repeat) {
+    if (active() && isMuteKey(event.code) && !event.repeat) {
       event.preventDefault();
       event.stopPropagation();
       toggle();

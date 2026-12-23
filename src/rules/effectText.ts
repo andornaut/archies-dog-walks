@@ -4,7 +4,6 @@ import { fillLine, fillNames, signedText } from "@andornaut/game-kit/runtime/lin
 import { HOME_TEXT_FIELDS, homeLine } from "../content/index.ts";
 import type { DebuffId, DogId, EncounterId, GearId } from "../data/ids.ts";
 import type {
-  Debuff,
   DodgeEffect,
   Duration,
   Effect,
@@ -227,15 +226,6 @@ function withDuration(words: EffectWords, { duration, text }: Phrase): string {
   return duration === undefined ? text : `${text} ${words.durations[duration]}`;
 }
 
-// One modifier, such as "+$1 per tip all walk", "tips +100% next neighbourhood" or "no pulls
-// toward squirrels".
-function modifierText(data: WordsData, modifier: Modifier): string {
-  return withDuration(data.homeText.effect, {
-    duration: modifier.duration,
-    text: modifierChange(data, modifier),
-  });
-}
-
 // What an immunity to an encounter says: a contact obstacle's own line, or the cards it stops.
 function immuneText(data: TextData, encounter: EncounterId): string {
   const { name, resolution } = data.encounters[encounter];
@@ -332,12 +322,6 @@ function debuffStake(
 ): string {
   const { name, stake } = data.debuffs[debuff];
   return `${name}: ${fillNames(stake, debuffFields(data, debuff, seconds))}`;
-}
-
-// A debuff's modifiers and how long it lasts: "tips -50% for 20 seconds".
-export function debuffText(data: WordsData, debuff: Debuff): string {
-  const changes = debuff.modifiers.map((modifier) => modifierText(data, modifier)).join(", ");
-  return `${changes} for ${read(data.tuning, "seconds", debuff.seconds)} seconds`;
 }
 
 type CardTextData = TextData & Pick<GameData, "dogs" | "runText">;

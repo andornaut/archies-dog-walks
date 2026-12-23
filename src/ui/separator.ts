@@ -4,13 +4,8 @@ import {
   dividerBandSize,
 } from "@andornaut/game-kit/runtime/ui/controlPresentation";
 
-import { BUTTON_SIZE } from "./buttonGeometry.ts";
-
 // Content rules keep Archie's one-pixel stroke inside the shared divider spacing.
 export const SEPARATOR = { clear: DIVIDER_CLEARANCE, height: 1 } as const;
-
-// Settings' legacy switch layout fallback. The rendered rows place their own divider bands.
-export const SEPARATOR_BAND = 2 * BUTTON_SIZE.stackGap + SEPARATOR.height;
 
 // The separator under a box whose last row ends at bottom, across content, and the top of the
 // box under it.

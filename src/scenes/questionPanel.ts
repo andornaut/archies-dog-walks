@@ -34,6 +34,7 @@ import {
 } from "../ui/index.ts";
 import { displayBitmapFont, hasDisplayFont, pixelBitmapFont } from "../ui/phaser/index.ts";
 import { pillColours } from "./effectNameColours.ts";
+import { everyFrame } from "./everyFrame.ts";
 import { canvasPanelMeasure } from "./modalMeasure.ts";
 import { nativeModalShade } from "./nativeModalShade.ts";
 import { trackNativeSceneInput } from "./overlay.ts";
@@ -332,14 +333,6 @@ export function keepPanel(
   }
   kept?.panel?.destroy();
   return key === undefined ? undefined : { key, panel: show() };
-}
-
-// Calls step before every frame scene's game draws, until the returned stop is called.
-function everyFrame(scene: Scene): (step: () => void) => () => void {
-  return (step) => {
-    scene.game.events.on(Core.Events.PRE_RENDER, step);
-    return () => scene.game.events.off(Core.Events.PRE_RENDER, step);
-  };
 }
 
 // Native badge detail retains its view; dismiss is what its close control, a tap on its body and a

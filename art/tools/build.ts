@@ -20,7 +20,7 @@ import {
 } from "@andornaut/art-kit/build/build";
 
 import outputs from "../build-outputs.json" with { type: "json" };
-import { buildInputs, SHARED_BUILD_INPUTS } from "./buildInputs.ts";
+import { buildInputs, SCORES, SHARED_BUILD_INPUTS } from "./buildInputs.ts";
 
 const USAGE = `Usage:
   node art/tools/build.ts [--check] [SET...]   rebuild every set, or each SET and the sets that read
@@ -28,7 +28,6 @@ const USAGE = `Usage:
                                                on any file under art/ or the paths the builds write
                                                (public/art/, public/icons/, public/og-image.png and
                                                shared/palette.json, roadside.json and verges.json)
-                                               that was changed or untracked before the rebuild, or
                                                that the rebuild changed, removed or added
   node art/tools/build.ts --validate           check the committed receipt without launching builds
   node art/tools/build.ts --plan               print affected sets and conditional successors
@@ -111,22 +110,15 @@ const NOT_SETS = [
   "contact_sheet",
   "home_grabs",
   "mini",
-  "music_cabbagetown",
-  "music_distillery_district",
-  "music_high_park",
-  "music_kensington_market",
-  "music_the_beaches",
-  "music_yonge_street",
+  ...SCORES,
   "scene",
   "webfont",
 ];
 
-// art/, which no build writes, and every path a build writes: shared/palette.json (pixel),
-// shared/roadside.json (roadside) and shared/verges.json (backdrops). The rest of shared/ is the
-// game's.
-const CHECK_PATHS = [
-  "art",
-  "public/art",
+// The paths outside public/art/ that a build writes: the icons (appicons), the share image (share),
+// shared/palette.json (pixel), shared/roadside.json (roadside) and shared/verges.json (backdrops).
+// The rest of shared/ is the game's.
+const OUTPUTS_OUTSIDE_ART = [
   "public/icons",
   "public/og-image.png",
   "shared/palette.json",
@@ -134,6 +126,10 @@ const CHECK_PATHS = [
   "shared/verges.json",
 ];
 
+// What --check snapshots: every path a build writes and art/, which a set's build never writes.
+const CHECK_PATHS = ["art", "public/art", ...OUTPUTS_OUTSIDE_ART];
+
+// What the receipt commands scan for shipped files.
 const VALIDATION_PATHS = [
   "public/art/fonts",
   "public/art/images",
@@ -141,7 +137,7 @@ const VALIDATION_PATHS = [
   "public/art/site",
   "public/art/sounds",
   "public/art/sprites",
-  ...CHECK_PATHS.slice(2),
+  ...OUTPUTS_OUTSIDE_ART,
 ];
 
 const NEEDS_OUTPUTS: Partial<Record<ArtSet, BuildSet["needsOutputs"]>> = {

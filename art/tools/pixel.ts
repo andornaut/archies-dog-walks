@@ -1,7 +1,7 @@
 // Shared pixel-art tooling: a drawing grid on the house palette with coloured outlines, the depth
 // settling of road sprites, and the step that turns frames into a sprite sheet PNG and its JSON data.
 // Run the art scripts from the repository root.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import {
   contrast as colourContrast,
@@ -407,9 +407,7 @@ function absent(value: unknown, path: readonly string[]): boolean {
 
 // shared/export/<name>, parsed; throws naming every one of fields it lacks.
 function readExport<T>(fields: readonly string[], name: string): T {
-  const value: unknown = JSON.parse(
-    readFileSync(new URL(`../../shared/export/${name}`, import.meta.url), "utf8"),
-  );
+  const value: unknown = JSON.parse(readFileSync(`shared/export/${name}`, "utf8"));
   const missing = fields.filter((field) => absent(value, field.split(".")));
   if (missing.length) {
     throw new Error(`shared/export/${name} has no ${missing.join(", ")}`);
@@ -448,9 +446,9 @@ export const ZONE_ROADS: readonly string[] = [...ZONE_ROAD_COLOURS.values()];
 // Each zone's verge ground as hex, in ZONE_ORDER: the walkColour (a K name) of its verge in
 // shared/verges.json, which backdrops.ts writes. The preview grounds of what stands on the verges.
 export function vergeGrounds(): string[] {
-  const verges = JSON.parse(
-    readFileSync(new URL("../../shared/verges.json", import.meta.url), "utf8"),
-  ) as Readonly<Record<string, { walkColour?: string }>>;
+  const verges = JSON.parse(readFileSync("shared/verges.json", "utf8")) as Readonly<
+    Record<string, { walkColour?: string }>
+  >;
   return ZONE_ORDER.map((art) => {
     const colour = verges[art]?.walkColour;
     if (colour === undefined || !Object.hasOwn(K, colour)) {
@@ -533,6 +531,23 @@ export interface Drawable {
   w: number;
 }
 export type Point = readonly [number, number];
+
+// A straight bar w thick from a to b, as a quadrilateral.
+export function bar(g: Pick<Drawable, "tri">, a: Point, b: Point, w: number, c: Colour): void {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const n = Math.max(1e-6, Math.hypot(dx, dy));
+  const px = ((-dy / n) * w) / 2;
+  const py = ((dx / n) * w) / 2;
+  const p: readonly Point[] = [
+    [a[0] + px, a[1] + py],
+    [b[0] + px, b[1] + py],
+    [b[0] - px, b[1] - py],
+    [a[0] - px, a[1] - py],
+  ];
+  g.tri(p[0]!, p[1]!, p[2]!, c);
+  g.tri(p[0]!, p[2]!, p[3]!, c);
+}
 
 // ---------- drawing scopes ----------
 
@@ -722,6 +737,14 @@ export function rgbPng(image: RgbaImage): Uint8Array {
   return encodeRgbPng(PNG_OPTIONS, image);
 }
 
+const IMAGES_DIR = "public/art/images";
+
+// Write an encoded PNG to public/art/images/<key>.png.
+export function writeImage(key: string, png: Uint8Array): void {
+  mkdirSync(IMAGES_DIR, { recursive: true });
+  writeFileSync(`${IMAGES_DIR}/${key}.png`, png);
+}
+
 // The contact sheet's background, scale and gap.
 export const PREVIEW_BACKGROUND: readonly [number, number, number] = [24, 20, 37];
 export const PREVIEW_SCALE = 6;
@@ -754,7 +777,7 @@ export function preview(
   }
 }
 
-const DEPTH_STEPS = new URL("../../shared/depth-steps.json", import.meta.url);
+const DEPTH_STEPS = "shared/depth-steps.json";
 
 // {suffix: scale} for every depth step below full size in shared/depth-steps.json, the table the game
 // reads: {"@94": 0.9375, "@88": 0.875, ...}.
@@ -1316,7 +1339,7 @@ export function depthSettled(
       continue;
     }
     const steps = [...scales]
-      .filter(([x]) => full.has(`${base}${x}`) || existsSync(`public/art/sprites/${base}${x}.json`))
+      .filter(([x]) => full.has(`${base}${x}`) || existsSync(`${SPRITES_DIR}/${base}${x}.json`))
       .map(([, s]) => s);
     const [w, h] = depthEnvelope(frame0Full[0]!.length, frame0Full.length, steps).get(scale)!;
     tags = squatted(tags, w, h);

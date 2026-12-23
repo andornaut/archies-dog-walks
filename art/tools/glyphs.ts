@@ -39,7 +39,7 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { filledImage, paste, resizeNearest, type Rgb } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
@@ -60,6 +60,7 @@ import {
   type Sprite,
   type Tag,
   toImage,
+  writeImage,
 } from "./pixel.ts";
 import { SQUIRREL_FUR } from "./road.ts";
 
@@ -1323,10 +1324,8 @@ function preview(out: string, scale = PREVIEW_SCALE): void {
 // ---------- building ----------
 
 async function build(): Promise<void> {
-  mkdirSync("public/art/images", { recursive: true });
   for (const [key, draw] of IMAGES) {
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, savePng(image(draw)));
+    writeImage(key, savePng(image(draw)));
   }
   await buildSprites({}, sprites());
   buildHudEffects();
@@ -1334,9 +1333,8 @@ async function build(): Promise<void> {
 }
 
 function buildHudEffects(): void {
-  mkdirSync("public/art/images", { recursive: true });
   for (const [key, draw] of HUD_EFFECT_IMAGES) {
-    writeFileSync(`public/art/images/${key}.png`, savePng(image(draw)));
+    writeImage(key, savePng(image(draw)));
   }
 }
 

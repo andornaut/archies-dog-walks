@@ -113,7 +113,7 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
 import { lerp } from "@andornaut/game-kit/runtime/numbers";
@@ -145,6 +145,7 @@ import {
   swapped,
   type Tag,
   toImage,
+  writeImage,
 } from "./pixel.ts";
 import {
   BREATH,
@@ -1700,10 +1701,8 @@ async function cardsPreview(out: string, scale = 4): Promise<void> {
 
 async function buildCards(): Promise<void> {
   const cards = await loadCards();
-  mkdirSync("public/art/images", { recursive: true });
   for (const [key, draw] of ILLUSTRATIONS) {
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, rgbPng(draw(cards).img));
+    writeImage(key, rgbPng(draw(cards).img));
   }
 }
 

@@ -95,13 +95,6 @@ const live: { -readonly [K in keyof GameData]: GameData[K] } = toGameData(values
 // it: in development, editing a value file replaces its group here without a page reload.
 export const gameData: GameData = live;
 
-const changeListeners = new Set<() => void>();
-
-// Called after an edited value file is swapped in, so a view can redraw what it derived.
-export function onGameDataChange(listener: () => void): void {
-  changeListeners.add(listener);
-}
-
 if (import.meta.hot) {
   import.meta.hot.accept(
     [
@@ -129,7 +122,6 @@ if (import.meta.hot) {
       // Only the edited modules are defined; the others keep their current values.
       values = Object.assign({}, values, ...modules.filter((module) => module !== undefined));
       Object.assign(live, toGameData(values));
-      changeListeners.forEach((listener) => listener());
     },
   );
 }

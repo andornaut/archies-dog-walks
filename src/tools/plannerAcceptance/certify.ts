@@ -20,12 +20,11 @@ import type { RunState } from "../../state/index.ts";
 import type { PlanEvidence } from "./verdict.ts";
 import { visibleWitness } from "./visibility.ts";
 
-// An evidence defect that makes a plan's checks meaningless, as opposed to a failed criterion.
-class EvidenceError extends Error {}
-
+// Throws for an evidence defect that makes a plan's checks meaningless, as opposed to a failed
+// criterion.
 function must(condition: boolean, message: string): asserts condition {
   if (!condition) {
-    throw new EvidenceError(message);
+    throw new Error(message);
   }
 }
 

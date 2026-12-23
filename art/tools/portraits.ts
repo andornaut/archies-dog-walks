@@ -9,7 +9,7 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { filledImage, paste, resizeNearest, type Rgb } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
@@ -33,6 +33,7 @@ import {
   savePng,
   scaleOf,
   toImage,
+  writeImage,
 } from "./pixel.ts";
 
 const USAGE = `Usage:
@@ -930,11 +931,9 @@ function preview(out: string, scale = 4): void {
 }
 
 function build(): void {
-  mkdirSync("public/art/images", { recursive: true });
   const keys = portraits();
   for (const [key, draw, side] of keys) {
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, savePng(image(draw, side)));
+    writeImage(key, savePng(image(draw, side)));
   }
   console.log("built", keys.map(([key]) => key).join(", "));
 }

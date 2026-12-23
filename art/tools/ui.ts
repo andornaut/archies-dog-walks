@@ -47,7 +47,7 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { drawBitmapText, measureBitmapText } from "@andornaut/art-kit/build/bitmapFont";
 import { rgb } from "@andornaut/art-kit/build/colour";
@@ -75,6 +75,7 @@ import {
   type Sprite,
   type Tag,
   toImage,
+  writeImage,
   ZONE_ROAD_COLOURS,
 } from "./pixel.ts";
 import { chrome, chromeShape, plate, roundedInside, SIDES } from "./ui/chrome.ts";
@@ -1608,10 +1609,8 @@ function preview(out: string, scale = 3, width = 380): void {
 }
 
 async function build(): Promise<void> {
-  mkdirSync("public/art/images", { recursive: true });
   for (const [key, draw] of IMAGES) {
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, savePng(draw()));
+    writeImage(key, savePng(draw()));
   }
   await buildSprites({}, sprites());
   console.log("built", [...IMAGES.keys()].join(", "));
@@ -1622,8 +1621,7 @@ if (import.meta.main) {
     commands: {
       build: () => build(),
       "build-hud-effect-well": () => {
-        mkdirSync("public/art/images", { recursive: true });
-        writeFileSync("public/art/images/ui-hud-effect-well.png", savePng(flat(hudEffectWell())));
+        writeImage("ui-hud-effect-well", savePng(flat(hudEffectWell())));
       },
       "preview OUT.png": (out) => preview(out),
     },

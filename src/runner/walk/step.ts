@@ -359,6 +359,48 @@ function frontDog(run: RunState): DogId {
   return front;
 }
 
+// The spawns that came due at zoneDistance as road items, numbered from firstId in order, each
+// mover placed where its path has it now. A crosser already off the road is dropped.
+function arrivedItems(
+  data: WalkData,
+  geometry: RoadGeometry,
+  zoneDistance: number,
+  firstId: number,
+  due: readonly WalkSpawn[],
+): WalkItem[] {
+  return due.flatMap((event, index) => {
+    const profile = event.mover?.motion === "signature" ? event.mover.route.profile : undefined;
+    const height =
+      profile?.kind === "delayedTrail"
+        ? componentHitLength(geometry, profile)
+        : itemHeight(data, geometry, event.kind, event.mover !== undefined);
+    const item: WalkItem = {
+      height,
+      id: firstId + index,
+      kind: event.kind,
+      lane: event.lane,
+      laneSpan: footprintOf(data, event.kind).lanes,
+      ...(event.mover === undefined
+        ? {}
+        : { mover: { path: event.mover, since: zoneDistance - event.distance } }),
+      ...(event.skin === undefined ? {} : { skin: event.skin }),
+      y: geometry.roadTop - height + (zoneDistance - event.distance),
+    };
+    const { mover } = item;
+    if (mover?.path.motion !== "signature") {
+      return moveMovers(geometry, 0, [item]);
+    }
+    const place = moverPlace(geometry.laneCount, mover.path, mover.since);
+    return [
+      {
+        ...item,
+        lane: laneAt(place.lanePosition),
+        y: moverY(geometry.roadTop, item.height, place),
+      },
+    ];
+  });
+}
+
 // One fixed step of walking. Scrolls the road at the zone's speed, brings spawns into view,
 // moves the pack, then collides: tips and treats are grabbed, a plain obstacle costs the
 // owner of the dog it lands on a heart unless the dog dodges it, card obstacles (outside
@@ -395,40 +437,8 @@ export function stepWalk(
   const travel = zoneDistance - run.zoneDistance;
 
   const due = takeDueSpawns(zoneDistance, road.pending);
-  let nextItemId = road.nextItemId;
-  const arrived = due.due.map((event): WalkItem => {
-    const profile = event.mover?.motion === "signature" ? event.mover.route.profile : undefined;
-    const height =
-      profile?.kind === "delayedTrail"
-        ? componentHitLength(geometry, profile)
-        : itemHeight(data, geometry, event.kind, event.mover !== undefined);
-    return {
-      height,
-      id: nextItemId++,
-      kind: event.kind,
-      lane: event.lane,
-      laneSpan: footprintOf(data, event.kind).lanes,
-      ...(event.mover === undefined
-        ? {}
-        : { mover: { path: event.mover, since: zoneDistance - event.distance } }),
-      ...(event.skin === undefined ? {} : { skin: event.skin }),
-      y: geometry.roadTop - height + (zoneDistance - event.distance),
-    };
-  });
-  const started = arrived.flatMap((item) => {
-    const { mover } = item;
-    if (mover?.path.motion !== "signature") {
-      return moveMovers(geometry, 0, [item]);
-    }
-    const place = moverPlace(geometry.laneCount, mover.path, mover.since);
-    return [
-      {
-        ...item,
-        lane: laneAt(place.lanePosition),
-        y: moverY(geometry.roadTop, item.height, place),
-      },
-    ];
-  });
+  const nextItemId = road.nextItemId + due.due.length;
+  const started = arrivedItems(data, geometry, zoneDistance, road.nextItemId, due.due);
   const scrolled = scrolledItems(data, geometry, travel, road.items, started);
 
   const control = advanceLaneControl(

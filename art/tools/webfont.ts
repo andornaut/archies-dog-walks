@@ -19,7 +19,7 @@ import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 import { encodeWoff2FromTables } from "@andornaut/art-kit/build/woff2";
 
 // Font units per design pixel.
-export const UNITS = 128;
+const UNITS = 128;
 
 // A glyph as fonts.ts lays it out: its pixels (none for a space), the offsets of its top-left from
 // the pen and the line's top, and the pen's advance, in design pixels.

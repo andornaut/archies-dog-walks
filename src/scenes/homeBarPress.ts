@@ -9,7 +9,7 @@ import { openHelp } from "./helpScreen.ts";
 import type { MenuSceneData } from "./MenuScene.ts";
 import { BAR_MUTED_EVENT, onSceneEvent, openOverlay } from "./overlay.ts";
 import { toggleMuted } from "./profileStore.ts";
-import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
+import { SCENE_KEYS, type SceneKey, sceneShown } from "./sceneKeys.ts";
 import type { SettingsData } from "./SettingsScene.ts";
 import { listenTargetPress } from "./targetPress.ts";
 import { requestTitleReturn } from "./titleNavigation.ts";
@@ -44,7 +44,7 @@ export function openHomePage(from: Scene, page: HomePage): void {
     const own = from.sys.settings.key as SceneKey;
     const resume = pages.includes(own)
       ? own
-      : (pages.find((key) => from.scene.isActive(key) || from.scene.isPaused(key)) ?? start);
+      : (pages.find((key) => sceneShown(from.scene, key)) ?? start);
     const under = from.scene.get(resume);
     const returnToMenu = page === "menu" ? parentMenus.get(under) : undefined;
     if (returnToMenu !== undefined) {

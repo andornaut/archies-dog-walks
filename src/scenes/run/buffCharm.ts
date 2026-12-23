@@ -19,7 +19,7 @@ const WELL_KEY = "ui-effect-well";
 // The charm at at: ui-effect-well (an ink square while it is missing) holding
 // the buff's 20x20 icon (its name's first letter while that is missing), lit with a 1px amber
 // ring around it.
-export function addCharm(
+function addCharm(
   scene: Scene,
   item: EffectItem,
   at: Point,

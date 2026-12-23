@@ -13,6 +13,7 @@ import {
   read,
   slowestDebuffedAgility,
   slowestPackAgility,
+  zoneSlotCounts,
   zoneStats,
 } from "../rules/index.ts";
 import type { RunState } from "../state/index.ts";
@@ -60,7 +61,7 @@ export function obstacleWeights(
 }
 
 // The minor obstacles that may appear in the run's current zone, with their weights.
-export function minorObstacleWeights(
+function minorObstacleWeights(
   data: Pick<GameData, "world">,
   run: Pick<RunState, "route" | "zoneIndex">,
 ): [MinorObstacleId, number][] {
@@ -341,10 +342,7 @@ export function planZoneWithContext(
     zoneLength: length,
   };
   const zoneConfig = currentZone(data, run);
-  const authored = zoneConfig.spawnSlots.counts[run.zoneIndex];
-  if (authored === undefined) {
-    throw new RangeError(`Missing slot counts for zone position ${run.zoneIndex}`);
-  }
+  const authored = zoneSlotCounts(zoneConfig, run.zoneIndex);
   const total = Math.round(
     modifiedStat(data.tuning, run.modifiers, "obstacleSpawns", slotCountTotal(authored)),
   );

@@ -45,7 +45,11 @@ export function read<G extends UnitGroup>(
   key: NumberKeys<LiveTuning[G]>,
 ): UnitOf[G] {
   const values: Readonly<Record<PropertyKey, unknown>> = tuning[group];
-  return TO_UNIT[group](values[key] as number);
+  const value = values[key];
+  if (typeof value !== "number") {
+    throw new RangeError(`No ${group}.${String(key)} in the tuning`);
+  }
+  return TO_UNIT[group](value);
 }
 
 // Reads one row of a table in a tuning group: readTable(tuning, "seconds",

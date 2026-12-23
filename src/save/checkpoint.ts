@@ -110,6 +110,11 @@ type BankedRun = Pick<
   walker: WalkerId | null;
 };
 
+// What a run banks: its earnings, never below 0.
+function bankedCents(run: Pick<BankedRun, "earnedCents">): Cents {
+  return cents(Math.max(0, run.earnedCents));
+}
+
 // Banks the earnings, counts the outcome and updates every stat and the logbook. A cheat start's
 // zone is the run's first, so its zone counts leave out the zones before it, which it never
 // walked. Unlocks the walkers that a finished walk's dogs still
@@ -119,7 +124,7 @@ function bankRun(context: AwardContext, run: BankedRun, save: SaveDocument): Sav
   const { stats } = save;
   const walkedOf = (zones: number) => Math.max(0, zones - run.counters.firstZone);
   const { outcome, zonesFinished } = run;
-  const earnedCents = cents(Math.max(0, run.earnedCents));
+  const earnedCents = bankedCents(run);
   const dogs: Partial<Record<DogId, DogStats>> = { ...stats.dogs };
   for (const { firedInZone, id } of run.dogs) {
     const current = dogs[id] ?? ZERO_DOG_STATS;
@@ -198,7 +203,7 @@ function runFacts(run: BankedRun): RunFacts {
   return {
     ...run.counters,
     dogsHome: run.dogs.filter(({ firedInZone }) => firedInZone === null).length,
-    earnedCents: cents(Math.max(0, run.earnedCents)),
+    earnedCents: bankedCents(run),
     lastHeartOwners: run.lastHeartOwners,
     packSize: run.dogs.length,
     zonesFinished: run.zonesFinished,

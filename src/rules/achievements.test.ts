@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { gameData } from "../data/index.ts";
 import type { RunState } from "../state/runState.ts";
 import { testState } from "../testing/runState.ts";
 import {
-  achievementConditionText,
   countBump,
   countLandedBump,
   countOptionPick,
@@ -54,14 +52,5 @@ describe("counters", () => {
       greenBinSpill: { wadeThrough: 1 },
     });
     expect(runCountersOf(after).optionPicks).toEqual(after.optionPicks);
-  });
-});
-
-describe("achievementConditionText", () => {
-  it("words every achievement's conditions in walks and neighbourhoods, never runs or zones", () => {
-    const worded = gameData.achievements.flatMap(({ conditions }) =>
-      conditions.map((condition) => achievementConditionText(gameData, condition)),
-    );
-    expect(worded.filter((text) => /\b(runs?|zones?|money)\b/.test(text))).toEqual([]);
   });
 });

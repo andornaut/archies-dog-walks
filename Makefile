@@ -15,7 +15,11 @@ export CHECK_ADMISSION
 
 .PHONY: check lint test build exec typecheck
 
-check lint test build exec:
+check lint test build:
+	@./tests/container/run $@
+
+exec:
+	@if [ -z "$${COMMAND}" ]; then printf '%s\n' "COMMAND is required: make exec COMMAND='...'" >&2; exit 2; fi
 	@./tests/container/run $@
 
 typecheck:

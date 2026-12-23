@@ -6,7 +6,13 @@ category=${1:-check}
 if [ "$#" -gt 0 ]; then shift; fi
 case "${category}" in
     typecheck|lint-only|test|bundle|art-check|exec)
-        if [ ! -d node_modules ]; then cp -R /opt/check/node_modules node_modules; fi
+        if [ ! -d node_modules ]; then
+            if [ ! -d /opt/check/node_modules ]; then
+                printf '%s\n' 'node_modules is missing: run npm ci, or use make for the container.' >&2
+                exit 2
+            fi
+            cp -R /opt/check/node_modules node_modules
+        fi
         ;;
 esac
 case "${category}" in

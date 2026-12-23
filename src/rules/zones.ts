@@ -1,7 +1,7 @@
 import { type Pixels, pixels, type Seconds, seconds } from "@andornaut/game-kit/runtime/units";
 
 import type { LuckyEncounterId, ZoneId } from "../data/ids.ts";
-import type { LiveTuning, World, Zone, ZoneWeights } from "../data/index.ts";
+import type { LiveTuning, SpawnSlotCounts, World, Zone, ZoneWeights } from "../data/index.ts";
 import { read } from "./units.ts";
 
 interface ZoneStats {
@@ -17,6 +17,16 @@ interface ZoneStats {
   readonly treats: number;
 }
 
+// The zone's authored slot counts at walk position zoneIndex (from 0). Throws for a position the
+// zone has none for.
+export function zoneSlotCounts(zone: Pick<Zone, "spawnSlots">, zoneIndex: number): SpawnSlotCounts {
+  const slots = zone.spawnSlots.counts[zoneIndex];
+  if (slots === undefined) {
+    throw new RangeError(`No spawn slot counts for zone position ${zoneIndex}`);
+  }
+  return slots;
+}
+
 // Hazard counts are explicit for the walk position. Reward growth and scroll speed retain
 // their tuning and zone multipliers; every zone covers the same distance.
 export function zoneStats(
@@ -26,10 +36,7 @@ export function zoneStats(
 ): ZoneStats {
   const speedFactor = zoneSpeedFactor(tuning, zone, zoneIndex);
   const { density } = zone;
-  const slots = zone.spawnSlots.counts[zoneIndex];
-  if (slots === undefined) {
-    throw new RangeError(`No spawn slot budget for position ${zoneIndex}`);
-  }
+  const slots = zoneSlotCounts(zone, zoneIndex);
   return {
     duration: seconds(read(tuning, "seconds", "zoneAtBaseSpeed") / speedFactor),
     luckyFinds: Object.fromEntries(

@@ -343,7 +343,7 @@ export function blockingSpan(plan: SpawnPlan<string>, spacing: number, row: numb
 
 // Whether every stretch of road between walls, the lanes walls blocks, keeps a lane that darts,
 // the lanes the darts sweep, leaves open: a pack anywhere in the stretch can dodge them there.
-export function sweptPockets(laneCount: number, walls: number, darts: number): number {
+function sweptPockets(laneCount: number, walls: number, darts: number): number {
   let unsafe = 0;
   let stretch = 0;
   for (let lane = 0; lane <= laneCount; lane++) {

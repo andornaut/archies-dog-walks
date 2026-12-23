@@ -11,7 +11,8 @@ export const SHARED_BUILD_INPUTS = [
 ];
 
 const tools = "art/tools";
-const scores = [
+// The walk loops' scores, which sounds.ts imports by name at run time.
+export const SCORES = [
   "music_cabbagetown",
   "music_distillery_district",
   "music_high_park",
@@ -55,7 +56,7 @@ export function buildInputs(set: string): string[] {
   };
   addSource(`${tools}/${set}.ts`);
   if (set === "sounds") {
-    scores.forEach((name) => addSource(`${tools}/${name}.ts`));
+    SCORES.forEach((name) => addSource(`${tools}/${name}.ts`));
   }
   if (paths.has(`${tools}/pixel.ts`)) {
     paths.add("shared/depth-steps.json");

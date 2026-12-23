@@ -115,6 +115,7 @@ import { clampFromMinimum } from "@andornaut/game-kit/runtime/numbers";
 
 import { Mini, small, snap, STEPS } from "./mini.ts";
 import {
+  bar,
   bitmap,
   type Colour,
   DARKER,
@@ -584,23 +585,6 @@ const PEDAL: readonly Point[] = [
 // What bar draws on.
 interface Triangles {
   tri(a: Point, b: Point, c: Point, col: Colour): void;
-}
-
-// A straight bar w thick from a to b, as a quadrilateral.
-function bar(g: Triangles, a: Point, b: Point, w: number, c: Colour): void {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const n = Math.max(1e-6, Math.hypot(dx, dy));
-  const px = ((-dy / n) * w) / 2;
-  const py = ((dx / n) * w) / 2;
-  const p: readonly Point[] = [
-    [a[0] + px, a[1] + py],
-    [b[0] + px, b[1] + py],
-    [b[0] - px, b[1] - py],
-    [a[0] - px, a[1] - py],
-  ];
-  g.tri(p[0]!, p[1]!, p[2]!, c);
-  g.tri(p[0]!, p[2]!, p[3]!, c);
 }
 
 // Where the knee bends between hip and foot, forward of the line between them.

@@ -26,3 +26,11 @@ export type SceneKey = (typeof SCENE_KEYS)[keyof typeof SCENE_KEYS];
 
 // The tap burst layer (TapBurstScene), apart from SCENE_KEYS: no overlay opens or resumes it.
 export const TAP_BURST_SCENE_KEY = "tap-burst";
+
+// Whether the scene named key is on screen: running, or paused under an overlay.
+export function sceneShown(
+  scenes: { isActive(key: string): boolean; isPaused(key: string): boolean },
+  key: string,
+): boolean {
+  return scenes.isActive(key) || scenes.isPaused(key);
+}

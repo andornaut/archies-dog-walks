@@ -5,6 +5,7 @@ import type { DogId } from "../data/ids.ts";
 import { BADGE_CHEER, BADGE_POP, type BadgeView } from "../home/index.ts";
 import { type BadgeCelebrationView, showOrdinaryBadgeCelebration } from "../hud/dom/index.ts";
 import { loadSheet } from "../ui/dom/index.ts";
+import { everyFrame } from "./everyFrame.ts";
 import { followScene, htmlPanelInput, htmlPanelPlace } from "./questionPanel.ts";
 
 // Native badge parts keep the existing scene clock, pop timings and cheering motion.
@@ -30,10 +31,7 @@ export function addNativeBadgeCelebration(
     ...htmlPanelInput(place),
     ...input,
     artUrl: domArtUrl,
-    everyFrame: (step) => {
-      scene.game.events.on(Core.Events.PRE_RENDER, step);
-      return () => scene.game.events.off(Core.Events.PRE_RENDER, step);
-    },
+    everyFrame: everyFrame(scene),
     loadSheet,
     now: () => scene.time.now,
     pillColours: () => undefined,

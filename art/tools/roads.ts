@@ -28,7 +28,7 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { rgb } from "@andornaut/art-kit/build/colour";
 import { clamp, modulo } from "@andornaut/game-kit/runtime/numbers";
@@ -39,7 +39,16 @@ import {
   randomStream,
 } from "@andornaut/game-kit/runtime/random";
 
-import { dk, Grid, PALETTE64, PREVIEW_BACKGROUND, rgbPng, run, toImage } from "./pixel.ts";
+import {
+  dk,
+  Grid,
+  PALETTE64,
+  PREVIEW_BACKGROUND,
+  rgbPng,
+  run,
+  toImage,
+  writeImage,
+} from "./pixel.ts";
 
 const USAGE = `Usage:
   node art/tools/roads.ts preview OUT.png   each zone's road scrolling up: two strips of the zone
@@ -791,12 +800,10 @@ function preview(out: string, scale = 2, gap = 8): void {
 }
 
 function build(): void {
-  mkdirSync("public/art/images", { recursive: true });
   const built: string[] = [];
   for (const [key, g] of images()) {
     check(key, g);
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, rgbPng(toImage(g.px)));
+    writeImage(key, rgbPng(toImage(g.px)));
     built.push(key);
   }
   console.log("built", built.join(", "));

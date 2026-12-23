@@ -8,6 +8,7 @@ import {
 import type { NavigationMode } from "@andornaut/game-kit/runtime/web/ui/dom/navigationControl";
 
 import { BUTTON_SIZE } from "../../data/index.ts";
+import { isConfirmKey } from "../../input/index.ts";
 import {
   type DomScale,
   gridRect,
@@ -239,7 +240,7 @@ export function createTopSectionControl(
   containGameButtonClicks(button);
   keepPressesFromCanvas(button);
   button.addEventListener("keydown", (event) => {
-    if (event.code === "Enter" || event.code === "Space") {
+    if (isConfirmKey(event.code)) {
       event.stopPropagation();
       if (event.repeat) {
         event.preventDefault();

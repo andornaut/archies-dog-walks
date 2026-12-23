@@ -6,11 +6,11 @@ const USAGE = `Usage:
                                                 reads; build writes it too
   node art/tools/backdrops.ts build             write public/art/images/*.png`;
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
 
-import { rgbPng, run } from "../pixel.ts";
+import { rgbPng, run, writeImage } from "../pixel.ts";
 import { Canvas, rgb } from "../scene.ts";
 import { beaches } from "./beaches.ts";
 import {
@@ -81,10 +81,8 @@ function preview(out: string, scaleBy = 3): void {
 }
 
 function build(): void {
-  mkdirSync("public/art/images", { recursive: true });
   for (const [key, draw] of ZONES) {
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, rgbPng(draw().img));
+    writeImage(key, rgbPng(draw().img));
   }
   console.log("built", [...ZONES.keys()].join(", "));
 }

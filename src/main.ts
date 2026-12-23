@@ -10,7 +10,7 @@ import { createRequiredLoading } from "@andornaut/game-kit/runtime/load/loadingA
 import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
 import { MAX_RENDER_SCALE } from "@andornaut/game-kit/runtime/view/renderScale";
 import { followFrameTurn } from "@andornaut/game-kit/runtime/web/view/phaser/followFrameTurn";
-import { Core, Game, Scale, WEBGL } from "phaser";
+import { Core, Game, Scale, type Types, WEBGL } from "phaser";
 
 import { pageRunSetup } from "./cheats/dom/index.ts";
 import { DEV_GAME_GLOBAL } from "./cheats/index.ts";
@@ -74,9 +74,8 @@ export interface GameStartup {
   readonly nativeProgress: { begin(): ProgressHandle };
 }
 
-function bootGame(context: GameStartup): Game {
-  const { loading } = context;
-  const game = new Game({
+function gameConfig(): Types.Core.GameConfig {
+  return {
     backgroundColor: "#181425",
     height: SCREEN_CONFIG.height,
     // Two touch pointers, so the walk sees a finger that lands while another rests.
@@ -119,7 +118,32 @@ function bootGame(context: GameStartup): Game {
     // WebGL only: the build's Phaser has no Canvas renderer (src/tools/phaserBuild.ts).
     type: WEBGL,
     width: SCREEN_CONFIG.width,
-  });
+  };
+}
+
+// Phaser gives a new touch only a free pointer, so a touch whose end the browser never
+// delivered would hold its pointer and every later touch would be dropped. A touchstart lists
+// every touch on the screen, so a pointer holding one no longer there is freed before Phaser
+// handles it; the scenes take the new press on the freed pointer as a fresh one.
+// Returns a function that stops it.
+function releaseLostTouchesOf(game: Game): () => void {
+  const releaseLostTouches = (event: TouchEvent) => {
+    const held = game.input.pointers.filter((pointer) => pointer.active && pointer.wasTouch);
+    const lost = lostTouches(
+      held.map((pointer) => pointer.identifier),
+      Array.from(event.touches, (touch) => touch.identifier),
+    );
+    held
+      .filter((pointer) => lost.includes(pointer.identifier))
+      .forEach((pointer) => pointer.reset());
+  };
+  window.addEventListener("touchstart", releaseLostTouches, { capture: true, passive: true });
+  return () => window.removeEventListener("touchstart", releaseLostTouches, { capture: true });
+}
+
+function bootGame(context: GameStartup): Game {
+  const { loading } = context;
+  const game = new Game(gameConfig());
 
   // The walk's checkpoints after a crash bank on the next launch rather than resume it.
   CRASH_SCREEN.stopGameOnCrash(() => {
@@ -211,24 +235,7 @@ function bootGame(context: GameStartup): Game {
     window.removeEventListener("keydown", noteKeyPress, { capture: true }),
   );
 
-  // Phaser gives a new touch only a free pointer, so a touch whose end the browser never
-  // delivered would hold its pointer and every later touch would be dropped. A touchstart lists
-  // every touch on the screen, so a pointer holding one no longer there is freed before Phaser
-  // handles it; the scenes take the new press on the freed pointer as a fresh one.
-  const releaseLostTouches = (event: TouchEvent) => {
-    const held = game.input.pointers.filter((pointer) => pointer.active && pointer.wasTouch);
-    const lost = lostTouches(
-      held.map((pointer) => pointer.identifier),
-      Array.from(event.touches, (touch) => touch.identifier),
-    );
-    held
-      .filter((pointer) => lost.includes(pointer.identifier))
-      .forEach((pointer) => pointer.reset());
-  };
-  window.addEventListener("touchstart", releaseLostTouches, { capture: true, passive: true });
-  game.events.once(Core.Events.DESTROY, () =>
-    window.removeEventListener("touchstart", releaseLostTouches, { capture: true }),
-  );
+  game.events.once(Core.Events.DESTROY, releaseLostTouchesOf(game));
 
   // With dev=1, the game is reachable from the console and from headless checks.
   if (pageRunSetup().setup.dev) {

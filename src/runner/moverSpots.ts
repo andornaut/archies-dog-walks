@@ -150,7 +150,7 @@ export function keepMoverSpot(keep: SpotKeep, spec: MoverSpec, spot: Spot): void
   onScreen.push(onScreenOf(placement.path, screenOf(spot)));
 }
 
-export function moverWithinZone(geometry: { readonly zoneLength: number }, spot: Spot): boolean {
+function moverWithinZone(geometry: { readonly zoneLength: number }, spot: Spot): boolean {
   const [start, end] = screenOf(spot);
   return start >= 0 && end <= geometry.zoneLength;
 }

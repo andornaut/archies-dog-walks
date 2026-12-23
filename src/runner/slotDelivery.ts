@@ -58,7 +58,7 @@ export const SLOT_ROW_PRESSURE = Object.freeze({
 } as const);
 const EXACT_FLOOR = Object.freeze({ denominator: 1, numerator: 1 } as const);
 
-export function slotDeliveryFloor(policy: SlotDeliveryPolicy): SlotDeliveryFloor {
+function slotDeliveryFloor(policy: SlotDeliveryPolicy): SlotDeliveryFloor {
   switch (policy) {
     case "exact":
       return EXACT_FLOOR;

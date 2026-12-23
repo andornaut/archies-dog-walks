@@ -1,9 +1,9 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { filledImage, paste, resizeNearest } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
-import { type Drawable, edged, HEART, type Point, rgbPng, toImage } from "../pixel.ts";
+import { type Drawable, edged, HEART, type Point, rgbPng, toImage, writeImage } from "../pixel.ts";
 import * as road from "../road.ts";
 import { faceDisc, lit } from "../road.ts";
 import * as sn from "../scene.ts";
@@ -466,10 +466,8 @@ async function cardPreview(out: string, scale = 3): Promise<void> {
 
 async function buildCards(): Promise<void> {
   const cards = await loadCards();
-  mkdirSync("public/art/images", { recursive: true });
   for (const [key, draw] of CARDS) {
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, rgbPng(draw(cards).img));
+    writeImage(key, rgbPng(draw(cards).img));
   }
   console.log("built", [...CARDS.keys()].join(", "));
 }

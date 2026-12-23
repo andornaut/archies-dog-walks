@@ -16,7 +16,7 @@ import {
 } from "@andornaut/game-kit/runtime/input/listScroll";
 import { containsPoint, type Point } from "@andornaut/game-kit/runtime/rect";
 import { foregroundDirection } from "@andornaut/game-kit/runtime/ui/focusKeys";
-import { Core, Scene } from "phaser";
+import { Scene } from "phaser";
 
 import { domArtUrl } from "../assets/files/index.ts";
 import { gameData } from "../data/index.ts";
@@ -47,6 +47,7 @@ import { loadSheet, shownText } from "../ui/dom/index.ts";
 import { lineInk } from "../ui/index.ts";
 import { badgeCard } from "./badges.ts";
 import { pillColours } from "./effectNameColours.ts";
+import { everyFrame } from "./everyFrame.ts";
 import { listenHomeBar } from "./homeBarPress.ts";
 import { canvasDetailMeasure } from "./modalMeasure.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
@@ -271,10 +272,7 @@ export class StatsScene extends Scene {
         showLogbook(place.layer, {
           ...panelInput,
           artUrl: domArtUrl,
-          everyFrame: (step) => {
-            this.game.events.on(Core.Events.PRE_RENDER, step);
-            return () => this.game.events.off(Core.Events.PRE_RENDER, step);
-          },
+          everyFrame: everyFrame(this),
           loadSheet,
           navigation: {
             activate: (target) => this.act(target),

@@ -456,12 +456,13 @@ export class RunScene extends Scene implements HudRun {
       this.simulate();
     }
     this.world?.pack.holdTrots(walkPaused(this.runPause()));
-    if (!this.walking()) {
+    const halted = !this.walking();
+    if (halted) {
       this.stepClock = holdStepClock(this.stepClock);
       // A held walk draws as it stands, and goes on from there without a jump.
       this.stepBefore = this.session?.walk;
     }
-    this.draw();
+    this.draw(halted);
   }
 
   // Whether the walk is on, for This walk's cheats: started and not ended.
@@ -861,7 +862,7 @@ export class RunScene extends Scene implements HudRun {
 
   // While a card or the pause menu holds the walk, or a firing holds it in its stop, the road's
   // sprites, the pack, the ambient movers and the distraction movers stand still.
-  private draw(): void {
+  private draw(halted = !this.walking()): void {
     const session = this.session;
     const world = this.world;
     if (session === undefined || world === undefined) {
@@ -869,7 +870,6 @@ export class RunScene extends Scene implements HudRun {
     }
     const { distanceBeforeZone, pulls } = session;
     const before = this.stepBefore ?? session.walk;
-    const halted = !this.walking();
     const alpha = stepAlpha(this.stepClock.bankedMs, STEP_MS);
     const lead = halted
       ? session.walk

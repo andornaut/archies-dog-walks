@@ -4,7 +4,7 @@ import { keepPressesFromCanvas } from "@andornaut/game-kit/runtime/web/input/dom
 import { watchVisibilitySignals } from "@andornaut/game-kit/runtime/web/pwa/dom/visibility";
 import { bindAction } from "@andornaut/game-kit/runtime/web/ui/dom/actionRoot";
 import type { PressGate } from "@andornaut/game-kit/runtime/web/ui/dom/domPress";
-import { focusDefault, focusTarget } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
+import { focusDefault } from "@andornaut/game-kit/runtime/web/ui/dom/focusModality";
 import { PENDING_ATTRIBUTE, type Reveal } from "@andornaut/game-kit/runtime/web/ui/dom/imageReady";
 import { setModalDimmed } from "@andornaut/game-kit/runtime/web/ui/dom/modalUnderlay";
 
@@ -366,7 +366,6 @@ export function mountModalLifecycle(
 ): ModalLifecycle {
   const { modal, pinned = false, reveal } = options;
   const doc = element.ownerDocument;
-  const previous = doc.activeElement as HTMLElement | null;
   const parts = modal
     ? {
         backdrop: doc.createElement("div"),
@@ -481,8 +480,15 @@ export function mountModalLifecycle(
       return () => accepted && started === revision && captured() && accepts();
     },
   };
+  const guard = {
+    claim: layer.press.claim,
+    gate: input,
+    holdUnit: () => layer.scale().unit,
+    subscribe: layer.input.subscribe,
+  };
   const stopInput = guardNativeInput(
     {
+      ...guard,
       ...options.gesture,
       cancel: () => {
         options.gesture?.cancel?.();
@@ -494,25 +500,11 @@ export function mountModalLifecycle(
         };
         clear(element);
       },
-      claim: layer.press.claim,
-      gate: input,
-      holdUnit: () => layer.scale().unit,
-      subscribe: layer.input.subscribe,
     },
     element,
   );
   const stopBackdropInput =
-    parts === undefined
-      ? () => undefined
-      : guardNativeInput(
-          {
-            claim: layer.press.claim,
-            gate: input,
-            holdUnit: () => layer.scale().unit,
-            subscribe: layer.input.subscribe,
-          },
-          parts.backdrop,
-        );
+    parts === undefined ? () => undefined : guardNativeInput(guard, parts.backdrop);
   const stopBackdrop =
     parts === undefined
       ? () => undefined
@@ -551,7 +543,6 @@ export function mountModalLifecycle(
     accepts,
     capture: input.capture,
     destroy: () => {
-      const top = scope?.accepts() === true;
       alive = false;
       blur();
       closeModal?.();
@@ -579,9 +570,6 @@ export function mountModalLifecycle(
           }
         }
         parts.host.remove();
-      }
-      if (!modal && top && previous?.isConnected && !previous.closest("[inert]")) {
-        focusTarget(previous);
       }
     },
     ownsKeyboard,

@@ -6,14 +6,14 @@
 //
 // Run from the repository root. A build overwrites the exports, so hand edits to them belong in
 // this file instead. Shared tooling is in pixel.ts.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import { filledImage, paste, resizeNearest, type Rgb } from "@andornaut/art-kit/build/raster";
 import type { RgbaImage } from "@andornaut/art-kit/build/rgbaImage";
 
 import { fannyPack as dropsFannyPack } from "./drops.ts";
 import { Mini } from "./mini.ts";
-import { bitmap, Grid, iconEdge, rgbPng, run, savePng, toImage } from "./pixel.ts";
+import { bitmap, Grid, iconEdge, rgbPng, run, savePng, toImage, writeImage } from "./pixel.ts";
 
 const USAGE = `Usage:
   node art/tools/icons.ts preview OUT.png   every icon on the shop's slot colours, scaled up
@@ -190,12 +190,10 @@ function preview(out: string, scale = 4): void {
 // ---------- building ----------
 
 function build(): void {
-  mkdirSync("public/art/images", { recursive: true });
   const built: string[] = [];
   for (const [name, draw] of ICONS) {
     const key = `item-${name}`;
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, savePng(image(draw)));
+    writeImage(key, savePng(image(draw)));
     built.push(key);
   }
   console.log("built", built.join(", "));

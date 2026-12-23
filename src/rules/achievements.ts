@@ -1,7 +1,5 @@
 import { resolveThreshold } from "@andornaut/game-kit/runtime/achievements";
-import { assertNever } from "@andornaut/game-kit/runtime/assertNever";
 
-import { minorObstacleNames } from "../content/index.ts";
 import type { DebuffId, EncounterId, MinorObstacleId } from "../data/ids.ts";
 import type {
   Achievement,
@@ -9,7 +7,6 @@ import type {
   GameData,
   OptionPicks,
   TallyId,
-  Threshold,
 } from "../data/index.ts";
 import type { RunState } from "../state/index.ts";
 import type { Cents } from "../units.ts";
@@ -186,99 +183,4 @@ export function achievementLabel(
   achievement: Pick<Achievement, "name" | "tier">,
 ): string {
   return `${achievement.name} (${data.menuText.stats.badgeDifficulty[achievement.tier]})`;
-}
-
-// Each tally in plain words, for the data page.
-const TALLY_NAMES: Readonly<Record<TallyId, string>> = {
-  dodges: "dodges by any dog",
-  neighboursMet: "friendly neighbours met",
-  squirrelPulls: "squirrel pulls landed",
-  tips: "tips grabbed",
-  treats: "treats grabbed",
-  walletsFound: "lost wallets found",
-};
-
-function thresholdText(threshold: Threshold, unit: string): string {
-  return threshold === "all" ? `all ${unit}` : `${threshold} ${unit}`;
-}
-
-// The name of the option with id option on encounter's card. Throws for an option the card
-// does not have.
-function optionName(
-  data: Pick<GameData, "encounters">,
-  encounter: EncounterId,
-  option: string,
-): string {
-  const { name, resolution } = data.encounters[encounter];
-  const found =
-    resolution.kind === "card" ? resolution.options.find(({ id }) => id === option) : undefined;
-  if (found === undefined) {
-    throw new Error(`${name} has no card option ${option}`);
-  }
-  return found.name;
-}
-
-// A condition in plain words, for the data page.
-export function achievementConditionText(
-  data: Pick<GameData, "debuffs" | "encounters" | "minorObstacles">,
-  condition: AchievementCondition,
-): string {
-  switch (condition.kind) {
-    case "bumps": {
-      const names = condition.kinds
-        .flatMap((kind) => minorObstacleNames(data, kind))
-        .map((name) => name.toLowerCase());
-      return `${condition.count} landed bumps in total, by any of: ${names.join(", ")}`;
-    }
-    case "cleanZones":
-      return `${thresholdText(condition.count, "neighbourhoods")} of a walk finished without a bump`;
-    case "debuffsGot":
-      return `${data.debuffs[condition.debuff].name} ${condition.count} times in one walk`;
-    case "dogsFinishedWith":
-      return `${thresholdText(condition.count, "dogs")} each finished a walk without firing you`;
-    case "dogsOwned":
-      return `own ${thresholdText(condition.count, "dogs")}`;
-    case "earnings":
-      return `bank $${condition.dollars} in one walk, net of starting cash`;
-    case "finishOnLastHeart":
-      return "finish a walk with a walking owner on their last heart";
-    case "firedByOwners":
-      return `fired by ${thresholdText(condition.count, "owners")}, each at least once`;
-    case "fullPackBonus":
-      return `finish a walk with every dog of a pack of ${condition.packSize} or more home`;
-    case "gearOwned":
-      return `own ${thresholdText(condition.count, "gear items")}`;
-    case "lifetimeEarnings":
-      return `bank $${condition.dollars} in total, net of starting cash`;
-    case "noFiringStreak":
-      return (
-        `${condition.count} finished walks in a row with no firing; ` +
-        "heading home early neither counts nor breaks the streak"
-      );
-    case "optionPicks": {
-      const { name } = data.encounters[condition.encounter];
-      const option = optionName(data, condition.encounter, condition.option);
-      return `${option} picked ${condition.count} times in total, on the ${name.toLowerCase()} card`;
-    }
-    case "packSize":
-      return `start a walk with ${condition.count} dogs`;
-    case "tally":
-      return `${condition.count} ${TALLY_NAMES[condition.tally]} in total`;
-    case "timesFired":
-      return `fired ${condition.count} times in total`;
-    case "walkersFinishedWith":
-      return `${thresholdText(condition.count, "walkers")} each finished a walk`;
-    case "walkersUnlocked":
-      return `unlock ${thresholdText(condition.count, "walkers")}`;
-    case "walksFinished":
-      return `${condition.count} walks finished, every neighbourhood of each walked`;
-    case "walksPlayed":
-      return `${condition.count} walks played`;
-    case "zonesEverFinished":
-      return `${thresholdText(condition.count, "neighbourhoods")} each finished, across walks`;
-    case "zonesFinished":
-      return `${thresholdText(condition.count, "neighbourhoods")} of a walk finished`;
-    default:
-      return assertNever(condition);
-  }
 }

@@ -5,7 +5,7 @@ import {
   type TargetPress,
 } from "@andornaut/game-kit/runtime/input/targetPress";
 import type { Point, Rect } from "@andornaut/game-kit/runtime/rect";
-import { Core, Scene, Scenes } from "phaser";
+import { Scene, Scenes } from "phaser";
 
 import { gameData } from "../data/index.ts";
 import { type NativeChoiceCards, showChoiceCards } from "../hud/dom/index.ts";
@@ -23,6 +23,7 @@ import { type CardView, type Choice, MAX_CARD_OPTIONS } from "../rules/index.ts"
 import type { UiLayer } from "../ui/dom/index.ts";
 import { rectIndexAt } from "../ui/index.ts";
 import { displayBitmapFont } from "../ui/phaser/index.ts";
+import { everyFrame } from "./everyFrame.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
 import { createNativePicture } from "./nativePicture.ts";
 import { nativeSceneAccepts, onSceneEvent } from "./overlay.ts";
@@ -110,10 +111,7 @@ export class CardScene extends Scene {
       choose: (index: number) => this.choose(index),
       data: gameData,
       entries: this.entries,
-      everyFrame: (step: () => void) => {
-        this.game.events.on(Core.Events.PRE_RENDER, step);
-        return () => this.game.events.off(Core.Events.PRE_RENDER, step);
-      },
+      everyFrame: everyFrame(this),
       fonts: {
         ...place.fonts,
         ...(displayBitmapFont(this) === undefined ? {} : { display: displayBitmapFont(this)! }),

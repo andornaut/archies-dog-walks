@@ -1,6 +1,5 @@
 // The public entry of src/rules/: modules outside it import only this file.
 export {
-  achievementConditionText,
   type AchievementData,
   achievementLabel,
   conditionTarget,
@@ -64,7 +63,6 @@ export {
   agilityPercent,
   capitalize,
   debuffFields,
-  debuffText,
   dodgeInText,
   effectClause,
   effectText,
@@ -124,4 +122,4 @@ export {
   walkerGoal,
   walkerOrder,
 } from "./walkers.ts";
-export { weightedZones, zoneScrollSpeed, zoneStats } from "./zones.ts";
+export { weightedZones, zoneScrollSpeed, zoneSlotCounts, zoneStats } from "./zones.ts";

@@ -23,12 +23,6 @@ export function coverageLeadingRows<Kind extends string>(
   return Array.from({ length: last - run.first + 1 }, (_, offset) => last - offset);
 }
 
-export function createQuietCoverage<Kind extends string>(
-  geometry: Omit<SpawnPlan<Kind>, "quotas">,
-) {
-  return createQuietCoverageState(geometry).coverage;
-}
-
 export function createQuietCoverageState<Kind extends string>(
   geometry: Omit<SpawnPlan<Kind>, "quotas">,
 ) {
@@ -71,5 +65,5 @@ export function quietCoverage<Kind extends string>(
   geometry: Omit<SpawnPlan<Kind>, "quotas">,
   assignments: readonly Pick<SlotAssignment<Kind>, "entry">[],
 ) {
-  return createQuietCoverage(geometry)(assignments);
+  return createQuietCoverageState(geometry).coverage(assignments);
 }

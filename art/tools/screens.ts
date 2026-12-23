@@ -86,7 +86,7 @@
 //
 // Run from the repository root, after the fonts and the sprite builds. A build overwrites the
 // exports, so hand edits to them belong in this file instead.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 import {
   composite,
@@ -120,6 +120,7 @@ import {
   type Tag,
   toImage,
   UsageError,
+  writeImage,
 } from "./pixel.ts";
 import { LIT, rim, scope as roadScope } from "./road.ts";
 import { Canvas, image, text, textC, TILES, ZONES } from "./scene.ts";
@@ -1639,7 +1640,7 @@ function* sprites(): Generator<Sprite> {
 }
 
 // Block in the UI that sits on a screen, for the preview only (layout from StartScene, StatsScene on
-// its badges tab, EndScene and loadingScreen.ts, which draws no text).
+// its badges tab, EndScene and boot/bootPicture.ts, which draws no text).
 function ui(cv: Canvas, screen: string): void {
   const panel = (x: number, y: number, w: number, h: number, face = "cream"): void => {
     cv.fill(x, y, w, h, "plum");
@@ -1813,11 +1814,9 @@ function shopPreview(out: string, scale = 4): void {
 
 async function build(only?: string): Promise<void> {
   const screens = only === undefined ? SCREENS : new Map([[only, SCREENS.get(only)!]]);
-  mkdirSync("public/art/images", { recursive: true });
   for (const [k, draw] of screens) {
-    const png = `public/art/images/${k}.png`;
     const cv = draw();
-    writeFileSync(png, cv instanceof Clear ? savePng(cv.img) : rgbPng(cv.img));
+    writeImage(k, cv instanceof Clear ? savePng(cv.img) : rgbPng(cv.img));
   }
   if (only === undefined) {
     await buildSprites({}, sprites());

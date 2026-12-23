@@ -112,8 +112,8 @@ import * as hits from "./hits.ts";
 import { small, snap, STEPS } from "./mini.ts";
 import * as obstacles from "./obstacles.ts";
 import {
+  bar,
   build as buildSprites,
-  type Colour,
   depthSettled,
   dk,
   type Drawable,
@@ -134,6 +134,7 @@ import {
   type Sprite,
   type Tag,
   toImage,
+  writeImage,
   ZONE_ROADS,
 } from "./pixel.ts";
 import * as road from "./road.ts";
@@ -182,23 +183,6 @@ function drawn<Q extends object, R>(s: number, draw: (q: Q) => R, q: Q): R {
     }
   }
   return small(roadScope, scope, s, draw, { ...q, ...snap(pose, s) });
-}
-
-// A straight bar w thick from a to b.
-function bar(g: Drawable, a: Point, b: Point, w: number, c: Colour): void {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const n = Math.max(1e-6, Math.hypot(dx, dy));
-  const px = ((-dy / n) * w) / 2;
-  const py = ((dx / n) * w) / 2;
-  const p: readonly Point[] = [
-    [a[0] + px, a[1] + py],
-    [b[0] + px, b[1] + py],
-    [b[0] - px, b[1] - py],
-    [a[0] - px, a[1] - py],
-  ];
-  g.tri(p[0]!, p[1]!, p[2]!, c);
-  g.tri(p[0]!, p[2]!, p[3]!, c);
 }
 
 // ---------- porch-cat ----------
@@ -1807,8 +1791,7 @@ async function preview(outDir: string): Promise<void> {
 async function build(): Promise<void> {
   await buildSprites({}, [...sprites(), ...hitSprites()]);
   for (const [key, draw] of ILLUSTRATIONS) {
-    const png = `public/art/images/${key}.png`;
-    writeFileSync(png, rgbPng(draw().img));
+    writeImage(key, rgbPng(draw().img));
   }
   console.log("built", [...ILLUSTRATIONS.keys()].join(", "));
   console.log("built", renderSounds("public/art/sounds").join(", "));

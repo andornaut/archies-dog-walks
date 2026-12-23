@@ -26,7 +26,7 @@ import { profileWritesSettled } from "./profileStore.ts";
 import { addHtmlModalCard } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
 import type { RunScene } from "./RunScene.ts";
-import { SCENE_KEYS, TAP_BURST_SCENE_KEY } from "./sceneKeys.ts";
+import { SCENE_KEYS, sceneShown, TAP_BURST_SCENE_KEY } from "./sceneKeys.ts";
 
 // Scenes the prompt leaves running: boot's retries, the tap bursts over every screen, the prompt
 // itself, and the walk, which its own pause menu holds (holdForUpdate).
@@ -63,9 +63,7 @@ export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(
   const menu = run?.runPause().menu;
   const pauseOpening =
     walk?.opened === true ||
-    ((menu === "open" || menu === "confirmHome") &&
-      !scene.isActive(SCENE_KEYS.pause) &&
-      !scene.isPaused(SCENE_KEYS.pause));
+    ((menu === "open" || menu === "confirmHome") && !sceneShown(scene, SCENE_KEYS.pause));
   const paused = scene
     .getScenes(true)
     .map(({ sys }) => sys.settings.key)
