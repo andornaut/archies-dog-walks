@@ -1,10 +1,10 @@
 import * as kit from "@andornaut/game-kit/build/securityHeadersPlugin";
 import type { Plugin } from "vite";
 
-import { FILE_RULES, PAGE_RULES } from "../../headers/securityPolicy.ts";
+import { FILE_RULES, PAGE_RULES } from "./securityPolicy.ts";
 
 const HEADING =
-  "Written by the build from src/headers/securityPolicy.ts and the hashes of each page's inline " +
+  "Written by the build from src/tools/headers/securityPolicy.ts and the hashes of each page's inline " +
   "blocks.";
 
 // The kit's security headers plugin with its GAME_BASE_DIRECTIVES and the game's rules

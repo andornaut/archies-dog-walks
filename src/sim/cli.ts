@@ -8,7 +8,7 @@ import { keysOf } from "@andornaut/game-kit/runtime/records";
 
 import type { GearId } from "../data/ids.ts";
 import { gameData } from "../data/index.ts";
-import { USAGE_EXIT_CODE, UsageError } from "../tools/index.ts";
+import { helpRequested, USAGE_EXIT_CODE, UsageError } from "../tools/index.ts";
 import {
   DEFAULT_MATRIX,
   type Matrix,
@@ -115,7 +115,6 @@ const DELIVERY_VIEWS = ["groups", "kinds"] as const;
 
 interface Options {
   readonly delivery: (typeof DELIVERY_VIEWS)[number];
-  readonly help: boolean;
   readonly matrix: Matrix;
   readonly out: string | undefined;
   readonly runs: number;
@@ -170,9 +169,6 @@ function parseArgs(args: readonly string[]): Options {
   let seed = DEFAULT_SEED;
   let spawnTarget = DEFAULT_SPAWN_TARGET;
   let skills: MatrixPlayer[] = [];
-  if (args.includes("--help") || args.includes("-h")) {
-    return { delivery, help: true, matrix, out, runs, seed, spawnTarget };
-  }
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];
     const value = args[i + 1];
@@ -223,7 +219,7 @@ function parseArgs(args: readonly string[]): Options {
   if (skills.length > 0) {
     matrix = { ...matrix, players: skills };
   }
-  return { delivery, help: false, matrix, out, runs, seed, spawnTarget };
+  return { delivery, matrix, out, runs, seed, spawnTarget };
 }
 
 function runJob({ cells, matrix, runs, seed }: Job): MatrixRow[] {
@@ -263,11 +259,11 @@ async function simulateInWorkers(options: Options): Promise<MatrixRow[]> {
 }
 
 async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
-  if (options.help) {
-    process.stdout.write(`${USAGE}\n`);
+  const args = process.argv.slice(2);
+  if (helpRequested(USAGE, args)) {
     return;
   }
+  const options = parseArgs(args);
   const started = performance.now();
   const { matrix, out, runs, seed, spawnTarget } = options;
   const rows = await simulateInWorkers(options);

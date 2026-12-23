@@ -48,7 +48,6 @@ const BANDS = [
     rows: [
       [
         "src/buildLabel.ts",
-        "src/headers/securityPolicy.ts",
         "src/packCapacity.ts",
         "src/pressAdmission.ts",
         "src/pwa/cachePolicy.ts",

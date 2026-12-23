@@ -35,6 +35,16 @@ describe("writeOrCheck", () => {
     expect(await run("--check")).toBe(0);
   });
 
+  it.each([["--help"], ["-h"], ["--check", "--help"]])(
+    "prints the usage line to stdout for %s and exits 0, writing nothing",
+    async (...args: string[]) => {
+      const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      expect(await run(...args)).toBe(0);
+      expect(stdout).toHaveBeenCalledWith("npm run gen [-- --check]\n");
+      await expect(readFile(join(root, "out.txt"))).rejects.toMatchObject({ code: "ENOENT" });
+    },
+  );
+
   it.each([["--chek"], ["--check", "extra"]])(
     "prints the usage line and fails for %s, writing nothing",
     async (...args: string[]) => {

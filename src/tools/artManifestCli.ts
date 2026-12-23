@@ -6,8 +6,14 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { ART_DIR, ART_MANIFEST, artManifestText, generateArtManifest } from "./artManifest.ts";
-import { nodeArtFiles, writeOrCheck } from "./files.ts";
+import { generatorUsage, nodeArtFiles, writeOrCheck } from "./files.ts";
+import { helpRequested } from "./usage.ts";
 
+const COMMAND = "npm run art:manifest";
+// Help is answered before the art directory is read, so it works from any directory.
+if (helpRequested(generatorUsage(COMMAND), process.argv.slice(2))) {
+  process.exit(0);
+}
 const path = `public/${ART_DIR}/${ART_MANIFEST}`;
 const artDir = join(process.cwd(), `public/${ART_DIR}`);
 if (!existsSync(artDir)) {
@@ -16,8 +22,4 @@ if (!existsSync(artDir)) {
 }
 const manifest = await generateArtManifest(nodeArtFiles(artDir));
 
-process.exitCode = await writeOrCheck(
-  "npm run art:manifest",
-  path,
-  new Map([[path, artManifestText(manifest)]]),
-);
+process.exitCode = await writeOrCheck(COMMAND, path, new Map([[path, artManifestText(manifest)]]));

@@ -130,11 +130,5 @@ jobs:
       - name: Set up delivery Docker
         uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@6ab0eceb8ccbf8caa26ff88d43bb9a95ed4b92ce
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
       - name: Lint
         run: make lint

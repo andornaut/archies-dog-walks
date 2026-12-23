@@ -45,7 +45,7 @@ import {
   sweepRow,
 } from "./depthPreview.ts";
 import { nodeArtFiles } from "./files.ts";
-import { USAGE_EXIT_CODE } from "./usage.ts";
+import { helpRequested, USAGE_EXIT_CODE } from "./usage.ts";
 
 const PUBLIC_ART = `public/${ART_DIR}`;
 const SWEEP_COUNT = 12;
@@ -59,6 +59,9 @@ const DIM: Rgba = [0x8b, 0x9b, 0xb4, 0xff];
 
 const USAGE = "npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]";
 
+if (helpRequested(USAGE, process.argv.slice(2))) {
+  process.exit(0);
+}
 const args = depthPreviewArgs(process.argv.slice(2));
 if (args === null) {
   process.stderr.write(`${USAGE}\n`);

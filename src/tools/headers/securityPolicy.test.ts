@@ -7,8 +7,8 @@ import {
 import { isHashedAssetUrl } from "@andornaut/game-kit/runtime/web/pwa/cachePolicy";
 import { describe, expect, it } from "vitest";
 
-import { CACHE_POLICY } from "../pwa/cachePolicy.ts";
-import { hashedArtFileName } from "../tools/hashedArt.ts";
+import { CACHE_POLICY } from "../../pwa/cachePolicy.ts";
+import { hashedArtFileName } from "../hashedArt.ts";
 import { FILE_RULES, PAGE_RULES } from "./securityPolicy.ts";
 
 // The service worker serves the same files cache-first, so the two must agree on which.

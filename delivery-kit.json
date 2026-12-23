@@ -5,5 +5,5 @@
     "make typecheck",
     "make test TEST_ARGS='src/pwa/launchGame.test.ts src/scenes/bootPhaserArt.test.ts src/scenes/loadingProgress.test.ts'"
   ],
-  "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/|^gameplay/)" }
+  "deploy": { "mode": "cloudflare", "skipPattern": "(\\.md$|^art/(?!fonts/))" }
 }

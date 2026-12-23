@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 
 import { limitConcurrency } from "@andornaut/game-kit/build/mapBounded";
 
-import { USAGE_EXIT_CODE } from "./usage.ts";
+import { helpRequested, USAGE_EXIT_CODE } from "./usage.ts";
 
 // The art directory's files, by paths relative to it.
 export interface ArtFiles {
@@ -84,10 +84,16 @@ export async function writeFiles(root: string, files: ReadonlyMap<string, string
   return written.filter((path) => path !== null);
 }
 
+// A generator CLI's usage line.
+export function generatorUsage(command: string): string {
+  return `${command} [-- --check]`;
+}
+
 // A generator CLI's run from the repository root, returning its exit code. With --check it
 // writes nothing and fails if a committed file differs from files, naming the command that
 // regenerates it; otherwise it writes the files that changed, or says that name is up to date.
-// Any other argument prints the usage line and fails with USAGE_EXIT_CODE.
+// --help or -h prints the usage line and does nothing else. Any other argument prints it to stderr
+// and fails with USAGE_EXIT_CODE.
 export async function writeOrCheck(
   command: string,
   name: string,
@@ -95,8 +101,12 @@ export async function writeOrCheck(
 ): Promise<number> {
   const root = process.cwd();
   const args = process.argv.slice(2);
+  const usage = generatorUsage(command);
+  if (helpRequested(usage, args)) {
+    return 0;
+  }
   if (args.some((arg) => arg !== "--check")) {
-    process.stderr.write(`${command} [-- --check]\n`);
+    process.stderr.write(`${usage}\n`);
     return USAGE_EXIT_CODE;
   }
   if (args.includes("--check")) {
