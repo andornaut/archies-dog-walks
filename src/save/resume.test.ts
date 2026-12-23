@@ -232,10 +232,7 @@ describe("encodeResume and launchWalk", () => {
           road: {
             ...walk.session.walk.road,
             admission: {
-              capacity: { limits: [], rows: 0 },
               counts: [],
-              rejections: [],
-              substitutions: [],
             },
             control: { ...walk.session.walk.road.control, manualDirection: 1 as const },
           },

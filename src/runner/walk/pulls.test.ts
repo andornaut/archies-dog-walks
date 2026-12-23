@@ -311,6 +311,32 @@ describe("what a dog pulls toward", () => {
     expect(rest.walk.road.control.target).toBe(3);
     expect(rest.pulls.strain).toBeNull();
   });
+
+  // The cue shows from the start; the squirrel sets off at 0.2s from the right edge and crosses
+  // left at 2.4 lanes a second, passing a pack steered right to lane 3 before the tell ends at 1s.
+  describe("a squirrel that crosses past a pack steered toward it", () => {
+    const path: MoverPath = { ...DARTING, lanesPerPixel: 0.03, warning: 16 };
+    const walk = walkWith(["kilo"], [{ ...item("squirrel", 0, 4), mover: { path, since: 0 } }]);
+    const started = after(walk, 0.1);
+    const toward = steerWalk(data, 5, 1, started.walk);
+
+    it("pulls to its new side once it is out of the pack's lane", () => {
+      const rest = after(toward, 1.4, started.pulls);
+      expect(rest.failed).toEqual([]);
+      expect(rest.pulled).toEqual([{ direction: -1, dog: "kilo", moved: true }]);
+      expect(rest.walk.road.control.target).toBe(2);
+    });
+
+    it("still cancels when the pack steers away from its new side", () => {
+      const crossed = after(toward, 0.8, started.pulls);
+      expect(crossed.pulls.strain?.direction).toBe(-1);
+      const away = steerWalk(data, 5, 1, crossed.walk);
+      const rest = after(away, 0.6, crossed.pulls);
+      expect(rest.failed).toEqual(["kilo"]);
+      expect(rest.pulled).toEqual([]);
+      expect(rest.walk.road.control.target).toBe(4);
+    });
+  });
 });
 
 describe("the fairness rule", () => {

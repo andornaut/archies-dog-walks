@@ -38,10 +38,7 @@ const plan: SpawnPlan<string> = {
 function emitted(events: PlannedSpawns<string>["events"]): PlannedSpawns<string> {
   const planned = {
     admission: {
-      capacity: { limits: [], rows: 9 },
       counts: [{ admitted: 999, herrings: 999, kind: "bench", movement: null, requested: 999 }],
-      rejections: [],
-      substitutions: [],
     },
     events,
     herrings: [],

@@ -5,7 +5,7 @@ import type { SlotAssignment } from "./slotPlan.ts";
 import type { SpawnQuota } from "./spawning.ts";
 import type { SpawnAudit } from "./spawnValidation.ts";
 
-export type SlotDeliveryPolicy = "exact" | "runtime-90";
+export type SlotDeliveryPolicy = "runtime-90";
 export type SlotDeliveryCounts = Readonly<Record<SlotPlanningRole, number>>;
 export type SlotOmissionReason = "domain-exhausted" | "not-selected-within-allowance";
 
@@ -16,9 +16,10 @@ export interface SlotOmission<Kind extends string> {
   readonly reason: SlotOmissionReason;
   readonly role: SlotPlanningRole;
 }
-export type SlotDeliveryFloor =
-  | { readonly numerator: 1; readonly denominator: 1 }
-  | { readonly numerator: 9; readonly denominator: 10 };
+export interface SlotDeliveryFloor {
+  readonly numerator: 9;
+  readonly denominator: 10;
+}
 export interface SlotDelivery<Kind extends string> {
   readonly configured: number;
   readonly configuredByRole: SlotDeliveryCounts;
@@ -56,17 +57,12 @@ export const SLOT_ROW_PRESSURE = Object.freeze({
   rejections: 2,
   rules: Object.freeze(new Set(["body", "cells"])),
 } as const);
-const EXACT_FLOOR = Object.freeze({ denominator: 1, numerator: 1 } as const);
 
 function slotDeliveryFloor(policy: SlotDeliveryPolicy): SlotDeliveryFloor {
-  switch (policy) {
-    case "exact":
-      return EXACT_FLOOR;
-    case "runtime-90":
-      return SLOT_RUNTIME_DELIVERY_FLOOR;
-    default:
-      throw new RangeError("Unknown slot delivery policy");
+  if (policy !== "runtime-90") {
+    throw new RangeError("Unknown slot delivery policy");
   }
+  return SLOT_RUNTIME_DELIVERY_FLOOR;
 }
 
 export function minimumSlotDelivery(policy: SlotDeliveryPolicy, configured: number): number {

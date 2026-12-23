@@ -226,7 +226,7 @@ export interface ZonePlanObservation {
   readonly context: SlotSeedContext;
   readonly plan: SpawnPlan<WalkItemKind>;
   readonly planned: PlannedSpawns<WalkItemKind>;
-  readonly slots?: ZoneSlotDelivery & {
+  readonly slots: ZoneSlotDelivery & {
     readonly purpose: "runtime-actual";
     readonly assignments: readonly SlotAssignment<WalkItemKind>[];
     readonly diagnostics: SlotDiagnostics;
@@ -252,9 +252,11 @@ export function zonePlanFailureMessage(failure: ZonePlanFailure<string>): string
   const { input } = failure;
   const zone = input.actualRun.route[input.actualRun.zoneIndex] ?? "unknown";
   const detail =
-    failure.reason === "unsupported"
-      ? `Unsupported slot configuration (${failure.result.stage}): ${JSON.stringify(failure.result.failures)}`
-      : "Invalid runtime partial slot certificate";
+    failure.reason !== "unsupported"
+      ? "Invalid runtime partial slot certificate"
+      : failure.result.stage === "construction"
+        ? `No certified layout found within the budget: ${JSON.stringify(failure.result.failures)}`
+        : `Unsupported slot configuration (${failure.result.stage}): ${JSON.stringify(failure.result.failures)}`;
   return `Zone ${zone}, seed ${input.context.seed}, position ${input.context.zoneIndex}: ${detail}`;
 }
 

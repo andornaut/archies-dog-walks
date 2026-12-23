@@ -424,11 +424,11 @@ export type StopLanes = readonly [first: number, last: number];
 // "obstacle": hit by accident. A card obstacle opens a card for the whole pack, with hitLabel
 // shown large as it hits; a contact obstacle applies its effects as it is touched; a pull
 // obstacle does nothing when touched. An obstacle the pack is immune to is harmless. "lucky": a
-// good thing to bump into, one cell big, applied on contact with no card. An obstacle or lucky
-// encounter with a movement comes as a mover at the zone's moverShare; a lucky one stays a prize
-// as it moves, never something the pack steers around. A card obstacle's hitWord is the comic
-// word drawn in font-comic over its hit burst: A to Z, ! ? - and space. An obstacle appears in
-// the zones that weigh it above 0.
+// good thing to bump into, one cell big, applied on contact with no card. An obstacle with a
+// movement comes as a mover wherever the zone's moverShare is above 0, and a lucky encounter with
+// one at the zone's moverShare; a lucky one stays a prize as it moves, never something the pack
+// steers around. A card obstacle's hitWord is the comic word drawn in font-comic over its hit
+// burst: A to Z, ! ? - and space. An obstacle appears in the zones that weigh it above 0.
 export type Encounter = {
   readonly name: string;
 } & (
@@ -459,8 +459,8 @@ export type Encounter = {
 // such as a puddle does (ContactResolution), with no dodge and no immunity. It counts as no bump,
 // in a zone or toward a bump badge, and stops the road as a bump does.
 // Each zone's weights set how often it appears there, and it appears only where weighed above 0.
-// One with a movement comes as a mover at the zone's moverShare. One onFoot is a person or an
-// animal, not a vehicle or a thing, which the distraction movers are drawn from.
+// One with a movement comes as a mover wherever the zone's moverShare is above 0. One onFoot is a
+// person or an animal, not a vehicle or a thing, which the distraction movers are drawn from.
 // One with skins never moves and has a look per neighbourhood instead of one name and look: each
 // skin names the zones it appears in, which are the zones that weigh the obstacle above 0. Each
 // spawn picks one of its zone's skins, evenly, and is drawn, named and flashed as that skin.

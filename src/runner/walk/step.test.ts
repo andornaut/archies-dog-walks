@@ -168,7 +168,7 @@ function observedPlan(
   if (outcome.status === "failed") {
     throw new Error(outcome.failure.reason);
   }
-  return { road: outcome.walk.road, slots: defined(defined(observation).slots) };
+  return { road: outcome.walk.road, slots: defined(observation).slots };
 }
 
 function expectCertifiedDelivery({ road, slots }: ReturnType<typeof observedPlan>): void {
@@ -183,7 +183,6 @@ function expectCertifiedDelivery({ road, slots }: ReturnType<typeof observedPlan
   expect(slots.status === "complete" ? slots.active.status : slots.partialAudit.status).toBe(
     "valid",
   );
-  expect(road.admission?.substitutions).toEqual([]);
   for (const role of SLOT_ROLES) {
     expect(delivery.configuredByRole[role]).toBe(input.config.active[role]);
     expect(assignments.filter((item) => item.role === role).length).toBe(

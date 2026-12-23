@@ -2,10 +2,11 @@ import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { gameData } from "../data/index.ts";
+import { gameData, LANE_COUNT } from "../data/index.ts";
 import type { DebuffId } from "../data/types.ts";
 import { currentZoneId } from "../rules/route.ts";
 import { bumpCash, tipValue } from "../rules/run.ts";
+import { screenRoadGeometry } from "../runner/screenGeometry.ts";
 import { SLOT_LIMITS } from "../runner/slotPlanner.ts";
 import { NO_PULLS } from "../runner/walk/pulls.ts";
 import * as sessions from "../runner/walk/session.ts";
@@ -419,32 +420,24 @@ describe("simulateRun planning diagnostics", () => {
     if (unsupported.status !== "unsupported") {
       throw Error("Expected an unsupported slot input");
     }
+    // A real plan's evidence, observed before the session is mocked, stands for both zones' plans.
+    const evidence: ZonePlanObservation[] = [];
+    sessions.startSession(
+      gameData,
+      { ...sessions.runStreams(7), observePlan: (observation) => evidence.push(observation) },
+      screenRoadGeometry,
+      { road: startRoad(LANE_COUNT), run: first },
+    );
+    const real = itemAt(evidence, 0);
     const observed: { observation: ZonePlanObservation; run: RunState }[] = [];
-    const starting = vi.spyOn(sessions, "startSession").mockReturnValue(initial);
+    const starting = vi.spyOn(sessions, "startSession").mockImplementation((_data, streams) => {
+      streams.observePlan?.(real);
+      return initial;
+    });
     const stepping = vi
       .spyOn(sessions, "stepSession")
       .mockImplementationOnce((_data, streams) => {
-        const observation = {
-          context: { seed: 7, zoneIndex: 1 },
-          plan: {
-            ...geometry,
-            maxEmptyRows: Infinity,
-            quotas: [{ blocksLane: false, count: 5, kind: "tip" as const }],
-          },
-          planned: {
-            admission: {
-              capacity: { limits: [], rows: 0 },
-              counts: [],
-              rejections: [],
-              substitutions: [],
-            },
-            events: [],
-            herrings: [],
-            path: [],
-            visibility: [],
-          },
-        };
-        streams.observePlan?.(observation);
+        streams.observePlan?.({ ...real, context: { seed: 7, zoneIndex: 1 } });
         return {
           events: [{ kind: "zonePlanned", unplanned: initial.walk }],
           session: { ...initial, walk: { road, run: second } },
@@ -464,18 +457,20 @@ describe("simulateRun planning diagnostics", () => {
         result: unsupported,
         seed: 7,
       });
+      const { configured } = real.slots.delivery;
       expect(
-        result.spawnEvents.map(({ configured, position }) => ({ configured, position })),
+        result.spawnEvents.map((zone) => ({
+          configured: zone.configured,
+          position: zone.position,
+        })),
       ).toEqual([
-        { configured: 3, position: 1 },
-        { configured: 5, position: 2 },
+        { configured, position: 1 },
+        { configured, position: 2 },
       ]);
-      expect(result.spawnEvents[1]?.audit?.requested).toBe(5);
-      expect(result.spawnEvents[1]?.validation).toBe("invalid");
+      expect(result.spawnEvents[1]?.slots).toBe(real.slots);
       expect(result.run).toBe(second);
-      expect(observed).toHaveLength(1);
-      expect(observed[0]?.run).toBe(second);
-      expect(observed[0]?.observation).toMatchObject({ context: { seed: 7, zoneIndex: 1 } });
+      expect(observed.map(({ run }) => run)).toEqual([first, second]);
+      expect(observed[1]?.observation).toMatchObject({ context: { seed: 7, zoneIndex: 1 } });
       expect(result.spawnEvents[1]?.modifiers).toEqual([modifier]);
       expect(result.spawnEvents[1]?.route).toEqual(["highPark", "cabbagetown"]);
       expect(result.finished).toBe(false);

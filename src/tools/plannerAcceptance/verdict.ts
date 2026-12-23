@@ -55,6 +55,8 @@ export interface PlanEvidence {
   readonly route: string;
   readonly rush: boolean;
   readonly seed: number;
+  // Each standing obstacle whose hit box a mover other than a dart overlaps (overlap.ts).
+  readonly standingOverlaps: readonly string[];
   readonly status: "complete" | "partial";
   readonly substitution: {
     readonly capacityEmitted: number;
@@ -79,7 +81,7 @@ const PLAN_CRITERIA = {
   guarantees: (_allowance: number, plan: PlanEvidence) =>
     plan.guarantees.every((guarantee) => guarantee.selected >= guarantee.count),
   safety: (_allowance: number, plan: PlanEvidence) =>
-    plan.certificate.geometryValid && plan.quietOver === 0,
+    plan.certificate.geometryValid && plan.quietOver === 0 && plan.standingOverlaps.length === 0,
   search: (allowance: number, plan: PlanEvidence) =>
     plan.attempts.length > 0 &&
     plan.attempts.every((attempt) => !attempt.reserveRestart) &&

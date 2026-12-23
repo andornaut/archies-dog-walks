@@ -34,8 +34,9 @@ type PullTargetKind = ObstacleEncounterId;
 // The dog straining toward a target on the road, toward direction, with tellSeconds of its
 // tell to go. pullsLeft is the pulls the target still draws. blocked is set while the lane it
 // would pull into has an obstacle too close to react to: the dog strains on, and pulls once
-// the lane clears. fromLane is the pack's lane when the tell started: steering away from it,
-// against direction, cancels the pull, as does a press toward the edge from an edge lane.
+// the lane clears. fromLane is the pack's lane when the tell started, or when the target last
+// crossed to the pack's other side: steering away from it, against direction, cancels the pull,
+// as does a press toward the edge from an edge lane.
 export interface Strain {
   readonly blocked: boolean;
   readonly direction: LaneDirection;
@@ -428,9 +429,12 @@ export function stepPulls(
   if (steeredAway(geometry.laneCount, lane, pressed, strain)) {
     return { ...NOTHING, failed: [strain.dog], pulls: spentOn(strain.itemId), walk };
   }
+  // A squirrel that crosses to the pack's other side is steered away from afresh, from here.
+  const side = sideOf(lane, target);
   const leaned: Strain = {
     ...strain,
-    direction: sideOf(lane, target),
+    direction: side,
+    fromLane: side === strain.direction ? strain.fromLane : lane,
     tellSeconds: Math.max(0, strain.tellSeconds - stepSeconds),
   };
   if (leaned.tellSeconds > 0 || laneAt(target.lanePosition) === lane) {

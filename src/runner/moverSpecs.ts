@@ -10,9 +10,9 @@ import type { MoverFootprint, MoverMotion, MoverSpec, MoverStreams } from "./mov
 import type { StepShape } from "./movers.ts";
 import type { WalkItemKind } from "./walkItems.ts";
 
-// The movement a drawn spawn moves with: an obstacle, minor or not, or a lucky encounter with a
-// movement comes as a mover at a chance of share. Other spawns never move and draw nothing, as
-// does any spawn at a share of 0.
+// The movement a drawn lucky encounter moves with: one with a movement comes as a mover at a
+// chance of share. Other spawns never move and draw nothing, as does any spawn at a share of 0.
+// An obstacle moves by its zone's slot roles instead, whenever the zone's share is above 0.
 export function moverMovement(
   data: Pick<
     GameData,

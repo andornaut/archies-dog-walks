@@ -282,7 +282,6 @@ describe("independent partial slot certificates", () => {
 
   it("requires the rational delivery floor and complete quiet coverage", () => {
     expect(minimumSlotDelivery("runtime-90", 236)).toBe(213);
-    expect(minimumSlotDelivery("exact", 236)).toBe(236);
     const f = fixture();
     const { assignments, omissions } = f.bind(new Set([f.jobs[8]!.key, f.jobs[9]!.key]));
     const short = auditSlotPartialPlan(

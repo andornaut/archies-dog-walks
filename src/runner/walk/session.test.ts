@@ -191,9 +191,6 @@ describe("runStreams", () => {
     );
     expect(observed).toHaveLength(1);
     const observation = itemAt(observed, 0);
-    if (observation.slots === undefined) {
-      throw new Error("Missing structural planning input");
-    }
     expect(Object.keys(observation.slots.input.context).sort()).toEqual([
       "limits",
       "seed",

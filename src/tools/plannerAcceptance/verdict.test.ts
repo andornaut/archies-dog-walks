@@ -46,6 +46,7 @@ const PASSING: PlanEvidence = {
   route: ACCEPTANCE_ROUTES[0],
   rush: false,
   seed: ACCEPTANCE_SEEDS[0],
+  standingOverlaps: [],
   status: "complete",
   substitution: {
     capacityEmitted: 0,
@@ -123,6 +124,7 @@ describe("planner acceptance verdict", () => {
       ["substitutes"],
     ],
     ["quiet coverage exceeded", { quietOver: 1 }, ["safety"]],
+    ["a mover over a standing obstacle", { standingOverlaps: ["bench on bus"] }, ["safety"]],
   ])("fails %s", (_name, change, failures) => {
     const plan = { ...PASSING, ...change };
     expect(planFailures(ALLOWANCE, plan)).toEqual(failures);

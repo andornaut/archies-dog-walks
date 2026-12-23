@@ -1,6 +1,6 @@
 import { STEP_SECONDS } from "@andornaut/game-kit/runtime/clock/fixedStep";
 import { keysOf } from "@andornaut/game-kit/runtime/records";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { LANE_COUNT } from "../data/screen.ts";
 import { TUNING } from "../data/tuning.ts";
@@ -8,16 +8,23 @@ import type { ZoneId } from "../data/types.ts";
 import { WORLD } from "../data/world.ts";
 import { read } from "../rules/units.ts";
 import { lanesReachedAtEnd, pathShortfalls } from "../testing/avoidable.ts";
-import { type HopMovement, hoppingInstead, sharedWorld } from "../testing/movers.ts";
+import {
+  type HopMovement,
+  hoppingInstead,
+  plannerStreams,
+  sharedWorld,
+} from "../testing/movers.ts";
 import {
   blockingSpans,
   contactOfSpans,
   FASTEST_WALKER,
   GAME_ROAD,
   inZone,
+  MINOR_OBSTACLE_IDS,
   MOVER_SCROLL,
   moverSpans,
   muddyLaneMove,
+  OBSTACLE_IDS,
   packHitLength,
   REAL,
   type Real,
@@ -31,28 +38,24 @@ import {
   ZONE_IDS,
 } from "../testing/planner.ts";
 import { mapZones } from "../testing/world.ts";
-import { planZoneForSeed } from "../testing/zonePlan.ts";
+import { captureZoneInput, planZoneForSeed } from "../testing/zonePlan.ts";
+import { standingOverlaps } from "../tools/plannerAcceptance/overlap.ts";
 import { assignedMovement } from "./movementAssignments.ts";
+import { EVEN_DRAWS } from "./moverDraws.ts";
 import { sweptLanes } from "./moverExtents.ts";
+import { moverPlacements } from "./moverPlanning.ts";
 import { crossSpan, hasLeftRoad, type MoverPath, moverPlace } from "./movers.ts";
 import { onScreenOf } from "./moverScreen.ts";
+import { moverSpec } from "./moverSpecs.ts";
 import { componentHitLength, itemHeight } from "./obstacleGeometry.ts";
 import { moverOutcomes } from "./outcomes.ts";
 import { signaturePlace } from "./signaturePaths.ts";
-import { apportionSlotCounts } from "./slotConfig.ts";
+import { blockingLength, blockingSpan, rowSpacing, zoneRows } from "./spawning.ts";
 import { startRoad, type Walk } from "./walk/step.ts";
 import type { RoadGeometry } from "./walkGeometry.ts";
 import { blocksLane, footprintOf, movementOf, type WalkItemKind } from "./walkItems.ts";
 import { walkScrollSpeed } from "./walkMotion.ts";
-
-// While set, weightedPick ignores its weights, so every weighted planner draw is even.
-const unbiased = vi.hoisted(() => ({ on: false }));
-vi.mock("@andornaut/game-kit/runtime/random", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@andornaut/game-kit/runtime/random")>();
-  const weightedPick: typeof actual.weightedPick = (random, items, weights) =>
-    actual.weightedPick(random, items, unbiased.on ? weights.map(() => 1) : weights);
-  return { ...actual, weightedPick };
-});
+import { compileZoneSlotInput } from "./zoneSlotInput.ts";
 
 // The scroll over which a mover is on the game's road: from its cue until it has left the road
 // or passed the bottom.
@@ -315,56 +318,12 @@ describe("the planned road", { timeout: 200_000 }, () => {
     ...(everyZoneMoves ? [] : [{ packs: packs.slice(0, 1), tuned: everyMover }]),
     { packs: packs.slice(0, 1), tuned: hopping },
   ];
-  // The data with the minor obstacles' counts changed as given.
-  const withMinorCounts = (
-    counts: { readonly first?: number; readonly gain?: number },
-    tuned: Real,
-  ): Real => ({
-    ...tuned,
-    world: mapZones((zone) => {
-      const rows = zone.spawnSlots.counts.map((row, position) => {
-        const total =
-          (counts.first ??
-            zone.spawnSlots.counts[0].minorFixed + zone.spawnSlots.counts[0].minorMoving) +
-          position * (counts.gain ?? 0);
-        const split = apportionSlotCounts(total, {
-          encounterFixed: 0,
-          encounterMoving: 0,
-          minorFixed: row.minorFixed,
-          minorMoving: row.minorMoving,
-        });
-        return { ...row, minorFixed: split.minorFixed, minorMoving: split.minorMoving };
-      }) as unknown as typeof zone.spawnSlots.counts;
-      return {
-        ...zone,
-        spawnSlots: {
-          ...zone.spawnSlots,
-          capacity: {
-            ...zone.spawnSlots.capacity,
-            minorFixed: Math.max(
-              zone.spawnSlots.capacity.minorFixed,
-              ...rows.map((row) => row.minorFixed),
-            ),
-            minorMoving: Math.max(
-              zone.spawnSlots.capacity.minorMoving,
-              ...rows.map((row) => row.minorMoving),
-            ),
-          },
-          counts: rows,
-        },
-      };
-    }, tuned.world),
-  });
   // Every zone as the walk's last, and the walk's first zone as its first, whose rows reach back
   // onto the road in view as it starts.
   const zonePlaces = [
     ...ZONE_IDS.map((zone) => ({ zone, zoneIndex: WORLD.walkLength - 1 })),
     { zone: WORLD.firstZone as ZoneId, zoneIndex: 0 },
   ];
-  // The most seeds the overlap check plans each zone place on, and how many stop-and-go crossers
-  // it plans before it stops.
-  const OVERLAP_SEEDS = 8;
-  const OVERLAP_CROSSERS = 8;
   type PassableCase = {
     road: RoadGeometry;
     seed?: number;
@@ -419,39 +378,6 @@ describe("the planned road", { timeout: 200_000 }, () => {
       expectPassable(cases);
     },
   );
-  // Other minor obstacle counts on the game's pack: denser, the last zone's count rising by the
-  // gain for each zone walked before it, and counts at which seed 1 plans a dart that leaves the
-  // road while it meets the pack, with another obstacle beside it or soon after it in a lane next
-  // to its own: the pack-fit gap holds for the lanes and stretch its hit box meets the pack in.
-  it.each([{ gain: 3 }, { first: 51, gain: 0 }, { first: 58, gain: 1 }])(
-    "keeps every move passable at minor obstacle counts %o",
-    (counts) => {
-      const tuned = withMinorCounts(counts, REAL);
-      expectPassable(zonePlaces.map((place) => ({ ...place, road: GAME_ROAD, tuned })));
-    },
-  );
-  // Minor obstacle counts at which seed 1, with even weighted draws and every hopper hopping,
-  // plans the last zone with a mover just after a card mover stilled for want of room, or with a
-  // dart just before a stepper in the lane beside those it meets the pack in: the pack-fit gap
-  // holds whatever the draws.
-  it.each([
-    { first: 70, gain: 0 },
-    { first: 90, gain: 1 },
-  ])("keeps every move passable with even weighted draws: %o", (counts) => {
-    unbiased.on = true;
-    try {
-      expectPassable([
-        {
-          road: GAME_ROAD,
-          tuned: withMinorCounts(counts, hopping),
-          zone: WORLD.lastZone,
-          zoneIndex: WORLD.walkLength - 1,
-        },
-      ]);
-    } finally {
-      unbiased.on = false;
-    }
-  });
   // Each dart more than a lane wide, in each zone it comes in, weighed there as heavily as the
   // zone's other minor obstacles together, so every plan has several, planned on four seeds with
   // the zone first in the walk and last: each one crosses as wide as its footprint, some turn
@@ -582,89 +508,107 @@ describe("the planned road", { timeout: 200_000 }, () => {
     }
   }
 
-  // A standing obstacle may stand where a dart passes, crossing over or past it, but never where
-  // another mover is while it is there, a stop-and-go crossing the road side-on included: at no
-  // moment with both on the road do their drawn hit boxes overlap in a lane both cover, whichever
-  // way a stalker or shy hopper chooses its moves. Each overlap, named.
-  const standingOverlaps = (passable: PassableCase): string[] => {
-    const { road, seed = 1, tuned, zone } = passable;
-    const walk = planOf(passable);
-    const blocking = walk.road.pending.filter((event) => blocksLane(tuned, event.kind));
-    const roadLength = road.roadBottom - road.roadTop;
-    const inset = road.cell.inset / road.cell.length;
-    const standing = blocking.filter(({ mover }) => mover === undefined);
-    return blocking.flatMap(({ distance, kind, mover }) => {
-      if (mover === undefined || (mover.motion === "cross" && mover.pause === undefined)) {
-        return [];
+  // No mover but a dart overlaps a standing obstacle's hit box (standingOverlaps) in any zone
+  // place's plan. The planner acceptance batch makes the same check of every layout it plans.
+  it("keeps every standing obstacle's hit box off every mover's but a dart's", () => {
+    expect(
+      PASSABLE.flatMap((passable) =>
+        standingOverlaps(passable.tuned, passable.road, planOf(passable).road.pending),
+      ),
+    ).toEqual([]);
+  });
+});
+
+// Hand-built boards: a lane-blocking dart alone on a row of a zone that draws it, at the fastest
+// pace, at each corner of its start, speed and tilt draws, lifted and not, from either side, some
+// leaving the road while they meet the pack and some still on it. The path holds the lane beside
+// the lanes the planner reserves for it until the first row the reservation lets it change on,
+// then steps into them: the pack passes with full margins (pathShortfalls) of the dart's drawn
+// contact, measured apart from the planner's reservation.
+describe("a dart on a hand-built board", () => {
+  const darts = [...OBSTACLE_IDS, ...MINOR_OBSTACLE_IDS].flatMap((kind) => {
+    if (movementOf(REAL, kind)?.kind !== "dart" || !blocksLane(REAL, kind)) {
+      return [];
+    }
+    const zone = WORLD.zones.find(({ weights }) =>
+      [...Object.entries(weights.minorObstacles), ...Object.entries(weights.obstacles)].some(
+        ([weighed, weight]) => weighed === kind && weight > 0,
+      ),
+    );
+    return zone === undefined ? [] : [{ kind: kind as WalkItemKind, zone: zone.id }];
+  });
+  const ROW = 4;
+  const CORNERS = [0, 1 - Number.EPSILON];
+
+  it("holds the path off each dart for the lanes and stretch its hit box meets the pack in", () => {
+    const met = { leaving: 0, staying: 0 };
+    expect(darts.length).toBeGreaterThan(0);
+    for (const { kind, zone } of darts) {
+      const run = inZone(realRun(REAL, FASTEST_WALKER), zone, WORLD.walkLength - 1);
+      const input = captureZoneInput(REAL, GAME_ROAD, 1, { road: startRoad(LANE_COUNT), run });
+      const { geometry: native } = compileZoneSlotInput(input);
+      const plan = { ...native, quotas: [] };
+      const spacing = rowSpacing(plan);
+      const rows = zoneRows(plan, spacing);
+      const origin = rows[ROW]!;
+      const movement = assignedMovement(REAL, zone, kind);
+      if (movement === null) {
+        throw new Error(`Expected a movement for ${kind}`);
       }
-      const height = itemHeight(tuned, road, kind, true);
-      const across = footprintOf(tuned, kind).lanes;
-      // By lane, the nearest and farthest distances along the zone its near edge reaches on the
-      // road.
-      const reached = new Map<number, { far: number; near: number }>();
-      for (const path of moverOutcomes(mover)) {
-        for (let since = 0; since < MOVER_SCROLL; since++) {
-          const place = moverPlace(LANE_COUNT, path, since);
-          if (!place.solid || place.travel <= 0) {
-            continue;
-          }
-          if (place.travel - height >= roadLength) {
-            break;
-          }
-          const at = distance + since - place.travel;
-          const first = Math.floor(place.lanePosition - 1 + inset) + 1;
-          const last = Math.ceil(place.lanePosition + across - inset) - 1;
-          for (let lane = first; lane <= last; lane++) {
-            const { far, near } = reached.get(lane) ?? { far: at, near: at };
-            reached.set(lane, { far: Math.max(far, at), near: Math.min(near, at) });
+      const hit = itemHeight(REAL, GAME_ROAD, kind, true);
+      const spec = {
+        ...moverSpec(REAL, plannerStreams(1), footprintOf(REAL, kind), movement),
+        hitLength: hit,
+      };
+      const grid = { ...native, rowSpacing: spacing, window: blockingLength(native, 1) };
+      const speed = walkScrollSpeed(REAL, run);
+      const laneMove = Math.ceil(muddyLaneMove / STEP_SECONDS - 1e-9) * STEP_SECONDS * speed;
+      const margin = read(REAL.tuning, "seconds", "pathReactionMargin") * speed;
+      const pack = packHitLength(GAME_ROAD);
+      const fit = (moves: number) => pack + moves * laneMove + margin - 1;
+      for (const start of CORNERS) {
+        for (const pace of CORNERS) {
+          for (const tilt of CORNERS) {
+            for (const lift of [0, 1]) {
+              const draws = { ...EVEN_DRAWS, speed: pace, start, tilt };
+              for (const placement of moverPlacements(grid, spec, draws, lift)) {
+                const { lanes: block, path: mover } = placement;
+                if (placement.stands.length === 0 || mover.motion !== "cross") {
+                  continue;
+                }
+                const event = { distance: origin + placement.appears, kind, mover };
+                const touched = moverSpans("drawn", REAL, GAME_ROAD, event);
+                const { end, start: meets } = contactOfSpans(touched);
+                const contact = {
+                  end: end - pack,
+                  label: `${kind} from ${mover.direction} at ${JSON.stringify(draws)}`,
+                  lanes: new Set(touched.map(({ lane }) => lane)),
+                  start: meets,
+                };
+                expect(contact.start, contact.label).toBeGreaterThanOrEqual(origin - 1);
+                met[end - meets < (hit + pack) / (1 + mover.tilt) - 1 ? "leaving" : "staying"] += 1;
+                const { lastGap, lastRow } = blockingSpan(plan, spacing, ROW, placement.rows);
+                const turn = Math.max(lastGap, lastRow) + 1;
+                const sides = [
+                  { beside: block.first - 1, into: block.first },
+                  { beside: block.first + block.count, into: block.first + block.count - 1 },
+                ].filter(({ beside }) => beside >= 0 && beside < LANE_COUNT);
+                for (const { beside, into } of sides) {
+                  const held = rows.map((distance, row) => ({
+                    distance,
+                    lane: row <= turn ? beside : into,
+                  }));
+                  expect(pathShortfalls(pack, fit, held, [contact]), contact.label).toEqual([]);
+                }
+                const through = rows.map((distance) => ({ distance, lane: block.first }));
+                expect(pathShortfalls(pack, fit, through, [contact])).not.toEqual([]);
+              }
+            }
           }
         }
       }
-      return standing.flatMap((obstacle) => {
-        const { lanes } = footprintOf(tuned, obstacle.kind);
-        const length = itemHeight(tuned, road, obstacle.kind, false);
-        const overlaps = Array.from({ length: lanes }, (_, i) => obstacle.lane + i).some((lane) => {
-          const span = reached.get(lane);
-          return (
-            span !== undefined &&
-            obstacle.distance < span.far + height &&
-            span.near < obstacle.distance + length
-          );
-        });
-        return overlaps ? [`${zone} seed ${seed}: ${obstacle.kind} on ${kind} at ${distance}`] : [];
-      });
-    });
-  };
-  it("keeps every standing obstacle's hit box off every mover's but a dart's", () => {
-    expect(PASSABLE.flatMap(standingOverlaps)).toEqual([]);
+    }
+    expect(met.leaving).toBeGreaterThan(0);
+    expect(met.staying).toBeGreaterThan(0);
   });
-  // Over many seeds of every zone place whose zone weighs a stop-and-go crosser, as no one seed
-  // plans every stop-and-go crosser next to a standing obstacle: a seed at a time from seed 1 until
-  // it has planned enough of them. The check above covers every zone place on seed 1.
-  const isCrosser = ({ mover }: Walk["road"]["pending"][number]) =>
-    mover?.motion === "cross" && mover.pause !== undefined;
-  const weighsCrosser = (zone: ZoneId) =>
-    WORLD.zones.some(
-      ({ id, weights }) =>
-        id === zone &&
-        [...Object.entries(weights.minorObstacles), ...Object.entries(weights.obstacles)].some(
-          ([kind, weight]) =>
-            weight > 0 && movementOf(REAL, kind as WalkItemKind)?.kind === "stopAndGoAcross",
-        ),
-    );
-  it.each(zonePlaces.filter(({ zone }) => weighsCrosser(zone)))(
-    "keeps every standing obstacle's hit box off every mover's but a dart's in $zone at $zoneIndex",
-    (place) => {
-      const baseline = { ...place, road: GAME_ROAD, tuned: REAL };
-      const overlaps: string[] = [];
-      let crossers = planOf(baseline).road.pending.filter(isCrosser).length;
-      for (let seed = 2; seed <= OVERLAP_SEEDS && crossers < OVERLAP_CROSSERS; seed++) {
-        const passable = { ...baseline, seed };
-        overlaps.push(...standingOverlaps(passable));
-        crossers += planOf(passable).road.pending.filter(isCrosser).length;
-      }
-      expect(crossers).toBeGreaterThan(0);
-      expect(overlaps).toEqual([]);
-    },
-  );
 });

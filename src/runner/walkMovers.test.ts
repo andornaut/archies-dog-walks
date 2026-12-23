@@ -10,7 +10,6 @@ import type {
   MinorObstacleId,
   Movement,
   ObstacleEncounterId,
-  StopLanes,
   ZoneId,
 } from "../data/types.ts";
 import { WORLD } from "../data/world.ts";
@@ -40,7 +39,7 @@ import {
 } from "../testing/planner.ts";
 import { heartsByDog } from "../testing/runState.ts";
 import { atPack, data, geometry, inLane, step, walkWith, withHearts } from "../testing/walk.ts";
-import { captureZoneInput, planZoneForSeed } from "../testing/zonePlan.ts";
+import { captureZoneInput } from "../testing/zonePlan.ts";
 import { DART_VERGE_LANES, dartOutcome } from "./dartOutcomes.ts";
 import { assignedMovement } from "./movementAssignments.ts";
 import { drawMover } from "./moverDraws.ts";
@@ -61,7 +60,6 @@ import { makeSlotJobs } from "./slotJobs.ts";
 import { blockingLength, rowSpacing } from "./spawning.ts";
 import { startRoad, stepWalk, type Walk } from "./walk/step.ts";
 import { blocksLane, footprintOf, isPullObstacle, type WalkItem } from "./walkItems.ts";
-import { walkScrollSpeed } from "./walkMotion.ts";
 import { compileZoneSlotInput } from "./zoneSlotInput.ts";
 
 // A crosser 2.5 lanes in from the left edge 32px of scroll after its cue's 50px, its hit
@@ -85,19 +83,8 @@ const moverAt = (kind: WalkItem["kind"], path: MoverPath, since: number): WalkIt
   mover: { path, since },
 });
 
-// A search for a kind's planned movers plans its zones a seed at a time from seed 1 and stops once
-// it has found enough of them, so a kind its zones weigh low takes more seeds rather than failing,
-// and fails only when the most seeds a search plans turn up none.
-const SEARCH_ENOUGH = 8;
-const SEARCH_SEEDS_MOST = 40;
-
-// A stop-and-go across standing in its stop: the stops that leave the path open on its row, the
-// lanes it covers, and whether it stands on whole lanes.
-interface StandingStop {
-  readonly open: readonly StopLanes[];
-  readonly stands: StopLanes;
-  readonly whole: boolean;
-}
+// The seeds a kind's native profile fixtures are compiled on at each walk position.
+const FIXTURE_SEEDS = [1, 2, 3, 4];
 
 describe("movers", { timeout: 200_000 }, () => {
   const baselineData = { ...REAL, movementAssignments: {} };
@@ -257,7 +244,7 @@ describe("movers", { timeout: 200_000 }, () => {
   const nativeMoves = (
     tuned: Real,
     zone: ZoneId,
-    controls: { count: number; length: number },
+    controls: { count: number; length: number; shy?: number },
     kind: WalkItem["kind"],
   ) => {
     const run = inZone(realRun(tuned, FASTEST_WALKER), zone, 0);
@@ -280,7 +267,7 @@ describe("movers", { timeout: 200_000 }, () => {
       count: controls.count,
       delays: Object.freeze(drawn.delays.map(() => 0)),
       lengths: Object.freeze(drawn.lengths.map(() => controls.length)),
-      shy: 1 - Number.EPSILON,
+      shy: controls.shy ?? 1 - Number.EPSILON,
     });
     const placements = moverPlacements(
       geometry,
@@ -341,81 +328,6 @@ describe("movers", { timeout: 200_000 }, () => {
     }
   });
 
-  // Each stepper, hopper and stalker of the game's data, lucky finds included, planned across
-  // seeds at the first zone's pace and the last's with every mover moving: a stalker plans for its
-  // drawn count of steps, each count in its kind's range coming up, and a stepper or hopper moves
-  // at least once and never more than its kind's most.
-  const counted = [...OBSTACLE_KINDS, ...LUCKY_IDS].flatMap((kind) => {
-    // Optional friendly-neighbour admission is covered at the native boundary below.
-    if (kind === "friendlyNeighbour") {
-      return [];
-    }
-    const movement = movementOf(kind);
-    if (movement?.kind === "approach" || movement?.kind === "step") {
-      return [{ kind, range: movement.steps }];
-    }
-    return movement?.kind === "hop" ? [{ kind, range: movement.times }] : [];
-  });
-  // Every spawn so planned, with the road's speed where it was planned.
-  type Planned = {
-    kind: WalkItem["kind"];
-    lane: number;
-    mover: MoverPath | undefined;
-    speed: number;
-  };
-  // A zone at a walk position on a seed with every mover moving, at the fastest pace: its road and
-  // every spawn so planned, planned once for every test.
-  const zonePlans = new Map<string, { road: Walk["road"]; spawns: readonly Planned[] }>();
-  const zonePlanOf = (zone: ZoneId, zoneIndex: number, seed: number) => {
-    const key = `${zone} ${zoneIndex} ${seed}`;
-    let planned = zonePlans.get(key);
-    if (planned === undefined) {
-      const zoned = inZone(realRun(everyMover, FASTEST_WALKER), zone, zoneIndex);
-      const { road } = planZoneForSeed(everyMover, GAME_ROAD, seed, {
-        road: startRoad(LANE_COUNT),
-        run: zoned,
-      });
-      const speed = walkScrollSpeed(everyMover, zoned);
-      const spawns = road.pending.map(({ kind, lane, mover }) => ({ kind, lane, mover, speed }));
-      planned = { road, spawns };
-      zonePlans.set(key, planned);
-    }
-    return planned;
-  };
-  const spawnsOf = (zone: ZoneId, zoneIndex: number, seed: number): readonly Planned[] =>
-    zonePlanOf(zone, zoneIndex, seed).spawns;
-
-  // Every spawn planned in zone at its first and last walk positions, on each of seeds.
-  const planIn = (zone: ZoneId, seeds: readonly number[]): Planned[] =>
-    [0, WORLD.walkLength - 1].flatMap((zoneIndex) =>
-      seeds.flatMap((seed) => spawnsOf(zone, zoneIndex, seed)),
-    );
-  // The spawns planned in zones that match, planned a seed at a time from seed 1 until found holds
-  // of them or the search has planned its most seeds, failing if none of what it seeks come up.
-  const searchSpawns = (
-    zones: readonly ZoneId[],
-    matches: (spawn: Planned) => boolean,
-    found: (spawns: readonly Planned[]) => boolean,
-    sought: string,
-    preferredSeeds: readonly number[] = [],
-  ): Planned[] => {
-    const knownSeeds = Array.from({ length: SEARCH_SEEDS_MOST }, (_, i) => i + 1);
-    const seeds = new Set([...preferredSeeds, ...knownSeeds]);
-    const spawns: Planned[] = [];
-    for (const seed of seeds) {
-      if (found(spawns)) {
-        break;
-      }
-      spawns.push(...zones.flatMap((zone) => planIn(zone, [seed])).filter(matches));
-    }
-    const where = zones.length > 0 ? `zones ${zones.join(", ")}` : "no zone that weighs it above 0";
-    expect(
-      spawns.length,
-      `no ${sought} planned on ${SEARCH_SEEDS_MOST} seeds in ${where}`,
-    ).toBeGreaterThan(0);
-    return spawns;
-  };
-  const enough = (spawns: readonly Planned[]) => spawns.length >= SEARCH_ENOUGH;
   // The zones that plan a kind: every zone for a lucky find, which each zone's quota places, and
   // otherwise those that weigh it above 0.
   const zonesOf = (kind: WalkItem["kind"]): ZoneId[] => {
@@ -426,82 +338,55 @@ describe("movers", { timeout: 200_000 }, () => {
       ? weightedZones(everyMover.world, "minorObstacles", kind as MinorObstacleId)
       : weightedZones(everyMover.world, "obstacles", kind as ObstacleEncounterId);
   };
-  // A kind's spawns planned in the zones that draw it, searched until found holds of them.
-  const spawnsOfKind = (
-    kind: WalkItem["kind"],
-    found = enough,
-    preferredSeeds?: readonly number[],
-  ) => searchSpawns(zonesOf(kind), (spawn) => spawn.kind === kind, found, kind, preferredSeeds);
-  // A kind's movers planned in the zones that draw it, searched until found holds of them.
-  type PlannedMover = Planned & { mover: MoverPath };
-  const isMover = (spawn: Planned): spawn is PlannedMover => spawn.mover !== undefined;
-  const moversOf = (kind: WalkItem["kind"], found = enough): PlannedMover[] =>
-    searchSpawns(
-      zonesOf(kind),
-      (spawn) => spawn.kind === kind && isMover(spawn),
-      found,
-      `moving ${kind}`,
-    ).filter(isMover);
-  // The counts of steps a kind's stalkers among spawns plan.
-  const stalkedRows = (spawns: readonly Planned[]) =>
-    new Set(spawns.flatMap(({ mover }) => (mover?.motion === "approach" ? [mover.rows] : [])));
-  it.each(counted)("moves each $kind within its range of times across seeds", ({ kind, range }) => {
+  // A kind's native placements in every zone that plans it, at the middle count and length unless
+  // given.
+  const nativeOf = (kind: WalkItem["kind"], controls = { count: 0.5, length: 0.5 }) =>
+    zonesOf(kind).flatMap((zone) => nativeMoves(everyMover, zone, controls, kind).placements);
+
+  // Each stepper, hopper and stalker of the game's data, lucky finds included, with every mover
+  // moving: each count in its kind's range has a native placement that moves that many times, a
+  // stalker plans for exactly its drawn count of steps, and a stepper or hopper moves at least
+  // once and never more than its kind's most.
+  const counted = [...OBSTACLE_KINDS, ...LUCKY_IDS].flatMap((kind) => {
+    const movement = movementOf(kind);
+    if (movement?.kind === "approach" || movement?.kind === "step") {
+      return [{ kind, range: movement.steps }];
+    }
+    return movement?.kind === "hop" ? [{ kind, range: movement.times }] : [];
+  });
+  // A spawn of a kind with its mover's path, and the road's speed where it was compiled.
+  type Planned = {
+    kind: WalkItem["kind"];
+    lane: number;
+    mover: MoverPath | undefined;
+    speed: number;
+  };
+  it.each(counted)("offers each $kind every count in its range of times", ({ kind, range }) => {
     const { delays, lengths } = drawMover(plannerStreams(1).draws);
     expect(range.max).toBeLessThanOrEqual(Math.min(delays.length, lengths.length));
-    const everyCount = Array.from({ length: range.max - range.min + 1 }, (_, i) => range.min + i);
-    const stalks = movementOf(kind)?.kind === "approach";
-    const paths = moversOf(
-      kind,
-      (spawns) =>
-        enough(spawns) && (!stalks || everyCount.every((rows) => stalkedRows(spawns).has(rows))),
-    );
-    for (const { mover } of paths) {
-      if (mover.motion === "approach") {
-        expect(mover.rows).toBeGreaterThanOrEqual(range.min);
-        expect(mover.rows).toBeLessThanOrEqual(range.max);
-        expect(mover.pending).toHaveLength(mover.rows);
-      } else if (mover.motion === "steps") {
-        expect(mover.steps.length).toBeGreaterThanOrEqual(1);
-        expect(mover.steps.length).toBeLessThanOrEqual(range.max);
-      }
-    }
-    if (stalks) {
-      expect([...stalkedRows(paths)].sort((a, b) => a - b)).toEqual(everyCount);
-    }
-  });
-
-  // Optional reward profiles retain every configured native count.
-  it("keeps every friendlyNeighbour count in its native full profile", () => {
-    const kind = "friendlyNeighbour";
-    const movement = movementOf(kind);
-    expect(movement?.kind).toBe("step");
-    if (movement?.kind !== "step") {
-      throw new Error("Expected the friendly neighbour's stepping profile");
-    }
-    const range = movement.steps;
-    const counts = new Set<number>();
     for (let count = range.min; count <= range.max; count++) {
-      const { placements } = nativeMoves(
-        everyMover,
-        WORLD.firstZone,
-        { count: (count - range.min + 0.5) / (range.max - range.min + 1), length: 0.5 },
-        kind,
-      );
-      expect(
-        placements.some(({ path }) => path.motion === "steps" && path.steps.length === count),
-      ).toBe(true);
-      for (const { path } of placements) {
-        expect(path.motion).toBe("steps");
-        if (path.motion === "steps") {
-          expect(path.steps.length).toBeGreaterThanOrEqual(1);
-          expect(path.steps.length).toBeLessThanOrEqual(range.max);
-          counts.add(path.steps.length);
+      const paths = nativeOf(kind, {
+        count: (count - range.min + 0.5) / (range.max - range.min + 1),
+        length: 0.5,
+      }).map(({ path }) => path);
+      // A kind a zone assigns a signature route moves by the route, not its count.
+      const moves = paths.flatMap((mover) => {
+        if (mover.motion === "approach") {
+          expect(mover.pending).toHaveLength(mover.rows);
+          return [mover.rows];
         }
+        return mover.motion === "steps" ? [mover.steps.length] : [];
+      });
+      if (moves.length === 0) {
+        expect(paths.map(({ motion }) => motion)).toContain("signature");
+        continue;
       }
+      expect(moves).toContain(count);
+      expect(Math.min(...moves)).toBeGreaterThanOrEqual(
+        movementOf(kind)?.kind === "approach" ? count : 1,
+      );
+      expect(Math.max(...moves)).toBeLessThanOrEqual(count);
     }
-    expect([...counts].sort()).toEqual(
-      Array.from({ length: range.max - range.min + 1 }, (_, i) => range.min + i),
-    );
   });
 
   // A lucky find that walks about is planned as a prize, blocking no lane, and like every
@@ -599,10 +484,6 @@ describe("movers", { timeout: 200_000 }, () => {
     (kind, i, kinds) => kinds.findIndex((other) => patternKey(other) === patternKey(kind)) === i,
   );
   const fixturePositions = [0, WORLD.walkLength - 1];
-  const fixtureSeeds = Array.from(
-    { length: Math.ceil(SEARCH_ENOUGH / fixturePositions.length) },
-    (_, index) => index + 1,
-  );
   const profileFixtures = (
     placement: "native-default" | "seeded",
     positions: readonly number[],
@@ -610,7 +491,7 @@ describe("movers", { timeout: 200_000 }, () => {
   ) =>
     zonesOf(kind).flatMap((zone) =>
       positions.flatMap((zoneIndex) =>
-        fixtureSeeds.map((seed) =>
+        FIXTURE_SEEDS.map((seed) =>
           moverFixture(
             everyMover,
             GAME_ROAD,
@@ -703,53 +584,13 @@ describe("movers", { timeout: 200_000 }, () => {
     }
   });
 
-  // A stop-and-go across, planned in its zones at the first zone's pace and the last's with every
-  // mover moving: the lanes it covers while it stands, first and last, whether it stands on whole
-  // lanes, and its kind's stops that leave open the lanes the path holds on its row: the path's
-  // lane there and, where the path changes lane after it, every lane the change crosses.
+  // A stop-and-go across that some zone plans, and its kind's stops.
   const stopKinds = OBSTACLE_KINDS.filter(
     (kind) => movementOf(kind)?.kind === "stopAndGoAcross" && zonesOf(kind).length > 0,
   );
   const stopsOf = (kind: WalkItem["kind"]) => {
     const movement = movementOf(kind);
     return movement?.kind === "stopAndGoAcross" ? movement.stops : [];
-  };
-  const stopsOn = (kind: WalkItem["kind"], seed: number): StandingStop[] =>
-    zonesOf(kind).flatMap((zone) =>
-      [0, WORLD.walkLength - 1].flatMap((zoneIndex) => {
-        const { road } = zonePlanOf(zone, zoneIndex, seed);
-        const span = footprintOf(REAL, kind).lanes;
-        return road.pending.flatMap(({ distance, kind: planned, mover }) => {
-          if (planned !== kind || mover?.motion !== "cross" || mover.pause === undefined) {
-            return [];
-          }
-          const since = mover.warning + mover.pause.after / mover.lanesPerPixel + 1;
-          const { lanePosition } = moverPlace(LANE_COUNT, mover, since);
-          const left = laneAt(lanePosition);
-          // Its row comes on screen enterTravel less its cue before it does.
-          const row = distance - mover.enterTravel + mover.warning;
-          const at = road.path.findIndex((held) => Math.abs(held.distance - row) < 1e-6);
-          expect(at).toBeGreaterThanOrEqual(0);
-          const lane = road.path[at]?.lane ?? Number.NaN;
-          const next = road.path[at + 1]?.lane ?? lane;
-          const [low, high] = [Math.min(lane, next), Math.max(lane, next)];
-          const open = stopsOf(kind).filter(([first, last]) => last < low || first > high);
-          const whole = Math.abs(lanePosition - left) < 1e-9;
-          return [{ open, stands: [left, left + span - 1] as const, whole }];
-        });
-      }),
-    );
-  // Plans every mover moving a seed at a time from seed 1 until found holds of the stops or the
-  // search has planned its most seeds.
-  const searchStops = (
-    kind: WalkItem["kind"],
-    found: (stops: readonly StandingStop[]) => boolean,
-  ): StandingStop[] => {
-    const stops: StandingStop[] = [];
-    for (let seed = 1; seed <= SEARCH_SEEDS_MOST && !found(stops); seed++) {
-      stops.push(...stopsOn(kind, seed));
-    }
-    return stops;
   };
   it.each(stopKinds)(
     "gives each of %s's stops as many lanes as it is wide, on the road",
@@ -763,15 +604,26 @@ describe("movers", { timeout: 200_000 }, () => {
       }
     },
   );
-  // On whole lanes, so it covers only as many lanes as it is wide: a 2-lane one never straddles
-  // three; and in a stop that leaves the path open on its row.
-  it.each(stopKinds)("stands each %s in one of its stops, never over the path's lane", (kind) => {
-    const stops = searchStops(kind, (found) => found.length >= SEARCH_ENOUGH);
-    expect(stops.length).toBeGreaterThan(0);
-    for (const { open, stands, whole } of stops) {
-      expect(whole).toBe(true);
-      expect(open).toContainEqual(stands);
-    }
+  // Its native placements stand it on whole lanes, so it covers only as many lanes as it is wide
+  // and a 2-lane one never straddles three, in each of its kind's stops and nowhere else, and
+  // report the lanes it stands in as their stop, which a path's row holds it off (leavesPathOpen).
+  it.each(stopKinds)("stands each %s on the whole lanes of each of its stops", (kind) => {
+    const span = footprintOf(REAL, kind).lanes;
+    const stood = nativeOf(kind).map(({ path, stop }) => {
+      if (path.motion !== "cross" || path.pause === undefined || stop === undefined) {
+        throw new Error(`Expected a stop-and-go across for ${kind}`);
+      }
+      const since = path.warning + path.pause.after / path.lanesPerPixel + 1;
+      const { lanePosition } = moverPlace(LANE_COUNT, path, since);
+      expect(Math.abs(lanePosition - laneAt(lanePosition))).toBeLessThan(1e-9);
+      expect(stop).toEqual({ count: span, first: laneAt(lanePosition) });
+      return JSON.stringify([stop.first, stop.first + span - 1]);
+    });
+    expect([...new Set(stood)].sort()).toEqual(
+      stopsOf(kind)
+        .map((lanes) => JSON.stringify(lanes))
+        .sort(),
+    );
   });
   // Its first move is cued: a dive's arrow before it sets off, a stop-and-go across's before it
   // sets off and again before it sets off from its stop, a merge's arrow down its lane
@@ -811,7 +663,7 @@ describe("movers", { timeout: 200_000 }, () => {
   it.each(separateMergeCues)(
     "shows the entry cue before a separate $kind merge cue at the first pace in $zone",
     ({ kind, zone }) => {
-      for (const seed of fixtureSeeds) {
+      for (const seed of FIXTURE_SEEDS) {
         const { mover } = moverFixture(
           everyMover,
           GAME_ROAD,
@@ -853,7 +705,20 @@ describe("movers", { timeout: 200_000 }, () => {
   );
   it.each(movingPull)("plans a moving %s as a prize that moves", (kind) => {
     expect(blocksLane(REAL, kind)).toBe(false);
-    expect(spawnsOfKind(kind).filter(({ mover }) => mover === undefined)).toEqual([]);
+    for (const zone of zonesOf(kind)) {
+      const input = captureZoneInput(everyMover, GAME_ROAD, 1, {
+        road: startRoad(LANE_COUNT),
+        run: inZone(realRun(everyMover, FASTEST_WALKER), zone, 0),
+      });
+      const { catalogue } = compileZoneSlotInput(input);
+      const requests = makeSlotJobs(catalogue, input.auxiliary, input.config).flatMap((job) =>
+        job.sources
+          .filter((source) => source.kind === kind)
+          .map((source) => source.compile(plannerStreams(1))),
+      );
+      expect(requests.length, zone).toBeGreaterThan(0);
+      expect(requests.filter(({ mover }) => mover === undefined)).toEqual([]);
+    }
   });
 
   // The friendly neighbour in the pack's lane as her row reaches the pack: showing her cue before
@@ -933,46 +798,25 @@ describe("movers", { timeout: 200_000 }, () => {
     },
   );
 
-  // An obstacle kind that blocks a lane, moving or standing, starts against each edge of the
-  // road on some seed: its leftmost lane is lane 0 on some plan and the last its width leaves on
-  // another. The planner draws a start lane by footprint and way of moving, so one kind of each
-  // footprint, way of moving and table covers them all.
-  const blocking = OBSTACLE_KINDS.filter((kind) => blocksLane(everyMover, kind));
+  // A moving obstacle kind that blocks a lane has a native start against each edge of the road:
+  // its leftmost lane is lane 0 on one placement and the last its width leaves on another, whatever
+  // start a whole layout selects. Placements start by footprint and way of moving, so one kind of
+  // each footprint, way of moving and table covers them all.
+  const blocking = OBSTACLE_KINDS.filter(
+    (kind) => blocksLane(everyMover, kind) && movementOf(kind) !== null && zonesOf(kind).length > 0,
+  );
   const edgeKey = (kind: WalkItem["kind"]) =>
     JSON.stringify([
       footprintOf(everyMover, kind),
       movementOf(kind)?.kind ?? null,
       Object.hasOwn(MINOR_OBSTACLES, kind),
     ]);
-  const allEdgeKinds = blocking.filter(
+  const edgeKinds = blocking.filter(
     (kind, i) => blocking.findIndex((other) => edgeKey(other) === edgeKey(kind)) === i,
   );
-  // Each kind is searched until it has started against both edges.
-  const edgeKinds = allEdgeKinds.filter((kind) => movementOf(kind)?.kind !== "approach");
-  it.each(edgeKinds)("starts a %s against each edge of the road on some seed", (kind) => {
-    const edges = [0, LANE_COUNT - footprintOf(everyMover, kind).lanes];
-    const lanesOf = (spawns: readonly Planned[]) => new Set(spawns.map(({ lane }) => lane));
-    // These taxi seeds witness the right edge in the first position and the left edge in the
-    // last. If tuning changes either placement, the search still tries every original seed.
-    const preferredSeeds = kind === "taxi" ? [4, 29] : [];
-    const spawns = spawnsOfKind(
-      kind,
-      (found) => edges.every((lane) => lanesOf(found).has(lane)),
-      preferredSeeds,
-    );
-    expect([...lanesOf(spawns)]).toEqual(expect.arrayContaining(edges));
-  });
-
-  // Widest-reach ranking can select middle starts; the full native catalogue must retain the edges.
-  const nativeEdges = allEdgeKinds.filter((kind) => movementOf(kind)?.kind === "approach");
-  it.each(nativeEdges)("offers a native %s start against each edge of the road", (kind) => {
+  it.each(edgeKinds)("offers a native %s start against each edge of the road", (kind) => {
     const width = footprintOf(everyMover, kind).lanes;
-    const { placements } = nativeMoves(
-      everyMover,
-      WORLD.firstZone,
-      { count: 0.5, length: 0.5 },
-      kind,
-    );
+    const placements = nativeOf(kind);
     for (const { lane } of placements) {
       expect(lane).toBeGreaterThanOrEqual(0);
       expect(lane + width).toBeLessThanOrEqual(LANE_COUNT);
@@ -987,26 +831,23 @@ describe("movers", { timeout: 200_000 }, () => {
   const wideStalkers = OBSTACLE_KINDS.filter(
     (kind) => movementOf(kind)?.kind === "approach" && footprintOf(everyMover, kind).lanes > 1,
   );
-  it.each(wideStalkers)("reaches a %s either way from a middle lane across seeds", (kind) => {
+  it.each(wideStalkers)("offers a %s a reach either way from a middle lane", (kind) => {
     const { lanes: width } = footprintOf(everyMover, kind);
-    // The ways the stalkers among spawns reach from a middle lane.
-    const waysOf = (spawns: readonly Planned[]) => {
-      const ways = new Set<string>();
-      for (const { mover } of spawns) {
-        if (mover?.motion !== "approach" || mover.lane < 1 || mover.lane > LANE_COUNT - width - 1) {
-          continue;
-        }
-        if (mover.reach.first < mover.lane) {
-          ways.add("left");
-        }
-        if (mover.reach.first + mover.reach.count - 1 > mover.lane) {
-          ways.add("right");
-        }
+    const ways = new Set<string>();
+    for (const { path: mover } of nativeOf(kind)) {
+      if (mover.motion !== "approach" || mover.lane < 1 || mover.lane > LANE_COUNT - width - 1) {
+        continue;
       }
-      return [...ways].sort();
-    };
-    const movers = moversOf(kind, (found) => waysOf(found).length === 2);
-    expect(waysOf(movers)).toEqual(["left", "right"]);
+      const left = mover.reach.first < mover.lane;
+      const right = mover.reach.first + mover.reach.count - 1 > mover.lane;
+      if (left) {
+        ways.add("left");
+      }
+      if (right) {
+        ways.add("right");
+      }
+    }
+    expect([...ways].sort()).toEqual(["left", "right"]);
   });
 
   // Each step, hop and stalker's step lasts its kind's length at a factor drawn per move within
@@ -1153,28 +994,30 @@ describe("movers", { timeout: 200_000 }, () => {
     ]);
   });
 
-  // About half of a shy kind's hoppers hop shy, drawn per mover, across zones and seeds: two seeds
-  // of every zone plan more than 40 hoppers.
-  it("hops about half of a shy kind's hoppers shy", () => {
+  // A shy kind's hopper hops shy on a shy draw under the tuning's share, drawn per mover, and
+  // hops its drawn sequence from the share up.
+  it("hops a shy kind's hopper shy on a draw under the shy share", () => {
+    const share = read(TUNING, "probability", "shyHopperShare");
     const shyHops = hoppingInstead(legacyMovers, {
       kind: "hop",
       most: 2,
       shy: true,
       times: { max: 2, min: 1 },
     });
-    const motions = ZONE_IDS.flatMap((zone) =>
-      [1, 2].flatMap((seed) => {
-        const zoned = inZone(realRun(shyHops, FASTEST_WALKER), zone, 0);
-        return planZoneForSeed(shyHops, GAME_ROAD, seed, {
-          road: startRoad(LANE_COUNT),
-          run: zoned,
-        }).road.pending.flatMap(({ mover }) => (mover?.movement === "hop" ? [mover.motion] : []));
-      }),
-    );
-    const share = motions.filter((motion) => motion === "shy").length / motions.length;
-    expect(motions.length).toBeGreaterThan(40);
-    expect(share).toBeGreaterThan(0.35);
-    expect(share).toBeLessThan(0.65);
+    const motionsAt = (shy: number) => [
+      ...new Set(
+        nativeMoves(
+          shyHops,
+          WORLD.firstZone,
+          { count: 0.25, length: 0.5, shy },
+          "bunny",
+        ).placements.map(({ path }) => path.motion),
+      ),
+    ];
+    expect(share).toBeGreaterThan(0);
+    expect(share).toBeLessThan(1);
+    expect(motionsAt(share - 1e-9)).toEqual(["shy"]);
+    expect(motionsAt(share)).toEqual(["steps"]);
   });
 
   it("passes through a squirrel however it meets it: no card, heart, grace or stop", () => {

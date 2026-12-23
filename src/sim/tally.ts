@@ -232,7 +232,8 @@ export function notePulls(
   }
 }
 
-// The counts of the zone just planned, read from the road the plan left.
+// The counts of the zone just planned, read from the plan the session observed. Throws for a zone
+// planned unobserved.
 export function noteZonePlan(
   data: SimData,
   seed: number,
@@ -243,33 +244,29 @@ export function noteZonePlan(
 ): void {
   const { run } = walk;
   const observation = observations.get(run.zoneIndex);
-  const selected =
-    observation === undefined
-      ? walk.road
-      : {
-          herrings: observation.planned.herrings,
-          pending: observation.planned.events,
-          planned: observation.plan.quotas.map(({ count, kind, mover }) => ({
-            count,
-            kind,
-            movement: mover?.movement ?? null,
-          })),
-          ...(observation.slots === undefined ? {} : { slots: observation.slots }),
-        };
+  if (observation === undefined) {
+    throw new Error(`No plan was observed for zone position ${run.zoneIndex}`);
+  }
+  const selected = {
+    herrings: observation.planned.herrings,
+    pending: observation.planned.events,
+    planned: observation.plan.quotas.map(({ count, kind, mover }) => ({
+      count,
+      kind,
+      movement: mover?.movement ?? null,
+    })),
+    slots: observation.slots,
+  };
   tally.deliveries.push(zoneDelivery(data, run.zoneIndex + 1, currentZoneId(data, run), selected));
   const events = plannedWalkEvents(seed, run, currentZoneId(data, run), selected);
-  if (observation !== undefined) {
-    events.admission = observation.planned.admission;
-    attachSpawnAudit(
-      events,
-      auditSpawnPlan(observation.plan, observation.planned, observation.planned.visibility),
-    );
-    observations.delete(run.zoneIndex);
-  }
+  events.admission = observation.planned.admission;
+  attachSpawnAudit(
+    events,
+    auditSpawnPlan(observation.plan, observation.planned, observation.planned.visibility),
+  );
+  observations.delete(run.zoneIndex);
   tally.spawnEvents.push(events);
-  if (observation !== undefined) {
-    observe?.(observation, run);
-  }
+  observe?.(observation, run);
 }
 
 // A choice's record: an encounter card seen, and the firings it brought about.

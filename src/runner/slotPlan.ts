@@ -78,11 +78,8 @@ export function materialiseSlotPlan<Kind extends string>(
     plan,
     planned: {
       admission: {
-        capacity: { limits: [], rows: path.length },
         counts: [...counts.values()],
-        placement: { missing: [], placed: entries.length, ratio: 1, requested: entries.length },
-        rejections: [],
-        substitutions: [],
+        placement: { placed: entries.length, ratio: 1, requested: entries.length },
       },
       events,
       herrings,
@@ -120,8 +117,6 @@ export function materialisePartialSlotPlan<Kind extends string>(
         ...planned.admission,
         delivery,
         placement: {
-          // Omitted weighted jobs have no concrete selected kind; delivery retains every identity.
-          missing: [],
           placed: delivery.delivered,
           ratio: delivery.configured === 0 ? 1 : delivery.delivered / delivery.configured,
           requested: delivery.configured,

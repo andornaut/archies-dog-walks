@@ -10,6 +10,7 @@ import {
   materialiseSlotPlan,
   minimumSlotDelivery,
   quietCoverage,
+  screenRoadGeometry,
   SLOT_ROLES,
   slotCountTotal,
   type SpawnAudit,
@@ -17,6 +18,7 @@ import {
   zoneSlotGuarantees,
 } from "../../runner/index.ts";
 import type { RunState } from "../../state/index.ts";
+import { standingOverlaps } from "./overlap.ts";
 import type { PlanEvidence } from "./verdict.ts";
 import { visibleWitness } from "./visibility.ts";
 
@@ -48,7 +50,7 @@ export function certifyPlan(
   observation: ZonePlanObservation,
 ): Omit<PlanEvidence, "nativeAuditValid"> {
   const slots = observation.slots;
-  must(slots?.purpose === "runtime-actual", "Missing runtime-actual slot evidence");
+  must(slots.purpose === "runtime-actual", "Missing runtime-actual slot evidence");
   const { input } = slots;
   must(same(input.actualRun, run), "Actual run mismatch");
   must(
@@ -229,6 +231,11 @@ export function certifyPlan(
     route: walk.route,
     rush: run.modifiers.some((modifier) => modifier.by === "rushHourObstacles"),
     seed: walk.seed,
+    standingOverlaps: standingOverlaps(
+      gameData,
+      screenRoadGeometry(run),
+      observation.planned.events,
+    ),
     status: slots.status,
     substitution: {
       capacityEmitted: assignments.filter((assignment) => assignment.phase !== "active").length,

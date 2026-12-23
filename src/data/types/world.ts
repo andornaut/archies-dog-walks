@@ -37,8 +37,8 @@ export interface Zone {
   readonly id: ZoneId;
   // Hex colours from the art palette. The leash stands out against the zone's road.
   readonly leashColour: string;
-  // The chance that an obstacle or lucky encounter with an authored movement comes as a mover.
-  // 0 or less also turns off the moving spawnSlots roles.
+  // Above 0, every obstacle with an authored movement comes as a mover, and a lucky encounter
+  // with one comes as a mover at this chance. 0 or less also turns off the moving spawnSlots roles.
   readonly moverShare: number;
   readonly name: string;
   readonly roadColour: string;
