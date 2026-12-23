@@ -127,7 +127,7 @@ if (PULL_TEXT === HARNESS.text.pull) {
 const ROAD_HOLD_MS = 400;
 // The walk's seed. The game draws it as floor(Math.random() * 2^32), so the page's Math.random
 // returns ROAD_SEED / 2^32.
-const ROAD_SEED = 1;
+const ROAD_SEED = 13;
 const SAVE_KEY = HARNESS.storageKeys.save;
 // The start screen's bank, in place of a new player's $0.
 const START_BANK_CENTS = 60_000;
