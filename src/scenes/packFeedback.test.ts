@@ -3,8 +3,8 @@ import type { GameObjects, Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
 import { gameData } from "../data/index.ts";
-import { floatValue } from "./buffCharm.ts";
 import { playDodge, playForgiven } from "./packFeedback.ts";
+import { floatValue } from "./run/buffCharm.ts";
 
 // A drawn part: a label with its text, a box, or a container of parts in its own order.
 interface Part {

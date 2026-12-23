@@ -3,7 +3,7 @@ import type { SlotConfiguration, SlotKind } from "./slotConfig.ts";
 import type { SlotOmission } from "./slotDelivery.ts";
 import type { SlotJob } from "./slotJobs.ts";
 import { materialiseSlotPlan, type SlotAssignment } from "./slotPlan.ts";
-import type { SlotCertificate, SlotPlanningContext } from "./slotPlanner.ts";
+import type { SlotCertificate, SlotPlanningContext } from "./slotPlanningTypes.ts";
 import type { WitnessJob, WitnessOmission, WitnessSelection } from "./slotWitnessSearch.ts";
 import type { PlannedSpawns, SpawnPlan, SpawnQuota } from "./spawning.ts";
 

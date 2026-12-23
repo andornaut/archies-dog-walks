@@ -20,7 +20,7 @@ import { defined } from "../testing/defined.ts";
 import { activeModifier, testState } from "../testing/runState.ts";
 import { IDEAL_SKILL, simConfig } from "../testing/sim.ts";
 import { cents } from "../units.ts";
-import { badgeCounters } from "./report.ts";
+import { badgeCounters } from "./rowSummary.ts";
 import {
   type DebuffCosts,
   type DebuffsByZone,
@@ -444,7 +444,7 @@ describe("simulateRun planning diagnostics", () => {
             visibility: [],
           },
         };
-        streams.observeSpawns?.(observation);
+        streams.observePlan?.(observation);
         return {
           events: [{ kind: "zonePlanned", unplanned: initial.walk }],
           session: { ...initial, walk: { road, run: second } },

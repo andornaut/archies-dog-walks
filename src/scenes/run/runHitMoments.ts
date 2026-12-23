@@ -17,8 +17,8 @@ import {
 import { hitWord, read } from "../../rules/index.ts";
 import type { EncounterCard, MinorBump, WalkStep } from "../../runner/index.ts";
 import { PALETTE } from "../../ui/index.ts";
-import { hitLabelOf, hitLook, playEdgeFlash, playHitMoment } from "../hitMoment.ts";
 import { flashWhite, moveObstacle, playHitEffects, shakeRoad } from "./hitFx.ts";
+import { hitLabelOf, hitLook, playEdgeFlash, playHitMoment } from "./hitMoment.ts";
 import type { ItemViews } from "./itemViews.ts";
 import type { PackView } from "./packView.ts";
 import { BUMP_FLASH_EVENT } from "./runMomentEvents.ts";

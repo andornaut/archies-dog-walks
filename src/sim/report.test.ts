@@ -16,10 +16,26 @@ import type { WalkItemKind } from "../runner/walkItems.ts";
 import { replayZoneSlots, type ZoneSlotInput } from "../runner/zoneSlotInput.ts";
 import type { PackDogs, RunState } from "../state/runState.ts";
 import { cents } from "../units.ts";
-import { POLICY_IDS } from "./policies.ts";
 import {
   DEFAULT_MATRIX,
+  type Matrix,
+  matrixCells,
+  type NamedPack,
+  simulateCell,
+  simulateMatrix,
+} from "./matrix.ts";
+import { POLICY_IDS } from "./policies.ts";
+import { writeSimulationReport } from "./reportFile.ts";
+import * as simulator from "./simulate.ts";
+import { SKILL_PRESET_IDS, SKILL_PRESETS } from "./skills.ts";
+import {
   DEFAULT_SPAWN_TARGET,
+  parseSpawnTarget,
+  spawnValidationFailures,
+  sumRoadObstacleEvents,
+  sumSpawnEvents,
+} from "./spawnReport.ts";
+import {
   formatDebuffCostTable,
   formatDeliveryKindTable,
   formatDeliveryTable,
@@ -27,21 +43,9 @@ import {
   formatSpawnEventTable,
   formatSpawnFailures,
   formatTable,
-  type Matrix,
   MATRIX_HEADERS,
-  matrixCells,
-  type NamedPack,
-  parseSpawnTarget,
   rowCells,
-  simulateCell,
-  simulateMatrix,
-  spawnValidationFailures,
-  sumRoadObstacleEvents,
-  sumSpawnEvents,
-} from "./report.ts";
-import { writeSimulationReport } from "./reportFile.ts";
-import * as simulator from "./simulate.ts";
-import { SKILL_PRESET_IDS, SKILL_PRESETS } from "./skills.ts";
+} from "./tables.ts";
 import { capturePlanningFailure, type SpawnFlow, type ZoneWalkEvents } from "./walkEvents.ts";
 
 // These tests cover how report.ts seeds, orders and summarizes runs, not the runs

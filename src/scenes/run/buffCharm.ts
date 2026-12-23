@@ -1,15 +1,15 @@
 import { insetRect, type Point } from "@andornaut/game-kit/runtime/rect";
 import type { GameObjects, Scene } from "phaser";
 
-import { playEffect } from "../assets/phaser/index.ts";
-import { CHARM, gameData } from "../data/index.ts";
-import type { LabelAnchor } from "../hud/index.ts";
-import { BUFF_POP, sparkleAt } from "../layout/index.ts";
-import { effectIconFallback, type EffectItem, walkBarIconKey } from "../presentation/index.ts";
-import { PALETTE } from "../ui/index.ts";
-import { addFilledRect, addPixelText, drawRing } from "../ui/phaser/index.ts";
-import { floatLabel } from "./packFeedback.ts";
-import { fadeAway } from "./uiKit.ts";
+import { playEffect } from "../../assets/phaser/index.ts";
+import { CHARM, gameData } from "../../data/index.ts";
+import type { LabelAnchor } from "../../hud/index.ts";
+import { BUFF_POP, sparkleAt } from "../../layout/index.ts";
+import { effectIconFallback, type EffectItem, walkBarIconKey } from "../../presentation/index.ts";
+import { PALETTE } from "../../ui/index.ts";
+import { addFilledRect, addPixelText, drawRing } from "../../ui/phaser/index.ts";
+import { floatLabel } from "../packFeedback.ts";
+import { fadeAway } from "../uiKit.ts";
 
 // A buff's charm and the value it made, as the road draws them.
 

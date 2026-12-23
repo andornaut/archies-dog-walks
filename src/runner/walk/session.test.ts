@@ -173,7 +173,7 @@ describe("runStreams", () => {
     const observed: ZonePlanObservation[] = [];
     const baseline = {
       ...runStreams(3),
-      observeSpawns: (observation: ZonePlanObservation) => observed.push(observation),
+      observePlan: (observation: ZonePlanObservation) => observed.push(observation),
     };
     const drifted = runStreams(3);
     take(100, drifted.debuffMovement(0));

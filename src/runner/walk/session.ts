@@ -59,7 +59,7 @@ export interface RunStreams {
   debuffMovement(zone: number): Random;
   draws(): StreamDraws;
   readonly forks: Random;
-  readonly observeSpawns?: (observation: ZonePlanObservation) => void;
+  readonly observePlan?: (observation: ZonePlanObservation) => void;
   readonly seed: number;
   readonly upgrades: Random;
 }
@@ -453,7 +453,7 @@ export function planZoneFromSeed(
 
 function planCurrentZone(
   data: SessionData,
-  streams: Pick<RunStreams, "observeSpawns" | "seed">,
+  streams: Pick<RunStreams, "observePlan" | "seed">,
   geometry: SessionGeometry,
   walk: Walk,
 ): Walk {
@@ -461,7 +461,7 @@ function planCurrentZone(
     data,
     geometry(walk.run),
     {
-      ...(streams.observeSpawns === undefined ? {} : { observePlan: streams.observeSpawns }),
+      ...(streams.observePlan === undefined ? {} : { observePlan: streams.observePlan }),
       seed: streams.seed,
       zoneIndex: walk.run.zoneIndex,
     },

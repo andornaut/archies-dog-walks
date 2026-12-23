@@ -24,7 +24,7 @@ import type { ArtCopy } from "./disabledFiles.ts";
 // size mid-range Android phones guarantee.
 
 // Clear pixels between neighbouring keys, so a frame scaled past its edge reads none of another's.
-export const DOM_SHEET_PADDING = 1;
+const DOM_SHEET_PADDING = 1;
 
 export interface DomSheetKeys {
   // Each copy and the keys it copies.

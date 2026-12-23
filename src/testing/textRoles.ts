@@ -533,7 +533,7 @@ interface CardTitles {
   readonly titles: readonly string[];
 }
 
-export function cardTitles(): CardTitles[] {
+function cardTitles(): CardTitles[] {
   const screen = SCREEN_LAYOUT.screen;
   const home = overlayRegion("home");
   const questions = questionLayout(BODY, screen, {

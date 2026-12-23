@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as audit from "./slotAudit.ts";
 import type { SlotKind } from "./slotConfig.ts";
-import { planSlotSpawns, SLOT_LIMITS, type SlotPlanningContext } from "./slotPlanner.ts";
+import { planSlotSpawns, SLOT_LIMITS } from "./slotPlanner.ts";
+import type { SlotPlanningContext } from "./slotPlanningTypes.ts";
 import * as witnessSearch from "./slotWitnessSearch.ts";
 import type { SpawnPlan } from "./spawning.ts";
 

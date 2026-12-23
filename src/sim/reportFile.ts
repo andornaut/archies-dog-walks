@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import type { Matrix, MatrixRow } from "./report.ts";
+import type { Matrix } from "./matrix.ts";
+import type { MatrixRow } from "./rowSummary.ts";
 
 interface SimulationReport {
   readonly matrix: Matrix;

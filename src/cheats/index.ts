@@ -1,5 +1,4 @@
 // The public entry of src/cheats/: modules outside it import only this file.
-export { DEV_GAME_GLOBAL } from "./browserTools.ts";
 export {
   addToBank,
   DEV_LAST_LOG_KEY,
@@ -28,6 +27,7 @@ export {
   type CheatsView,
   cheatsView,
 } from "./cheatsView.ts";
+export { DEV_GAME_GLOBAL } from "./devGlobal.ts";
 export {
   type CardChoice,
   decodeInputLog,
@@ -40,7 +40,6 @@ export {
   takeCardChoice,
   takeDueInputs,
 } from "./inputLog.ts";
-export { runSetupLimitsFor } from "./pageRunSetup.ts";
 export { homeRunSetup, namesRunSetup, runLinkLoadout, stripRunOverrides } from "./runLink.ts";
 export {
   devInSearch,
@@ -48,6 +47,6 @@ export {
   type ParsedRunSetup,
   parseRunSetup,
   type RunSetup,
-  type RunSetupLimits,
 } from "./runSetup.ts";
+export { runSetupLimitsFor } from "./runSetupLimits.ts";
 export { loadoutFor, withSetupStart } from "./setupRun.ts";

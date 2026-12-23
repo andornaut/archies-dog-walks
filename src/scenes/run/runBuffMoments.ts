@@ -15,10 +15,10 @@ import {
 import { BUFF_POP, charmByWalkerRect, charmOverRect } from "../../layout/index.ts";
 import { PALETTE, pixelLinePoints } from "../../ui/index.ts";
 import { fillRect } from "../../ui/phaser/index.ts";
-import { floatValue, popCharm } from "../buffCharm.ts";
 import { FEEDBACK_ART } from "../feedbackArt.ts";
 import { floatChipHeight, type HeartPopPlace, wholeForgivenRow } from "../packFeedback.ts";
 import { dogTop } from "../pullSignals.ts";
+import { floatValue, popCharm } from "./buffCharm.ts";
 import type { ItemViews } from "./itemViews.ts";
 import type { PackView } from "./packView.ts";
 import { BUFF_GLINT_EVENT } from "./runMomentEvents.ts";

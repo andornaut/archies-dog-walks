@@ -9,10 +9,20 @@ import { keysOf } from "@andornaut/game-kit/runtime/records";
 import type { GearId } from "../data/ids.ts";
 import { gameData } from "../data/index.ts";
 import { USAGE_EXIT_CODE, UsageError } from "../tools/index.ts";
-import { DEFAULT_ROUTE_POLICY, MIXED_PAY_SHARE, POLICY_IDS, ROUTE_POLICY_IDS } from "./policies.ts";
 import {
   DEFAULT_MATRIX,
-  DEFAULT_SPAWN_TARGET,
+  type Matrix,
+  matrixCells,
+  type MatrixPlayer,
+  simulateCell,
+} from "./matrix.ts";
+import { DEFAULT_ROUTE_POLICY, MIXED_PAY_SHARE, POLICY_IDS, ROUTE_POLICY_IDS } from "./policies.ts";
+import { writeSimulationReport } from "./reportFile.ts";
+import type { MatrixRow } from "./rowSummary.ts";
+import { BOT_SIGHTS } from "./sight.ts";
+import { SKILL_PRESET_IDS, SKILL_PRESETS } from "./skills.ts";
+import { DEFAULT_SPAWN_TARGET, parseSpawnTarget, spawnValidationFailures } from "./spawnReport.ts";
+import {
   formatDebuffCostTable,
   formatDeliveryKindTable,
   formatDeliveryTable,
@@ -20,17 +30,7 @@ import {
   formatSpawnEventTable,
   formatSpawnFailures,
   formatTable,
-  type Matrix,
-  matrixCells,
-  type MatrixPlayer,
-  type MatrixRow,
-  parseSpawnTarget,
-  simulateCell,
-  spawnValidationFailures,
-} from "./report.ts";
-import { writeSimulationReport } from "./reportFile.ts";
-import { BOT_SIGHTS } from "./sight.ts";
-import { SKILL_PRESET_IDS, SKILL_PRESETS } from "./skills.ts";
+} from "./tables.ts";
 
 const DEFAULT_RUNS = 1000;
 const WALKER_IDS = keysOf(gameData.walkers);

@@ -25,7 +25,8 @@ import { apportionSlotCounts, slotCountTotal, type SlotGuarantee } from "./slotC
 import { minimumSlotDelivery, type SlotDelivery, type SlotPartialAudit } from "./slotDelivery.ts";
 import { type SlotSeedContext, zoneRandom } from "./slotEntropy.ts";
 import type { SlotAssignment } from "./slotPlan.ts";
-import { SLOT_LIMITS, type SlotDiagnostics, type SlotPlanningFailure } from "./slotPlanner.ts";
+import { SLOT_LIMITS } from "./slotPlanner.ts";
+import type { SlotDiagnostics, SlotPlanningFailure } from "./slotPlanningTypes.ts";
 import type { PlannedSpawns, SpawnPlan, SpawnQuota } from "./spawning.ts";
 import { spacedStretch } from "./stretches.ts";
 import type { Walk, WalkData } from "./walk/step.ts";

@@ -6,7 +6,7 @@ import { ART_MANIFEST } from "../artManifest.ts";
 
 // A sound's logical URL in the build manifest: its art path under /art/ without the format's
 // extension. The page requests a hashed alternative directly; this only names the sound.
-export function logicalSoundUrl(path: string): string {
+function logicalSoundUrl(path: string): string {
   return `/art/${path.replace(/\.[^./]+$/, "")}`;
 }
 

@@ -9,7 +9,7 @@ import {
   type SlotLimits,
 } from "./slotConfig.ts";
 import { slotRandom } from "./slotEntropy.ts";
-import type { SlotPlanningContext } from "./slotPlanner.ts";
+import type { SlotPlanningContext } from "./slotPlanningTypes.ts";
 import {
   drawPath,
   type PlannedSpawns,

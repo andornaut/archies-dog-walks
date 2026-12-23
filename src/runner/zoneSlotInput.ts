@@ -3,11 +3,8 @@ import type { RunState } from "../state/index.ts";
 import type { ProfiledMovement } from "./movementAssignments.ts";
 import { moverSpec } from "./moverSpecs.ts";
 import type { SlotConfiguration, SlotKind } from "./slotConfig.ts";
-import {
-  planSlotSpawns,
-  type SlotPlanningContext,
-  type SlotPlanningResult,
-} from "./slotPlanner.ts";
+import { planSlotSpawns } from "./slotPlanner.ts";
+import type { SlotPlanningContext, SlotPlanningResult } from "./slotPlanningTypes.ts";
 import type { SpawnPlan, SpawnQuota } from "./spawning.ts";
 
 export interface ZoneSlotKind<Kind extends string> extends Omit<SlotKind<Kind>, "compile"> {

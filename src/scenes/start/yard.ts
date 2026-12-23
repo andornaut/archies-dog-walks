@@ -23,8 +23,8 @@ import { drawPetShopFallback, SHOP_ART } from "../itemArt.ts";
 import { addOwnerFigure } from "../ownerFigure.ts";
 import { currentSettings, walkerSpriteKey } from "../profileStore.ts";
 import { maskToRect } from "../scrollView.ts";
-import { addShopBoard, addShopIdle, type ShopBoard, type ShopIdle } from "../shopIdle.ts";
 import { addTagImage, type IconButton } from "../uiKit.ts";
+import { addShopBoard, addShopIdle, type ShopBoard, type ShopIdle } from "./shopIdle.ts";
 import { targetId } from "./targets.ts";
 
 const GATE = HOME_LAYOUT.gate;

@@ -8,7 +8,6 @@ export { type CloseControl, closeControl, closeFace } from "./closeControl.ts";
 export { disabledArtKey, greyForDisabledTile, greysOnTile } from "./disabledArt.ts";
 export {
   artPixel,
-  type DeviceRect,
   deviceX,
   deviceY,
   type DomScale,
@@ -34,13 +33,11 @@ export {
   type ItemTile,
   itemTile,
   itemTileLook,
-  PLAIN_ITEM,
   type TileState,
-  tileState,
 } from "./interaction.ts";
 export { helpCapDy } from "./labelHelpGap.ts";
 export { type InkRows, type LineInk, lineInk, textBlockInk } from "./lineInk.ts";
-export { arrangeFooter, FOOTER_ALIGN } from "./modal/actionGroup.ts";
+export { arrangeFooter } from "./modal/actionGroup.ts";
 export { DISMISS_FOOTER_SPACE, dismissFooter } from "./modal/dismissFooter.ts";
 export {
   modalActionWidth,
@@ -127,7 +124,7 @@ export {
   type PlateKind,
   selectLook,
 } from "./selection.ts";
-export { SEPARATOR, SEPARATOR_BAND, separatorBetween } from "./separator.ts";
+export { SEPARATOR, separatorBetween } from "./separator.ts";
 export { startupLoad, startupProgress } from "./startupProgress.ts";
 export {
   ACTION_LABEL_SCALE,

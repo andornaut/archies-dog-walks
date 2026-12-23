@@ -1,7 +1,7 @@
 import { CRASH_TEXT } from "@andornaut/game-kit/runtime/web/crash/crashModel";
 
 // Printable ASCII, U+0020 to U+007E.
-export const PRINTABLE_ASCII = String.fromCharCode(
+const PRINTABLE_ASCII = String.fromCharCode(
   ...Array.from({ length: 0x7f - 0x20 }, (_, index) => 0x20 + index),
 );
 

@@ -96,7 +96,7 @@ function playBySkill(data: SimData, seed: number, config: SimConfig, tally: Tall
   const observations = new Map<number, ZonePlanObservation>();
   const streams = {
     ...runStreams(seed),
-    observeSpawns: (observation: ZonePlanObservation) =>
+    observePlan: (observation: ZonePlanObservation) =>
       observations.set(observation.context.zoneIndex, observation),
   };
   const bot = newBot(randomStream(seed, "bot"), player.sight, player.skill);

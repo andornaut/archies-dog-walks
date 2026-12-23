@@ -5,10 +5,10 @@ import { sceneStub } from "@andornaut/game-kit/test/phaser/sceneStub";
 import type { GameObjects, Scene } from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
-import petShopSheet from "../../public/art/sprites/ui-pet-shop.json" with { type: "json" };
-import { animationSpecs } from "../assets/asepriteAnimations.ts";
-import { FEEDBACK } from "../home/feedback.ts";
-import { HOME_LAYOUT } from "../home/homeLayout.ts";
+import petShopSheet from "../../../public/art/sprites/ui-pet-shop.json" with { type: "json" };
+import { animationSpecs } from "../../assets/asepriteAnimations.ts";
+import { FEEDBACK } from "../../home/feedback.ts";
+import { HOME_LAYOUT } from "../../home/homeLayout.ts";
 import { addShopBoard, addShopIdle } from "./shopIdle.ts";
 
 function shopIdleScene(loaded = false, sheet?: unknown) {

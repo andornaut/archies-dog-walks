@@ -97,7 +97,7 @@ const PLAN_CRITERIA = {
 
 export type PlanCriterion = keyof typeof PLAN_CRITERIA;
 
-export const PLAN_CRITERION_IDS = keysOf(PLAN_CRITERIA);
+const PLAN_CRITERION_IDS = keysOf(PLAN_CRITERIA);
 
 // The most search checks of either kind any one attempt of the plan used.
 export function peakChecks(plan: PlanEvidence): number {

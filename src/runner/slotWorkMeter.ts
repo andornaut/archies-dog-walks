@@ -1,5 +1,5 @@
 import type { SlotFailure, SlotLimits } from "./slotConfig.ts";
-import type { SlotAttemptDiagnostics, SlotDiagnostics } from "./slotPlanner.ts";
+import type { SlotAttemptDiagnostics, SlotDiagnostics } from "./slotPlanningTypes.ts";
 import type { WitnessWork } from "./slotWitnessSearch.ts";
 
 export function createSlotWorkMeter<Kind extends string>(

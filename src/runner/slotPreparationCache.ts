@@ -10,7 +10,7 @@ import {
 import type { SlotFailure, SlotLimits, SlotSource } from "./slotConfig.ts";
 import { slotMotionStreams } from "./slotEntropy.ts";
 import type { SlotJob } from "./slotJobs.ts";
-import type { SlotPlanningContext, SlotPlanningFailure } from "./slotPlanner.ts";
+import type { SlotPlanningContext, SlotPlanningFailure } from "./slotPlanningTypes.ts";
 import type { WitnessJob } from "./slotWitnessSearch.ts";
 import type { SpawnPlan } from "./spawning.ts";
 

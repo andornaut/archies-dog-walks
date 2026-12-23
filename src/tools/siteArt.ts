@@ -59,7 +59,7 @@ export function siteHtml(art: SiteArt, stylesheet: (css: string) => string, html
 
 // Replace source values before Vite extracts and hashes the page's stylesheet. The post-HTML
 // projection supplies these variables from the already built sheet, without rewriting CSS hashes.
-export function prepareSiteHtml(html: string): string {
+function prepareSiteHtml(html: string): string {
   if (!html.includes("/art/sprites/face-owner-kilo.png")) {
     return html;
   }

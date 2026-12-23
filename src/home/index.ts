@@ -4,7 +4,6 @@ export { type BadgeCardView, badgeCardView, type BurstEffect, CONFETTI } from ".
 export {
   BADGE_CHEER,
   BADGE_POP,
-  badgeGoalText,
   badgeNameTops,
   type BadgeRowNames,
   badgeRowNames,
@@ -100,7 +99,6 @@ export { itemModal } from "./itemModal.ts";
 export { type LogbookView, logbookView } from "./logbookView.ts";
 export { MENU_TEXT_FIELDS } from "./menuText.ts";
 export { porchOwners } from "./porch.ts";
-export { type PricePlateView, pricePlateView } from "./pricePlateView.ts";
 export { answerPurchase, type ConfirmChoice, type PendingPurchase } from "./purchaseConfirm.ts";
 export {
   homecomers,
@@ -133,18 +131,12 @@ export {
   settingsNoteFit,
   type SettingsRowShape,
   setVolumeSteps,
-  SWITCH_ROWS,
   switchRowContent,
   switchRowHeight,
   VOLUME_STEPS,
   type VolumeKey,
-  volumeSteps,
 } from "./settings.ts";
-export {
-  SETTINGS_ICON_INK,
-  settingsFieldFlow,
-  type SettingsFieldInk,
-} from "./settingsFieldFlow.ts";
+export { SETTINGS_ICON_INK, settingsFieldFlow } from "./settingsFieldFlow.ts";
 export {
   INSTALL_ICON,
   SETTING_ROWS,
@@ -157,14 +149,12 @@ export {
   type SettingsText,
   type SettingsView,
   settingsView,
-  type SettingsWords,
   settingsWords,
   type SwitchKey,
 } from "./settingsView.ts";
 export {
   dogRows,
   gearRows,
-  ownedCountNote,
   SHOP_ROW_VIEWS,
   SHOP_TABS,
   shopAffordable,
@@ -178,12 +168,7 @@ export {
 export {
   SHOP_LAYOUT,
   SHOP_MESSAGE_FIT,
-  shopHeadingBand,
   shopListFrame,
-  shopMessageLayout,
-  shopNextHeading,
-  shopRowsBottom,
-  shopRowTextLayout,
   shopRowTextRoom,
   shopTabRects,
 } from "./shopLayout.ts";

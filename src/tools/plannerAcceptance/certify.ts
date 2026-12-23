@@ -21,7 +21,7 @@ import type { PlanEvidence } from "./verdict.ts";
 import { visibleWitness } from "./visibility.ts";
 
 // An evidence defect that makes a plan's checks meaningless, as opposed to a failed criterion.
-export class EvidenceError extends Error {}
+class EvidenceError extends Error {}
 
 function must(condition: boolean, message: string): asserts condition {
   if (!condition) {

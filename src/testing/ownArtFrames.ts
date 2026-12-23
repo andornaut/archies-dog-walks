@@ -17,7 +17,7 @@ export function ownArtFrames(path: string): unknown {
 }
 
 // An image's one frame covering its whole PNG, as loadSheet gives an image's frames.
-export function imageFrames(png: Uint8Array): unknown {
+function imageFrames(png: Uint8Array): unknown {
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
   const [w, h] = [view.getUint32(16), view.getUint32(20)];
   return {

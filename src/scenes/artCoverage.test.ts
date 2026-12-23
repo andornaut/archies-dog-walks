@@ -57,9 +57,9 @@ import type { PullPose } from "../runner/walk/pulls.ts";
 import { testState } from "../testing/runState.ts";
 import { clampHearts } from "../units.ts";
 import { FEEDBACK_ART } from "./feedbackArt.ts";
-import { hitBurstKey, hitLook } from "./hitMoment.ts";
 import { DETAIL_WELL_KEY } from "./homePanels.ts";
 import { BADGE_KEYS, SHOP_ART } from "./itemArt.ts";
+import { hitBurstKey, hitLook } from "./run/hitMoment.ts";
 import { TIP_SPARKLE } from "./run/tipSparkle.ts";
 
 const manifest = parseManifest(shippedManifest);
