@@ -37,7 +37,7 @@
   "dependencies": {
     "@andornaut/game-kit": "https://github.com/andornaut/game-kit/releases/download/v2.1.0/game-kit-2.1.0.tgz",
     "phaser": "^4.3.0",
-    "valibot": "1.5.0"
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@andornaut/art-kit": "https://github.com/andornaut/art-kit/releases/download/v1.1.0/art-kit-1.1.0.tgz",
