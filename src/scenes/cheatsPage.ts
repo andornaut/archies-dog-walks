@@ -97,9 +97,15 @@ export function openCheatsPage(
     setNextWalk(scene, change(nextWalk(scene)));
     render();
   };
-  // A grant changes the save and is written like any change: Add money goes to the bank.
+  let open = true;
+  // A grant changes the save and is written like any change: Add money goes to the bank. Reset
+  // save reads what is stored, so the page draws again once the grant is written.
   const grant = (change: Parameters<typeof updateProfile>[1]) => {
-    void updateProfile(scene, change);
+    void updateProfile(scene, change).then(() => {
+      if (open) {
+        render();
+      }
+    });
     changed();
   };
   const closeQuestion = () => {
@@ -237,6 +243,7 @@ export function openCheatsPage(
       return true;
     },
     destroy: () => {
+      open = false;
       finishSwitch();
       question?.destroy();
       question = undefined;

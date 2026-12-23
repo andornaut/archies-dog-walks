@@ -27,7 +27,7 @@ const fake = vi.hoisted(() => ({
     jumpToZone: vi.fn(),
     toggleInvincible: vi.fn(),
   },
-  update: vi.fn(),
+  update: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("../cheats/dom/browserTools.ts", () => ({ browserToolsOn: () => false }));
 vi.mock("../cheats/cheatsView.ts", () => ({
@@ -90,6 +90,7 @@ beforeEach(() => {
   fake.run.cheatsApply.mockReturnValue(true);
   fake.run.jumpToZone.mockReset();
   fake.run.toggleInvincible.mockReset();
+  fake.update.mockImplementation(() => Promise.resolve());
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -112,6 +113,41 @@ it("applies a bank grant to the save", () => {
   expect(fake.update).toHaveBeenCalledWith(scene, expect.any(Function));
   expect(close).not.toHaveBeenCalled();
 });
+
+it.each([false, true])(
+  "enables Reset save once a grant is written, and draws nothing after closing (in walk: %s)",
+  async (inWalk) => {
+    fake.canResetSave.mockReturnValue(false);
+    let written = () => {};
+    fake.update.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          written = () => {
+            fake.canResetSave.mockReturnValue(true);
+            resolve();
+          };
+        }),
+    );
+    const { input, modal } = open(inWalk);
+    input.act({ amount: cents(100), kind: "addBank" });
+    expect(fake.projection).toHaveBeenLastCalledWith(
+      expect.objectContaining({ canResetSave: false }),
+    );
+    written();
+    await vi.waitFor(() =>
+      expect(fake.projection).toHaveBeenLastCalledWith(
+        expect.objectContaining({ canResetSave: true }),
+      ),
+    );
+    input.act({ amount: cents(100), kind: "addBank" });
+    const drawn = fake.render.mock.calls.length;
+    modal.destroy();
+    written();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(fake.render).toHaveBeenCalledTimes(drawn);
+  },
+);
 
 it("selects a Start neighbourhood without changing other setup choices", () => {
   const { input } = open(false);
