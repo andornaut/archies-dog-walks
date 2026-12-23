@@ -4,7 +4,7 @@ Work from the repository root with the Node version in `.nvmrc` and the dependen
 
 1. Install the locked dependencies with `npm ci --ignore-scripts && npm run prepare`. The second command installs the Git hooks.
 2. Start the local Vite server with `npm run dev`.
-3. Make a scoped change and run its focused checks. For example, `make test TEST_ARGS='src/home/modalLayout.test.ts'` runs one test file in isolation.
+3. Make a scoped change and run its focused checks. For example, `make test ARGS='src/home/modalLayout.test.ts'` runs one test file in isolation.
 4. Run the complete project gate with `make check` on the exact integrated revision before publication or deployment.
 
 A `make` check that exits with status 75 was refused because the host load is high: run it again later.

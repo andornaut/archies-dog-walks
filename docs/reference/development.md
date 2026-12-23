@@ -4,17 +4,17 @@ Command, check and source-layout reference. Paths and commands below are relativ
 
 The project gate is `make check`. Make uses the shared launcher in `tests/container/run`, the pinned image recipe in `tests/container/Dockerfile`, and the project commands in `tests/container/check`.
 
-| Command                                              | Does                                                                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `make art-check`                                     | Rebuild the art in a snapshot and fail on any difference; `SETS='...'` limits it                                            |
-| `make art-regenerate`                                | Regenerate affected art in a snapshot and copy the receipt and art outputs into the checkout; `ALL=1` regenerates every set |
-| `make build`                                         | Export data, build `.cloudflare/output/v1/`, then replace the host copy                                                     |
-| `make check`                                         | Run lint, test and build in isolated snapshots, without exporting generated files                                           |
-| `make exec COMMAND='npm run format'`                 | Run an explicit writable checkout command; its marker blocks snapshot checks until execution is closed                      |
-| `make lint`                                          | TypeScript, ShellCheck, Prettier, ESLint and Markdownlint                                                                   |
-| `make test`                                          | Run the game tests with two workers by default                                                                              |
-| `make test TEST_ARGS='src/home/modalLayout.test.ts'` | Run a focused selection                                                                                                     |
-| `make typecheck`                                     | TypeScript only                                                                                                             |
+| Command                                         | Does                                                                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `make art-check`                                | Rebuild the art in a snapshot and fail on any difference; `SETS='...'` limits it                                            |
+| `make art-regenerate`                           | Regenerate affected art in a snapshot and copy the receipt and art outputs into the checkout; `ALL=1` regenerates every set |
+| `make build`                                    | Export data, build `.cloudflare/output/v1/`, then replace the host copy                                                     |
+| `make check`                                    | Run lint, test and build in isolated snapshots, without exporting generated files                                           |
+| `make exec COMMAND='npm run format'`            | Run an explicit writable checkout command; its marker blocks snapshot checks until execution is closed                      |
+| `make lint`                                     | TypeScript, ShellCheck, Prettier, ESLint and Markdownlint                                                                   |
+| `make test`                                     | Run the game tests with two workers by default                                                                              |
+| `make test ARGS='src/home/modalLayout.test.ts'` | Run a focused selection                                                                                                     |
+| `make typecheck`                                | TypeScript only                                                                                                             |
 
 The launcher admits each image build and check only while the one-minute host load is below twice the CPU count. It accounts for four CPUs and bounded memory, fingerprints the source snapshot, and rejects a result if source changes. It logs a `source-snapshot` event on stderr with the file count and timings of the snapshots taken before and after the checks. `BUILD_OUTPUTS` and `TEST_OUTPUTS` declare ignored generated paths to export; aggregate `make check` exports none. `make exec` requires `COMMAND`, an explicit command, not a source file or test selector.
 
