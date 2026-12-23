@@ -3,7 +3,7 @@ import { Scene } from "phaser";
 import { gameData } from "../data/index.ts";
 import { HOME_LAYOUT, overlayRegion } from "../home/index.ts";
 import { QUIT_QUESTION_ANSWERS } from "../hud/index.ts";
-import { isPauseKey, menuKeyActs, screenArea } from "../input/index.ts";
+import { isPauseKey, menuKeyActs, sceneKeyAllowed, screenArea } from "../input/index.ts";
 import { canLeaveFromBack, leaveFromBack } from "../pwa/index.ts";
 import { clearOnHomePageOpening, exitGame } from "./homeBarPress.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
@@ -73,7 +73,7 @@ export class QuitScene extends Scene {
     }
     addRampDim(this);
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
-      if (!nativeSceneAccepts(this)) {
+      if (!sceneKeyAllowed(event) || !nativeSceneAccepts(this)) {
         return;
       }
       if (menuKeyActs(event.repeat, event.code) && isPauseKey(event.code)) {

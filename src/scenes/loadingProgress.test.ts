@@ -1,4 +1,3 @@
-import { LOADER_CONFIG } from "@andornaut/game-kit/runtime/load/loaderConfig";
 import { watchLoader } from "@andornaut/game-kit/runtime/load/phaser/watchLoader";
 import type { ProgressSnapshot } from "@andornaut/game-kit/runtime/progressState";
 import { loaderStub } from "@andornaut/game-kit/test/phaser/loaderStub";
@@ -65,11 +64,12 @@ describe("the loading bar's loads", () => {
     loads.dispose();
   });
 
-  it("gives every queued file the loader's timeout", () => {
+  // Phaser applies the loader's timeout to each file; the watch writes none of its own.
+  it("leaves every queued file's timeout to the loader", () => {
     const { loader, scene } = loaderScene();
     const { watch: loads } = watch(scene);
     const queued = loader.add("image", "a", "/a.png");
-    expect(queued.xhrSettings.timeout).toBe(LOADER_CONFIG.timeout);
+    expect(queued.xhrSettings.timeout).toBeUndefined();
     loads.dispose();
   });
 

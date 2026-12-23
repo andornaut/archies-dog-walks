@@ -13,7 +13,13 @@ import {
   stripUnderClose,
 } from "../home/index.ts";
 import { ordinaryBadgeModalLayout } from "../hud/index.ts";
-import { isConfirmKey, isPauseKey, menuKeyActs, screenArea } from "../input/index.ts";
+import {
+  isConfirmKey,
+  isPauseKey,
+  menuKeyActs,
+  sceneKeyAllowed,
+  screenArea,
+} from "../input/index.ts";
 import { SCREEN_LAYOUT } from "../layout/index.ts";
 import { achievementLabel } from "../rules/index.ts";
 import {
@@ -150,7 +156,7 @@ export class CelebrationScene extends Scene {
     addRampDim(this);
     soundboardOf(this).play("badge");
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
-      if (!nativeSceneAccepts(this)) {
+      if (!sceneKeyAllowed(event) || !nativeSceneAccepts(this)) {
         return;
       }
       if (

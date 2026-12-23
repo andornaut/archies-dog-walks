@@ -10,7 +10,7 @@ import { Core, type Game, Scene, Scenes } from "phaser";
 
 import { gameData } from "../data/index.ts";
 import { overlayRegion, updateModalLayout } from "../home/index.ts";
-import { isPauseKey, menuKeyActs, screenArea } from "../input/index.ts";
+import { isPauseKey, menuKeyActs, sceneKeyAllowed, screenArea } from "../input/index.ts";
 import { updateOffers } from "../pwa/index.ts";
 import type { DomQuestionPanel } from "../ui/dom/index.ts";
 import { barTitleRoom, cardTitleRow, closeControl } from "../ui/index.ts";
@@ -118,6 +118,7 @@ export class UpdateScene extends Scene {
     );
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
       if (
+        sceneKeyAllowed(event) &&
         nativeSceneAccepts(this) &&
         menuKeyActs(event.repeat, event.code) &&
         isPauseKey(event.code)
