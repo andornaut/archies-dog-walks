@@ -7,7 +7,7 @@ Under a modal the whole background, top controls included, is dimmed and inactiv
 Back restores the immediate invoking view. Help and Logbook opened from Menu return to that
 same Menu; pages opened from Pause leave the walk paused until Resume. Close, X, Escape and
 outside dismissal leave one layer when dismissal is allowed. A tap in the letterbox dismisses the
-top modal if it allows outside dismissal. Archie's [full-screen page rule](../work/adw-0262.md#decisions)
+top modal if it allows outside dismissal. Archie's [full-screen page rule](../summaries/navigation-modals-and-pages.md)
 uses Back, Escape or system Back to return. Previous only changes the page within a view.
 Restore focus to the invoking control when available, and keep required choices nondismissible.
 

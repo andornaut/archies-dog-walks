@@ -9,6 +9,7 @@ This directory describes the game's design, development and approved work. The t
 | [Design](design/README.md)       | Current rules, requirements and area ownership      |
 | [Guides](guides/README.md)       | Step-by-step development and maintenance procedures |
 | [Reference](reference/README.md) | Commands, configuration, checks and delivery facts  |
+| [Summaries](summaries/README.md) | What holds now for each topic, with reasons         |
 | [Work](work/README.md)           | Requests, decisions and outcomes                    |
 
 ## Related guides
