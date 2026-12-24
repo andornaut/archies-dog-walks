@@ -30,4 +30,6 @@ outside the control's visible edge, or inside it where a scrolling list or the s
 would cut it; pointer and touch focus show none. Input admission, focus and refusal retain
 their own roles.
 
+Decisions and reasons: [Controls and input](../summaries/controls-and-input.md), [Interface rendering](../summaries/interface-rendering.md), [Navigation, modals and pages](../summaries/navigation-modals-and-pages.md), [Text and layout](../summaries/text-and-layout.md).
+
 Reference: [Screens and UI](../../src/README.md#screens-and-ui), [Assets](../../src/README.md#assets), [Phone](../../src/README.md#phone).

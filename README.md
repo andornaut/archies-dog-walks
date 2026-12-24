@@ -19,7 +19,7 @@ The scheduled Delivery Kit runner gates, pushes and deploys local `main`. The cu
 
 ## Documentation
 
-[Project documentation](docs/README.md) links the design, work records, art and implementation guides.
+[Project documentation](docs/README.md) links the design, work records, art and implementation guides. The [summaries](docs/summaries/README.md) state, by topic, the decisions that hold now and their reasons.
 
 ## Licence
 

@@ -12,4 +12,6 @@ rules. Each area's owner writes its summary and work-file bodies; the [work-item
 | [tuning](tuning.md)   | Gameplay | Targets, tuning, playtesting and undecided ideas                                         | [gameplay](gameplay/README.md), [ideas](gameplay/ideas.md)                                   |
 | [ui](ui.md)           | Tech     | The HTML interface, modals, layout, fonts and Phaser art loading                         | [src](../../src/README.md), [controls](../../art/controls.md), [layout](../../art/layout.md) |
 
+The [summaries](../summaries/README.md) give the decisions and reasons behind each area, by topic.
+
 The [gameplay subdirectory](gameplay/README.md) holds the rules, player copy, tuning and playtesting guides.

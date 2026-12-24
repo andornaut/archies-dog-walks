@@ -1,6 +1,6 @@
 # Work items
 
-`docs/work/` records requested scope and its outcome, separate from the current rules in [Design](../design/README.md).
+`docs/work/` records requested scope and its outcome, separate from the current rules in [Design](../design/README.md). The [summaries](../summaries/README.md) replace the oldest closed files.
 
 Each tracked request has a file under `docs/work/<id>.md` with its scope and outcome. Its live
 progress (implementation, blocks, verification and delivery evidence) stays in the
