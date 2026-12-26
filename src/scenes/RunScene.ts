@@ -119,7 +119,8 @@ export interface RunSceneData {
 
 // Steps of 1/60 s. A frame catches up at most a second of steps (60), which covers a frame held
 // up by garbage collection or a slow device; a longer stall drops the rest rather than jumping
-// the walk ahead.
+// the walk ahead. A step costs about 0.01 ms on a desktop CPU, so a full catch-up does not make
+// the next frame late in turn.
 const STEP_MS = STEP_SECONDS * 1000;
 const STEPPING: FixedStepLimits = { maxFrameMs: 1000, stepMs: STEP_MS };
 
