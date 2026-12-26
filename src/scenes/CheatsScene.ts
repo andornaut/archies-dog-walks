@@ -11,12 +11,14 @@ import {
   BAR_MUTED_EVENT,
   closeOverlay,
   nativeSceneAccepts,
+  nativeSceneMounted,
   onBackPressed,
   type OverlayData,
 } from "./overlay.ts";
 import { toggleMuted } from "./profileStore.ts";
 import { htmlPanelPlace } from "./questionPanel.ts";
 import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
+import type { StillScene } from "./stillScreen.ts";
 import { requestTitleReturn } from "./titleNavigation.ts";
 import { shownTopSectionRoots } from "./topSection.ts";
 
@@ -34,12 +36,16 @@ export interface CheatsData extends OverlayData {
 // from, and on a walk the walk bar, whose Pause closes it back to the pause menu (topBarAction).
 // Back, Escape and the system back close Reset save's question first, then the page, which
 // resumes the Menu or Pause it opened over; it has no outside. M mutes, as on Help.
-export class CheatsScene extends Scene {
+export class CheatsScene extends Scene implements StillScene {
   private page: CheatsPage | undefined;
   private resumeKey: SceneKey | undefined;
 
   constructor() {
     super(SCENE_KEYS.cheats);
+  }
+  // Still once its panel is up: only presses, scrolls and timers change it.
+  isStill(): boolean {
+    return nativeSceneMounted(this);
   }
 
   create(data: CheatsData): void {

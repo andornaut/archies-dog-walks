@@ -1,4 +1,7 @@
-import { mountFpsReadout } from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
+import {
+  type FpsReadout,
+  mountFpsReadout,
+} from "@andornaut/game-kit/runtime/web/ui/dom/fpsReadout";
 
 // How often the readout refreshes while shown.
 export const FPS_COUNTER_INTERVAL_MS = 250;
@@ -26,8 +29,8 @@ export interface FpsCounterContext {
 // Shows the frames per second as a whole number while the FPS counter setting is on, refreshed
 // about four times a second, and hides it, its timer stopped, while off. A change to the setting
 // applies at once. Game Kit places the readout at the window's bottom right over every layer.
-// Returns a function that removes the counter.
-export function mountFpsCounter(context: FpsCounterContext): () => void {
+// Told that the game loop sleeps, it shows Idle in place of the rate.
+export function mountFpsCounter(context: FpsCounterContext): Omit<FpsReadout, "setVisible"> {
   const { rate, settings } = context;
   const readout = mountFpsReadout(
     {
@@ -41,8 +44,11 @@ export function mountFpsCounter(context: FpsCounterContext): () => void {
   const show = () => readout.setVisible(settings.current.fpsCounter);
   const stopListening = settings.onChange(show);
   show();
-  return () => {
-    stopListening();
-    readout.dispose();
+  return {
+    dispose: () => {
+      stopListening();
+      readout.dispose();
+    },
+    setLoopState: (state) => readout.setLoopState(state),
   };
 }

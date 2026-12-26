@@ -27,6 +27,7 @@ import { addHtmlModalCard } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
 import type { RunScene } from "./RunScene.ts";
 import { SCENE_KEYS, sceneShown, TAP_BURST_SCENE_KEY } from "./sceneKeys.ts";
+import { FRAME_WANTED_EVENT, type StillScene } from "./stillScreen.ts";
 
 // Scenes the prompt leaves running: boot's retries, the tap bursts over every screen, the prompt
 // itself, and the walk, which its own pause menu holds (holdForUpdate).
@@ -88,7 +89,7 @@ export function holdPlay(game: Game): { readonly pauseOpening: boolean; release(
 // control, a tap outside, P and Escape dismiss the offer, as back does through the follower.
 // Update now closes the card while the build switches; a failed switch opens it again with the
 // failure title.
-export class UpdateScene extends Scene {
+export class UpdateScene extends Scene implements StillScene {
   private card: DomQuestionPanel | undefined;
   private awaitingPause = false;
   private follower: UpdateOfferFollower | undefined;
@@ -142,6 +143,10 @@ export class UpdateScene extends Scene {
       mountNativeOverlay(this, () => this.mountCard());
       this.scene.pause(SCENE_KEYS.pause);
     }
+  }
+
+  isStill(): boolean {
+    return !this.awaitingPause && this.accepts();
   }
 
   // Whether the card shows and takes input.
@@ -269,10 +274,12 @@ function offerContext(
         accepts: () => game.scene.isActive(SCENE_KEYS.update) && updateScene(game).accepts(),
         close: () => {
           game.scene.stop(SCENE_KEYS.update);
+          game.events.emit(FRAME_WANTED_EVENT);
         },
         open: (opening) => {
           const data: UpdateSceneData = { follower: created, pauseOpening, title: opening };
           game.scene.run(SCENE_KEYS.update, data);
+          game.events.emit(FRAME_WANTED_EVENT);
         },
         setTitle: (next) => {
           updateScene(game).setTitle(next);
@@ -292,6 +299,7 @@ function offerContext(
             resumeUncovered(game, SCENE_KEYS.pause);
           }
           hold.release();
+          game.events.emit(FRAME_WANTED_EVENT);
           if (invoking !== null) {
             restoreFocusAfterRender(game, invoking, () => follower?.isOpen() === true);
           }

@@ -51,7 +51,13 @@ import { everyFrame } from "./everyFrame.ts";
 import { listenHomeBar } from "./homeBarPress.ts";
 import { canvasDetailMeasure } from "./modalMeasure.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
-import { closeOverlay, nativeSceneAccepts, onBackPressed, type OverlayData } from "./overlay.ts";
+import {
+  closeOverlay,
+  nativeSceneAccepts,
+  nativeSceneMounted,
+  onBackPressed,
+  type OverlayData,
+} from "./overlay.ts";
 import { currentSettings, earnedAchievements, profileSave } from "./profileStore.ts";
 import {
   addHtmlBadgeCard,
@@ -62,7 +68,8 @@ import {
   type KeptPanel,
 } from "./questionPanel.ts";
 import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
-import { LIST_SCROLL_RULE } from "./scrollView.ts";
+import { LIST_SCROLL_RULE, scrollSettled } from "./scrollView.ts";
+import type { StillScene } from "./stillScreen.ts";
 
 type Target = LogbookTarget;
 const TABS = STATS_TABS;
@@ -71,7 +78,7 @@ const SCROLL = STATS_LAYOUT.scroll;
 const OPEN_TAB: StatsTab = "badges";
 
 // The native Logbook shares its page model, tab geometry and scrolling rules with the shop.
-export class StatsScene extends Scene {
+export class StatsScene extends Scene implements StillScene {
   private burst = false;
   private detail: number | undefined;
   private htmlCard: KeptPanel | undefined;
@@ -160,6 +167,11 @@ export class StatsScene extends Scene {
     this.detail = undefined;
     this.render();
     this.page?.focusBadge(badge);
+  }
+
+  // A badge's card can play confetti, and a flung list runs on.
+  isStill(): boolean {
+    return nativeSceneMounted(this) && this.detail === undefined && scrollSettled(this.scroll);
   }
 
   override update(_time: number, deltaMs: number): void {

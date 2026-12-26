@@ -59,6 +59,7 @@ import {
   BAR_MUTED_EVENT,
   closeOverlay,
   nativeSceneAccepts,
+  nativeSceneMounted,
   onBackPressed,
   onSceneEvent,
   type OverlayData,
@@ -70,6 +71,7 @@ import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
 import { addHtmlSettings } from "./settingsHtml.ts";
 import { canvasSettingsMeasure } from "./settingsMeasure.ts";
 import { soundboardOf } from "./soundboard.ts";
+import type { StillScene } from "./stillScreen.ts";
 import { listenTargetPress, sameByValue } from "./targetPress.ts";
 import { requestTitleReturn } from "./titleNavigation.ts";
 import { shownTopSectionRoots } from "./topSection.ts";
@@ -138,7 +140,7 @@ export interface SettingsData extends OverlayData {
 // Up and Down move the keyboard's focus through the rows and footer; Enter or Space presses the
 // focused row, and on a focused slider the kit slider's keys (left and right, A/D, H/L, Home and
 // End) set the volume.
-export class SettingsScene extends Scene {
+export class SettingsScene extends Scene implements StillScene {
   // The caller's safe region, where the install steps' card sits.
   private dim: Rect = SCREEN_LAYOUT.screen;
   private focus: GridFocus | null = null;
@@ -157,6 +159,10 @@ export class SettingsScene extends Scene {
 
   constructor() {
     super(SCENE_KEYS.settings);
+  }
+  // Still once its panel is up: only presses, scrolls and timers change it.
+  isStill(): boolean {
+    return nativeSceneMounted(this);
   }
 
   create(data: SettingsData): void {

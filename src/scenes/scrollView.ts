@@ -1,4 +1,4 @@
-import type { ScrollRule } from "@andornaut/game-kit/runtime/input/listScroll";
+import type { ListScroll, ScrollRule } from "@andornaut/game-kit/runtime/input/listScroll";
 import type { Rect } from "@andornaut/game-kit/runtime/rect";
 import type { GameObjects, Scene } from "phaser";
 
@@ -14,6 +14,11 @@ export const LIST_SCROLL_RULE: ScrollRule = {
   stopPxPerMs: 0.02,
   wheelScale: 0.5,
 };
+
+// Whether a list neither follows a finger nor runs on after a fling.
+export function scrollSettled({ drag, velocity }: ListScroll): boolean {
+  return drag === null && velocity === 0;
+}
 
 // Clips list to rect, through a screen-sized texture named key, white over rect and repainted
 // when rect changes (paintRectMask). Without WebGL there are no filters and the list is not

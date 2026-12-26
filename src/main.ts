@@ -8,6 +8,7 @@ import { capFrameRate } from "@andornaut/game-kit/runtime/clock/phaser/capFrameR
 import { LOADER_CONFIG } from "@andornaut/game-kit/runtime/load/loaderConfig";
 import { createRequiredLoading } from "@andornaut/game-kit/runtime/load/loadingAttempts";
 import type { ProgressHandle } from "@andornaut/game-kit/runtime/progressState";
+import { filterWithoutUpload } from "@andornaut/game-kit/runtime/view/phaser/textureFilter";
 import { MAX_RENDER_SCALE } from "@andornaut/game-kit/runtime/view/renderScale";
 import { followFrameTurn } from "@andornaut/game-kit/runtime/web/view/phaser/followFrameTurn";
 import { Core, Game, Scale, type Types, WEBGL } from "phaser";
@@ -43,6 +44,7 @@ import {
   SCENE_KEYS,
   SettingsScene,
   ShopScene,
+  sleepOnStillScreens,
   StartScene,
   StatsScene,
   stopResuming,
@@ -219,9 +221,16 @@ function bootGame(context: GameStartup): Game {
   // Menus draw at most about 60 frames a second; a walk (RunScene) draws every frame.
   capFrameRate(MENU_FPS, () => game.scene.isActive(SCENE_KEYS.run), game);
   // The FPS counter is a device setting, so it shows in an installed app too.
-  game.events.once(
-    Core.Events.DESTROY,
-    mountFpsCounter({ rate: () => game.loop.actualFps, settings: pageDeviceSettings() }),
+  const fpsCounter = mountFpsCounter({
+    rate: () => game.loop.actualFps,
+    settings: pageDeviceSettings(),
+  });
+  game.events.once(Core.Events.DESTROY, () => fpsCounter.dispose());
+  // Phaser would upload each texture again to set its nearest filter.
+  game.events.once(Core.Events.READY, () => filterWithoutUpload(game.renderer));
+  // The first frame drawn has every scene made.
+  game.events.once(Core.Events.POST_RENDER, () =>
+    sleepOnStillScreens((state) => fpsCounter.setLoopState(state), game),
   );
 
   // Captured before the scenes see it, so the key that opens a menu already shows its numbers.

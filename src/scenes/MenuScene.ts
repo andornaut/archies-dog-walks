@@ -21,6 +21,7 @@ import {
   closeOverlay,
   listenOutsideTap,
   nativeSceneAccepts,
+  nativeSceneMounted,
   onBackPressed,
   openOverlay,
   type OverlayData,
@@ -30,6 +31,7 @@ import { addHtmlQuestionPanel, type QuestionPanel } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
 import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
 import type { SettingsData } from "./SettingsScene.ts";
+import type { StillScene } from "./stillScreen.ts";
 
 export type MenuSceneData = OverlayData & { readonly resume: SceneKey } & (
     | { readonly context: "home"; readonly onHeadHome?: never }
@@ -41,9 +43,13 @@ export type MenuSceneData = OverlayData & { readonly resume: SceneKey } & (
   );
 
 // Non-play navigation uses the pause menu's layout, controls and dismissal lifecycle.
-export class MenuScene extends Scene {
+export class MenuScene extends Scene implements StillScene {
   constructor() {
     super(SCENE_KEYS.menu);
+  }
+  // Still once its panel is up: only presses, scrolls and timers change it.
+  isStill(): boolean {
+    return nativeSceneMounted(this);
   }
 
   create(data: MenuSceneData): void {

@@ -14,6 +14,7 @@ export { EndScene } from "./EndScene.ts";
 export { HelpPictureScene } from "./HelpPictureScene.ts";
 export { HelpScene } from "./HelpScene.ts";
 export { HudScene } from "./HudScene.ts";
+export { sleepOnStillScreens } from "./idleLoop.ts";
 export { MenuScene } from "./MenuScene.ts";
 export { PauseScene } from "./PauseScene.ts";
 export { stopResuming } from "./profileStore.ts";

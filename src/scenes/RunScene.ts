@@ -27,6 +27,7 @@ import {
   newWalkerCelebrations,
   NOTHING_PAUSED,
   pauseNote,
+  playerPaused,
   type RunPause,
   startHintTriggers,
   walkBackAction,
@@ -76,7 +77,7 @@ import { PALETTE } from "../ui/index.ts";
 import { noteWalkStarted } from "./cheatChoices.ts";
 import type { HudSceneData } from "./HudScene.ts";
 import type { HudRun, RunHudView } from "./hudWalk.ts";
-import { onWindowEvent } from "./overlay.ts";
+import { onSceneEvent, onWindowEvent } from "./overlay.ts";
 import type { PauseSceneData } from "./PauseScene.ts";
 import {
   checkpointRun,
@@ -104,6 +105,7 @@ import { UpdateHold } from "./run/updateHold.ts";
 import { type CelebrationBatch, createZoneCelebrations } from "./run/zoneCelebrations.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 import { soundboardOf } from "./soundboard.ts";
+import { anyAnimating, LOOP_SLEPT_EVENT, type StillScene } from "./stillScreen.ts";
 
 // How the walk starts, from runSceneData: the cheats it plays by, its setup, the loadout and dog
 // slots it walks with, and the inputs that drive it when it replays a log. A walk the launch
@@ -123,6 +125,9 @@ export interface RunSceneData {
 // the next frame late in turn.
 const STEP_MS = STEP_SECONDS * 1000;
 const STEPPING: FixedStepLimits = { maxFrameMs: 1000, stepMs: STEP_MS };
+
+// The pages that fill the screen under the walk bar.
+const PAGE_KEYS = [SCENE_KEYS.cheats, SCENE_KEYS.help, SCENE_KEYS.settings] as const;
 
 // Before the walk starts, the HUD shows nothing to explain.
 const NOTHING_SHOWN: ExplainShown = { debuffs: [], dogs: [], effects: [] };
@@ -145,7 +150,7 @@ interface RunWorld extends RunViews {
 // plays its events. A walk's first zone is planned as the scene starts; a zone that falls due
 // later, after a fork's path or a neighbourhood cheat, is planned by the page's zone planner in its
 // worker while the walk holds.
-export class RunScene extends Scene implements HudRun {
+export class RunScene extends Scene implements HudRun, StillScene {
   // The ambient movers' clock: the walk's simulated time less its firings' holds, in which
   // they stand still.
   private ambientMs = 0;
@@ -382,6 +387,11 @@ export class RunScene extends Scene implements HudRun {
     onWindowEvent(this, PHONE_EVENTS.appHidden, onHidden);
     onWindowEvent(this, PHONE_EVENTS.appVisible, onVisible);
     onWindowEvent(this, PAGE_BACK_EVENT, onBack);
+    // The key that wakes the loop can also resume the walk, so its first frame must not catch up on
+    // the time slept.
+    onSceneEvent(this, this.game.events, LOOP_SLEPT_EVENT, () => {
+      this.stepClock = startStepClock;
+    });
     // The page frame turning (the device turned between portrait and landscape) moves the whole
     // game on the screen, so the walk pauses as when the page loses focus.
     this.events.once(
@@ -428,6 +438,13 @@ export class RunScene extends Scene implements HudRun {
   // Whether animations and bursts keep still, from the player's settings.
   reducedMotion(): boolean {
     return this.settings?.reducedMotion ?? false;
+  }
+
+  // Under the player's pause the walk holds, but its sprites loop on behind the menu. A page over the
+  // menu covers them.
+  isStill(): boolean {
+    const covered = PAGE_KEYS.some((key) => this.scene.isActive(key));
+    return playerPaused(this.runPause()) && (covered || !anyAnimating(this.children.list));
   }
 
   override update(time: number): void {

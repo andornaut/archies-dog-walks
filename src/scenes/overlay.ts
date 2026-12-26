@@ -56,6 +56,12 @@ export function nativeSceneAccepts(scene: Scene): boolean {
   return scene.sys.isActive() && scene.input.enabled && nativeSceneInput(scene).accepts();
 }
 
+// Whether scene's native panel is up and takes input. Unlike nativeSceneAccepts, false before the
+// panel mounts.
+export function nativeSceneMounted(scene: Scene): boolean {
+  return nativeInputs.has(scene) && nativeSceneAccepts(scene);
+}
+
 // Pause data for an Update now hold that leaves the covered scene painted.
 export const UPDATE_OVERLAY_PAUSE = Object.freeze({});
 

@@ -88,6 +88,7 @@ import { SCENE_KEYS, type SceneKey, sceneShown } from "./sceneKeys.ts";
 import type { ScenePicture } from "./scenePicture.ts";
 import type { SettingsScene } from "./SettingsScene.ts";
 import { soundboardOf } from "./soundboard.ts";
+import type { StillScene } from "./stillScreen.ts";
 import { joinTopSection } from "./topSection.ts";
 const LAYOUT = SCREEN_LAYOUT;
 const BAR = walkBarLayout(LAYOUT.topBar);
@@ -117,7 +118,7 @@ export type HudSceneData =
 // their keys work in every state; its animations run on too, being the bar's and not the walk's,
 // except the walk's moments: while the player has paused, heart pops, change labels, owners'
 // pop-ins and the message strip's ageing hold.
-export class HudScene extends Scene {
+export class HudScene extends Scene implements StillScene {
   private cards: HudCards | undefined;
   private chrome: ReturnType<typeof createHudChrome> | undefined;
   // The walk bar's own marks over it: its effect icons and their glints.
@@ -396,6 +397,11 @@ export class HudScene extends Scene {
   private showPauseIcon(pausable: boolean, pause: RunPause): void {
     this.topSection?.setPaused(pauseButtonIcon(pausable, pause) === "icon-menu");
   }
+  // The player's pause holds the HUD's moments and labels.
+  isStill(): boolean {
+    return playerPaused(this.walk().runPause());
+  }
+
   override update(_time: number, delta: number): void {
     // An overlay can consume the release; the shared pointer still records that it lifted.
     if (this.barPressActive !== undefined && !this.barPressActive()) {

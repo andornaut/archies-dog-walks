@@ -25,10 +25,11 @@ import { listenHomeBar } from "./homeBarPress.ts";
 import type { MenuSceneData } from "./MenuScene.ts";
 import { canvasPanelMeasure } from "./modalMeasure.ts";
 import { listenOnePress } from "./onePress.ts";
-import { BAR_MUTED_EVENT, closeOverlay, onBackPressed } from "./overlay.ts";
+import { BAR_MUTED_EVENT, closeOverlay, nativeSceneMounted, onBackPressed } from "./overlay.ts";
 import { currentSettings, onSettingsChanged, toggleMuted, updateProfile } from "./profileStore.ts";
 import { addHtmlHelpScreen, htmlPanelInput, htmlPanelPlace } from "./questionPanel.ts";
 import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
+import type { StillScene } from "./stillScreen.ts";
 import { requestTitleReturn } from "./titleNavigation.ts";
 import { shownTopSectionRoots } from "./topSection.ts";
 import { clearScene } from "./uiKit.ts";
@@ -66,7 +67,7 @@ function helpMeasure(scene: Scene): HelpMeasure {
 // whose Pause closes help back to the pause menu (topBarAction). A modal over help dims and
 // stills it with the rest of the background. The caller pauses itself and launches it
 // (openHelp); on close, help resumes that scene.
-export class HelpScene extends Scene {
+export class HelpScene extends Scene implements StillScene {
   // The page in HTML, while it is drawn there.
   private html: DomQuestionPanel | undefined;
   private page = 0;
@@ -86,6 +87,10 @@ export class HelpScene extends Scene {
 
   constructor() {
     super(SCENE_KEYS.help);
+  }
+  // Still once its panel is up: only presses, scrolls and timers change it.
+  isStill(): boolean {
+    return nativeSceneMounted(this);
   }
 
   create(data: HelpData): void {

@@ -42,10 +42,11 @@ function mounted(fpsCounter: boolean) {
   vi.stubGlobal("document", doc);
   const settings = settingsOf(fpsCounter);
   let fps = 59.6;
-  const dispose = mountFpsCounter({ rate: () => fps, settings });
+  const { dispose, setLoopState } = mountFpsCounter({ rate: () => fps, settings });
   return {
     dispose,
     doc,
+    setLoopState,
     setRate: (rate: number) => {
       fps = rate;
     },
@@ -74,6 +75,15 @@ it("shows the rate as a whole number while on, refreshed on its interval", () =>
   setRate(30.2);
   vi.advanceTimersByTime(FPS_COUNTER_INTERVAL_MS);
   expect(view.textContent).toBe("30 FPS");
+});
+
+it("shows Idle while the loop sleeps, and the rate once it runs", () => {
+  const { setLoopState, view } = mounted(true);
+  setLoopState("idle");
+  expect(view.textContent).toBe("Idle");
+  setLoopState("running");
+  vi.advanceTimersByTime(FPS_COUNTER_INTERVAL_MS);
+  expect(view.textContent).toBe("60 FPS");
 });
 
 it("applies a change to the setting at once", () => {

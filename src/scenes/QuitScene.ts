@@ -7,10 +7,17 @@ import { isPauseKey, menuKeyActs, sceneKeyAllowed, screenArea } from "../input/i
 import { canLeaveFromBack, leaveFromBack } from "../pwa/index.ts";
 import { clearOnHomePageOpening, exitGame } from "./homeBarPress.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
-import { closeOverlay, listenDismiss, nativeSceneAccepts, type OverlayData } from "./overlay.ts";
+import {
+  closeOverlay,
+  listenDismiss,
+  nativeSceneAccepts,
+  nativeSceneMounted,
+  type OverlayData,
+} from "./overlay.ts";
 import { addHtmlQuestionPanel, type QuestionPanel } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
+import type { StillScene } from "./stillScreen.ts";
 
 // The Start confirmation shares its native cancellation and focus restoration.
 // Explicit Quit keeps its original controls; platform Back uses Cancel/Exit and the Kit guard.
@@ -18,9 +25,13 @@ export interface QuitSceneData extends OverlayData {
   readonly platformBack?: boolean;
 }
 
-export class QuitScene extends Scene {
+export class QuitScene extends Scene implements StillScene {
   constructor() {
     super(SCENE_KEYS.quit);
+  }
+  // Still once its panel is up: only presses, scrolls and timers change it.
+  isStill(): boolean {
+    return nativeSceneMounted(this);
   }
 
   create(data: QuitSceneData): void {

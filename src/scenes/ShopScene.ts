@@ -61,14 +61,20 @@ import {
   shownText,
   uiLayer,
 } from "../ui/dom/index.ts";
-import { refusalRed } from "../ui/index.ts";
+import { refusalRed, REFUSE } from "../ui/index.ts";
 import { cents } from "../units.ts";
 import type { CelebrationSceneData } from "./CelebrationScene.ts";
 import { listenHomeBar } from "./homeBarPress.ts";
 import { detailView } from "./homePanels.ts";
 import { BADGE_KEYS, purchasePicture, SHOP_ART } from "./itemArt.ts";
 import { canvasPanelMeasure } from "./modalMeasure.ts";
-import { closeOverlay, onBackPressed, openOverlay, type OverlayData } from "./overlay.ts";
+import {
+  closeOverlay,
+  nativeSceneMounted,
+  onBackPressed,
+  openOverlay,
+  type OverlayData,
+} from "./overlay.ts";
 import {
   currentSettings,
   profileSave,
@@ -84,7 +90,8 @@ import {
   type KeptPanel,
 } from "./questionPanel.ts";
 import { SCENE_KEYS, type SceneKey } from "./sceneKeys.ts";
-import { LIST_SCROLL_RULE } from "./scrollView.ts";
+import { LIST_SCROLL_RULE, scrollSettled } from "./scrollView.ts";
+import type { StillScene } from "./stillScreen.ts";
 import { selectOuter } from "./uiKit.ts";
 
 // The caller pauses itself and launches the shop, on the tab of focus and framing its row
@@ -130,7 +137,7 @@ function purchaseArt(purchase: Purchase): string {
 // longer than the view; a drag taps nothing. Left and right switch tabs, up and down move the
 // frame and bring its row into view, Enter or Space taps the framed row, and Escape closes the
 // item modal or the shop. Native modal buttons own their keyboard activation.
-export class ShopScene extends Scene {
+export class ShopScene extends Scene implements StillScene {
   private action: HomeAction = { kind: "none" };
   // The item shown in the shared detail/purchase modal.
   private detail: Purchase | undefined;
@@ -272,7 +279,7 @@ export class ShopScene extends Scene {
       ),
       scroll: {
         max: this.scroll.max,
-        settled: this.scroll.drag === null && this.scroll.velocity === 0,
+        settled: scrollSettled(this.scroll),
         y: this.scroll.y,
       },
     });
@@ -475,6 +482,15 @@ export class ShopScene extends Scene {
       this.detail = purchase;
     }
     this.render();
+  }
+
+  // A refused row shakes, and a flung list runs on.
+  isStill(): boolean {
+    return (
+      nativeSceneMounted(this) &&
+      scrollSettled(this.scroll) &&
+      [...this.shakes.values()].every((at) => this.time.now - at > REFUSE.stepMs * REFUSE.steps)
+    );
   }
 
   override update(_time: number, deltaMs: number): void {

@@ -133,8 +133,12 @@ class Soundboard {
     });
   }
 
+  fading(): boolean {
+    return this.music.some(({ state }) => state.kind === "fading");
+  }
+
   private step(deltaMs: number): void {
-    if (this.music.every(({ state }) => state.kind !== "fading")) {
+    if (!this.fading()) {
       return;
     }
     this.guard("fade music", () => {
@@ -212,4 +216,9 @@ export function soundboardOf(scene: Scene): Soundboard {
     () => new Soundboard(deviceSettingsOf(scene), scene.game),
     soundboards,
   );
+}
+
+// Whether game's music is fading, which the game loop steps.
+export function musicFading(game: Game): boolean {
+  return soundboards.get(game)?.fading() ?? false;
 }

@@ -19,13 +19,14 @@ import { HELP_CLOSED_EVENT } from "./HelpScene.ts";
 import { openHelp } from "./helpScreen.ts";
 import { canvasPanelMeasure } from "./modalMeasure.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
-import { listenOutsideTap, onceSceneEvent, openOverlay } from "./overlay.ts";
+import { listenOutsideTap, nativeSceneMounted, onceSceneEvent, openOverlay } from "./overlay.ts";
 import { addHtmlQuestionPanel, type PanelEntry, type QuestionPanel } from "./questionPanel.ts";
 import { addRampDim } from "./rampDim.ts";
 import type { RunScene } from "./RunScene.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 import { SETTINGS_CLOSED_EVENT, type SettingsData } from "./SettingsScene.ts";
 import { soundboardOf } from "./soundboard.ts";
+import type { StillScene } from "./stillScreen.ts";
 
 // Help or the settings, opened at once over the menu from the walk bar: alone, closing it
 // resumes the walk; opened over the menu or the question, closing it shows the menu again.
@@ -56,9 +57,13 @@ const NOTE_COLOURS: Readonly<Record<HomeNoteLine["kind"], number>> = {
 // walk, under the live walk bar), Back to title or Resume; or the Home button's question, keep
 // walking or end the walk. The HUD keeps running under it, dimmed and inactive; its pause keys (P
 // and Escape) resume.
-export class PauseScene extends Scene {
+export class PauseScene extends Scene implements StillScene {
   constructor() {
     super(SCENE_KEYS.pause);
+  }
+  // Still once its panel is up: only presses, scrolls and timers change it.
+  isStill(): boolean {
+    return nativeSceneMounted(this);
   }
 
   create(data: PauseSceneData): void {

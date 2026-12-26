@@ -31,6 +31,7 @@ import { ShadowPool } from "./run/shadowPool.ts";
 import { DEPTH, LANE_XS, overPack, packPoint } from "./run/stage.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 import { freezeScene, type ScenePicture, showAsPicture } from "./scenePicture.ts";
+import { anyAnimating, type StillScene } from "./stillScreen.ts";
 import { tagFrame } from "./uiKit.ts";
 
 // The picture's pack, and a redraw of it for a walk with the pack elsewhere.
@@ -70,7 +71,7 @@ export interface HelpPictureData {
 // and pack views here, and the HUD and card scenes as pictures over it, each through cameras on
 // the page's strips of the screen. Restarted for each page; stopping it stops the HUD and card
 // pictures with it.
-export class HelpPictureScene extends Scene {
+export class HelpPictureScene extends Scene implements StillScene {
   // The road art's pixels, read once and kept across pages, as the walk keeps its own.
   private readonly roadArt = new RoadArt(this);
   // The drag playing, unless the picture is still.
@@ -164,6 +165,10 @@ export class HelpPictureScene extends Scene {
     };
     draw(walk);
     return { draw, pack };
+  }
+
+  isStill(): boolean {
+    return this.drag === undefined && !anyAnimating(this.children.list);
   }
 
   override update(_time: number, delta: number): void {
