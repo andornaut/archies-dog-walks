@@ -35,6 +35,6 @@ The first visit to the game page downloads the complete build for the device, ve
 
 ### Site and privacy
 
-- The playable game carries no analytics; the home page may (adw-0149). Analytics must be written into the page: a beacon the host injects changes the bytes and fails every install ([delivery](../reference/delivery.md)).
+- The playable game carries no analytics; the home page may (adw-0149). Analytics must be written into the page: the host must serve the built bytes unchanged, so it injects no beacon ([delivery](../reference/delivery.md)).
 - The home page puts Play before Install, has no navigation or footer, and has no public tuning or gallery page (adw-0286).
 - Art that the home page names ships under its original URL as well as in the game's files ([development](../reference/development.md)); other art does not get a second loose copy (adw-0170).
