@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up delivery Docker
-        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@f9ae0271598d0c5fcb3443bba657d43b6cdd5a53
+        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@7bf063072df5f34d452f76de8d3c80ed2397ef8e
 
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
@@ -106,7 +106,7 @@ jobs:
         id: delivery_admission
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         continue-on-error: true
-        uses: andornaut/delivery-kit/.github/actions/delivery-admission@f9ae0271598d0c5fcb3443bba657d43b6cdd5a53
+        uses: andornaut/delivery-kit/.github/actions/delivery-admission@7bf063072df5f34d452f76de8d3c80ed2397ef8e
         with:
           admission_actor_id: ${{ vars.DELIVERY_ADMISSION_ACTOR_ID }}
 
@@ -128,7 +128,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up delivery Docker
-        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@f9ae0271598d0c5fcb3443bba657d43b6cdd5a53
+        uses: andornaut/delivery-kit/.github/actions/setup-delivery-docker@7bf063072df5f34d452f76de8d3c80ed2397ef8e
 
       - name: Lint
         run: make lint
