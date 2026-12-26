@@ -10,7 +10,7 @@ The [work file format](https://github.com/andornaut/coordination-kit/blob/main/d
 
 - `id` is `adw-` and a zero-padded sequence (`adw-0001`), allocated in order on `main`. An allocated ID never changes.
 - `approved` takes a backfill form, listed below, when no approval was recorded at the time.
-- `crew` is always present, and is the only record of an item's crew.
+- `role` is always present, and is the only record of an item's role.
 
 Work files use Scope, Criteria, Decisions, References, Verification and Outcome. For new approved
 implementation, write Verification before starting work. Name the checks, expected results and
@@ -21,7 +21,7 @@ or pending checks.
   (`work new` writes it), which allocates the ID; approval sets `approved`.
 - Workers edit only their own work file and the design prose that ships with their feature.
   Set `status: done` on `main` when the item's criteria and verification are complete. Once that
-  commit is on `origin/main` with green CI, its crew closes the live record with
+  commit is on `origin/main` with green CI, its role closes the live record with
   `work close <id>`.
 - A changed or reverted decision is a new work item with `supersedes`. A finished item's outcome
   is never rewritten.
