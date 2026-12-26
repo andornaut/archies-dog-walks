@@ -37,10 +37,15 @@ export {
 // sizes the cells the verge's dots are seeded on, 2^dotLevel road pixels long, at least as long
 // as the row's span, so every cell shows on some row and the dots move down with the road
 // rather than reshuffle. splits caches
-// verge edges by across, and lineColumns the columns whose share of the road holds a strip
-// line, by the strip's lines.
+// verge edges by across, lineColumns the columns whose share of the road holds a strip line,
+// by the strip's lines, and backdrops the columns an approach row leaves to the backdrop's
+// approach pixels, by the zone's verge row.
 export interface RasterRow {
   readonly across: Float32Array;
+  readonly backdrops: Map<
+    Uint32Array,
+    { readonly approach: Uint32Array | null; readonly columns: Int16Array }
+  >;
   readonly below: number;
   readonly distance: number;
   readonly dotLevel: number;
@@ -78,9 +83,9 @@ export interface RoadRaster {
   readonly patches: Map<number, readonly RoughPatch[]>;
   readonly rows: readonly RasterRow[];
   readonly verges: Map<ZoneId, readonly Uint32Array[]>;
-  // Scratch space drawRoad reuses frame to frame: marks carried to the next row, the
-  // columns a mark has drawn on in this row, and the strip rows a row's lines are looked for on.
-  readonly scratch: { carried: [Carried, Carried]; lineRows: Int32Array; marked: Uint8Array };
+  // Scratch space drawRoad reuses frame to frame: marks carried to the next row, and the columns
+  // a mark has drawn on in this row.
+  readonly scratch: { carried: [Carried, Carried]; marked: Uint8Array };
   readonly view: Rect;
   readonly visibleDistance: number;
 }
@@ -129,6 +134,7 @@ export function roadRaster(
     const roadEnd = Math.max(0, roadStart) + across.filter((value) => value < 0).length;
     rows.push({
       across,
+      backdrops: new Map(),
       below: distanceAtY(projection, y + 1.5),
       distance,
       dotLevel: Math.max(0, Math.ceil(Math.log2(span))),
@@ -158,7 +164,6 @@ export function roadRaster(
     rows,
     scratch: {
       carried: [carriedBuffer(), carriedBuffer()],
-      lineRows: new Int32Array(STRIP.height),
       marked: new Uint8Array(view.width),
     },
     verges: new Map(),

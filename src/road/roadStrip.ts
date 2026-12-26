@@ -31,8 +31,11 @@ export function roadLook(zone: ZoneId, strip: PixelImage): RoadLook {
 
 // The pixels of a strip that lie on its lines along the road, such as lane marks: runs at
 // least LINE_RUN rows long, down one column, of a colour other than the strip's commonest.
-// columns marks each column holding any.
+// columns marks each column holding any. ahead holds, for each pixel, how many strip rows down
+// the road (up the strip, wrapping as it tiles) the first line pixel of its column lies, or
+// NO_LINE.
 export interface StripLines {
+  readonly ahead: Uint8Array;
   readonly columns: Uint8Array;
   readonly mask: Uint8Array;
 }
@@ -41,6 +44,8 @@ export const STRIP = { height: 64, width: SCREEN_CONFIG.roadWidth } as const;
 // A start strip's far rows are its zone's road; the rest, a cross street, then the previous
 // zone's road below it.
 export const START_STRIP_ZONE_ROWS = 20;
+
+export const NO_LINE = 255;
 
 // A run down a strip column at least this long is a line along the road.
 export const LINE_RUN = 8;
@@ -147,7 +152,29 @@ export function stripLines(strip: PixelImage): StripLines {
       }
     }
   }
-  return { columns, mask };
+  return { ahead: linesAhead(mask, columns, height, width), columns, mask };
+}
+
+function linesAhead(
+  mask: Uint8Array,
+  columns: Uint8Array,
+  height: number,
+  width: number,
+): Uint8Array {
+  const ahead = new Uint8Array(width * height).fill(NO_LINE);
+  for (let x = 0; x < width; x++) {
+    if (columns[x] !== 1) {
+      continue;
+    }
+    // Twice up the strip, so a row before the first line pixel finds the one past the wrap.
+    let rows = NO_LINE;
+    for (let y = 0; y < 2 * height; y++) {
+      const at = (y % height) * width + x;
+      rows = mask[at] === 1 ? 0 : Math.min(NO_LINE, rows + 1);
+      ahead[at] = rows;
+    }
+  }
+  return ahead;
 }
 
 // The pixels of a strip that lie on its seams across the road, such as paving joints: runs at

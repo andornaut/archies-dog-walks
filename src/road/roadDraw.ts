@@ -2,6 +2,7 @@ import { modulo } from "@andornaut/game-kit/runtime/numbers";
 
 import type { RasterRow, RoadRaster } from "./roadRaster.ts";
 import {
+  NO_LINE,
   type PixelImage,
   type RoadLook,
   SEAM_PIXEL,
@@ -92,17 +93,7 @@ export function drawRoad(raster: RoadRaster, frame: RoadFrame, out: Uint32Array)
     if (look.lines !== undefined) {
       const first = Math.floor(lineStart + row.near);
       const last = Math.max(first, Math.ceil(lineStart + row.far) - 1);
-      drawLines(
-        out,
-        offset,
-        row,
-        look.strip[0],
-        look.lines,
-        stripLeft,
-        first,
-        last,
-        scratch.lineRows,
-      );
+      drawLines(out, offset, row, look.strip[0], look.lines, stripLeft, first, last);
     }
 
     const plan = drawVergeDetails(raster, row, verge, carried, next, out, z, offset);
@@ -175,32 +166,28 @@ function drawLines(
   stripLeft: number,
   first: number,
   last: number,
-  lineRows: Int32Array,
 ): void {
   const { height, pixels, width } = strip;
-  const { mask } = lines;
-  // Each strip row's start in the strip, nearest first; a block longer than the strip covers
-  // all of it.
-  const count = Math.min(last - first + 1, height, lineRows.length);
-  for (let n = 0; n < count; n++) {
-    const along = first + n;
-    lineRows[n] = modulo(height, height - 1 - along) * width;
-  }
+  const { ahead } = lines;
+  const nearest = modulo(height, height - 1 - first);
+  // A block longer than the strip covers all of it.
+  const count = Math.min(last - first + 1, height);
   const columns = lineColumnsOf(row, lines, width, stripLeft);
   for (let c = 0; c < columns.length; c += 3) {
     const from = columns[c + 1] ?? 0;
     const to = columns[c + 2] ?? 0;
-    let at = -1;
-    for (let n = 0; n < count && at < 0; n++) {
-      const start = lineRows[n] ?? 0;
-      for (let x = from; x <= to; x++) {
-        if (mask[start + x] === 1) {
-          at = start + x;
-          break;
-        }
+    // The line pixel the fewest rows down the road, the leftmost of those as near.
+    let rows = count;
+    let column = 0;
+    for (let x = from; x <= to; x++) {
+      const down = ahead[nearest * width + x] ?? NO_LINE;
+      if (down < rows) {
+        rows = down;
+        column = x;
       }
     }
-    if (at >= 0) {
+    if (rows < count) {
+      const at = modulo(height, nearest - rows) * width + column;
       out[offset + (columns[c] ?? 0)] = pixels[at] ?? 0;
     }
   }

@@ -339,10 +339,11 @@ export function noise(a: number, b: number): number {
 // a row, so marks thin out with distance.
 interface VergeMark {
   readonly keep: number;
-  readonly kind: "leaf" | "tuft";
   readonly shape: number;
   readonly x: number;
 }
+
+type MarkKind = "leaf" | "tuft";
 
 // Marks per road pixel of verge, and the share of a screen row's pixels that start one: tufts
 // as on the backdrop's bottom row, thicker toward the walker; leaves sparser.
@@ -350,54 +351,57 @@ const MARK_FIELD = { from: ROAD_HALF + 6, to: ROAD_HALF + 160 } as const;
 const MARK_DENSITY = { leaf: 0.016, tuft: 0.08 } as const;
 const MARK_RATE = { leaf: { max: 0.012, rate: 0.004 }, tuft: { max: 0.06, rate: 0.03 } } as const;
 
-// The marks starting on road row k, each kind in order of keep: the same every time for the
-// same row.
+// One kind's marks starting on a road row, in order of keep, as an array of each field: every
+// frame reads the keep and x of thousands of marks, far faster from flat arrays than from objects.
+interface MarkList {
+  readonly keep: Float64Array;
+  readonly shape: Uint8Array;
+  readonly x: Float64Array;
+}
+
+// The marks starting on road row k: the same every time for the same row.
 export interface RowMarks {
-  readonly leaf: readonly VergeMark[];
-  readonly tuft: readonly VergeMark[];
+  readonly leaf: MarkList;
+  readonly tuft: MarkList;
 }
 
 export function marksOnRow(k: number): RowMarks {
   const width = 2 * (MARK_FIELD.to - MARK_FIELD.from);
-  const make = (kind: VergeMark["kind"], salt: number) => {
+  const make = (kind: MarkKind, salt: number): MarkList => {
     const count = Math.floor(MARK_DENSITY[kind] * width + noise(k, salt));
-    return Array.from({ length: count }, (_, i): VergeMark => {
+    const marks = Array.from({ length: count }, (_, i): VergeMark => {
       const across =
         MARK_FIELD.from + noise(k, salt + 2 * i + 1) * (MARK_FIELD.to - MARK_FIELD.from);
       return {
         keep: noise(k + salt, i),
-        kind,
         shape: Math.floor(noise(i + salt, k) * LEAF_SHAPES.length),
         x: (noise(i, k + salt) < 0.5 ? -1 : 1) * across,
       };
     }).sort((first, second) => first.keep - second.keep);
+    return {
+      keep: Float64Array.from(marks, (mark) => mark.keep),
+      shape: Uint8Array.from(marks, (mark) => mark.shape),
+      x: Float64Array.from(marks, (mark) => mark.x),
+    };
   };
   return { leaf: make("leaf", 59), tuft: make("tuft", 17) };
 }
 
 // The keep below which a mark of this kind shows on a row of this scale and span: each kind
 // then starts on about its rate of the row's pixels, from the marks the row's road holds.
-export function markLimit(kind: VergeMark["kind"], scale: number, span: number): number {
+export function markLimit(kind: MarkKind, scale: number, span: number): number {
   const { max, rate } = MARK_RATE[kind];
   const wanted = Math.min(max, rate * (scale / BAND_SCALE) ** 2);
   return (wanted * scale) / (MARK_DENSITY[kind] * span);
 }
 
-// The least across a mark of this kind may lie at on the verge, or Infinity where it has none.
-export function markFrom(verge: Verge, kind: VergeMark["kind"]): number {
+// The least across a mark of this kind may lie at on the verge, or Infinity where it has none: a
+// tuft lies on the lawn, a leaf on the sidewalk or lawn of a verge that has leaves.
+export function markFrom(verge: Verge, kind: MarkKind): number {
   if (kind === "tuft") {
     return verge.lawn === "none" ? Number.POSITIVE_INFINITY : verge.walkTo;
   }
   return verge.leaves ? MARK_FIELD.from : Number.POSITIVE_INFINITY;
-}
-
-// Whether a mark of this kind may lie at across: a tuft on the lawn, a leaf on the sidewalk
-// or lawn of a verge that has leaves.
-export function markFits(verge: Verge, kind: VergeMark["kind"], across: number): boolean {
-  if (kind === "tuft") {
-    return isLawn(verge, across);
-  }
-  return verge.leaves && across >= MARK_FIELD.from;
 }
 
 // A leaf's two rows, a lit half (f) and a shaded half (v), as the backdrops draw them.

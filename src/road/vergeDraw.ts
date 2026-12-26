@@ -4,7 +4,6 @@ import {
   dotColour,
   dottedBands,
   LEAF_PIXELS,
-  markFits,
   markFrom,
   marksOnRow,
   noiseByte,
@@ -221,7 +220,7 @@ function markPixel(
   out: Uint32Array,
   marked: Uint8Array,
   row: RasterRow,
-  verge: Verge,
+  plan: VergePlan,
   offset: number,
   column: number,
   word: number,
@@ -229,7 +228,7 @@ function markPixel(
   if (column < 0 || column >= row.across.length || marked[column] === 1) {
     return;
   }
-  if (!markFits(verge, word === TUFT ? "tuft" : "leaf", row.across[column] ?? -1)) {
+  if ((row.across[column] ?? -1) < (word === TUFT ? plan.tuftFrom : plan.leafFrom)) {
     return;
   }
   marked[column] = 1;
@@ -238,7 +237,7 @@ function markPixel(
     out[at] = word;
     return;
   }
-  const tuft = planOf(verge).tuftWords.get(out[at] ?? 0);
+  const tuft = plan.tuftWords.get(out[at] ?? 0);
   if (tuft !== undefined) {
     out[at] = tuft;
   }
@@ -290,7 +289,7 @@ export function drawVergeDetails(
   marked.fill(0);
   for (let j = 0; j < carried.count; j++) {
     const column = carried.columns[j] ?? 0;
-    markPixel(out, marked, row, verge, offset, column, carried.words[j] ?? TUFT);
+    markPixel(out, marked, row, plan, offset, column, carried.words[j] ?? TUFT);
   }
   next.count = 0;
   // A kind the row has no room for draws nothing, so its marks are not looked at.
@@ -298,23 +297,20 @@ export function drawVergeDetails(
   const leafLimit = row.reach >= plan.leafFrom ? row.leafLimit : 0;
   const lastK = tuftLimit > 0 || leafLimit > 0 ? Math.floor(z) : Number.NEGATIVE_INFINITY;
   for (let k = Math.floor(z - row.span) + 1; k <= lastK; k++) {
-    const marks = cached(raster.marks, k, marksOnRow);
-    for (const mark of marks.tuft) {
-      if (mark.keep >= tuftLimit) {
-        break;
+    const { leaf, tuft } = cached(raster.marks, k, marksOnRow);
+    for (let m = 0; m < tuft.keep.length && (tuft.keep[m] ?? 1) < tuftLimit; m++) {
+      const column = Math.floor(centreX + (tuft.x[m] ?? 0) * row.scale) - view.x;
+      // Most of a near row's tufts lie past the view's sides.
+      if (column >= 0 && column < view.width) {
+        markPixel(out, marked, row, plan, offset, column, TUFT);
+        carry(next, column, TUFT);
       }
-      const column = Math.floor(centreX + mark.x * row.scale) - view.x;
-      markPixel(out, marked, row, verge, offset, column, TUFT);
-      carry(next, column, TUFT);
     }
-    for (const mark of marks.leaf) {
-      if (mark.keep >= leafLimit) {
-        break;
-      }
-      const column = Math.floor(centreX + mark.x * row.scale) - view.x;
-      const shape = LEAF_WORDS[mark.shape];
+    for (let m = 0; m < leaf.keep.length && (leaf.keep[m] ?? 1) < leafLimit; m++) {
+      const column = Math.floor(centreX + (leaf.x[m] ?? 0) * row.scale) - view.x;
+      const shape = LEAF_WORDS[leaf.shape[m] ?? 0];
       for (const { dx, word } of shape?.[0] ?? NO_LEAF) {
-        markPixel(out, marked, row, verge, offset, column + dx, word);
+        markPixel(out, marked, row, plan, offset, column + dx, word);
       }
       for (const { dx, word } of shape?.[1] ?? NO_LEAF) {
         carry(next, column + dx, word);
@@ -336,17 +332,38 @@ export function keepBackdropVerge(
   offset: number,
   out: Uint32Array,
 ): void {
+  let backdrop = row.backdrops.get(verge);
+  if (backdrop === undefined || backdrop.approach !== approach) {
+    backdrop = { approach, columns: backdropColumns(approach, row, verge, plan, offset) };
+    row.backdrops.set(verge, backdrop);
+  }
+  const { columns } = backdrop;
+  for (let c = 0; c < columns.length; c++) {
+    out[offset + (columns[c] ?? 0)] = 0;
+  }
+}
+
+// The columns of an approach row where the backdrop shows in place of the verge. They stand
+// still as the road scrolls.
+function backdropColumns(
+  approach: Uint32Array | null,
+  row: RasterRow,
+  verge: Uint32Array,
+  plan: VergePlan,
+  offset: number,
+): Int16Array {
+  const columns: number[] = [];
   for (let i = 0; i < row.across.length; i++) {
-    const at = offset + i;
     const across = row.across[i] ?? -1;
     if (across < 0) {
       continue;
     }
-    const pixel = approach?.[at];
+    const pixel = approach?.[offset + i];
     if (pixel === undefined || (pixel !== verge[i] && !isVergeDetail(plan, across, pixel))) {
-      out[at] = 0;
+      columns.push(i);
     }
   }
+  return Int16Array.from(columns);
 }
 
 // A dotted band's columns from to to (excluded) on a row: each pixel's noise, seeded on its
@@ -378,7 +395,8 @@ function drawPatches(
   out: Uint32Array,
 ): void {
   const { centreX, view } = raster;
-  const { patchWord } = planOf(verge);
+  const { patchWord, tuftFrom } = planOf(verge);
+  const lawn = splitAt(row, tuftFrom);
   // The blocks whose patches reach z.
   const first = Math.floor((z - ROUGH_PATCH_REACH) / ROUGH_PATCH_BLOCK);
   const last = Math.floor((z + ROUGH_PATCH_REACH) / ROUGH_PATCH_BLOCK);
@@ -389,12 +407,19 @@ function drawPatches(
         continue;
       }
       const half = patch.rx * Math.sqrt(1 - along * along);
-      const from = Math.ceil(centreX + (patch.x - half) * row.scale - 0.5) - view.x;
-      const to = Math.ceil(centreX + (patch.x + half) * row.scale - 0.5) - view.x;
-      for (let i = Math.max(0, from); i < Math.min(view.width, to); i++) {
-        if (markFits(verge, "tuft", row.across[i] ?? -1)) {
-          out[offset + i] = patchWord;
-        }
+      const from = Math.max(0, Math.ceil(centreX + (patch.x - half) * row.scale - 0.5) - view.x);
+      const to = Math.min(
+        view.width,
+        Math.ceil(centreX + (patch.x + half) * row.scale - 0.5) - view.x,
+      );
+      // The lawn on each side of the road.
+      const left = Math.min(to, lawn[0]);
+      if (from < left) {
+        out.fill(patchWord, offset + from, offset + left);
+      }
+      const right = Math.max(from, lawn[1]);
+      if (right < to) {
+        out.fill(patchWord, offset + right, offset + to);
       }
     }
   }
