@@ -1,6 +1,6 @@
 @import url("/tokens.css");
 
-/* Shared DOM counterparts of the canvas action and icon controls, and the fallback screens' paper,
+/* Shared DOM counterparts of the canvas action controls, and the fallback screens' paper,
    in the game's palette and geometry (public/tokens.css). */
 .app-button,
 .crash .crash-button {
@@ -57,7 +57,7 @@
 }
 
 /* A control sized to its full-size label, with the modal's inset including the ink border: the
-   install steps' Close, the crash screen's Copy and the gallery's filters, tags and jump links. */
+   install steps' Close and the crash screen's Copy. */
 .app-button--fit,
 .crash .crash-details .crash-button {
   width: max-content;
@@ -106,19 +106,11 @@
   cursor: default;
 }
 
-.app-button[aria-pressed="true"] {
-  --face: var(--palette-yellow);
-  --face-lip: var(--palette-amber);
-  --face-text: var(--palette-plum);
-  font-weight: 600;
-}
-
-/* Focus fills the face cyan with an ink label, over a selected face too, with no ring; a press
-   outranks it. */
+/* Keyboard focus draws the ring directly outside the visible edge, as Game Kit's does, and leaves
+   the face alone. */
 .app-button:focus-visible {
-  --face: var(--palette-cyan);
-  --face-text: var(--palette-ink);
-  outline: none;
+  outline: 2px solid var(--palette-cyan);
+  outline-offset: 0;
 }
 
 .crash .crash-button[data-ui-pressed]:not(:disabled) {
@@ -126,82 +118,11 @@
   color: var(--face-text);
 }
 
-/* The icon control: the top bar's 20px face centred in its 48px press, its glyph at the top
-   bar's place on the face, both sinking with a press. */
-.app-button--icon {
-  position: relative;
-  width: var(--button-height);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--palette-cream);
-}
-
-.app-button--icon::before {
-  position: absolute;
-  top: calc(50% - var(--icon-face) / 2);
-  left: calc(50% - var(--icon-face) / 2);
-  box-sizing: border-box;
-  width: var(--icon-face);
-  height: var(--icon-face);
-  border: 1px solid var(--palette-tan);
-  background: var(--palette-navy);
-  box-shadow:
-    inset 0 calc(-1 * var(--icon-lip)) 0 var(--palette-brown),
-    inset 0 var(--button-bevel) 0 var(--palette-dslate);
-  content: "";
-}
-
-.app-button--icon svg {
-  position: absolute;
-  top: calc(50% - var(--icon-face) / 2 + var(--icon-glyph-y));
-  left: calc(50% - var(--icon-face) / 2 + var(--icon-glyph-x));
-  width: var(--icon-glyph);
-  height: var(--icon-glyph);
-  fill: currentColor;
-  shape-rendering: crispEdges;
-}
-
-.app-button--icon:active:not(:disabled) {
-  padding: 0;
-  box-shadow: none;
-}
-
-.app-button--icon:active:not(:disabled)::before {
-  height: calc(var(--icon-face) - var(--button-press));
-  transform: translateY(var(--button-press));
-  box-shadow: inset 0 var(--button-bevel) 0 var(--palette-dslate);
-}
-
-.app-button--icon:active:not(:disabled) svg {
-  transform: translateY(var(--button-press));
-}
-
-/* The icon control's face takes the fills: cyan with an ink glyph while focused, and the top
-   bar's press, ink under the lit row with the cream glyph. */
-.app-button--icon:focus-visible {
-  color: var(--palette-ink);
-}
-
-.app-button--icon:focus-visible::before {
-  background: var(--palette-cyan);
-}
-
-.app-button--icon:active:not(:disabled) {
-  color: var(--palette-cream);
-}
-
-.app-button--icon:active:not(:disabled)::before {
-  background: var(--palette-ink);
-}
-
-/* Forced colours paint a focused or pressed site face, and a pressed crash face, Highlight with a
-   HighlightText label; a focused crash control shows only Game Kit's focus ring. */
+/* Forced colours paint a pressed face Highlight with a HighlightText label, and draw the focus ring
+   in Highlight. */
 @media (forced-colors: active) {
-  .app-button:is(:focus-visible, :active:not(:disabled)):not(.app-button--icon),
-  .crash .crash-button[data-ui-pressed]:not(:disabled),
-  .app-button--icon:is(:focus-visible, :active:not(:disabled))::before {
+  .app-button:active:not(:disabled),
+  .crash .crash-button[data-ui-pressed]:not(:disabled) {
     forced-color-adjust: none;
     background: Highlight;
     border-color: ButtonBorder;
@@ -209,9 +130,8 @@
     color: HighlightText;
   }
 
-  .app-button--icon:is(:focus-visible, :active:not(:disabled)) {
-    forced-color-adjust: none;
-    color: HighlightText;
+  .app-button:focus-visible {
+    outline-color: Highlight;
   }
 }
 

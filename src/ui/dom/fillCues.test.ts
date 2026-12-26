@@ -661,22 +661,24 @@ describe("control state cues", () => {
       ),
     );
     const sign = "button.adw-pet-shop-sign.ui-standard-button:focus-visible>.ui-button-face::after";
-    expect(rings).toEqual([`ui: ${sign}`]);
+    expect(rings).toEqual(["controls: .app-button:focus-visible", `ui: ${sign}`]);
     expect(afterRings).toEqual([`ui: ${sign}`]);
     expect(CUE_SHEETS.uiNormal).not.toContain(sign);
     expect(rule(CUE_SHEETS.uiForced, sign)).toBe(
       "z-index:1;outline:none;box-shadow:000var(--adw-slice-2)CanvasText,000var(--adw-slice-3)Canvas",
     );
     // In the game and on the crash screen a focus rule only raises a focused row over its
-    // neighbours or keeps a refusal's red phase over every state; the site's own buttons outside
-    // the game keep their focus fill.
+    // neighbours or keeps a refusal's red phase over every state; the site's own buttons, which
+    // Game Kit does not style, draw the same ring.
     const focusRules = Object.entries(SHEETS).flatMap(([name, sheet]) =>
       rules(sheet)
         .filter(({ selector }) => selector.includes(":focus-visible"))
-        .filter(({ selector }) => !/\[data-refusal-red\]|^\.app-button|::after$/.test(selector))
+        .filter(({ selector }) => !/\[data-refusal-red\]|::after$/.test(selector))
         .map(({ body, selector }) => `${name}: ${selector}{${body}}`),
     );
     expect(focusRules).toEqual([
+      "controls: .app-button:focus-visible{outline:2pxsolidvar(--palette-cyan);outline-offset:0;}",
+      "controls: .app-button:focus-visible{outline-color:Highlight;}",
       "ui: .adw-dialog:focus-visible{outline:calc(var(--ui-focus-ring-1-width,2)*1px)solid" +
         "var(--ui-focus-ring-1-colour,Highlight);" +
         "outline-offset:calc(var(--ui-focus-ring-1-width,2)*-1px)}",

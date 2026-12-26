@@ -8,8 +8,6 @@ import {
   PALETTE,
   PAPER_PANEL,
   TEXT_SCALE,
-  TOP_BAR_FACE,
-  topBarGlyphRect,
 } from "../ui/index.ts";
 
 // art: the display face's (Silkscreen's) font box, its ascender and descender, and its capitals'
@@ -23,10 +21,9 @@ const px = (value: number) => `${value}px`;
 const colours = <T extends Record<string, keyof typeof PALETTE>>(names: T) =>
   Object.fromEntries(Object.entries(names).map(([role, name]) => [role, cssHex(PALETTE[name])]));
 
-// The site's tokens by name: the house palette, the game's standard button and icon control
-// geometry, and the paper and card panel recipes (src/ui/paperPanel.ts).
+// The site's tokens by name: the house palette, the game's standard button geometry, and
+// the paper and card panel recipes (src/ui/paperPanel.ts).
 export function siteTokens(): Map<string, string> {
-  const glyph = topBarGlyphRect({ x: 0, y: 0 });
   const paper = colours(PAPER_PANEL.colours);
   const card = colours(CARD_PANEL.colours);
   const tokens: [string, string][] = [
@@ -62,13 +59,6 @@ export function siteTokens(): Map<string, string> {
       "display-ink-drop",
       `${((DISPLAY_FONT.ascent - DISPLAY_FONT.descent - DISPLAY_FONT.cap) / 2).toFixed(4)}em`,
     ],
-    // An icon control's face and its glyph's place on it, as the top bar draws them.
-    ["icon-face", px(TOP_BAR_FACE.size)],
-    ["icon-glyph", px(BUTTON_SIZE.icon.glyph)],
-    ["icon-glyph-x", px(glyph.x)],
-    ["icon-glyph-y", px(glyph.y)],
-    // The face's lip, under its fill and over its bottom outline.
-    ["icon-lip", px(TOP_BAR_FACE.size - TOP_BAR_FACE.fill.y - TOP_BAR_FACE.fill.height - 1)],
     ["paper-bevel", paper.bevel!],
     ["paper-bevel-height", px(PAPER_PANEL.bevel)],
     ["paper-border", paper.border!],
