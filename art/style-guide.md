@@ -126,7 +126,7 @@ Names are `PALETTE` names in `src/ui/palette.ts`, or `K` names for the neutral g
 | walnut on tan                  | 7.48  | Muddy's name on its pill                                                                                                          |
 | white on darkBrown             | 8.48  | Help's current page dot                                                                                                           |
 | white on darkRed, blue, purple | 7.34+ | `ui-hit-label`, `ui-fired-plate`; white on darkRed (7.34) is a refusing control's flashing face                                   |
-| white on forest                | 7.80  | A pressed standard button (game, homepage, gallery, crash screen), Start walk, `ui-pet-shop-board` and `ui-slot-sign` `pressed`   |
+| white on forest                | 7.80  | A pressed standard button (game, homepage, crash screen), Start walk, `ui-pet-shop-board` and `ui-slot-sign` `pressed`            |
 | white on pickerWalkerHeader    | 4.73  | Neutral Walker section heading and prompt                                                                                         |
 | white on pickerPocketHeader    | 5.14  | Neutral Pocket section heading and prompt                                                                                         |
 | white on pickerDogsHeader      | 5.02  | Neutral Dogs section heading and count                                                                                            |
@@ -197,7 +197,7 @@ The [control guide](controls.md#labels-and-icons) owns title placement, wrapping
 
 The [control guide](controls.md#button-roles-and-states) defines roles, state cues and geometry. A raised standard face has square corners, a 1px top bevel in its face ramp's highlight (yellow `#fee761` on green, white on cream, tan on navy) and a lower lip; a pressed face is forest with a white label and a disabled face flat ngrey with an ndslate label, both without bevel or lip. Native modal X uses a smooth SVG glyph; the crash screen's standalone Sound uses the top-bar face art and keylined `icon-sound` raster. Item cards and bars with authored chrome retain their pixel art.
 
-Every control shows keyboard focus with the focus ring: a cyan outline 2 logical pixels thick, directly outside its visible edge, for keyboard focus (`:focus-visible`) only, and system Highlight in forced colours. Pointer and touch input and a freshly loaded screen show no focus treatment. Pressed, held, active and selected states add no outline, ring, keyline or ring-shaped shadow, including through a pseudo-element; they use the press dip, fills, text or icons, and those fills and colour changes mean press or selection only. A press's dip only adds to its fill. A disabled control does not dip. The rule covers the homepage, its navigation, the art gallery and the crash screen as well as the game. The [focus and press rules](controls.md#focus-and-press) give the ring's placement and each family's colours:
+Every control shows keyboard focus with the focus ring: a cyan outline 2 logical pixels thick, directly outside its visible edge, for keyboard focus (`:focus-visible`) only, and system Highlight in forced colours. Pointer and touch input and a freshly loaded screen show no focus treatment. Pressed, held, active and selected states add no outline, ring, keyline or ring-shaped shadow, including through a pseudo-element; they use the press dip, fills, text or icons, and those fills and colour changes mean press or selection only. A press's dip only adds to its fill. A disabled control does not dip. The rule covers the homepage and the crash screen as well as the game. The [focus and press rules](controls.md#focus-and-press) give the ring's placement and each family's colours:
 
 - Choice card options sink 2px straight down while pressed, with no fill or outline; the held enlarged card has no press treatment.
 - Logbook rows and end-screen badges take cyan at 35% over the cream page while pressed, drawn under their content, which stays at full opacity; a locked row's name and goal line are ndslate on it.
@@ -206,7 +206,7 @@ Every control shows keyboard focus with the focus ring: a cyan outline 2 logical
 - Pet shop rows fill cyan with plum text on a selectable press. A row the bank cannot cover keeps its ndslate text and darkRed short-plate price.
 - An enabled Settings or Cheats switch row fills cyan with ink text while pressed and stays in place.
 - The slot sign, pressed, fills its board forest with white words and price and drops 1px.
-- Standard buttons and Start walk, in the game and on the homepage, gallery and crash screen, fill forest with white on press.
+- Standard buttons and Start walk, in the game and on the homepage and crash screen, fill forest with white on press.
 - Top-bar faces, and the crash screen's standalone Sound, turn from navy to ink (`#181425`) while pressed; in forced colours a pressed top-bar face is Highlight at full opacity under its glyph.
 - A walk effect well's interior fills forest (`#265c42`) and dips 2px while pressed; its frame edge stays as drawn.
 
