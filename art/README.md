@@ -17,7 +17,7 @@ The game's pixel art, effects and sound, drawn by script.
 
 ## Method
 
-The sources are the generators in `art/tools/`, TypeScript modules that Node 24 runs directly; the exports are their outputs. They use the art-kit Node package and its `skia-canvas` peer, pinned in `package-lock.json` and installed by `npm ci`. Drawing, raster operations, sprite sheet export (`@andornaut/art-kit/build/spriteSheet`, which writes each sheet PNG and its JSON in Aseprite's json-hash format), preview composition and font mechanisms delegate to art-kit, and sox and ffmpeg render the sounds. House palettes, glyph policy, depth geometry and output paths remain local.
+The sources are the generators in `art/tools/`, TypeScript modules that Node runs directly; the exports are their outputs. They use the art-kit Node package and its `skia-canvas` peer, pinned in `package-lock.json` and installed by `npm ci`. Drawing, raster operations, sprite sheet export (`@andornaut/art-kit/build/spriteSheet`, which writes each sheet PNG and its JSON in Aseprite's json-hash format), preview composition and font mechanisms delegate to art-kit, and sox and ffmpeg render the sounds. House palettes, glyph policy, depth geometry and output paths remain local.
 
 Builds and previews run in the check image, which Make builds on demand from [`tests/container/Dockerfile`](../tests/container/Dockerfile): Node at the version in [`.nvmrc`](../.nvmrc), `sox` and `ffmpeg` at exact versions from a pinned Debian snapshot, and the locked dependencies. The Make targets under [Rebuilding](#rebuilding) use it.
 
