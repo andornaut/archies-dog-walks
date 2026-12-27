@@ -19,7 +19,7 @@ One JSON save holds the bank, owned items, picks, statistics and the current wal
 
 ### Cheats
 
-- There is no cheat session. Cheats write to the save, and walks played with them bank and earn badges like any other. Reset save is the way back (adw-0245).
+- There is no cheat session. Money and unlocks write to the save. Walks played with cheats bank and can earn badges, but the neighbourhoods a later start skips do not count. Reset save is the way back (adw-0245).
 - Add money adds to the bank, during a walk too, and is written at once. The walk's top bar shows the walk's cash, so it does not change (adw-0245).
 - Choices made from Start, a starting neighbourhood and Invincible owners, apply to the next walk and clear when it returns to Start (adw-0245).
 - A live switch abandons the unfinished neighbourhood without pay and keeps the pack and earlier pay (adw-0242).

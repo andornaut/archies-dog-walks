@@ -32,7 +32,7 @@ Before each neighbourhood the planner places the requested obstacles, pickups an
 
 ### Distractions
 
-- Distractions are the neighbourhood's own one-lane hazards on foot, seen in the edge lanes or at the road's edge. Only art with a walk, hop or run tag is used, which leaves out the gardener and others drawn pushing, but not the stroller (adw-0080, [distractions](../../src/README.md#the-walk)).
+- Distractions are the neighbourhood's own one-lane hazards on foot, or ambient walkers where it has none, seen in the edge lanes or at the road's edge. Only art with a walk, hop or run tag is used, which leaves out the gardener and others drawn pushing, but not the stroller (adw-0080, [distractions](../../src/README.md#the-walk)).
 - A distraction that cannot be placed safely retries along its stretch, and is skipped if no row is clear. Forks and live switches clear those of the old road (adw-0265).
 
 ## Limits

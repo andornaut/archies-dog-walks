@@ -6,7 +6,7 @@ updated: 2026-12-24
 
 ## Current state
 
-Screens are laid out on a 360x560 logical grid from the numbers in `src/data/layout.ts` and `src/data/layout/`. Text uses the game's own bitmap fonts, also built as web fonts, at a fixed scale per role; the neighbourhood banner's name alone grows to fill its room. Layout code measures visible ink, then sizes the box around it. The [layout guide](../../art/layout.md) owns measurements, the [typography table](../../art/style-guide.md#typography) the text roles, and the game's own player strings live in `src/data/`. Shared crash, install and FPS words come from Game Kit.
+Screens are laid out on a 360x560 logical grid from the numbers in `src/data/layout.ts` and `src/data/layout/`. Text uses the game's own bitmap fonts, also built as web fonts, at a fixed scale per role; the neighbourhood banner's name alone grows to fill its room. Layout code measures visible ink, then sizes the box around it. The [layout guide](../../art/layout.md) owns measurements, the [typography table](../../art/style-guide.md#typography) the text roles, and the game's own player strings live in `src/data/`. Shared crash, install, update, graphics status and FPS words come from Game Kit.
 
 ## Decisions
 
@@ -28,12 +28,15 @@ Screens are laid out on a 360x560 logical grid from the numbers in `src/data/lay
 ### Gaps and pictures
 
 - Gaps between controls come from the button gap tokens: 16 side by side, 8 stacked and in tile grids, 24 between small buttons. Named exceptions stay in the [control guide](../../art/controls.md#sizing-and-spacing) (adw-0093, adw-0257).
-- Section headings on a page start at x = 8, the same edge as the rows below; the page title is centred (adw-0257, [layout guide](../../art/layout.md#page-boundsalignment)).
+- Section headings on the Pet shop and Logbook pages start at x = 8, the same edge as the rows below; the page title is centred (adw-0257, [layout guide](../../art/layout.md#page-boundsalignment)).
 - Pages keep the scrollbar's room free even when a list fits, so rows do not move when it starts to scroll ([layout guide](../../art/layout.md#page-boundsalignment)).
 - Principal pictures use the layout projection and fill their wells at fractional screen scales. Small incidental badges keep whole authored pixels (adw-0182, adw-0197).
 - Walker tiles and unowned gear tiles put the name or price in a strip at the foot, so it does not cover the picture; owned gear shows only its icon (adw-0172, adw-0293).
 - Detail cards place the portrait left and wrap the text at the card's right margin (adw-0193, adw-0217).
-- Content separators have 12 px of clear space on each side, measured from the visible content; Settings narrows both sides equally when its rows need the room ([layout guide](../../art/layout.md#settings-and-cheats-pages)).
+- Settings fits its five rows without scrolling, with the version, graphics status and Copy diagnostics on their own full-size lines below them (adw-0309, [layout guide](../../art/layout.md#settings-and-cheats-pages)).
+- A Settings switch stays in place when its state word changes, and its description keeps the same wrap, because the row reserves room for the widest word (adw-0311, adw-0315).
+- The Logbook's Dogs tab puts each portrait in one column and the name above short count phrases in the other, so a phrase reads whole and wraps within its column (adw-0317).
+- Content separators have 12 px of clear space on each side, measured from the visible content; Settings narrows both sides equally when its rows need the room (adw-0313, adw-0316, [layout guide](../../art/layout.md#settings-and-cheats-pages)).
 
 ## Limits
 

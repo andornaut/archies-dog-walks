@@ -6,22 +6,22 @@ updated: 2026-12-24
 
 ## Current state
 
-`src/` is divided into layers that import downward, each area behind one `index.ts`. Checks run through Make in a container on a snapshot of the source. Work lands on local `main`; the hourly delivery runner gates that exact commit, pushes it, waits for CI and deploys. A change only under `docs/` skips the gate and the deployment. See the [source layout](../../src/README.md#source-layout), [development](../reference/development.md) and [delivery](../reference/delivery.md) references.
+`src/` is divided into layers that import downward, each area behind one `index.ts`. Checks run through Make in a container on a snapshot of the source. Work lands on local `main`; the hourly delivery runner gates that exact commit, pushes it, waits for CI and deploys. A change only under `docs/` skips the gate and the deployment when no deployment is pending. See the [source layout](../../src/README.md#source-layout), [development](../reference/development.md) and [delivery](../reference/delivery.md) references.
 
 ## Decisions
 
 ### Source
 
-- A module imports its own group or lower rows of `BANDS` in `eslint.config.mjs`. Groups in one row do not import each other, and browser effects start at the Platform band (adw-0258, adw-0259).
-- Other areas use an area's `index.ts`. Authored data files are the exception and are imported directly (adw-0259).
+- A shipped module imports its own group or lower rows of `BANDS` in `eslint.config.mjs`. Groups in one row do not import each other, and browser effects start at the Platform band (adw-0258, adw-0259).
+- Other areas use an area's `index.ts`. Authored data files and stylesheets are the exceptions and may be imported directly (adw-0259).
 - Files are grouped by capability, with tests beside them (adw-0272).
 - Relative imports name the `.ts` file and the code uses only erasable TypeScript, so Node runs the tools without a build step or flags (adw-0074).
-- A tool reports a usage error with exit status 2 (adw-0074). Only a file that does not exist counts as missing; any other read error fails the build (adw-0073).
+- A tool reports a malformed command line with exit status 2 (adw-0074). Only a file that does not exist counts as missing; any other read error fails the build (adw-0073).
 - Split art generators keep their helpers beneath the entry point and stay under 2,000 lines (adw-0122).
 
 ### Checks
 
-- Run checks through Make: it uses the pinned image, a non-root user and no write access to the checkout (adw-0087). A check container is capped at 4 GiB (adw-0187).
+- Run checks through Make: it uses the pinned image, a non-root user and, except for `make exec`, no write access to the checkout (adw-0087). A check container is capped at 4 GiB (adw-0187).
 - The image build sets an explicit open-file limit, which the install needs (adw-0111).
 - Node's version comes from `.nvmrc`. The Dockerfile's base digest changes with it, and the image build fails if they disagree (adw-0097, [delivery](../reference/delivery.md)).
 - `eslint.config.base.mjs`, the Markdownlint configuration and the pre-commit hook are canonical copies shared by the projects; do not edit them here (adw-0086). Local lint rules go in `eslint.config.mjs`.

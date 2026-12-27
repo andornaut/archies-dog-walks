@@ -6,7 +6,7 @@ updated: 2026-12-24
 
 ## Current state
 
-`HudScene` shows the walk's top bar (cash, effect wells, Sound and Pause), debuff bars, neighbourhood pill, message strip, dog cards and progress line. A heart change or a money loss pops a label where it happened, and a money gain pops by the cash total; each then moves into the total it changes, while the message strip names the cause. The [feedback rules](../design/gameplay/rules.md#feedback) list each cue and the [HUD layout](../../art/layout.md#hudoverlays) its place.
+`HudScene` shows the walk's top bar (cash, effect wells, Sound and Pause), debuff bars, neighbourhood pill, message strip, dog cards and progress line. A heart change pops by its dog, or above the lead dog in a collision. A money loss pops where it happened; a money gain, or the cash lost when a walk ends early, pops by the cash total. With motion on, each then moves into the total it changes, while the message strip names the cause. The [feedback rules](../design/gameplay/rules.md#feedback) list each cue and the [HUD layout](../../art/layout.md#hudoverlays) its place.
 
 ## Decisions
 
@@ -30,7 +30,7 @@ updated: 2026-12-24
 - A contact debuff shows one ground effect, under the lead dog, and a notice that stays where it appeared (adw-0062).
 - Contacts of the same kind in one drawn frame show one cue, so several steps in a frame do not repeat it (adw-0056).
 - A choice card names Second chance once, on its plate; the outcome text shows each dog's heart change (adw-0290).
-- Bursts stay simple, with no "!" cue mark in an effect (adw-0017, adw-0034). Road obstacles carry no marker ([feedback rules](../design/gameplay/rules.md#feedback)).
+- Bursts stay simple, with no "!" cue mark in an effect (adw-0017, adw-0034). Standing road obstacles carry no marker; a mover shows a warning cue before its first move ([feedback rules](../design/gameplay/rules.md#feedback), [mover cues](../design/gameplay/neighbourhoods.md#moving-hazards)).
 
 ### Neighbourhood changes
 

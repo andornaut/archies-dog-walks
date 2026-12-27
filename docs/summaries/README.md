@@ -1,5 +1,5 @@
 ---
-covers: adw-0001 to adw-0179, adw-0181 to adw-0299
+covers: adw-0001 to adw-0179, adw-0181 to adw-0318
 ---
 
 # Summaries
