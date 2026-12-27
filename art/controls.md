@@ -52,7 +52,7 @@ Palette names and ramps come from [`shared/palette.json`](../shared/palette.json
 | icon.face             | 20×20                   | px      | Navy chrome face                                     |
 | icon.glyph            | 16×16                   | px      | Chrome glyph                                         |
 | icon.hit              | 48×48                   | px      | Non-bar icon target                                  |
-| label.help.gap        | 10                      | px      | Non-modal label/help ink gap                         |
+| label.help.gap        | 10                      | px      | Label/help ink gap; Settings rows use 8              |
 | menu.text.scale       | 2                       | scale   | Shared TEXT_SCALE menu-label role                    |
 | modal.button.height   | 48                      | px      | Modal text-button height                             |
 | modal.button.width    | max(48, ceil(ink + 32)) | px      | Intrinsic width, including rendered key/icon content |
