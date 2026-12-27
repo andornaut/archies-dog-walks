@@ -14,7 +14,7 @@ import {
 export const HOME_QUESTION_ANSWERS = ["keepWalking", "headHome"] as const;
 
 // Source digit order, with the safe primary retaining key 1.
-export const QUIT_QUESTION_ANSWERS = ["keepPlaying", "quit"] as const;
+export const QUIT_QUESTION_ANSWERS = ["cancel", "exit"] as const;
 
 // A button's size, and the first row's offset under the panel's top, below the header.
 const BUTTON = { ...BUTTON_SIZE.wide, y: MODAL.header };

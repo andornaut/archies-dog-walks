@@ -5,7 +5,7 @@ import { HOME_LAYOUT, overlayRegion } from "../home/index.ts";
 import { QUIT_QUESTION_ANSWERS } from "../hud/index.ts";
 import { isPauseKey, menuKeyActs, sceneKeyAllowed, screenArea } from "../input/index.ts";
 import { canLeaveFromBack, leaveFromBack } from "../pwa/index.ts";
-import { clearOnHomePageOpening, exitGame } from "./homeBarPress.ts";
+import { clearOnHomePageOpening } from "./homeBarPress.ts";
 import { mountNativeOverlay } from "./nativeOverlayReady.ts";
 import {
   closeOverlay,
@@ -19,12 +19,7 @@ import { addRampDim } from "./rampDim.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 import type { StillScene } from "./stillScreen.ts";
 
-// The Start confirmation shares its native cancellation and focus restoration.
-// Explicit Quit keeps its original controls; platform Back uses Cancel/Exit and the Kit guard.
-export interface QuitSceneData extends OverlayData {
-  readonly platformBack?: boolean;
-}
-
+// The question the platform's Back asks on Start. Exit leaves through the Kit's back guard.
 export class QuitScene extends Scene implements StillScene {
   constructor() {
     super(SCENE_KEYS.quit);
@@ -34,22 +29,17 @@ export class QuitScene extends Scene implements StillScene {
     return nativeSceneMounted(this);
   }
 
-  create(data: QuitSceneData): void {
+  create(data: OverlayData): void {
     mountNativeOverlay(this, () => this.mount(data));
   }
 
-  private mount({ platformBack = false, resume }: QuitSceneData): boolean {
+  private mount({ resume }: OverlayData): boolean {
     const area = overlayRegion("home");
-    const words = gameData.homeText.quit;
+    const { backExit, quit } = gameData.homeText;
     const keepPlaying = () => closeOverlay(resume, this);
     let leaving = false;
     // Closed first, so a page kept for back-forward caching comes back to the bare home screen.
-    const quit = () => {
-      if (!platformBack) {
-        keepPlaying();
-        exitGame();
-        return;
-      }
+    const exit = () => {
       if (leaving || !canLeaveFromBack()) {
         return;
       }
@@ -67,16 +57,14 @@ export class QuitScene extends Scene implements StillScene {
       backgroundCancel: keepPlaying,
       close: keepPlaying,
       entries: QUIT_QUESTION_ANSWERS.map((answer) => ({
-        ...(platformBack && answer === "quit" ? { locked: !canLeaveFromBack() } : {}),
-        label: platformBack
-          ? gameData.homeText.backExit[answer === "quit" ? "exit" : "cancel"]
-          : words[answer],
-        press: answer === "quit" ? quit : keepPlaying,
+        ...(answer === "exit" ? { locked: !canLeaveFromBack() } : {}),
+        label: backExit[answer],
+        press: answer === "exit" ? exit : keepPlaying,
       })),
       note: [],
       sentenceLines: false,
       showKeyNumbers: true,
-      title: words.title,
+      title: quit.title,
     };
     const covered = addHtmlQuestionPanel(this, area, question);
     if (covered === undefined) {

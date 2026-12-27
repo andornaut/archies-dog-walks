@@ -119,7 +119,6 @@ import {
   keepPanel,
   type KeptPanel,
 } from "./questionPanel.ts";
-import type { QuitSceneData } from "./QuitScene.ts";
 import type { RunPick } from "./run/runStart.ts";
 import { SCENE_KEYS } from "./sceneKeys.ts";
 import { SETTINGS_CLOSED_EVENT } from "./SettingsScene.ts";
@@ -320,8 +319,7 @@ export class StartScene extends Scene {
       if (action === "closeDetail") {
         this.closeOverlay();
       } else if (action === "askQuit") {
-        const data: QuitSceneData = { platformBack: true, resume: SCENE_KEYS.start };
-        openOverlay(this, SCENE_KEYS.quit, data);
+        openOverlay(this, SCENE_KEYS.quit, { resume: SCENE_KEYS.start });
       }
     });
     const contextMenu = (event: MouseEvent) => this.onContextMenu(event);

@@ -85,7 +85,7 @@ describe("the menus' hit areas", () => {
         noteLines: 3,
       },
       {
-        labels: QUIT_QUESTION_ANSWERS.map((key) => gameData.homeText.quit[key]),
+        labels: QUIT_QUESTION_ANSWERS.map((key) => gameData.homeText.backExit[key]),
         noteLines: 0,
       },
     ];

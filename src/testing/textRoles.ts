@@ -486,7 +486,7 @@ function labelTextRoom(panel: Pick<Rect, "width">): number {
 // picks each, on the panel each is shown on; their titles are cardTitles'.
 function questionPanelRoles(): TextRoleCase[] {
   const home = gameData.runText.homeQuestion;
-  const { quit } = gameData.homeText;
+  const { backExit } = gameData.homeText;
   const parts = (buttonCount: number) => ({ buttonCount, noteLines: 0 });
   const numbered = (labels: readonly string[]) => labels.map((label, i) => `${i + 1} ${label}`);
   const menus = [
@@ -499,7 +499,7 @@ function questionPanelRoles(): TextRoleCase[] {
       panel: questionLayout(BODY, overlayRegion("walk"), parts(HOME_QUESTION_ANSWERS.length)).panel,
     },
     {
-      labels: numbered(QUIT_QUESTION_ANSWERS.map((answer) => quit[answer])),
+      labels: numbered(QUIT_QUESTION_ANSWERS.map((answer) => backExit[answer])),
       panel: questionLayout(BODY, overlayRegion("home"), parts(QUIT_QUESTION_ANSWERS.length)).panel,
     },
   ];

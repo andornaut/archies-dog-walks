@@ -4,7 +4,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { gameData } from "../data/index.ts";
 import { canLeaveFromBack, leaveFromBack } from "../pwa/index.ts";
-import { exitGame } from "./homeBarPress.ts";
 import { closeOverlay } from "./overlay.ts";
 import { PauseScene, type PauseSceneData } from "./PauseScene.ts";
 import type { QuestionPanel } from "./questionPanel.ts";
@@ -16,10 +15,6 @@ vi.mock("../pwa/index.ts", async (original) => ({
   canLeaveFromBack: vi.fn(() => true),
   leaveFromBack: vi.fn(async () => false),
 }));
-vi.mock("./homeBarPress.ts", async (original) => ({
-  ...(await original<typeof import("./homeBarPress.ts")>()),
-  exitGame: vi.fn(),
-}));
 vi.mock("./overlay.ts", async (original) => ({
   ...(await original<typeof import("./overlay.ts")>()),
   closeOverlay: vi.fn(),
@@ -28,7 +23,6 @@ beforeEach(() => {
   vi.mocked(canLeaveFromBack).mockReturnValue(true);
   vi.mocked(leaveFromBack).mockReset().mockResolvedValue(false);
   vi.mocked(closeOverlay).mockClear();
-  vi.mocked(exitGame).mockClear();
 });
 
 const questionPanel = vi.fn<(scene: unknown, area: unknown, question: QuestionPanel) => undefined>(
@@ -84,26 +78,6 @@ it("keeps only the existing safe Keep walking and End walk answers in the confir
   events.emit("shutdown");
 });
 
-it("keeps Quit's safe answer and corner cancel without a duplicate labelled Close", () => {
-  questionPanel.mockClear();
-  const mount = (
-    QuitScene.prototype as unknown as {
-      mount: (data: { resume: string }) => boolean;
-    }
-  ).mount;
-  mount.call({}, { resume: SCENE_KEYS.start });
-  const question = questionPanel.mock.calls[0]![2];
-  expect("footer" in question).toBe(false);
-  expect(question.entries.map(({ label }) => label)).toEqual([
-    gameData.homeText.quit.keepPlaying,
-    gameData.homeText.quit.quit,
-  ]);
-  expect(question.close).toBe(question.entries[0]!.press);
-  question.entries[1]!.press();
-  expect(exitGame).toHaveBeenCalledOnce();
-  expect(leaveFromBack).not.toHaveBeenCalled();
-});
-
 it.each([false, true])(
   "keeps platform Exit availability from Kit (%s) and Cancel independent",
   (available) => {
@@ -111,10 +85,10 @@ it.each([false, true])(
     vi.mocked(canLeaveFromBack).mockReturnValue(available);
     const mount = (
       QuitScene.prototype as unknown as {
-        mount(data: { platformBack: boolean; resume: string }): boolean;
+        mount(data: { resume: string }): boolean;
       }
     ).mount;
-    mount.call({}, { platformBack: true, resume: SCENE_KEYS.start });
+    mount.call({}, { resume: SCENE_KEYS.start });
     const question = questionPanel.mock.calls[0]![2];
     expect(question.title).toBe(gameData.homeText.quit.title);
     expect(question.entries.map((e) => e.label)).toEqual([
@@ -123,6 +97,8 @@ it.each([false, true])(
     ]);
     expect(question.entries[1]!.locked).toBe(!available);
     expect(question.entries[0]!.locked).toBeUndefined();
+    expect("footer" in question).toBe(false);
+    expect(question.close).toBe(question.entries[0]!.press);
     if (!available) {
       question.entries[1]!.press();
       expect(leaveFromBack).not.toHaveBeenCalled();
@@ -130,12 +106,11 @@ it.each([false, true])(
     }
     question.entries[0]!.press();
     expect(closeOverlay).toHaveBeenCalledOnce();
-    expect(exitGame).not.toHaveBeenCalled();
   },
 );
 
 it.each(["false", "reject", "true"])(
-  "delegates admitted platform leave %s without explicit Quit or repeat",
+  "delegates admitted platform leave %s without repeat",
   async (outcome) => {
     questionPanel.mockClear();
     let settle!: () => void;
@@ -148,18 +123,16 @@ it.each(["false", "reject", "true"])(
     );
     const mount = (
       QuitScene.prototype as unknown as {
-        mount(data: { platformBack: boolean; resume: string }): boolean;
+        mount(data: { resume: string }): boolean;
       }
     ).mount;
-    mount.call({}, { platformBack: true, resume: SCENE_KEYS.start });
+    mount.call({}, { resume: SCENE_KEYS.start });
     const exit = questionPanel.mock.calls[0]![2].entries[1]!.press;
     exit();
     exit();
     expect(closeOverlay).toHaveBeenCalledOnce();
     expect(leaveFromBack).toHaveBeenCalledOnce();
-    expect(exitGame).not.toHaveBeenCalled();
     settle();
     await vi.waitFor(() => expect(leaveFromBack).toHaveBeenCalledOnce());
-    expect(exitGame).not.toHaveBeenCalled();
   },
 );

@@ -88,7 +88,6 @@ export const HOME_TEXT = {
     title: "Pick your gear",
   },
   quit: {
-    keepPlaying: "Keep playing",
     quit: "Quit",
     title: "Quit?",
   },

@@ -49,7 +49,7 @@ const question = (
   sizing: { readonly family?: ModalFamily; readonly panelWidth?: number } = {},
 ) =>
   questionPanelView(measure, screen, { ...sizing, labels, note: [], sentenceLines: false, title });
-const quit = gameData.homeText.quit;
+const { backExit, quit } = gameData.homeText;
 const home = gameData.runText.homeQuestion;
 const reset = gameData.menuText.cheats.reset;
 const update = gameData.homeText.update;
@@ -75,7 +75,7 @@ it.each([
     render: () =>
       question(
         quit.title,
-        QUIT_QUESTION_ANSWERS.map((answer) => quit[answer]),
+        QUIT_QUESTION_ANSWERS.map((answer) => backExit[answer]),
       ),
   },
   {

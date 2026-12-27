@@ -118,9 +118,9 @@ export interface HomeText {
     readonly note: string;
     readonly title: string;
   };
-  // Explicit Quit uses these answers; platform Back reuses the title with backExit answers.
+  // The top bar's Exit name and the title of the question platform Back asks, whose answers are
+  // backExit.
   readonly quit: {
-    readonly keepPlaying: string;
     readonly quit: string;
     readonly title: string;
   };
