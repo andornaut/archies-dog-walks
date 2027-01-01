@@ -23,7 +23,7 @@ Builds and previews run in the check image, which Make builds on demand from [`t
 
 ### Tools
 
-`art/tools/<set>.ts` draws every asset except the home page's canvas grabs (see [Home page grabs](#home-page-grabs)). Run every tool from the repository root.
+`art/tools/<set>.ts` draws every asset. Run every tool from the repository root.
 
 - Each tool with commands parses them with `pixel.ts`'s `run`: `--help` or `-h` prints the tool's usage to stdout, and an unknown command prints it to stderr and exits 2.
 - Each tool's header comment names its output folders and holds its assets' sizes, tags, timings and placement coordinates.
@@ -90,12 +90,12 @@ Run the rebuilds through Make, which uses the gate's container (SoX and ffmpeg i
 
 A regeneration that fails, is interrupted or finds the source changed during the run copies nothing.
 
-### Home page grabs
+### Browser preview
 
-`home_grabs.ts` retakes `public/art/site/home-road.png` and `home-start.png` from the built game (its header comment names each grab's scene, seed, save and frame). No page shows them at present, so a build does not publish them; they stay committed, hand-kept files in the receipt. Retake them after any change they show:
+Browser checks run against the built game:
 
 1. Run `make build`, which writes `.cloudflare/output/v1/` into the checkout. If the checkout has no `node_modules/`, run `make exec COMMAND=true`, which copies the locked dependencies in.
-2. Serve the build as `adw-preview` on the `playwright-mcp` network, the checkout mounted read-only. The name is the export's `devHarness.previewHost` (source `src/tools/previewHost.ts`), which the tool's default URL reads and the only Host the preview server accepts. The preview writes its state under `.cloudflare/state/`, so that directory is a tmpfs:
+2. Serve the build as `adw-preview` on the `playwright-mcp` network, the checkout mounted read-only. The preview server accepts only that Host (`src/tools/previewHost.ts`). It writes its state under `.cloudflare/state/`, so that directory is a tmpfs:
 
    ```sh
    mkdir -p .cloudflare/state
@@ -107,20 +107,7 @@ A regeneration that fails, is interrupted or finds the source changed during the
      node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort --configLoader runner
    ```
 
-3. Run the tool in the Playwright image on the same network and mount, writing to a scratch directory:
-
-   ```sh
-   docker run --rm --network playwright-mcp --cpus 3 --memory 3g \
-     --user "$(id -u):$(id -g)" -e HOME=/tmp --tmpfs /tmp \
-     --mount type=bind,src="$PWD",dst="$PWD",readonly \
-     --mount type=bind,src="$OUT",dst=/out -w "$PWD" \
-     --entrypoint node mcr.microsoft.com/playwright/mcp:v0.0.83 art/tools/home_grabs.ts /out
-   ```
-
-4. Look at both pictures, copy them into `public/art/site/` and remove the preview with `docker rm --force adw-preview`.
-5. Run `make art-regenerate ALL=1`: the grabs are hand-kept files in the receipt, and validation rejects a changed one until then.
-
-The tool imports Playwright from the image (`PLAYWRIGHT_MODULE`), since the repository does not depend on it. It treats the preview's HTTP origin as secure, since the game needs a service worker. The road grab starts its walk as a player does: from a seeded save, with Invincible owners turned on in Menu's Cheats page and `Math.random` pinned so the walk draws the tool's seed. It fails on a grab that is not 360×560 or not opaque, and lists the colours outside the house palette (see Consistency checks).
+3. Open `http://adw-preview:4173/play/` from a browser container on the same network, and remove the preview afterwards with `docker rm --force adw-preview`. The game needs a service worker, so start the browser with `--unsafely-treat-insecure-origin-as-secure=http://adw-preview:4173`.
 
 ### Rules
 
@@ -138,7 +125,7 @@ The tool imports Playwright from the image (`PLAYWRIGHT_MODULE`), since the repo
 
 ### Consistency checks
 
-- Every export uses only the 64-colour house palette (plus the neutral greys in disabled and locked UI and seven picker-only colours, as the style guide's palette section says), with alpha 0 or 255, at the frame size in `inventory.md`. The canvas grabs made for the home page, `public/art/site/home-road.png` and `home-start.png`, are exempt from the palette, since the game's canvas blends translucent layers and has UI colours of its own; they must still be 360×560 and opaque.
+- Every export uses only the 64-colour house palette (plus the neutral greys in disabled and locked UI and seven picker-only colours, as the style guide's palette section says), with alpha 0 or 255, at the frame size in `inventory.md`.
 - Check proportion, outline and contrast on every zone's road colour in the script's `preview` or exported-sprite contact sheets (`node art/tools/contact_sheet.ts OUT.png KEY...`), and road objects with `npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]`. An explicit output directory is required; for handoff work, use an `<attempt>/` directory in the worker worktree `.worktrees/<work-id>/` ([transaction scratch](https://github.com/andornaut/games-workspace/blob/main/docs/guides/operations.md#transaction-scratch)). By default, the only image output is `<dir>/contact-sheet.png`. Add `--frames` when review needs the full 360×520 road views cropped from screen y = 40: `<dir>/<zone-art>/dNNNN.png`.
 - Run `make exec COMMAND='npm run check:art'` (the art tests, in the check container) and `npm run art:manifest -- --check` before committing.
 - `npm run art:unused` lists the manifest keys that no source file, game data, shared table or page names. It matches names, not calls, so it misses a key that only an id-keyed family would build: check `fx-hit-`, `sfx-hit-` and `card-` keys against the encounters' ids and options.

@@ -133,7 +133,6 @@ const NEUTRAL_ORDER = ["nlgrey", "ngrey", "nslate", "ndslate"];
 for (const name of NEUTRAL_ORDER) {
   K[name] = NEUTRAL[name]!;
 }
-export const NEUTRAL_HEX: readonly string[] = NEUTRAL_ORDER.map((name) => NEUTRAL[name]!);
 for (const p of ["d8d8d8:a4a4a4", "a4a4a4:727272", "727272:4a4a4a", "4a4a4a:181425"]) {
   DARKER.set(...pair(p));
 }
@@ -251,7 +250,7 @@ for (const [section, hue] of PICKER_HUES) {
   PICKER_ENTRIES.push([`picker${section}Body`, pickerBody(PICKER_BODY_FACTOR, header)]);
 }
 PICKER_ENTRIES.push(["pickerSelectedBody", pickerBody(PICKER_BODY_FACTOR, K.amber!)]);
-export const PICKER_UI: Readonly<Record<string, string>> = Object.fromEntries(PICKER_ENTRIES);
+const PICKER_UI: Readonly<Record<string, string>> = Object.fromEntries(PICKER_ENTRIES);
 Object.assign(K, PICKER_UI);
 for (const [name, colour] of PICKER_ENTRIES) {
   if (name.endsWith("Body")) {
@@ -279,14 +278,6 @@ interface ExportRect {
 interface GameData {
   // Each card face's illustration key and the card-frame tag it shows in.
   cards: readonly { art: string; frame: string }[];
-  // The browser harness's dev=1 game global, preview container, save key, the labels of the
-  // controls it presses and the walk's pull message, which home_grabs.ts drives the built game with.
-  devHarness: {
-    pageGlobal: string;
-    previewHost: string;
-    storageKeys: { save: string };
-    text: { cheats: string; invincible: string; pull: string; startWalk: string };
-  };
   dogs: readonly { id: string; size: string }[];
   zones: readonly {
     art: string;
@@ -338,13 +329,6 @@ interface Layout {
 const GAME_FIELDS: readonly string[] = [
   "cards[].art",
   "cards[].frame",
-  "devHarness.pageGlobal",
-  "devHarness.previewHost",
-  "devHarness.storageKeys.save",
-  "devHarness.text.cheats",
-  "devHarness.text.invincible",
-  "devHarness.text.pull",
-  "devHarness.text.startWalk",
   "dogs[].id",
   "dogs[].size",
   "zones[].art",

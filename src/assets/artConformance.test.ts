@@ -19,16 +19,12 @@ function filesUnder(dir: string, ext: string): string[] {
 
 const stem = (path: string, ext: string) => basename(path, ext);
 
-// The home page's screenshots are captures of the running game, not drawn art, so they are
-// exempt from the palette rule.
-const CAPTURES = [`${ART}/site/home-road.png`, `${ART}/site/home-start.png`];
-
 describe("the exported PNGs", () => {
   // shared/palette.json holds the house palette and the picker-only UI tones (PICKER_UI).
   const allowed = new Set(Object.values(palette).map(({ hex }) => Number.parseInt(hex, 16)));
 
   it("use only palette colours, each pixel opaque or fully transparent", () => {
-    const pngs = filesUnder(ART, ".png").filter((path) => !CAPTURES.includes(path));
+    const pngs = filesUnder(ART, ".png");
     expect(pngs.length).toBeGreaterThan(0);
     const misfits: string[] = [];
     for (const path of pngs) {
@@ -54,12 +50,6 @@ describe("the exported PNGs", () => {
       }
     }
     expect(misfits).toEqual([]);
-  });
-
-  it.each(CAPTURES)("keep the game capture %s full-screen and opaque", (path) => {
-    const { data, height, width } = decodePng(readFileSync(path));
-    expect([width, height]).toEqual([360, 560]);
-    expect(data.filter((_, i) => i % 4 === 3).every((alpha) => alpha === 255)).toBe(true);
   });
 });
 

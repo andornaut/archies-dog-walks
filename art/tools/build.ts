@@ -103,17 +103,8 @@ const NEEDS: Readonly<Partial<Record<ArtSet, readonly ArtSet[]>>> = {
 };
 
 // The modules in art/tools/ that are not sets: shared drawing code, the web font writer, previews,
-// the home page's grabs (taken from the built game), scores and this file.
-const NOT_SETS = [
-  "build",
-  "buildInputs",
-  "contact_sheet",
-  "home_grabs",
-  "mini",
-  ...SCORES,
-  "scene",
-  "webfont",
-];
+// scores and this file.
+const NOT_SETS = ["build", "buildInputs", "contact_sheet", "mini", ...SCORES, "scene", "webfont"];
 
 // The paths outside public/art/ that a build writes: the icons (appicons), the share image (share),
 // shared/palette.json (pixel), shared/roadside.json (roadside) and shared/verges.json (backdrops).
@@ -134,7 +125,6 @@ const VALIDATION_PATHS = [
   "public/art/fonts",
   "public/art/images",
   "public/art/manifest.extra.json",
-  "public/art/site",
   "public/art/sounds",
   "public/art/sprites",
   ...OUTPUTS_OUTSIDE_ART,
@@ -178,12 +168,7 @@ if (import.meta.main) {
   );
   process.exitCode = await buildCommand(
     {
-      check: validates
-        ? {
-            paths: VALIDATION_PATHS,
-            static: ["public/art/site/home-road.png", "public/art/site/home-start.png"],
-          }
-        : { paths: CHECK_PATHS },
+      check: validates ? { paths: VALIDATION_PATHS } : { paths: CHECK_PATHS },
       modules: { ...TOOLS, nonSets: NOT_SETS },
       sets,
       strictOrder: true,
