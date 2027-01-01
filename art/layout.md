@@ -2,7 +2,7 @@
 
 Geometry and alignment for Archie's Dog Walks. [Controls](controls.md) remains canonical for interaction, selection, accessibility and control states; the [style guide](style-guide.md) owns colour, typography and illustration.
 
-Each table's Source names the implementation or committed layout export that defines the value. Token names describe the contract; they are not runtime exports.
+Each table's Source names the implementation or committed layout export that defines the value. Capitalized tokens such as `BUTTON_SIZE.gap` are constants in the code; lower-case tokens such as `screen.fit` name a rule and are not exports.
 
 ## Coordinates and scale
 
@@ -14,7 +14,9 @@ Use logical game pixels for canvas layout and CSS pixels for native DOM surfaces
 | screen.centre  | 180,280                                                                        | x,y px | Full logical viewport | Derived from `screen.logical`          |
 | screen.fit     | Full-screen canvas; game area at the safe top, horizontally centred, pixelated | scale  | Browser canvas        | [Phaser setup](../src/main.ts)         |
 
-The canvas fills the browser viewport, under a phone's notch and home bar included. The 360×560 game area takes Game Kit's play-view scale and sits at the top of the safe area, centred across, with ink (`#181425`) bands filling the canvas above and below it. Controls do not move for side safe-area insets: each keeps a pressable part outside them. On the reference phone held sideways the side insets are about 19 logical pixels each, and the cash well, Menu and the outer dog cards reach up to 19 pixels into them; nothing more is required. A new control at a side edge keeps most of its press area at least 19 logical pixels from that edge. A CSS/device pixel is not automatically one logical game pixel.
+The canvas fills the browser viewport, including under a phone's notch and home bar. The 360×560 game area takes Game Kit's play-view scale and sits at the top of the safe area, centred across, with ink (`#181425`) bands filling the canvas above and below it. A CSS or device pixel is not necessarily one logical game pixel.
+
+Controls do not move for side safe-area insets, but each keeps a pressable part outside them. On the reference phone held sideways the side insets are about 19 logical pixels each, and the cash well, Menu and the outer dog cards reach up to 19 pixels into them; nothing more is required. A new control at a side edge keeps most of its press area at least 19 logical pixels from that edge.
 
 ## Spacing tokens
 
@@ -30,7 +32,7 @@ Use 4/8/16 for the ordinary row/group/panel spacing roles, and the button gaps f
 | FACE_SIZE                         | 32                                | px         | Dog and owner faces, including the notice portrait                     | [layout data](../src/data/layout.ts)                                                    |
 | GEAR_ICON                         | 32                                | px         | The Pocket icon and the gear picture                                   | [layout data](../src/data/layout.ts)                                                    |
 | HOME_LAYOUT.sectionContentPadding | 4                                 | px minimum | Measured home card-edge clearance                                      | [home layout](../src/home/homeLayout.ts)                                                |
-| HOME_SCREEN.speech.rim            | left 2, right 3                   | px         | Speech bubble rim rows the text centres between                        | [layout data](../src/data/layout.ts)                                                    |
+| HOME_SCREEN.speech.rim            | top 2, bottom 3                   | px         | Speech bubble rim rows the text centres between                        | [layout data](../src/data/layout.ts)                                                    |
 | ICON_LABEL_GAP                    | 4                                 | px         | A 16px icon's art cell to its label's first ink column                 | [layout data](../src/data/layout.ts)                                                    |
 | label.value.gap                   | 8                                 | px minimum | Clear ink between a label and its value or note on one line            | [shop layout](../src/home/shopLayout.ts) and [stats layout](../src/home/statsLayout.ts) |
 | LOCK_BADGE_OFFSET                 | dx -2, dy -3                      | px         | Pet shop row lock badge                                                | [layout data](../src/data/layout.ts)                                                    |
@@ -59,7 +61,7 @@ Use `UI_PICTURE_SIZE` and `UI_FUNCTION_ICON_SIZE` for the logical artwork box. U
 | Standard portrait or item picture | 32×32        | Character portraits and catalogue item pictures on pickers, list rows and the walk HUD | [`UI_PICTURE_SIZE.standard`](../src/data/layout/controls.ts), used by `FACE_SIZE` and `GEAR_ICON`                          |
 | Detail portrait or item picture   | 64×64        | Main subject in a detail view                                                          | [`UI_PICTURE_SIZE.detail`](../src/data/layout/controls.ts) and [purchase art](../src/scenes/itemArt.ts)                    |
 | Compact functional icon           | 16×16        | Navigation glyphs, label icons and notice icons                                        | [`UI_FUNCTION_ICON_SIZE.compact`](../src/data/layout/controls.ts), used by the button glyph and label icon                 |
-| Standard functional icon          | 24×24        | Walk HUD effects, walker perks and card effect or gear indicators                      | [`UI_FUNCTION_ICON_SIZE.standard`](../src/data/layout/controls.ts), used by [walk HUD effects](../src/data/layout/walk.ts) |
+| Standard functional icon          | 24×24        | Walk HUD effects, walker perks, card effect or gear indicators and Settings row icons  | [`UI_FUNCTION_ICON_SIZE.standard`](../src/data/layout/controls.ts), used by [walk HUD effects](../src/data/layout/walk.ts) |
 
 Measure wells, frames and hit targets independently. Road sprites, world effects and scene illustrations keep their authored dimensions. The Walker picker centres the native 32×32 portrait’s visible ink in tile-local `(3,1,34,31)`, using the union of neutral and happy frames; its perk uses `(41,1,34,31)`. Its name strip starts at y = 32. The [control guide](controls.md#sizing-and-spacing) records the matching Dog and Pocket picture regions.
 
@@ -75,7 +77,9 @@ Choose one content rectangle for each page. Derive its outer margins, button edg
 | SHOP_LAYOUT.list  | Top 144; height 348; bottom 492              | y px           | Shared scrolling viewport, x = 0 to the track less 2                    | [shop layout](../src/home/shopLayout.ts)   |
 | page.back         | y = 500, h = 48, centred and content-sized   | y,h px         | Content-sized Back with the current label, 12px above the screen's foot | [pageBack](../src/ui/pageLayout.ts)        |
 
-Shop, Logbook, Help, Settings and Cheats are frameless pages under the live top bar: each fills `(0,40,360,520)` edge to edge with no frame, border, margin or close control, and the content-sized Back (`page.back`) is its only leave. End's Back to title is a separate role: the results screen's main next step, a content-sized primary centred in Start walk's slot at y = 508, 48px high. Their content takes one 8px side inset, and a scrollbar's track sits at x = 344–351. Shop and Logbook share their page and list geometry. Use `shopListFrame` and `statsListFrame` for the content room. Settings and Cheats share the [settings page geometry](#settings-and-cheats-pages). Other full-screen pages retain their own bounds.
+Shop, Logbook, Help, Settings and Cheats are frameless pages under the live top bar: each fills `(0,40,360,520)` edge to edge with no frame, border, margin or close control, and the content-sized Back (`page.back`) is the only way out. Page content takes one 8px side inset, and a scrollbar's track sits at x = 344–351. Shop and Logbook share their page and list geometry; use `shopListFrame` and `statsListFrame` for the content room. Settings and Cheats share the [settings page geometry](#settings-and-cheats-pages). Other full-screen pages retain their own bounds.
+
+Back to title on the results screen is a separate role: the screen's main next step, a content-sized primary, 48px high, centred in Start walk's slot at y = 508.
 
 ### Page rows
 
@@ -89,7 +93,11 @@ Pet shop rows, Logbook rows and the badge wall share one row pattern:
 
 ### Help page
 
-[`HELP_LAYOUT`](../src/help/helpLayout.ts) is a frameless page `(0,40,360,520)` in dark brown under the live top bar, with an 8px side inset, separate from the ordinary modal families; its control rules are in [Controls](controls.md#sizing-and-spacing). The picture's chrome card `(8,48,344,234)` holds the well `(14,54,332,200)` round the full-size `(16,56,328,196)` picture, and the caption's capitals sit at y = 260, centred on the well. The amber 2× topic title is the page's title: its capitals sit at y = 307, centred across the screen on its visible ink, and every topic title fits the 344px content width on one line, which a test enforces. The body starts at the title's lowest ink plus the label/help gap and flows left-aligned at x = 8–337 (330px) in the body-only viewport `(0,325,360,108)`: six whole 18px-pitch lines, ending at least `MODAL.gap` above the pager row. Every current body fits whole; a longer one scrolls only that viewport, beside the track at x = 344–351.
+[`HELP_LAYOUT`](../src/help/helpLayout.ts) is a frameless page `(0,40,360,520)` in dark brown under the live top bar, with an 8px side inset, separate from the ordinary modal families; its control rules are in [Controls](controls.md#sizing-and-spacing).
+
+- **Picture:** the chrome card `(8,48,344,234)` holds the well `(14,54,332,200)` round the full-size `(16,56,328,196)` picture. The caption's capitals sit at y = 260, centred on the well.
+- **Title:** the amber 2× topic title is the page's title. Its capitals sit at y = 307, centred across the screen on its visible ink. Every topic title fits the 344px content width on one line, which a test enforces.
+- **Body:** the text starts at the title's lowest ink plus the label/help gap and flows left-aligned at x = 8–337 (330px) in the body-only viewport `(0,325,360,108)`: six whole 18px-pitch lines, ending at least `MODAL.gap` above the pager row. Every current body fits whole; a longer one scrolls only that viewport, beside the track at x = 344–351.
 
 The pager is one 48px row at y = 444: Previous, the six page dots and Next, with 8 between the dots and each button, centred in the 328px face room (x = 16–344). The widest painted row is 306px. Each button is its label ink plus 2 × 16. The dots are 8×8, 4 apart (68 wide), centred down the row; their art is in the [style guide](style-guide.md#ui). The press areas extend 4px around their faces, leaving a 4px gap from the dots. On the last page, their outer edges reach x = 23 and x = 337. The row has no stacked fallback: a label that breaks the fit fails the layout test rather than clipping. With the current labels:
 
@@ -110,9 +118,20 @@ Settings and Cheats are frameless pages `(0,40,360,520)` on Game Kit's page fram
 - **Separators:** the shared 1px [rule](#spacing-tokens). In Settings, centre each rule between the visible bounds of adjacent fields with 12 logical pixels of clearance on each side, narrowed equally where the rows need it to fit (10 at 360px, DPR 1, with the current strings). The first field has no added leading inset.
 - **Footer:** use the `@andornaut/game-kit` footer action group through [Archie's page layout](../src/ui/pageLayout.ts). Archie supplies content-sized actions, 48px high at y = 500. Game Kit centres Back (`page.back`) when it stands alone. When Settings offers Install, the group centres secondary Install on the left and primary Back on the right, 16px apart.
 
-**Settings.** Use a single column across x = 8–338. Place the leading icon in its own slot and align the top of its opaque ink with the label ink. Use Game Kit's `FORM_ROW_ICON_TEXT_GAP` of 8 logical pixels from the slot to the shared label, help and slider-track column at x = 46. Place Body 2× help 8 logical pixels below the label ink. Reserve room beside the widest state word for the entire wrapped help block within the content column ending at x = 330. Sound fits on one line and Reduced Motion uses two. FPS Counter help wraps as needed at the projected full size and keeps the same wrap in both toggle states. In slider fields, the value and label share the same ink top. Slider tracks end at x = 330, aligned with their values. The fixed diagnostics area has 8px side insets and uses [Game Kit's Graphics status](../src/hud/dom/settingsGraphics.ts). Set version/build, live Graphics/API and Copy diagnostics on three full-size lines. Centre each line independently and leave 8px between adjacent lines' visible ink. Leave 12px from the Copy underline to the footer action faces and 12px from those faces to the page bottom.
+**Settings.** Use a single column across x = 8–338.
 
-**Cheats.** Two columns 16 apart (`BUTTON_SIZE.gap`), each 157 wide, at x = 8–165 and x = 181–338, used in the neighbourhood grid and the Unlocks and Money columns when the labels fit. The Unlocks and Money headings start their ink on their columns' left edges. Measure labels at the ordinary 2.25× action scale. Wrap at spaces into balanced lines and grow past the 48px minimum when the ink needs more height. Stack only a paired row whose longest word exceeds its column's ink room. Centre those equal-width buttons with the standard 8px stacked gap. Invincible owners follows the [Cheats switch-row layout](#switch-rows). Reset save is its row’s sole action. The Reset save? confirmation is an ordinary [modal](#modals) over the page. See [Cheats layout](../src/cheats/cheatsView.ts) and [scroll placement](../src/hud/dom/cheats.ts).
+- **Icon:** place the leading icon in its own slot and align the top of its opaque ink with the label ink. Use Game Kit's `FORM_ROW_ICON_TEXT_GAP` of 8 logical pixels from the slot to the shared label, help and slider-track column at x = 46.
+- **Help:** place Body 2× help 8 logical pixels below the label ink. Reserve room beside the widest state word for the entire wrapped help block within the content column ending at x = 330. Sound fits on one line and Reduced Motion uses two. FPS Counter help wraps as needed at the projected full size and keeps the same wrap in both toggle states.
+- **Sliders:** the value and label share the same ink top. Tracks end at x = 330, aligned with their values.
+- **Diagnostics:** the fixed area has 8px side insets and uses [Game Kit's Graphics status](../src/hud/dom/settingsGraphics.ts). Set version/build, live Graphics/API and Copy diagnostics on three full-size lines. Centre each line independently and leave 8px between adjacent lines' visible ink. Leave 12px from the Copy underline to the footer action faces and 12px from those faces to the page bottom.
+
+**Cheats.** Use two columns 16 apart (`BUTTON_SIZE.gap`), each 157 wide, at x = 8–165 and x = 181–338, for the neighbourhood grid and the Unlocks and Money columns when the labels fit. The Unlocks and Money headings start their ink on their columns' left edges.
+
+- **Labels:** measure them at the ordinary 2.25× action scale. Wrap at spaces into balanced lines and grow past the 48px minimum when the ink needs more height.
+- **Stacking:** stack only a paired row whose longest word exceeds its column's ink room. Centre those equal-width buttons with the standard 8px stacked gap.
+- **Other rows:** Invincible owners follows the [Cheats switch-row layout](#switch-rows). Reset save is its row's sole action. The Reset save? confirmation is an ordinary [modal](#modals) over the page.
+
+See [Cheats layout](../src/cheats/cheatsView.ts) and [scroll placement](../src/hud/dom/cheats.ts).
 
 ## Groups/columns
 
@@ -130,7 +149,9 @@ Treat the home pickers and Start walk as one vertical group. The three sections 
 
 Walkers use 77×50 faces and Pocket uses 58×50 faces, each filling its press cell. Every grid's face gap is measured between the tiles' outlines, Dogs included. Dogs use 105×42 faces within 48px-tall press cells, inset 3px vertically; their cell widths follow the build of the 8px face gap.
 
-Keep hero, shop, sign and actor anchors independent of picker padding. On results pages, [endResultsPlacement](../src/home/endLayout.ts) moves the summary and attached art together, bounds the panel above the button and badge clearance and centres the unchanged badge strip in the remaining band. Full-size Body 2× owner names wrap only at spaces in their measured column, and a word wider than the 42px column ends its ink at the well's right edge (x = 323), 2 rows below the bubble; when complete owner rows exceed the allocated viewport, scroll only those rows, moving each face, bubble, tail, name and quote together. Title, earnings, badges and Back to title remain fixed; no name or quote is omitted or shrunk.
+Keep hero, shop, sign and actor anchors independent of picker padding.
+
+On results pages, [endResultsPlacement](../src/home/endLayout.ts) moves the summary and attached art together, bounds the panel above the button and badge clearance and centres the unchanged badge strip in the remaining band. Full-size Body 2× owner names wrap only at spaces in their measured column, and a word wider than the 42px column ends its ink at the well's right edge (x = 323), 2 rows below the bubble; when complete owner rows exceed the allocated viewport, scroll only those rows, moving each face, bubble, tail, name and quote together. Title, earnings, badges and Back to title remain fixed; no name or quote is omitted or shrunk.
 
 ## Controls/targets
 
@@ -151,7 +172,11 @@ Neighbouring top-bar presses overlap by 4px, and each overlap goes to the neares
 
 Modal actions use their full measured label/icon width plus padding, not the non-modal compact/wide width floors. Preserve prices, goals, reasons and full-size labels in every state.
 
-HUD effect geometry follows the [walk-bar exception](controls.md#sizing-and-spacing): 24×24 native icons in 26×26 wells, no extra gap or horizontal hold inset, y = 5 wells and y = 6 icons. Use the same rule to centre the group by visible count, with no empty reservations. The fixed cash well is `(5,4,97,29)`, with 84px of ink room at 3× scale. Centre the current dollar-sign/amount visible-ink union horizontally and vertically; the reserved maximum width is not an alignment box. Native faces, glyphs and wells share the same layout projection. Sound and Pause/Menu faces are `(282,8,20,20)` and `(326,8,20,20)`, each within a 48px target centred on it, drawn on the plum with no backing.
+Native faces, glyphs and wells share one layout projection:
+
+- **Effects:** follow the [walk-bar exception](controls.md#sizing-and-spacing): 24×24 native icons in 26×26 wells, no extra gap or horizontal hold inset, wells at y = 5 and icons at y = 6. The same rule centres the group by visible count, with no empty reservations.
+- **Cash well:** fixed at `(5,4,97,29)`, with 84px of ink room at 3× scale. Centre the current dollar-sign/amount visible-ink union horizontally and vertically; the reserved maximum width is not an alignment box.
+- **Buttons:** the Sound and Pause/Menu faces are `(282,8,20,20)` and `(326,8,20,20)`, each within a 48px target centred on it, drawn on the plum with no backing.
 
 ## Icons and labels
 
@@ -160,7 +185,7 @@ HUD effect geometry follows the [walk-bar exception](controls.md#sizing-and-spac
 - **Gap:** a 16px icon beside its label leaves `ICON_LABEL_GAP` (4) from its art cell to the label's first ink column. The message strip, new-walker info line, iOS install steps and reach chip use this gap. Settings form rows use the separate Game Kit form-row gap.
 - **Vertical:** the icon centres on its label's capitals, with equal rows above and below them; an odd remainder puts the extra row below. Inside a backed chip or plate, such as the reach chip, the icon and label instead form one ink group centred on the backing's flat fill by the [backed-label rule](#backed-labels), keeping at least one clear row against the frame.
 - **Icon beside an icon:** the reach icon that flies beside a treat's small heart keeps its own 2px gap; `ICON_LABEL_GAP` applies only to an icon beside a label.
-- **Install:** crop the icon to its 12×16 visible ink, then use true layout projection to match the label's actual ink height. Leave 8 logical pixels from the icon's visible right edge to the label's visible left edge and centre the whole ink group on the button face. [Install projection](../src/hud/dom/settingsInstall.ts)
+- **Install:** crop the icon to its 12×16 visible ink, then use true layout projection to match the label's actual ink height. Leave 8 logical pixels from the icon's visible right edge to the label's visible left edge and centre the whole ink group on the button face (see [Install projection](../src/hud/dom/settingsInstall.ts)).
 
 ### Backed labels
 
@@ -177,17 +202,17 @@ The Settings and Cheats state word keeps its own [switch-row](#switch-rows) plac
 | Ordinary action buttons                | Whole painted face, 48px minimum                               | Centre the visible ink block at 2.25×               | Equal measured clearance |
 | Start walk (3× capitals)               | Whole 48px painted face                                        | y + 16.5 for 15px capitals                          | 16.5 / 16.5              |
 | Page tabs                              | 28-row face with a 4-row lip                                   | y + 7                                               | 5 / 6                    |
-| Dog card Empty                         | Inside the dashed outline: card rows 1 to 68, columns 2 to 117 | y + 32                                              | 31 / 32                  |
-| Dog card FIRED!                        | The red plate's 7×26 face on the empty photo                   | y + 30                                              | 1 / 1                    |
+| Dog card Empty                         | Inside the dashed outline: card rows 1 to 68, columns 2 to 117 | y + 30                                              | 29 / 29                  |
+| Dog card FIRED!                        | The red plate's 26×7 face on the empty photo                   | y + 30                                              | 1 / 1                    |
 | Small choice-card title band           | 108×36 at (2,2), up to two Body 2 lines                        | Centre the visible ink block                        | Content-dependent        |
-| Large choice-card band                 | Drawn margin above the picture: rows 4 to 29                   | band.y + 10                                         | 9 / 9                    |
+| Large choice-card band                 | Drawn margin above the picture: rows 4 to 29, one Body 2 line  | Centre the visible ink                              | Content-dependent        |
 | Small choice-card cost plaque          | 71×21 at (20,160), 16 cream rows from y = 162                  | Centre the Body 2 visible ink                       | Content-dependent        |
 | Held choice-card cost plaque           | Card-cost face at 2×, rows 4 to 19                             | Centre the Body 2 visible ink                       | Content-dependent        |
 | Neighbourhood entry heading            | Upper face, rows 2 to 20                                       | Centre the actual ink at 1.5× Silkscreen            | Content-dependent        |
 | Neighbourhood entry name               | Lower face, rows 22 to 44, with 216px of name ink room         | Centre the actual ink, excluding the display shadow | Content-dependent        |
 | Section band heading and note          | 22-row band face; heading and note as one block                | Ink-centred                                         | 6 / 6                    |
 | Gear initials, Pocket                  | 32×32 picture                                                  | picture + 13                                        | 13 / 14                  |
-| Gear initials, 16×16 badge (scale 0.5) | 16×16 picture                                                  | picture + 5                                         | Not measured             |
+| Gear initials, 16×16 badge (scale 0.5) | 16×16 picture                                                  | picture + 5                                         | 5 / 6                    |
 
 The choice-card band tokens state the drawn margin they centre in: small `{ y: 2, height: 36 }`, large `{ y: 4, height: 26 }`. The refusal fill covers the same drawn margin and keeps the label centred. Keyboard focus uses the [focus ring](controls.md#focus-and-press) outside the card edge. The small plaque nine-slices the 71×13 `card-cost` source with 2px left and top caps and 3px right and bottom caps. Its cream spans plaque-local x = [2,68). The held card uses the 142×26 backing. Centre cost ink on the cream on both cards, reserving the part covered by a firing marker. The [neighbourhood entry banner](../src/scenes/run/roadBanners.ts) uses the 248×48 plate and its existing slide, hold and exit timing. The name uses display lettering up to 1.35×, reserving room for the shadow. The Silkscreen fallback fits from 2× to 2.5×.
 
@@ -228,9 +253,11 @@ Settings and Cheats share a 32×16 switch with a 48px minimum row target. Align 
 
 ## HUD/overlays
 
-Keep gameplay notices below overlay scenes and scrims. A high object depth inside the run scene is not permission to draw above a modal. The message strip stays in the HUD with its paused lifetime and enlarged-card hiding; [messageStripView](../src/scenes/messageStripView.ts) owns its rendering. Ordinary content icons and effect icons use the strip's same 16px cell. An owner-led notice uses the walk HUD's 32×32 portrait in a 34×34 cell at screen x = 14 and 6px below the panel top. The quip starts at screen x = 52 with 294px of text room. One text row still makes a 48px panel with 8px below the portrait cell. Taller quips keep every measured text row.
+Keep gameplay notices below overlay scenes and scrims. A high object depth inside the run scene is not permission to draw above a modal. The message strip stays in the HUD with its paused lifetime and enlarged-card hiding; [messageStripView](../src/scenes/messageStripView.ts) owns its rendering. Ordinary content icons and effect icons use the strip's same 16px cell.
 
-Walk notices and low-health messages show owner names as Body 2 text. Treat each full name and its immediately adjacent signed heart amount as one wrapping unit. A speaker-led quip still uses its 32px leading portrait. The owner tab above a dog card remains a separate cue. [Notice text wrapping](../src/hud/noticeText.ts)
+An owner-led notice uses the walk HUD's 32×32 portrait in a 34×34 cell at screen x = 14 and 6px below the panel top. The quip starts at screen x = 52 with 294px of text room. One text row still makes a 48px panel with 8px below the portrait cell. Taller quips keep every measured text row.
+
+Walk notices and low-health messages show owner names as Body 2 text. Treat each full name and its immediately adjacent signed heart amount as one wrapping unit. A speaker-led quip still uses its 32px leading portrait. The owner tab above a dog card remains a separate cue. See [notice text wrapping](../src/hud/noticeText.ts).
 
 | Token            | Value                                            | Unit       | Scope                                                                       | Source                                                                           |
 | ---------------- | ------------------------------------------------ | ---------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -249,7 +276,7 @@ Hide the shared loading strip while idle. Startup, Boot, home, walk-loading, off
 
 ## Exceptions and verification
 
-Keep intentional geometry explicit: compact top bars, steering gestures, hold-to-explain controls, illustrated choice cards, edge-to-edge dog cards, full-scene hero titles, scrolling pages and the measured result/badge group. These exceptions do not authorize shrinking text or targets; only the debuff bars and effect wells keep press areas under 48px. Their detailed contracts remain in [Controls](controls.md#scope-and-exceptions).
+Keep intentional geometry explicit: compact top bars, steering gestures, hold-to-explain controls, illustrated choice cards, edge-to-edge dog cards, full-scene hero titles, scrolling pages and the measured result/badge group. These exceptions do not authorize shrinking text or targets; only the debuff bars, the effect wells and an end-screen strip of more than 14 badges keep press areas under 48px. Their detailed contracts remain in [Controls](controls.md#scope-and-exceptions).
 
 Loading recovery uses a fixed CSS panel and typography with the ordinary logical action fit, under the [recovery exception](controls.md#scope-and-exceptions). Keep that role separate from the ordinary modal tables.
 

@@ -42,8 +42,23 @@ Builds and previews run in the check image, which Make builds on demand from [`t
   - `appicons.ts` writes the app icons and the favicons `favicon-32.png` and `favicon-16.png` in `public/icons/`, drawn from Archie's exported portrait and his face in `dogs.ts`.
   - `share.ts` writes `public/og-image.png`.
   - `sounds.ts build` also writes the loop flags in `public/art/manifest.extra.json`.
-- Preview exceptions: `hood_parks.ts preview DIR` writes `DIR/road-<hex>.png` and `DIR/hits-<hex>.png`, and `sounds.ts preview` takes an output folder, not a PNG.
-- Extra commands: `backdrops.ts camera`, `backdrops.ts verges` (with `--write`, to `shared/verges.json`), `depths.ts compare DIR`, `hood_city.ts cards OUT.png` and `sounds OUT_DIR`, `hood_markets.ts cards OUT.png` and `sounds OUT_DIR`, `hood_parks.ts sounds OUT_DIR`, `minis.ts compare OUT.png`, `pixel.ts palette` (with `--write`, to `shared/palette.json`), `roadside.ts table` (with `--write`, to `shared/roadside.json`), `screens.ts shop-preview OUT.png` and `sounds.ts one KEY OUT_DIR`.
+- Preview exceptions: `hood_parks.ts preview DIR` writes `DIR/road-<hex>.png` for each zone road, `DIR/hits-<hex>.png` for the first three, `DIR/cards.png` and its sounds, and `sounds.ts preview` takes an output folder, not a PNG.
+- Extra commands, described in each tool's `--help`:
+
+  | Tool              | Commands                                                               |
+  | ----------------- | ---------------------------------------------------------------------- |
+  | `backdrops.ts`    | `camera`; `verges` (with `--write`, to `shared/verges.json`)           |
+  | `depths.ts`       | `compare DIR`                                                          |
+  | `glyphs.ts`       | `build-hud-effects`: exports only the native 24px HUD effect images    |
+  | `hood_city.ts`    | `cards OUT.png`, `sounds OUT_DIR`                                      |
+  | `hood_markets.ts` | `cards OUT.png`, `sounds OUT_DIR`                                      |
+  | `hood_parks.ts`   | `sounds OUT_DIR`                                                       |
+  | `minis.ts`        | `compare OUT.png`                                                      |
+  | `pixel.ts`        | `palette` (with `--write`, to `shared/palette.json`)                   |
+  | `roadside.ts`     | `table` (with `--write`, to `shared/roadside.json`)                    |
+  | `screens.ts`      | `build SCREEN`: exports only that screen's PNG; `shop-preview OUT.png` |
+  | `sounds.ts`       | `one KEY OUT_DIR`                                                      |
+  | `ui.ts`           | `build-hud-effect-well`: exports only the native 26px HUD effect well  |
 
 ### Rebuilding
 
@@ -52,7 +67,7 @@ Builds read earlier exports. `node art/tools/build.ts` (also `npm run art:build 
 | Command            | Does                                                                                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--validate`       | Compares shipped files and producer inputs against `art/build-receipt.json` without launching producers. Routine tests run it.                        |
-| `--plan`           | Prints the affected groups without launching producers.                                                                                               |
+| `--plan`           | Prints the affected sets and their conditional successors without launching producers.                                                                |
 | `--regenerate`     | Rebuilds affected exports and updates the receipt. A conditional successor runs when an export it reads changes.                                      |
 | `--regenerate-all` | Rebuilds everything and seeds the receipt: for a missing receipt, a reviewed change to the output contract or a changed hand-kept file.               |
 | `[SET...]`         | Rebuilds every set, or the named sets and every set that reads their exports, in build order. An unknown set exits 2. It does not update the receipt. |
@@ -77,7 +92,7 @@ A regeneration that fails, is interrupted or finds the source changed during the
 
 ### Home page grabs
 
-`home_grabs.ts` retakes `public/art/site/home-road.png` and `home-start.png` from the built game (its header comment names each grab's scene, seed, save and frame). Retake them after any change they show:
+`home_grabs.ts` retakes `public/art/site/home-road.png` and `home-start.png` from the built game (its header comment names each grab's scene, seed, save and frame). No page shows them at present, so a build does not publish them; they stay committed, hand-kept files in the receipt. Retake them after any change they show:
 
 1. Run `make build`, which writes `.cloudflare/output/v1/` into the checkout. If the checkout has no `node_modules/`, run `make exec COMMAND=true`, which copies the locked dependencies in.
 2. Serve the build as `adw-preview` on the `playwright-mcp` network, the checkout mounted read-only. The name is the export's `devHarness.previewHost` (source `src/tools/previewHost.ts`), which the tool's default URL reads and the only Host the preview server accepts. The preview writes its state under `.cloudflare/state/`, so that directory is a tmpfs:
@@ -123,7 +138,7 @@ The tool imports Playwright from the image (`PLAYWRIGHT_MODULE`), since the repo
 
 ### Consistency checks
 
-- Every export uses only the 64-colour house palette (plus the neutral greys in disabled and locked UI and seven picker-only colours, as the style guide's palette section says), with alpha 0 or 255, at the frame size in `inventory.md`. The home page's canvas grabs, `public/art/site/home-road.png` and `home-start.png`, are exempt from the palette, since the game's canvas blends translucent layers and has UI colours of its own; they must still be 360×560 and opaque.
+- Every export uses only the 64-colour house palette (plus the neutral greys in disabled and locked UI and seven picker-only colours, as the style guide's palette section says), with alpha 0 or 255, at the frame size in `inventory.md`. The canvas grabs made for the home page, `public/art/site/home-road.png` and `home-start.png`, are exempt from the palette, since the game's canvas blends translucent layers and has UI colours of its own; they must still be 360×560 and opaque.
 - Check proportion, outline and contrast on every zone's road colour in the script's `preview` or exported-sprite contact sheets (`node art/tools/contact_sheet.ts OUT.png KEY...`), and road objects with `npm run art:depth-preview -- <key> [zone] --out <dir> [--frames]`. An explicit output directory is required; for handoff work, use an `<attempt>/` directory in the worker worktree `.worktrees/<work-id>/` ([transaction scratch](https://github.com/andornaut/games-workspace/blob/main/docs/guides/operations.md#transaction-scratch)). By default, the only image output is `<dir>/contact-sheet.png`. Add `--frames` when review needs the full 360×520 road views cropped from screen y = 40: `<dir>/<zone-art>/dNNNN.png`.
 - Run `make exec COMMAND='npm run check:art'` (the art tests, in the check container) and `npm run art:manifest -- --check` before committing.
 - `npm run art:unused` lists the manifest keys that no source file, game data, shared table or page names. It matches names, not calls, so it misses a key that only an id-keyed family would build: check `fx-hit-`, `sfx-hit-` and `card-` keys against the encounters' ids and options.
