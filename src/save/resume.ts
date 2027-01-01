@@ -429,7 +429,8 @@ export function encodeResume(data: ResumeData, walk: ResumeWalk) {
 
 // What a launch does with the checkpoint left by a walk that never ended: nothing without one;
 // resume the walk from its resume point; or bank it as heading home (bankCheckpoint), with why,
-// and the stored text to keep as a backup when it could not be read.
+// and the stored text to keep as a backup when this game cannot load it, such as one from a newer
+// version.
 export type LaunchWalk =
   | { readonly kind: "bank"; readonly backup?: string; readonly reason: string }
   | { readonly kind: "none" }
@@ -465,7 +466,7 @@ export function launchWalk(data: ResumeData, checkpoint: Checkpoint | null): Lau
     return { backup: loaded.raw, kind: "bank", reason: loaded.reason };
   }
   if (loaded.status === "newer") {
-    return { kind: "bank", reason: loaded.reason };
+    return { backup: checkpoint.resume, kind: "bank", reason: loaded.reason };
   }
   if (loaded.save === null || !sameWalk(checkpoint, loaded.save)) {
     return { kind: "bank", reason: "the resume point is not the checkpoint's walk" };

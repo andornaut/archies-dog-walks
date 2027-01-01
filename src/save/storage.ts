@@ -32,7 +32,7 @@ export const EARNED_KEYS: SaveKeys = {
 // record's format bumps it and an older record resets, with no migrations.
 export const EARNED_VERSION = 1;
 
-// Where a checkpoint's resume point that could not be read is copied as the launch banks it.
+// Where a checkpoint's resume point that could not be loaded is copied as the launch banks it.
 export const RESUME_BACKUP_KEY = "archies-dog-walks.resume-backup";
 
 // The game's save in storage, in its format for context.

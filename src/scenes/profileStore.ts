@@ -49,10 +49,9 @@ function session(scene: Scene): ProfileSession {
   return opened;
 }
 
-// Loads the save and the earned badges from localStorage and applies the device settings'
-// volumes. A run left at a checkpoint resumes when its resume point is good
-// (launchWalk), and is banked as heading home otherwise; a resume point that could not be read
-// is kept under RESUME_BACKUP_KEY.
+// Loads the save and the earned badges from localStorage and applies the device settings' volumes.
+// A run left at a checkpoint resumes when its resume point is good (launchWalk), and is banked as
+// heading home otherwise; a resume point that could not be loaded is kept under RESUME_BACKUP_KEY.
 export async function openProfile(scene: Scene): Promise<StoreLoadResult<SaveDocument>> {
   const launch = (checkpoint: Checkpoint) => {
     const decided = launchWalk(gameData, checkpoint);

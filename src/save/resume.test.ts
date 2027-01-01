@@ -367,7 +367,7 @@ describe("encodeResume and launchWalk", () => {
       reason: /older than this game/,
     },
     {
-      backup: false,
+      backup: true,
       checkpoint: () => edited(ZONE_START, (s) => (storedOf(s).version = RESUME_VERSION + 1)),
       name: "a newer version",
       reason: /newer than this game/,
