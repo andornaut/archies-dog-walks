@@ -50,8 +50,6 @@ Vite bundles the entry pages in `pages/` and the TypeScript they load. It publis
 
 Art build tools are TypeScript modules in `art/tools/`, which Node runs directly on the [art-kit release](https://github.com/andornaut/art-kit/releases) pinned in `package.json`, for example `node art/tools/glyphs.ts build`.
 
-WORKAROUND: Parent-scoped overrides in `package.json` pin the development dependency minimatch at `11.0.12`, because versions before 11.0.1 have a [denial of service vulnerability](https://github.com/advisories/GHSA-g3hv-75wg-m249). Remove each override when its parent's range supports a patched version.
-
 ## Verification and CI
 
 CI runs `make lint`, `make test` and `make build`, plus the AI attributions scan. For a pull request or non-forced push with a known ancestor and a nonempty diff entirely under `docs/`, Lint and the attributions scan run and Test reports as skipped. The build runs inside the Test job, so it also skips. On a push to `main` that the delivery runner admitted for deployment, Test leaves out its build, because the [delivery workflow](delivery.md#steps) builds the commit. Root and source README changes are outside `docs/`. CI runs every job for any other range or when it cannot classify the change.
