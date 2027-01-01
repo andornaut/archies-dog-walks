@@ -78,7 +78,7 @@ describe("lane clearance", () => {
 
   // The slowest neighbourhood, where a lane would stay clear longest.
   it.each([1753536851, 1274836067, 2627756241, 320578117])(
-    "leaves no lane of High Park clear for 40 seconds on seed %i",
+    "leaves no lane of High Park clear for 30 seconds on seed %i",
     (seed) => {
       let seen: ZonePlanObservation | undefined;
       const outcome = planZoneWithContext(
@@ -89,7 +89,7 @@ describe("lane clearance", () => {
       );
       expect(outcome.status).not.toBe("failed");
       const road = createLaneClearance(seen!.plan);
-      expect(road.longStretches(40, road.blocked(seen!.slots.assignments))).toEqual([]);
+      expect(road.longStretches(30, road.blocked(seen!.slots.assignments))).toEqual([]);
     },
   );
 });

@@ -232,7 +232,8 @@ function pocketFixture() {
     maxEmptyRows: Infinity,
     minOpenLanes: 2,
     pathStart: 0,
-    zoneLength: 2000,
+    // Too short for a lane to count as clear for long (SLOT_CLEAR_LANE).
+    zoneLength: 1400,
   };
   delete road.firstContactSeconds;
   const native = fixture(road, [

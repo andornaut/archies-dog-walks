@@ -59,7 +59,7 @@ export const SLOT_ROW_PRESSURE = Object.freeze({
 } as const);
 // The last fixed obstacles the search places break up any lane that would stay clear for at least
 // seconds: as many as those stretches need, and spare more for cells that refuse one.
-export const SLOT_CLEAR_LANE = Object.freeze({ seconds: 20, spare: 4 } as const);
+export const SLOT_CLEAR_LANE = Object.freeze({ seconds: 15, spare: 4 } as const);
 
 function slotDeliveryFloor(policy: SlotDeliveryPolicy): SlotDeliveryFloor {
   if (policy !== "runtime-90") {
