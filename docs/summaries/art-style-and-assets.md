@@ -20,7 +20,6 @@ Art is drawn by TypeScript generators in `art/tools/`, which Node runs directly.
 - The commands that make a shared table print it by default and write it with `--write`; an art build also writes the tables (adw-0040, [art README](../../art/README.md#tools)).
 - Neighbourhoods, dogs and items take the names players see, in Canadian spelling, in keys, tools and docs, and are renamed together with their exports. Family prefixes such as `card-zone-` are internal (adw-0041).
 - The app icons scale Archie's portrait; the favicons are drawn from his face alone, to stay readable (adw-0053).
-- The two canvas grabs in `public/art/site/` come from the running game and are the one exemption from the palette check, because the canvas blends translucent layers (adw-0033).
 
 ### Style
 

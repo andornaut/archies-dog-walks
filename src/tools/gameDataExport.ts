@@ -17,7 +17,6 @@ import {
   SKIP_CARD_ART,
   zoneIconKey,
 } from "../assets/index.ts";
-import { DEV_GAME_GLOBAL } from "../cheats/index.ts";
 import { minorLook, obstacleSkins } from "../content/index.ts";
 import type {
   DogId,
@@ -38,8 +37,6 @@ import {
   upgradeLine,
   weightedZones,
 } from "../rules/index.ts";
-import { SAVE_KEYS } from "../save/index.ts";
-import { PREVIEW_HOST } from "./previewHost.ts";
 
 // The game data art's tools read, as shared/export/game-data.json. Every entry spreads its
 // data module's fields as they are, so a field added to the data shows up here unchanged,
@@ -151,21 +148,6 @@ export function gameDataExport(data: GameData) {
   return {
     cards: cardFaces(data),
     debuffs: entries(data.debuffs).map(([id, debuff]) => ({ id, ...debuff })),
-    // What a browser harness that drives the game needs: the dev=1 game global, the preview
-    // server's container name, the save's storage key, and the text it waits for or presses.
-    devHarness: {
-      pageGlobal: DEV_GAME_GLOBAL,
-      previewHost: PREVIEW_HOST,
-      storageKeys: {
-        save: SAVE_KEYS.save,
-      },
-      text: {
-        cheats: data.menuText.cheats.open,
-        invincible: data.menuText.cheats.invincible,
-        pull: data.runText.strip.pull,
-        startWalk: data.homeText.startWalk,
-      },
-    },
     dogs: entries<DogId, GameData["dogs"][DogId]>(data.dogs).map(([id, dog]) => {
       const hearts = sizeHearts(tuning, dog);
       return {

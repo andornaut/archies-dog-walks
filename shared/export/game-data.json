@@ -573,19 +573,6 @@
       "stake": "drifts for {seconds}s"
     }
   ],
-  "devHarness": {
-    "pageGlobal": "archiesDogWalksGame",
-    "previewHost": "adw-preview",
-    "storageKeys": {
-      "save": "archies-dog-walks.save"
-    },
-    "text": {
-      "cheats": "Cheats",
-      "invincible": "Invincible owners",
-      "pull": "{dog} spotted a squirrel!",
-      "startWalk": "Start walk"
-    }
-  },
   "dogs": [
     {
       "id": "archie",
