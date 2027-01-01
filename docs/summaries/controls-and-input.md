@@ -25,7 +25,7 @@ Game Kit components supply buttons, rows, sliders, holds and press admission; Ar
 
 ### Focus, selection and refusal
 
-- A focus ring means keyboard focus and nothing else; a gold outline on the Pet shop board or slot sign means something is affordable. Pointer and touch focus show none ([focus and press](../../art/controls.md#focus-and-press)).
+- A focus ring means keyboard focus and nothing else; a gold outline on the Pet shop building or the slot sign means something is affordable. Pointer and touch focus show none ([focus and press](../../art/controls.md#focus-and-press)).
 - Selection and press cues do not blink, pulse, fade or move the layout. Cyan marks selection on lists; the Start picker keeps its yellow face with a check, and its amber press (adw-0282, adw-0293).
 - No state relies on colour alone ([style guide](../../art/style-guide.md#contrast)).
 - A Settings row keeps one icon in every state; the switch, its word and the slider carry the state (adw-0249).
