@@ -384,8 +384,18 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     ),
   };
   const colours = END_LAYOUT.side.band;
-  const badgeNames =
-    strip === undefined ? [] : strip.names.map((name) => textPart(doc, input, name));
+  // Each badge's name lines, in one element that follows its control, whose press recolours them in
+  // forced colours (logbook.css).
+  const badgeNames = badgeControls.map(({ hit }): DomPart => {
+    const lines = (strip?.names ?? [])
+      .filter(({ x }) => x >= hit.x && x < hit.x + hit.width)
+      .filter(({ capTop }) => capTop >= hit.y && capTop < hit.y + hit.height)
+      .map((name) => textPart(doc, input, name));
+    const element = doc.createElement("div");
+    element.className = "adw-framed adw-end-badge-name";
+    element.append(...lines.map((line) => line.element));
+    return { element, place: (scale) => lines.forEach((line) => line.place(scale)) };
+  });
   // The badges' pictures, confetti and names sit over their controls, whose focus and press fill
   // the whole control under them.
   for (const part of [...(badges?.parts.slice(1) ?? []), ...badgeNames]) {
@@ -405,8 +415,7 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     ...(badges?.parts ?? []),
     ...(strip === undefined ? [] : [linesPart(doc, fonts, strip.title, true)]),
     // Focus follows reading order: the badges, which sit over Back to title, then Back to title.
-    // Each name follows its control, whose press recolours it in forced colours (logbook.css).
-    ...badgeControls.flatMap((control, i) => [control, ...badgeNames.slice(i, i + 1)]),
+    ...badgeControls.flatMap((control, i) => [control, badgeNames[i]!]),
     backToTitle,
   ];
   const element = doc.createElement("div");

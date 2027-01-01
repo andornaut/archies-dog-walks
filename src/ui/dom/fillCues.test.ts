@@ -170,13 +170,13 @@ describe("control state cues", () => {
       "a pressed Logbook row's text in forced colours",
       "logbook",
       ".adw-logbook-badge[data-ui-pressed] .adw-text",
-      "color:var(--ui-colour-button-pressed-text)!important",
+      "color:HighlightText!important",
     ],
     [
       "a pressed end-screen badge's name in forced colours",
       "logbook",
-      ".adw-end-badge-control[data-ui-pressed] + .adw-text",
-      "color:var(--ui-colour-button-pressed-text)!important",
+      ".adw-end-badge-control[data-ui-pressed] + .adw-end-badge-name .adw-text",
+      "color:HighlightText!important",
     ],
     [
       "a pressed Settings or Cheats switch row's face",

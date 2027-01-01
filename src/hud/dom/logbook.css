@@ -31,8 +31,8 @@
     forced-color-adjust: none;
   }
   .adw-logbook-badge[data-ui-pressed] .adw-text,
-  .adw-end-badge-control[data-ui-pressed] + .adw-text {
+  .adw-end-badge-control[data-ui-pressed] + .adw-end-badge-name .adw-text {
     forced-color-adjust: none;
-    color: var(--ui-colour-button-pressed-text) !important;
+    color: HighlightText !important;
   }
 }

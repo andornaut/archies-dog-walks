@@ -109,6 +109,31 @@ function endScreen(
 }
 
 describe("the HTML End screen", () => {
+  it("sets every line of each badge's name after its own control", () => {
+    const earned = gameData.achievements.slice(0, 3).map(({ id }) => id);
+    const view = endView(earned);
+    const strip = view.strip!;
+    const cells = badgeStripHits(strip.panel, strip.rows, earned.length);
+    const words = [["Round Trip"], ["Double", "Trouble"], ["Clean Paws"]];
+    const names = words.flatMap((lines, i) =>
+      lines.map((line, n) => ({
+        align: "centre" as const,
+        capTop: cells[i]!.y + 20 + 14 * n,
+        colour: 0,
+        lines: [line],
+        x: Math.round(cells[i]!.x + cells[i]!.width / 2),
+      })),
+    );
+    const named = { ...view, strip: { ...strip, names } };
+    const { nodes, shown } = endScreen(393, fonts.title, named, {}, earnedBadges(gameData, earned));
+    const controls = nodes.filter((node) => node.classList.contains("adw-end-badge-control"));
+    const siblings = controls[0]!.parentElement!.children;
+    const follows = controls.map((control) => siblings[siblings.indexOf(control) + 1]!);
+    expect(follows.every((node) => node.classList.contains("adw-end-badge-name"))).toBe(true);
+    expect(follows.map((node) => node.children.length)).toEqual(words.map(({ length }) => length));
+    shown.destroy();
+  });
+
   it("shows its native Back to title pressed or bobbing whole art pixels as told", () => {
     const { nodes, scale, shown } = endScreen(393);
     expect(nodes.filter((node) => node.tagName === "button")).toHaveLength(1);
