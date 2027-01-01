@@ -37,16 +37,11 @@ it.each([
 
 describe("homeBackAction", () => {
   it.each([
-    [true, true, "closeDetail"],
-    [false, true, "closeDetail"],
-    [true, false, "askQuit"],
-    [false, false, "none"],
-  ] as const)(
-    "with Exit %s and a detail card open %s, back does %s",
-    (exit, detailOpen, action) => {
-      expect(homeBackAction(exit, detailOpen)).toBe(action);
-    },
-  );
+    [true, "closeDetail"],
+    [false, "askQuit"],
+  ] as const)("with a detail card open %s, back does %s", (detailOpen, action) => {
+    expect(homeBackAction(detailOpen)).toBe(action);
+  });
 });
 
 // The bar's positions and press routing are tested with the shared top section.

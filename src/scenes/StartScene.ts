@@ -316,10 +316,10 @@ export class StartScene extends Scene {
     );
     // Platform Back closes one detail, or asks to leave even where explicit Quit is hidden.
     onBackPressed(this, () => {
-      const action = homeBackAction(true, this.overlay !== undefined);
+      const action = homeBackAction(this.overlay !== undefined);
       if (action === "closeDetail") {
         this.closeOverlay();
-      } else if (action === "askQuit") {
+      } else {
         openOverlay(this, SCENE_KEYS.quit, { resume: SCENE_KEYS.start });
       }
     });
