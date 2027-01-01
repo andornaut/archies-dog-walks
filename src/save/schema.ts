@@ -118,7 +118,7 @@ const statsSchema = v.object({
   // Plain hits that cost their owner a heart over every run, keyed by minor obstacle id.
   bumpsByKind: v.record(contentId, count),
   dogs: v.record(contentId, dogStatsSchema),
-  // Every dog that finished a walk from the first zone without its owner firing you, each once.
+  // Every dog that finished a walk without its owner firing you, each once.
   dogsFinishedWith: ids,
   // The most recent walk; null until the first run ends.
   lastWalk: v.nullable(lastWalkSchema),
@@ -126,8 +126,8 @@ const statsSchema = v.object({
   lifetimeCents: cents,
   // Every walk's starting cash: lifetimeCents less this is what the walks earned.
   lifetimeStartCents: cents,
-  // Finished walks from the first zone in which no owner fired you, since the last walk with a
-  // firing. A walk headed home early with no firing leaves it as it is.
+  // Finished walks in which no owner fired you, since the last walk with a firing. A walk headed
+  // home early with no firing leaves it as it is.
   noFiringStreak: count,
   // Each card option's picks over every run.
   optionPicks: optionPicksSchema,
@@ -139,9 +139,9 @@ const statsSchema = v.object({
   }),
   // Each tally over every run, keyed by TallyId.
   tallies: v.record(contentId, count),
-  // Every walker who finished a walk from the first zone, each once.
+  // Every walker who finished a walk, each once.
   walkersFinishedWith: ids,
-  // Every zone a walk from the first zone finished, each once.
+  // Every zone finished on any walk, each once. The zones a cheat start skips do not count.
   zonesEverFinished: ids,
 });
 

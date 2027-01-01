@@ -72,8 +72,8 @@ function addPicks(lifetime: OptionPicks, run: OptionPicks): OptionPicks {
   return sum;
 }
 
-// The streak of finished walks with no firing after a walk: a firing ends it, a walk finished
-// from the first zone adds one, and any other walk, headed home early, leaves it as it was.
+// The streak of finished walks with no firing after a walk: a firing ends it, a finished
+// walk adds one, and any other walk, headed home early, leaves it as it was.
 function nextNoFiringStreak(streak: number, finished: boolean, firings: number): number {
   if (firings > 0) {
     return 0;

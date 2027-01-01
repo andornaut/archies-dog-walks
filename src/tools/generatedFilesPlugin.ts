@@ -50,8 +50,9 @@ interface GeneratedFilesPluginOptions {
 // public/art/manifest.json with the art files, and shared/export/ and public/tokens.css with
 // src/, shared/'s tables and the fonts' .fnt files, which the export reads. The game's modules
 // load through the server, never into this config, so editing a value file still updates the
-// game without a restart. A build writes the art manifest in atlasPlugin and the export in npm's
-// prebuild step.
+// game without a restart. A build writes the art manifest in atlasPlugin, and the build command
+// writes the export before it starts Vite (tests/container/check). dataExport.test.ts fails while
+// the committed export is out of step.
 export function generatedFilesPlugin({ repoRoot }: GeneratedFilesPluginOptions): Plugin {
   return {
     apply: (_config, { command, mode }) => command === "serve" && mode !== "test",

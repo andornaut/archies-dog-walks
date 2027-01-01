@@ -20,20 +20,19 @@ export interface Footprint {
 
 export const SINGLE_CELL: Footprint = { lanes: 1, rows: 1 };
 
-// blocksLane marks kinds the pack must steer around, such as obstacles. first marks kinds placed
-// before every other, such as the obstacles that open a card, so they are the last skipped. Spawns
-// without a footprint take one cell. A lane-blocking mover's spawns block the lanes it sweeps
-// instead; one with no room to move waits for the next row with room, or is dropped, unless it is
-// marked first, when it stands still in its footprint instead. A mover that blocks no lane, a
-// moving prize, only keeps clear the cells it passes through, and stands still in its footprint
-// when it has no room to move. moversPassOver marks standing kinds that block no lane and that a
-// mover may pass over, such as tips: they keep off the cells standing spawns and moving prizes hold
-// and every spot a mover may stand on, not off every cell a mover passes through. moversRestOn
-// marks such kinds that may also lie where a mover may end a move and stand, such as tips.
-// hitLength is a lane-blocking kind's drawn hit length, which the pack-fit gap measures it by;
-// without it, its planned hit length. within is the share of the zone's rows a standing kind's
-// spawns are spread over, from and to, each 0 to 1, such as a gear drop held to a third of the
-// zone; without it, the whole zone.
+// blocksLane marks kinds the pack must steer around, such as obstacles. first marks the obstacles
+// that open a card; it does not change the order they are placed in. Spawns without a footprint
+// take one cell. A lane-blocking mover's spawns block the lanes it sweeps instead; a mover that
+// blocks no lane, a moving prize, only keeps clear the cells it passes through. A mover always
+// keeps its full drawn movement: one the planner finds no room for is left out, or fails the
+// planning attempt when it is guaranteed (slotWitnessConstruct.ts). moversPassOver marks standing
+// kinds that block no lane and that a mover may pass over, such as tips: they keep off the cells
+// standing spawns and moving prizes hold and every spot a mover may stand on, not off every cell a
+// mover passes through. moversRestOn marks such kinds that may also lie where a mover may end a
+// move and stand, such as tips. hitLength is a lane-blocking kind's drawn hit length, which the
+// pack-fit gap measures it by; without it, its planned hit length. within is the share of the
+// zone's rows a standing kind's spawns are spread over, from and to, each 0 to 1, such as a gear
+// drop held to a third of the zone; without it, the whole zone.
 export interface SpawnQuota<Kind extends string> {
   blocksLane: boolean;
   count: number;

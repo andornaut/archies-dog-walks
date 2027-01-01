@@ -28,15 +28,15 @@ import { showQuestionPanel } from "./questionPanel.ts";
 
 // A badge's card in HTML over the canvas: the ui-panel and close control,
 // any confetti behind the badge, the badge at 2x and its name, status, goal and line, at the
-// places the canvas draws them (badgeCardView). It takes no presses: a press anywhere goes
-// through to the canvas, whose scene closes it.
+// places badgeCardView gives them. Where the input has a dismiss, the card's close control, a tap
+// on its body and a tap outside its panel call it, and the scene then closes the card.
 
 export interface DomBadgeCardInput extends Omit<
   DomDetailCardInput,
   "backgroundCancel" | "close" | "dismiss" | "view"
 > {
-  // Calls step before every frame the game draws, until the returned stop is called.
   readonly dismiss?: () => void;
+  // Calls step before every frame the game draws, until the returned stop is called.
   readonly everyFrame: (step: () => void) => () => void;
   // The scene's clock, in ms, which plays the confetti.
   readonly now: () => number;

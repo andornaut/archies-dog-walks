@@ -143,9 +143,10 @@ export function topBarAction(
 export type WalkBackAction = "closeExplanation" | "menu" | "none" | "resume";
 
 // What back does during a walk, innermost first: nothing once the walk is over, before the end
-// screen; an explanation's detail card closes; Cheats, Help and the settings close themselves; the Home
-// question, which only the fork card's End walk asks, closes back to the fork card; the pause
-// menu resumes; else, over the walk, a card or the zone celebration, the pause menu opens.
+// screen; an explanation's detail card closes; Cheats, Help and the settings close themselves; the
+// pause menu and the Home question, which the fork card's End walk and a menu's Back to title ask,
+// close back to the walk, or to the card under them; else, over the walk, a card or the zone
+// celebration, the pause menu opens.
 export function walkBackAction(over: boolean, pause: RunPause): WalkBackAction {
   if (over) {
     return "none";

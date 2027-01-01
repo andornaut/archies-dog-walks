@@ -4,11 +4,11 @@ import { itemAt } from "@andornaut/game-kit/runtime/arrays";
 // billboard scaled uniformly with the projection, never stretched on one axis, so its drawn
 // size grows smoothly as it approaches. The scale is capped at 1, so art past the walker's
 // feet is never upscaled. It is drawn from the smallest of its art steps (1x and the depth
-// step variants it has) that is at least the projected size on both axes, downscaled with
-// nearest-neighbour by a factor of at most 1, so it stays crisp. That factor also covers the
-// next smaller step's frame: the steps' frame sides round to whole pixels on their own, so
-// without it a switch to the larger step could draw its shorter side up to a pixel smaller.
-// Each step stands on its own feet line.
+// step variants it has) that is at least the projected size on both axes, scaled by a
+// factor of at most 1. Its texture's filter is the one its atlas page has (filtersLinear in
+// src/assets/atlasGroups.ts). That factor also covers the next smaller step's frame: the steps'
+// frame sides round to whole pixels on their own, so without it a switch to the larger step could
+// draw its shorter side up to a pixel smaller. Each step stands on its own feet line.
 
 // One art step of a road sprite: its frame and feet line in its own pixels.
 export interface DepthArt {
