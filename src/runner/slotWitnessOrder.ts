@@ -5,12 +5,28 @@ import type { WitnessJob } from "./slotWitnessSearch.ts";
 
 // Static orders for witness construction. They order choices only, never native admission.
 
-// A job's rows, nearest its ideal row (its ordinal's share of the path) first.
+// The row at a job's ordinal's share of the path.
+function idealRow(rowCount: number, job: Pick<WitnessJob<string>, "ordinal" | "total">): number {
+  return Math.floor(((job.ordinal + 0.5) * rowCount) / Math.max(1, job.total));
+}
+
+// Jobs whose ideal row is nearest row first, ties in the order given. A quiet stretch filled this
+// way leaves the other jobs to their own stretches of road.
+export function nearestJobsFirst<Kind extends string>(
+  rowCount: number,
+  row: number,
+  jobs: readonly WitnessJob<Kind>[],
+): WitnessJob<Kind>[] {
+  const away = (job: WitnessJob<Kind>) => Math.abs(idealRow(rowCount, job) - row);
+  return [...jobs].sort((a, b) => away(a) - away(b));
+}
+
+// A job's rows, nearest its ideal row first.
 export function idealRowOrder(
   rowCount: number,
   job: Pick<WitnessJob<string>, "ordinal" | "total">,
 ): number[] {
-  const ideal = Math.floor(((job.ordinal + 0.5) * rowCount) / Math.max(1, job.total));
+  const ideal = idealRow(rowCount, job);
   return Array.from({ length: rowCount }, (_, row) => row).sort(
     (a, b) => Math.abs(a - ideal) - Math.abs(b - ideal) || a - b,
   );

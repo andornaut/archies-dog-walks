@@ -424,7 +424,8 @@ describe("native witness construction mode", () => {
     if (result.status !== "compatible") {
       throw new Error("Expected a complete native composition");
     }
-    expect(result.coverageKey).toBe("first-cover");
+    // The fixed owner whose own row is nearest the quiet stretch covers it.
+    expect(result.coverageKey).toBe("third-cover");
     expect(new Set(result.witness.map(({ owner }) => owner.key))).toEqual(
       new Set(jobs.map((job) => job.key)),
     );
@@ -1116,7 +1117,9 @@ describe("native witness construction mode", () => {
           [first, later].map((source) => ({ kind: source.source.kind, row })),
         ),
       );
-      expect(trials[0]).toEqual({ accepted: false, row: 1 });
+      // The advised row opens in its clearest lane, its busy lane included later.
+      expect(trials[0]).toEqual({ accepted: true, row: 1 });
+      expect(trials).toContainEqual({ accepted: false, row: 1 });
       expect(result).toEqual({ status: "inconclusive" });
       expect(repairRow).toHaveBeenCalledOnce();
       expect(state.entries()).toEqual(prefix);

@@ -74,6 +74,8 @@ interface CoverageScan {
 // How one frame enumerates a job's sources: the rows and columns to try, a repair row to try
 // first, an optional coverage scan, where blocking scans defer values and the frame's row pressure.
 export interface SourceScan<Kind extends string> {
+  // Cells tried before the rows, each only with start lanes whose footprint covers the cell.
+  readonly breaks?: readonly { readonly lane: number; readonly row: number }[];
   readonly columns?: ReadonlyMap<PreparedSlotKind<Kind>, readonly number[]>;
   readonly coverage?: CoverageScan;
   readonly deferred?: Option<Kind>[];

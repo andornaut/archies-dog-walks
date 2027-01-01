@@ -1,6 +1,7 @@
 import type { SlotCandidate } from "./slotCandidateDomains.ts";
 import type { PreparedSlotKind } from "./slotCandidates.ts";
-import { SLOT_ROW_PRESSURE } from "./slotDelivery.ts";
+import { SLOT_CLEAR_LANE, SLOT_ROW_PRESSURE } from "./slotDelivery.ts";
+import { createLaneClearance } from "./slotLaneClearance.ts";
 import { drainSlotSolver } from "./slotSolverSession.ts";
 import type {
   Choice,
@@ -14,7 +15,7 @@ import type {
 import { createWitnessCoverage } from "./slotWitnessCoverage.ts";
 import { createWitnessJobOrdering, type JobOrder } from "./slotWitnessJobOrder.ts";
 import { createWitnessSourceOptions } from "./slotWitnessOptions.ts";
-import { balancedJobOrder } from "./slotWitnessOrder.ts";
+import { balancedJobOrder, nearestJobsFirst } from "./slotWitnessOrder.ts";
 import type { WitnessJob, WitnessOmission } from "./slotWitnessSearch.ts";
 import type { PlannedSpawns, SpawnPlan } from "./spawning.ts";
 
@@ -83,11 +84,12 @@ function* construct<Kind extends string, Mark>(
     },
     stopped,
   };
+  const clearance = createLaneClearance(geometry);
   const coverage = createWitnessCoverage(ports, work, geometry);
   const ordering = createWitnessJobOrdering(ports, work, geometry, path, metadata);
   const { orderFor, readPreparations, rowOrder } = ordering;
   const { leadingRows } = coverage;
-  const sourceOptions = createWitnessSourceOptions(ports, work, coverage, ordering);
+  const sourceOptions = createWitnessSourceOptions(ports, work, coverage, ordering, geometry);
   const present = () => new Set(stopped() ? [] : ports.entries().map(({ owner }) => owner.key));
   const resolved = () => new Set([...present(), ...[...omissions.keys()].map((job) => job.key)]);
   const dominated = () => {
@@ -192,6 +194,29 @@ function* construct<Kind extends string, Mark>(
           b.order.width - a.order.width ||
           a.index - b.index,
       );
+    // Once few enough fixed jobs are left (SLOT_CLEAR_LANE), the cells off the path that break the
+    // long clear stretches, the longest stretch first and each from its middle outward.
+    const stretchBreaks = () => {
+      const filled = resolved();
+      const left = jobs.filter(
+        (each) => each.fixed && each.laneEffect !== "none" && !filled.has(each.key),
+      ).length;
+      const stretches = clearance.longStretches(
+        SLOT_CLEAR_LANE.seconds,
+        clearance.blocked(ports.entries()),
+      );
+      const needed = stretches.reduce((sum, { breaks }) => sum + breaks, 0);
+      if (left > needed + SLOT_CLEAR_LANE.spare) {
+        return [];
+      }
+      return stretches.flatMap(({ first, lane, last }) => {
+        const middle = (first + last) / 2;
+        return Array.from({ length: last - first + 1 }, (_, offset) => first + offset)
+          .filter((row) => path[row]?.lane !== lane)
+          .sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))
+          .map((row) => ({ lane, row }));
+      });
+    };
     function* choices(
       pressure: RowPressure<Kind> | undefined,
       job: WitnessJob<Kind>,
@@ -208,6 +233,8 @@ function* construct<Kind extends string, Mark>(
         }
         repairRow = advice.status === "row" ? advice.row : undefined;
       }
+      // A repair row keeps its first place in the scan.
+      const breaks = job.guaranteed || !job.fixed || repairRow !== undefined ? [] : stretchBreaks();
       const scan = {
         ...(pressure === undefined ? {} : { pressure }),
         ...(repairRow === undefined ? {} : { repairRow }),
@@ -220,12 +247,17 @@ function* construct<Kind extends string, Mark>(
           order.prepared,
         );
       } else {
+        // Every kind tries the cells before any takes a row elsewhere: beside the path, often only a
+        // narrow kind fits.
+        if (breaks.length > 0) {
+          yield* sourceOptions({ ...scan, breaks, rows: [] }, job, readPreparations(job));
+        }
         yield* sourceOptions({ ...scan, rows: rowOrder(job) }, job, readPreparations(job));
       }
     }
     function* fixedCoverageChoices(filled: ReadonlySet<string>, leading: readonly number[]) {
-      // Coverage owners retain their original priority independently of variable hardness.
-      for (const job of jobs) {
+      // Coverage owners are chosen by their own rows, independently of variable hardness.
+      for (const job of nearestJobsFirst(path.length, leading[0] ?? 0, jobs)) {
         if (stopped()) {
           return;
         }

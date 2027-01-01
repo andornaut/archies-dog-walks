@@ -1,6 +1,7 @@
 import type { SlotCandidate, SlotSequenceStep } from "./slotCandidateDomains.ts";
 import type { PreparedSlotKind } from "./slotCandidates.ts";
 import { SLOT_ROW_PRESSURE } from "./slotDelivery.ts";
+import { createLaneClearance } from "./slotLaneClearance.ts";
 import { traverseSlotSources } from "./slotSourceTraversal.ts";
 import type {
   Choice,
@@ -12,13 +13,13 @@ import type {
 import type { createWitnessCoverage } from "./slotWitnessCoverage.ts";
 import type { createWitnessJobOrdering } from "./slotWitnessJobOrder.ts";
 import type { WitnessJob } from "./slotWitnessSearch.ts";
-import { quotaFootprint } from "./spawning.ts";
+import { quotaFootprint, type SpawnPlan } from "./spawning.ts";
 
 // Candidate scans retain each source cursor until its deferred branches have been explored.
 export function createWitnessSourceOptions<Kind extends string>(
   ports: Pick<
     SlotWitnessConstructPorts<Kind, unknown>,
-    "candidates" | "motionTiers" | "propagate" | "rejects" | "stopped"
+    "candidates" | "entries" | "motionTiers" | "propagate" | "rejects" | "stopped"
   >,
   budget: SlotWitnessBudget,
   coverage: Pick<
@@ -26,20 +27,23 @@ export function createWitnessSourceOptions<Kind extends string>(
     "anchorsFor" | "coversLeading" | "movingCoverageRows"
   >,
   ordering: Pick<ReturnType<typeof createWitnessJobOrdering<Kind>>, "columnOrder">,
+  geometry: Omit<SpawnPlan<Kind>, "quotas">,
 ) {
+  const clearance = createLaneClearance(geometry);
   const { charge, exhaust, stopped } = budget;
   const { anchorsFor, coversLeading, movingCoverageRows } = coverage;
   const { columnOrder } = ordering;
   function* options(
     scan: SourceScan<Kind>,
     seen: Set<string>,
+    blocked: () => Uint8Array,
     job: WitnessJob<Kind>,
     prepared: Iterable<PreparedSlotKind<Kind>>,
   ): Generator<Choice<Kind>> {
     if (stopped()) {
       return;
     }
-    const { columns, deferred, pressure, repairRow, rows } = scan;
+    const { breaks = [], columns, deferred, pressure, repairRow, rows } = scan;
     const quietRows = scan.coverage?.leading;
     const covering = scan.coverage?.filter === "anchored";
     const filtered = scan.coverage !== undefined && scan.coverage.filter !== "open";
@@ -54,6 +58,7 @@ export function createWitnessSourceOptions<Kind extends string>(
       const sourceColumns = covering
         ? source.columns
         : (columns?.get(source) ?? columnOrder(job, source));
+      const footprintLanes = quotaFootprint(source.request).lanes;
       const preferredRow =
         repairRow !== undefined &&
         source.request.blocksLane &&
@@ -116,24 +121,36 @@ export function createWitnessSourceOptions<Kind extends string>(
         }
         let emptyTier = false;
         // Each source keeps its own row order; a pressured row waits behind the untried rows.
-        const queue = [...sourceRows];
+        const queue: { readonly lane?: number; readonly row: number }[] = [
+          ...(source.request.blocksLane ? breaks : []),
+          ...sourceRows.map((row) => ({ row })),
+        ];
         const ordered = pressure !== undefined && !covering && quietRows === undefined;
         while (queue.length > 0) {
           const open = ordered
             ? queue.findIndex(
-                (row) => (pressure.rejections.get(row) ?? 0) < SLOT_ROW_PRESSURE.rejections,
+                ({ row }) => (pressure.rejections.get(row) ?? 0) < SLOT_ROW_PRESSURE.rejections,
               )
             : 0;
-          const row = queue.splice(Math.max(0, open), 1)[0]!;
+          const { lane, row } = queue.splice(Math.max(0, open), 1)[0]!;
           if (stopped()) {
             return;
           }
           if (covering && !source.request.blocksLane) {
             continue;
           }
+          const starts =
+            lane === undefined
+              ? sourceColumns
+              : sourceColumns.filter((start) => start <= lane && lane < start + footprintLanes);
+          if (starts.length === 0) {
+            continue;
+          }
           const candidates = ports.candidates(job, source, {
             columnStart: 0,
-            columns: sourceColumns,
+            columns: source.request.blocksLane
+              ? clearance.clearestFirst(blocked(), row, footprintLanes, starts)
+              : starts,
             ...(motionTier === undefined ? {} : { motionTier }),
             rows: [row],
           });
@@ -206,6 +223,9 @@ export function createWitnessSourceOptions<Kind extends string>(
       return;
     }
     const seen = new Set<string>();
+    // Earlier placements stay fixed while this scan's cursor runs.
+    let lanes: Uint8Array | undefined;
+    const blocked = () => (lanes ??= clearance.blocked(ports.entries()));
     const pending = new WeakMap<
       PreparedSlotKind<Kind>,
       Extract<Choice<Kind>, { status: "candidate" }>
@@ -214,7 +234,7 @@ export function createWitnessSourceOptions<Kind extends string>(
       {
         *candidates(source): Generator<SlotSequenceStep<Kind>> {
           const deferred: Option<Kind>[] = [];
-          for (const choice of options(scan, seen, job, [source])) {
+          for (const choice of options(scan, seen, blocked, job, [source])) {
             if (choice.status === "source-end" || choice.status === "tier-end") {
               for (const option of deferred) {
                 pending.set(source, {
