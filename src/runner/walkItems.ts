@@ -99,8 +99,7 @@ export function blocksLane(
   return isObstacle(data, kind) && !isPullObstacle(data, kind);
 }
 
-// Whether a kind is an obstacle that opens a card, which the planner places before every other
-// spawn, so it is the last skipped.
+// Whether a kind is an obstacle that opens a card.
 export function opensACard(
   data: Pick<GameData, "encounters" | "minorObstacles">,
   kind: WalkItemKind,
