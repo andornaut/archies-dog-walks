@@ -62,9 +62,14 @@ class Soundboard {
     this.playWithAdmission(admitContactPlay, cue);
   }
 
-  private playWithAdmission(admit: typeof admitPlay, cue: SoundCue): void {
+  // Plays cue at the effects volume as set, in a paused walk too, so the player hears their pick.
+  playSample(cue: SoundCue): void {
+    this.playWithAdmission(admitPlay, cue, { ...this.mix, paused: false });
+  }
+
+  private playWithAdmission(admit: typeof admitPlay, cue: SoundCue, mix = this.mix): void {
     this.guard(`play ${cue}`, () => {
-      const volume = effectiveVolumes(this.mix).sfx;
+      const volume = effectiveVolumes(mix).sfx;
       if (volume <= 0) {
         return;
       }

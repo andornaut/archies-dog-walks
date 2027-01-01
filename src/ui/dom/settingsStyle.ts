@@ -3,7 +3,7 @@
 // Game Kit's theme state slots set once on .adw-row and once in forced colours; and every content
 // separator's colour (tan, CanvasText in forced colours). Settings' and Cheats' rows are Game Kit
 // form rows (kit buttons) in kit lists that place them: switch rows, and Settings' volume rows,
-// kit sliders. Keyboard focus is Game Kit's focus ring outside a whole row, inside the ring room
+// kit sliders. Keyboard focus is Game Kit's focus ring, ink on the cream page, outside a whole row, inside the ring room
 // the kit's scroller keeps around each list (bindScroller ringRoom), which also gives each row the
 // ring's depth as its scroll margin. The kit's icon slot, value stack and lane paint over the
 // row's face.
@@ -34,9 +34,9 @@ html[data-frame-turn] .adw-settings-rows .adw-row{touch-action:pan-x}
 .adw-settings-graphics textarea{position:absolute;bottom:0;left:0;box-sizing:border-box;
   width:100%;resize:none;pointer-events:auto}
 .adw-row:focus-visible{z-index:1}
-.adw-settings-rows .adw-row[role=switch]{--ui-focus-ring-1-colour:var(--adw-ink)}
 .adw-row.ui-form-row{background-color:transparent!important}
-.adw-row{--ui-colour-button-pressed-face:var(--adw-cyan);--ui-colour-button-pressed-text:var(--adw-ink)}
+.adw-row{--ui-focus-ring-1-colour:var(--adw-ink);--ui-colour-button-pressed-face:var(--adw-cyan);
+  --ui-colour-button-pressed-text:var(--adw-ink)}
 @media (forced-colors:active){
   .adw-row{--ui-colour-button-pressed-face:Highlight;--ui-colour-button-pressed-text:HighlightText}
   .adw-row:not(.adw-standard-button)[data-ui-pressed]:not([role=slider]),

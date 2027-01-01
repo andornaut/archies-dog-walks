@@ -31,6 +31,7 @@ import {
   modalRect,
   PAGE_LAYOUT,
   pageFooterFaces,
+  ROW_TARGET_CLEARANCE,
   ROWS_PAGE_LAYOUT,
   SEPARATOR,
   TEXT_SCALE,
@@ -264,13 +265,12 @@ export function switchRowHeight(title: FontMetrics): number {
 }
 
 // Fit the rows above the fixed version, graphics diagnostics and footer actions. The first field
-// paints from the rows' viewport's top, so the viewport starts at the page's content top.
+// paints from the page's content top, ROW_TARGET_CLEARANCE under the rows' viewport and its target.
 export function settingsLayout(
   fonts: SettingsFonts,
   shapes: readonly SettingsRowShape[],
 ): SettingsLayout {
-  const { bodyFoot, column } = ROWS_PAGE_LAYOUT;
-  const bodyTop = PAGE_LAYOUT.contentTop;
+  const { bodyFoot, bodyTop, column } = ROWS_PAGE_LAYOUT;
   const inkHeight = (fonts.body.inkBottom - fonts.body.letterTop) * TEXT_SCALE;
   const underline = 2 * TEXT_SCALE;
   const pageFoot = SCREEN_CONFIG.height - PAGE_LAYOUT.back.y - PAGE_LAYOUT.back.height;
@@ -319,6 +319,7 @@ export function settingsLayout(
   const flow = settingsFieldFlow(
     {
       clearance: SETTINGS_FIELD_CLEARANCE,
+      head: ROW_TARGET_CLEARANCE,
       height: graphicsViewport.y - bodyFoot - bodyTop,
       minimumTarget: MIN_PRESS,
       stroke: SEPARATOR.height,

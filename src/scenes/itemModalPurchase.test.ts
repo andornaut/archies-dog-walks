@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import { gameData } from "../data/index.ts";
+import { messageLine } from "../home/homeLines.ts";
 import { itemModal } from "../home/itemModal.ts";
 import type { PendingPurchase } from "../home/purchaseConfirm.ts";
-import { dogRows } from "../home/shop.ts";
+import { dogRows, slotRows } from "../home/shop.ts";
 import type { SaveDocument } from "../save/schema.ts";
 import { newPlayerSave } from "../testing/saves.ts";
 import { cents } from "../units.ts";
@@ -62,6 +63,25 @@ it.each(["start", "shop"] as const)(
     expect(state.document.bankCents).toBe(cents(123));
   },
 );
+
+it("says a slot bought on Start in the bubble, and leaves a bought dog to its owner", () => {
+  const { buy, state } = fixture("start");
+  buy();
+  expect(state.shopClosed).toHaveBeenLastCalledWith({
+    action: expect.objectContaining({ kind: "bought" }),
+  });
+  const slot = slotRows(gameData, newPlayerSave.owned).find(({ price }) => price !== null)!;
+  const document = { ...newPlayerSave, bankCents: cents(slot.price!) };
+  state.document = document;
+  const pending = itemModal(gameData, document, document.lastLoadout, slot.purchase).pending!;
+  start.buyDetail.call(state, pending);
+  const text = messageLine(gameData.homeText, {
+    kind: "bought",
+    name: pending.name,
+    purchase: pending.purchase,
+  });
+  expect(state.shopClosed).toHaveBeenLastCalledWith({ action: { kind: "notice", text } });
+});
 
 it.each(["start", "shop"] as const)(
   "%s item Buy refuses a bank change after the modal was shown",

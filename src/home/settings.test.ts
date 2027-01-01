@@ -215,7 +215,7 @@ describe("the Settings page", () => {
   const switchFace = firstSwitch.control!;
   it.each<[string, readonly number[], readonly number[]]>([
     ["the rows' column", [rows[0]!.rect.x, rows[0]!.rect.x + rows[0]!.rect.width], [8, 338]],
-    ["the body's top", [layout.rowsViewport.y], [105]],
+    ["the first row's target and ink", [rows[0]!.rect.y, rows[0]!.paint.top], [103, 105]],
     ["a switch's columns", [switchFace.x, switchFace.x + switchFace.width], [298, 330]],
     [
       "a slider's track",
@@ -271,7 +271,7 @@ describe("the Settings page", () => {
   // The clearance is the preferred one, or the widest that fits: a row more each side of every
   // divider would overflow the body.
   it("centres every divider between painted groups while keeping disjoint full-size targets", () => {
-    expect(rows[0]!.paint.top).toBe(layout.rowsViewport.y);
+    expect(rows[0]!.rect.y).toBe(layout.rowsViewport.y);
     expect(layout.rowsContentHeight).toBeLessThanOrEqual(layout.rowsViewport.height);
     const gaps = layout.separators.flatMap((line, i) => [
       line.y - rows[i]!.paint.bottom,

@@ -2481,10 +2481,10 @@
             "top": 105
           },
           "rect": {
-            "height": 48,
+            "height": 50,
             "width": 330,
             "x": 8,
-            "y": 105
+            "y": 103
           }
         },
         {
@@ -2566,12 +2566,12 @@
           }
         }
       ],
-      "rowsContentHeight": 304,
+      "rowsContentHeight": 306,
       "rowsViewport": {
-        "height": 307,
+        "height": 309,
         "width": 330,
         "x": 8,
-        "y": 105
+        "y": 103
       },
       "separators": [
         {

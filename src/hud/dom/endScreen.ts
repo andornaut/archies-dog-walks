@@ -403,9 +403,10 @@ export function showEndScreen(layer: UiLayer, input: DomEndScreenInput): DomEndS
     linesPart(doc, fonts, [title]),
     ...results.texts.map((text) => textPart(doc, input, text)),
     ...(badges?.parts ?? []),
-    ...(strip === undefined ? [] : [linesPart(doc, fonts, strip.title, true), ...badgeNames]),
+    ...(strip === undefined ? [] : [linesPart(doc, fonts, strip.title, true)]),
     // Focus follows reading order: the badges, which sit over Back to title, then Back to title.
-    ...badgeControls,
+    // Each name follows its control, whose press recolours it in forced colours (logbook.css).
+    ...badgeControls.flatMap((control, i) => [control, ...badgeNames.slice(i, i + 1)]),
     backToTitle,
   ];
   const element = doc.createElement("div");

@@ -30,7 +30,8 @@
   :is(.adw-logbook-badge, .adw-end-badge-control)[data-ui-pressed] > .ui-button-face {
     forced-color-adjust: none;
   }
-  .adw-logbook-badge[data-ui-pressed] .adw-text {
+  .adw-logbook-badge[data-ui-pressed] .adw-text,
+  .adw-end-badge-control[data-ui-pressed] + .adw-text {
     forced-color-adjust: none;
     color: var(--ui-colour-button-pressed-text) !important;
   }

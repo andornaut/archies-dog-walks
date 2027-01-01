@@ -400,7 +400,7 @@ export class SettingsScene extends Scene implements StillScene {
   // hears what they picked.
   private sample(key: VolumeKey): void {
     if (key === "sfxVolume") {
-      soundboardOf(this).play("tip");
+      soundboardOf(this).playSample("tip");
     }
   }
 

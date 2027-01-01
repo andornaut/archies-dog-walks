@@ -23,6 +23,7 @@ import {
   gridX,
   gridY,
   lineInk,
+  ROW_TARGET_CLEARANCE,
   wholeArtPixels,
 } from "../../ui/index.ts";
 
@@ -137,6 +138,7 @@ export function placeSettingsFields(
   const flow = settingsFieldFlow(
     {
       clearance: deviceY(scale, SETTINGS_FIELD_CLEARANCE),
+      head: deviceY(scale, ROW_TARGET_CLEARANCE),
       height: gridY(scale, view.rowsViewport.y + view.rowsViewport.height) - top,
       // Whole logical target boundaries must still leave at least MIN_PRESS after rounding.
       minimumTarget: Math.ceil(

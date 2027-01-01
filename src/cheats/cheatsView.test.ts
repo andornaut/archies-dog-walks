@@ -175,7 +175,7 @@ describe("Cheats layout", () => {
     expect(rect.height).toBe(Math.max(switchRowHeight(MEASURE.title), inkBottom + clear - rect.y));
     const settings = settingsLayout(MEASURE, [{ kind: "switch", noteLines: 1 }]).rows[0]!;
     const sw = settings.control!;
-    const dy = rect.y + clear - settings.rect.y;
+    const dy = rect.y - settings.rect.y;
     expect(invincible!.texts[0]!.capTop + ink(invincible!.texts[0]!.text).top - rect.y).toBe(clear);
     expect(invincible!.switch).toEqual({ on: false });
     // The note fits on one line under the label, in Settings' note style and place, and is the

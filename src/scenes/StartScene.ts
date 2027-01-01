@@ -36,6 +36,7 @@ import {
   type HomeSelectionView,
   hopOffset,
   itemModal,
+  messageLine,
   newlyAffordable,
   overlayRegion,
   partingSpeech,
@@ -1209,8 +1210,12 @@ export class StartScene extends Scene {
     const result = answerPurchase(gameData, this.save(), pending, "buy");
     if (result.kind === "bought") {
       void purchaseInProfile(this, () => result.save);
+      // No Pet shop plate says it here, so the bubble does; a bought dog's owner speaks instead.
+      const action = { kind: "bought", name: pending.name, purchase: pending.purchase } as const;
+      const text = messageLine(gameData.homeText, action);
       this.shopClosed({
-        action: { kind: "bought", name: pending.name, purchase: pending.purchase },
+        action:
+          pending.purchase.kind === "dog" || text === null ? action : { kind: "notice", text },
       });
       this.celebrate(pending.purchase.kind === "dog" ? [pending.purchase.dog] : []);
     } else {

@@ -36,6 +36,8 @@ export function settingsFieldFlow(
     readonly height: number;
     readonly minimumTarget: number;
     readonly clearance: number;
+    // The first target's room over its paint, within height.
+    readonly head: number;
     readonly stroke: number;
     readonly width: number;
   },
@@ -124,16 +126,31 @@ export function settingsFieldFlow(
   // clearance lets the targets fit, the gap is the larger of the preferred one and minimumTarget,
   // and the page's established overflow path scrolls; neither paint nor targets are clipped or
   // shrunk.
-  return place(
+  const flow = place(
     fitFormRowTargets(
       {
         minimum: context.stroke,
         minimumTarget: context.minimumTarget,
         preferred: 2 * context.clearance + context.stroke,
-        room: context.height,
+        room: context.height - context.head,
         step: 2,
       },
       groups.map((group) => group.height),
     ),
   );
+  const { head } = context;
+  return {
+    ...flow,
+    height: flow.height + head,
+    rows: flow.rows.map((row, i) => ({
+      header: row.header + head,
+      hitBottom: row.hitBottom + head,
+      hitTop: i === 0 ? row.hitTop : row.hitTop + head,
+      knob: row.knob === undefined ? undefined : row.knob + head,
+      note: row.note === undefined ? undefined : row.note + head,
+      paintBottom: row.paintBottom + head,
+      paintTop: row.paintTop + head,
+    })),
+    separators: flow.separators.map((y) => y + head),
+  };
 }

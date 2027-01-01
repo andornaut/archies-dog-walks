@@ -28,7 +28,7 @@ Cheats neighbourhood choices are cyan while pressed or selected, Start's tiles a
 pressed and yellow once picked, and standard buttons forest while pressed, sinking 2px. A pressed
 choice card sinks 2px with no fill. [Focus and press](../../art/controls.md#focus-and-press) lists
 every control's cues. Keyboard focus shows only a focus ring, cyan except on
-Settings' switch rows, where it is ink, directly outside the control's
+Settings and Cheats rows, where it is ink, directly outside the control's
 visible edge, or inside it where the screen edge would cut it or the control is itself a dialog or
 scrolling region; pointer and touch focus show none.
 
