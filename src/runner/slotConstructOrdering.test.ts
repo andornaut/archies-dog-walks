@@ -126,7 +126,6 @@ function run(pools: readonly (readonly PreparedSlotKind<string>[])[], allowance 
     lane: geometry.pathStart,
   }));
   const jobs: WitnessJob<string>[] = pools.map((pool, ordinal) => ({
-    columnPick: () => 0,
     fixed: pool[0]!.request.mover === undefined,
     guaranteed: true,
     key: `job:${ordinal}`,

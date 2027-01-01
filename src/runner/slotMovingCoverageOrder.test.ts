@@ -71,7 +71,6 @@ function fixture(pools: readonly (readonly SlotSource<string>[])[]) {
   const opened = vi.fn(),
     closed = vi.fn();
   const jobs: WitnessJob<string>[] = pools.map((pool, ordinal) => ({
-    columnPick: () => 0.5,
     fixed: false,
     guaranteed: false,
     key: String(ordinal),

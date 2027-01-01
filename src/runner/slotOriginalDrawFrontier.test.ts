@@ -76,7 +76,6 @@ function fixture() {
     propagate: vi.fn(() => true),
   };
   const job: WitnessJob<string> = {
-    columnPick: () => 0,
     fixed: false,
     guaranteed: true,
     key: "dart",

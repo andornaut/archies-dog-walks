@@ -101,7 +101,6 @@ export function createSlotWitnessJobs<Kind extends string>(
   ) => PreparedSlotKind<Kind> | undefined,
   originalJobs: readonly SlotJob<Kind>[],
 ): WitnessJob<Kind>[] {
-  const layouts = new Map<string, number>();
   const sourceOrders = new Map<SlotJob<Kind>, readonly SlotSource<Kind>[]>();
   const orderSources = (job: SlotJob<Kind>) =>
     getOrInsertComputed(
@@ -124,7 +123,6 @@ export function createSlotWitnessJobs<Kind extends string>(
       sourceOrders,
     );
   return originalJobs.map((job) => ({
-    columnPick: () => getOrInsertComputed(job.key, () => fork(`${job.key}-layout`)(), layouts),
     fixed: job.role === "encounterFixed" || job.role === "minorFixed",
     guaranteed: job.guaranteed === true,
     key: job.key,

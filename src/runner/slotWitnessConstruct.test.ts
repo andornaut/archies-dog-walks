@@ -136,7 +136,6 @@ function fixture(road: typeof geometry, specs: readonly Spec[], limit = Infinity
       },
     );
     return {
-      columnPick: () => 0,
       fixed: !spec.moving && !spec.auxiliary,
       guaranteed: spec.guaranteed === true,
       key: spec.key,

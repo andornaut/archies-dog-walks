@@ -45,7 +45,6 @@ function fixture(missing: number | undefined, guaranteed = 0) {
       weight: 1,
     });
     return {
-      columnPick: () => 0,
       fixed: true,
       guaranteed: ordinal === guaranteed,
       key: `wall-${ordinal}`,

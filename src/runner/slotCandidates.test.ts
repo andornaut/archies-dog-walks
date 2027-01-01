@@ -249,7 +249,6 @@ describe("native slot motion retry capabilities", () => {
     ]);
     const state = createSlotConstructionState(geometry, path);
     const job: WitnessJob<string> = {
-      columnPick: () => 0,
       fixed: false,
       guaranteed: true,
       key,

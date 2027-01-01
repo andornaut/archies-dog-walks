@@ -28,7 +28,6 @@ export interface WitnessJob<Kind extends string> extends ConstraintOwner {
   readonly ordinal: number;
   readonly phase: "active";
   readonly total: number;
-  columnPick(): number;
   preparations(): Iterable<PreparedSlotKind<Kind>>;
 }
 type ConstraintState<Kind extends string> = ReturnType<typeof createSlotConstraintState<Kind>>;

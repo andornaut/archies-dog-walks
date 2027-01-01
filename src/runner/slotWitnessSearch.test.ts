@@ -46,7 +46,6 @@ function fixture(overrides: Partial<WitnessWork<string>> = {}, auxiliary = false
       weight: 1,
     });
     return {
-      columnPick: () => 0,
       fixed: !inert,
       guaranteed: false,
       key,

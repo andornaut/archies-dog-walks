@@ -10,7 +10,7 @@ import { auditSlotPlan } from "./slotAudit.ts";
 import { createSlotCandidateDomains } from "./slotCandidateDomains.ts";
 import type { SlotConfiguration, SlotKind } from "./slotConfig.ts";
 import { createSlotConstructionState } from "./slotConstraintState.ts";
-import { slotMotionStreams, slotRandom, type SlotSeedContext } from "./slotEntropy.ts";
+import { slotMotionStreams, type SlotSeedContext } from "./slotEntropy.ts";
 import { materialiseSlotPlan, type SlotAssignment } from "./slotPlan.ts";
 import {
   createSlotWitnessSearch,
@@ -76,10 +76,8 @@ function prepareJob(
   const prepared = sources.map((source) =>
     prepareSlotKind(slotMotionStreams(context, options.key, source.kind), geometry, source),
   );
-  const columnPick = slotRandom(context, `${options.key}-layout`)();
   const job: WitnessJob<string> = {
     ...options,
-    columnPick: () => columnPick,
     fixed: prepared.every(({ request }) => request.mover === undefined),
     guaranteed: options.phase === "active",
     laneEffect: prepared.some(({ request }) => request.blocksLane) ? "possible" : "none",
