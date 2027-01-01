@@ -81,8 +81,6 @@ export const HOME_SCREEN = {
   porchDogOffset: { dx: -12, footDy: 3 },
   // yard: the starter dog's owner's feet, by dog.
   porchSpots: { archie: { footY: 145, x: 120 } },
-  // The columns a section keeps for a badge's overhang.
-  sectionBadgeGutter: 1,
   // A section's content's padding from its card's edges.
   sectionContentPadding: 4,
   // art: a section's visible outer rim.

@@ -86,7 +86,7 @@
     "package-lock.json": "0bc29085d1f366737166dbb331678d801ae6e352788397599db0fb22d04c1852",
     "shared/depth-steps.json": "1ec1ecd650020546169f628a1516285bdc565497020c40d918a75af5e2c8dd63",
     "shared/export/game-data.json": "9cd7b4b01fd521f20abbe631bbb4efde2be11f182a48ee2328e53f59d5fe838f",
-    "shared/export/layout.json": "2951c56339192e48ceb8b771be663e4072545ac8bfb15d4359eb528184b36c0e"
+    "shared/export/layout.json": "057046d04328426a7620635d61d2638c531d4703828dc5a29d88ffd354004282"
   },
   "outputs": {
     "public/art/fonts/font-body.fnt": "25ff9506c9151bbb608e27ed1ca09a887eca43576df88ffc3b509d5714c34bc2",

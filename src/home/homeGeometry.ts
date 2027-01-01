@@ -31,9 +31,8 @@ import { START_PICKER_MARK } from "./startPickerArt.ts";
 const HOME = HOME_SCREEN;
 const HERO_SECTION_GAP = HOME.heroSectionGap;
 
-// Section padding is measured from card edges; badges keep a separate non-touch gutter.
+// Section padding is measured from card edges.
 const SECTION_CONTENT_PADDING = HOME.sectionContentPadding;
-const SECTION_BADGE_GUTTER = HOME.sectionBadgeGutter;
 const SECTION_EDGE = HOME.sectionEdge;
 const SECTION_GAP = HOME.sectionGap;
 const TILE_OFFSET = HOME.tileOffset;
@@ -128,7 +127,7 @@ const POCKET_SECTION: Rect = {
   x: SECTION_X,
   y: DOGS_SECTION.y + DOGS_SECTION.height + SECTION_GAP,
 };
-// The compact hero keeps its three-row divider strip; the native backdrop draws at (0, 0).
+// The compact hero keeps its three-row divider strip.
 const GATE_BAR = {
   height: HOME.gateBar.height,
   y: WALKER_SECTION.y - HERO_SECTION_GAP - HOME.gateBar.height,
@@ -291,7 +290,6 @@ export const HOME_LAYOUT = {
       x: HOME.porchSpots.archie.x,
     },
   },
-  sectionBadgeGutter: SECTION_BADGE_GUTTER,
   sectionContentPadding: SECTION_CONTENT_PADDING,
   // Solid backing images retained under their existing asset keys.
   sectionFillKeys: { dogs: "ui-plaid", pocket: "ui-denim", walker: "ui-cork" },
