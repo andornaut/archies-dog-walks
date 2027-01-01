@@ -1,12 +1,12 @@
 ---
 title: Source structure and checks
 read-when: You add a module, a test, a tool or a dependency, or change checks, CI, delivery or docs
-updated: 2026-12-24
+updated: 2027-01-01
 ---
 
 ## Current state
 
-`src/` is divided into layers that import downward, each area behind one `index.ts`. Checks run through Make in a container on a snapshot of the source. Work lands on local `main`; the hourly delivery runner gates that exact commit, pushes it, waits for CI and deploys. A change only under `docs/` skips the gate and the deployment when no deployment is pending. See the [source layout](../../src/README.md#source-layout), [development](../reference/development.md) and [delivery](../reference/delivery.md) references.
+`src/` is divided into layers that import downward, each area behind one `index.ts`. Checks run through Make in a container on a snapshot of the source. Work lands on local `main`; the hourly delivery runner gates that exact commit and pushes it, and GitHub Actions deploys it once CI passes. A change only under `docs/` skips the gate and the deployment when no deployment is pending. See the [source layout](../../src/README.md#source-layout), [development](../reference/development.md) and [delivery](../reference/delivery.md) references.
 
 ## Decisions
 

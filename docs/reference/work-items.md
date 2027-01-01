@@ -12,7 +12,7 @@ The [work file format](https://github.com/andornaut/coordination-kit/blob/main/d
 - `approved` takes a backfill form, listed below, when no approval was recorded at the time.
 - `role` is always present, and is the only record of an item's role.
 
-Work files use Scope, Criteria, Decisions, References, Verification and Outcome. For new approved
+Work files use Scope, Decisions, References, Verification and Outcome, and can add Criteria. For new approved
 implementation, write Verification before starting work. Name the checks, expected results and
 evidence to retain. In Outcome, report what passed on the exact revision and any failed, skipped
 or pending checks.

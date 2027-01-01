@@ -15,7 +15,7 @@ Install the dependencies with `npm ci --ignore-scripts && npm run prepare`, then
 
 ## Deploying
 
-The scheduled Delivery Kit runner gates, pushes and deploys local `main`. The custom domains are configured in [`cloudflare.config.ts`](cloudflare.config.ts). See [delivery and deployment](docs/reference/delivery.md).
+The scheduled Delivery Kit runner gates local `main` and pushes it, then GitHub Actions checks, builds and deploys the commit. The custom domains are configured in [`cloudflare.config.ts`](cloudflare.config.ts). See [delivery and deployment](docs/reference/delivery.md).
 
 ## Documentation
 
