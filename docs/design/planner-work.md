@@ -53,4 +53,4 @@ The latest recorded planner acceptance. It applies only to the stated source and
 
 | Source      | Result                                                           |
 | ----------- | ---------------------------------------------------------------- |
-| `287a4a1ce` | 72 of 72 plans complete; peak 70.7% of the per-attempt allowance |
+| `a6a0ed852` | 72 of 72 plans complete; peak 70.7% of the per-attempt allowance |
