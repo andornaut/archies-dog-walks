@@ -14,7 +14,10 @@ Some walks should fail: the road stays calm, so losing comes from bumps and choi
 
 - **Cards:** about 10 cards a walk at novice skill, more than one a minute; good dodgers meet fewer
 - **Mild bonuses:** a gear item or upgrade card shifts earnings or the finish rate by about 10% at most. The Lucky collar and the Whistle, the two highest priced, are the exceptions: they may shift the finish rate more
-- **Neighbourhood variety:** about 20 to 25 visual families per neighbourhood, aiming for 8 to 10 fixed obstacle types and 15 to 20 mover types; adjust roster counts where needed to fit the visual-family cap. The Beaches, the Distillery District and Yonge Street should have more distinct mover types than High Park, Cabbagetown and Kensington Market. Aim for movers to make up roughly 50 to 60% of obstacle spawns, with High Park near 50% and Yonge Street highest. Counts include the pull-only squirrel and exclude pickups and scenery; visual families combine width-only variants and types sharing the same sprite. Neighbourhood character and obstacle counts may vary within these guardrails
+- **Neighbourhood variety:** neighbourhood character and obstacle counts may vary within these guardrails
+  - **Types:** about 20 to 25 visual families per neighbourhood, aiming for 8 to 10 fixed obstacle types and 15 to 20 mover types; adjust roster counts where needed to fit the visual-family cap. The Beaches, the Distillery District and Yonge Street should have more distinct mover types than High Park, Cabbagetown and Kensington Market
+  - **Mover share:** movers make up roughly 50 to 60% of obstacle spawns, with High Park near 50% and Yonge Street highest
+  - **Counting:** counts include the pull-only squirrel and exclude pickups and scenery; visual families combine width-only variants and types sharing the same sprite
 - **Play-style window:** for a given player, every pack of a given size, gear item and card policy lands within 10 points of the median finish rate and 15% of the median earnings. Picking the "wrong" dogs or gear makes a walk a little harder or easier, never a lot
 - **Progression:** each extra dog raises a walk's earnings; about 45 to 55 walks buy every dog, slot and gear item (fewer for an expert); the Fanny pack and Hall pass pay for themselves within about 60 walks, Running shoes are bought for feel, and the Lucky collar and Whistle for safety
 - **Trade-offs:** a strong downside always comes with a matching upside (Rush hour's extra tips come with more obstacles), and the net stays in the window
@@ -22,7 +25,7 @@ Some walks should fail: the road stays calm, so losing comes from bumps and choi
 
 ## Playtesting
 
-- **Playtesting:** the user playtests on devices. Run a bounded simulation batch only for a specific gameplay question that unit tests cannot answer.
+The user playtests on devices. Run a bounded simulation batch only for a specific gameplay question that unit tests cannot answer.
 
 ## Release and tuning
 

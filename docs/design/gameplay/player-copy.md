@@ -1,6 +1,6 @@
 # Player copy
 
-Exact text and names live in [game data](../../../src/data/). Use [home text](../../../src/data/homeText.ts) for picker, shop and detail copy, [menu text](../../../src/data/menuText.ts) for navigation and Settings, and [walk text](../../../src/data/runText.ts) for walk and results messages. [Quips](../../../src/data/quips.ts) and [walkers](../../../src/data/walkers.ts) hold their authored lines. [Help](../../../src/data/help.ts) and [hints](../../../src/data/hints.ts) supply teaching copy.
+Exact text and names live in [game data](../../../src/data/). Use [home text](../../../src/data/homeText.ts) for picker, shop and detail copy, [menu text](../../../src/data/menuText.ts) for navigation, Settings, Logbook, Cheats and the end screen, and [walk text](../../../src/data/runText.ts) for messages during a walk. [Quips](../../../src/data/quips.ts) and [walkers](../../../src/data/walkers.ts) hold their authored lines. [Help](../../../src/data/help.ts) and [hints](../../../src/data/hints.ts) supply teaching copy.
 
 ## Voice
 
@@ -21,10 +21,10 @@ Exact text and names live in [game data](../../../src/data/). Use [home text](..
 
 ## Lane-change wording
 
-Players never see the word agility, only a percentage against the base, amount first, in the same words everywhere: walker cards say "+40% lane change speed" (Ada) or "+10% lane change speed" (Casey), Running shoes "+100% lane change speed", a small dog "+10% lane change speed" and a large dog "−10% lane change speed"; a walker at the base speed (Mr. B) shows no lane-change line.
+Players never see the word agility, only lane change speed. Generated text gives a percentage against the base, amount first, in the same words: walker cards say "+40% lane change speed" (Ada) or "+10% lane change speed" (Casey), Running shoes "+100% lane change speed", a small dog "+10% lane change speed" and a large dog "−10% lane change speed"; a walker at the base speed (Mr. B) shows no lane-change line. Two authored lines give no percentage: Running shoes' short shop line ("Faster lane changes") and Muddy's ("Slower lane changes for 60s").
 
 ## Card text
 
-- **Card text:** effect text is generated from the effects, so a numeric value edit updates it with no text edit. Authored strings that state an amount in words (for example "a spare treat" or "First card") assume their tuning value, so changing that value needs a text edit too. Check the result in the [data export](../../../shared/export/game-data.json).
+Effect text is generated from the effects, so a numeric value edit updates it with no text edit. Authored strings that state an amount in words (for example "a spare treat" or "First card") assume their tuning value, so changing that value needs a text edit too. Check the result in the [data export](../../../shared/export/game-data.json).
 
 The authored options are in [encounters](../../../src/data/encounters.ts) and [upgrades](../../../src/data/upgrades.ts).

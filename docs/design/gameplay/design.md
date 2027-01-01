@@ -27,83 +27,21 @@ See [Player copy](player-copy.md#voice) for writing, names and character voice.
 
 ## Rules
 
-The [Gameplay index](README.md#docs) lists the topic guides. The sections below point to their current rule references.
+The [Gameplay index](README.md#docs) lists the topic guides.
 
-### Screen and controls
-
-[Screen, steering and walk HUD](rules.md#screen-and-controls), [Navigation](rules.md#navigation), [End walk](rules.md#end-walk) and [Loading](rules.md#loading-and-updates).
-
-### The pack and hits
-
-[Formation and hits](pack.md#the-pack-and-hits).
-
-### Spawning
-
-[Spawn limits and reachability](neighbourhoods.md#spawning).
-
-### Pulls
-
-[Squirrel pulls](pack.md#pulls).
-
-### Resources
-
-[Cash, tips and pay](economy.md#cash), [Owner happiness](pack.md#owner-happiness) and [Change feedback](rules.md#feedback).
-
-### A walk
-
-[Walk lifecycle](rules.md#a-walk), [Forks](neighbourhoods.md#forks) and [Neighbourhoods](neighbourhoods.md#roster).
-
-### Choice cards
-
-[Choice cards](encounters.md#choice-cards).
-
-### Teaching, sound and settings
-
-[First-time hints](rules.md#first-time-hints), [Sound and settings](rules.md#sound-and-settings), [Buttons](rules.md#screen-and-controls) and [Navigation](rules.md#navigation).
-
-### Pickups
-
-[Pickups](encounters.md#pickups).
-
-### Dogs
-
-[Dogs and their size rules](pack.md#dogs).
-
-### Encounters and debuffs
-
-[Encounters and debuffs](encounters.md#encounters-and-debuffs).
-
-### Lucky finds
-
-[Lucky finds and gear drops](encounters.md#lucky-finds).
-
-### Distractions
-
-[Distractions](neighbourhoods.md#distractions).
-
-### Moving hazards
-
-[Mover archetypes and signature paths](neighbourhoods.md#moving-hazards).
-
-### Feedback
-
-[Walk feedback](rules.md#feedback).
-
-### Neighbourhood celebration
-
-[Celebrations](rules.md#neighbourhood-celebration).
-
-### Upgrade cards
-
-[Upgrade cards](encounters.md#upgrade-cards).
-
-### Walkers
-
-[Walkers, unlocks and perks](pack.md#walkers).
+| Topic                      | Rules                                                                                                                                                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Screen and controls        | [Screen, steering and walk HUD](rules.md#screen-and-controls), [Navigation](rules.md#navigation), [End walk](rules.md#end-walk), [Loading and updates](rules.md#loading-and-updates)                                                                |
+| Teaching, sound, settings  | [First-time hints](rules.md#first-time-hints), [Sound and settings](rules.md#sound-and-settings)                                                                                                                                                    |
+| A walk                     | [Walk lifecycle](rules.md#a-walk), [Forks](neighbourhoods.md#forks), [Neighbourhoods](neighbourhoods.md#roster), [Celebrations](rules.md#neighbourhood-celebration), [Walk feedback](rules.md#feedback)                                             |
+| Pack                       | [Dogs and their size rules](pack.md#dogs), [Walkers, unlocks and perks](pack.md#walkers), [Formation and hits](pack.md#the-pack-and-hits), [Squirrel pulls](pack.md#pulls)                                                                          |
+| Resources                  | [Cash, tips and pay](economy.md#cash), [Owner happiness](pack.md#owner-happiness)                                                                                                                                                                   |
+| Cards, debuffs and pickups | [Choice cards](encounters.md#choice-cards), [Encounters and debuffs](encounters.md#encounters-and-debuffs), [Pickups](encounters.md#pickups), [Lucky finds and gear drops](encounters.md#lucky-finds), [Upgrade cards](encounters.md#upgrade-cards) |
+| Road                       | [Spawn limits and reachability](neighbourhoods.md#spawning), [Moving hazards](neighbourhoods.md#moving-hazards), [Distractions](neighbourhoods.md#distractions)                                                                                     |
 
 ### Home screen and progression
 
-[Start and picker](economy.md#start-and-picker), [Pet shop and purchases](economy.md#pet-shop-and-purchases), [Logbook and achievements](economy.md#logbook-and-achievements) and [Updates](rules.md#loading-and-updates).
+[Start and picker](economy.md#start-and-picker), [Pet shop and purchases](economy.md#pet-shop-and-purchases), [Gear and Pocket](economy.md#gear-and-pocket), [Logbook and achievements](economy.md#logbook-and-achievements) and [Updates](rules.md#loading-and-updates).
 
 ### Spawning details
 
