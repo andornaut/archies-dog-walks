@@ -96,7 +96,7 @@ const BANDS = [
   },
   {
     band: "Entries",
-    rows: [["src/crash"], ["src/dataPage", "src/homePage", "src/main.ts"], ["src/startup.ts"]],
+    rows: [["src/crash"], ["src/homePage", "src/main.ts"], ["src/startup.ts"]],
   },
   {
     band: "Support",
