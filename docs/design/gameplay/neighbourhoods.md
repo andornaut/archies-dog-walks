@@ -39,7 +39,7 @@ The mix column names the main kinds a neighbourhood shares with others, not all 
 - Scroll speed and obstacle density rise gently each neighbourhood
 - Obstacles span lanes and rows (shapes in the data). None is wider than 3 lanes, every row leaves at least 2 lanes open, and obstacle rows leave room for the pack's full length.
 - The Distillery District has fixed obstacles 1 and 2 lanes wide. Every other neighbourhood has fixed obstacles of all three widths: at least one 1 lane wide, one 2 lanes wide and one 3 lanes wide
-- Obstacles, fixed and moving, go toward the lanes left clear longest, so no lane, the sides included, stays clear for long
+- Obstacles, fixed and moving, go first to the lanes left clear longest. The planner aims to keep every lane, the sides included, from staying clear for 20 seconds or more (see [Spawning details](#spawning-details))
 - The first neighbourhood's first obstacle reaches the pack about two seconds in at the soonest, so a walk never opens with a hit
 
 ## Moving hazards
@@ -52,7 +52,7 @@ Each obstacle uses its neighbourhood look, with any of its local skins equally l
   - An in-lane mover's cue shows as soon as its stretch of road comes into view, so it can last longer than 0.6 seconds.
 - **Hits and pickups:** a mover may pass over a tip or a treat, which stays where it is, and may end a move on a tip, but never on a treat or a lucky find, so those can always be grabbed without a hit. A mover's hit is its standing obstacle's hit.
 - **Only ahead of the pack:** once a mover reaches the pack's rows it makes no more moves, and nothing ever moves back up the road toward a pack that has passed it.
-- **Placement:** every kind starts in any lane, more often in the lanes left clear longest, so the sides are never safe (see [Spawning details](#spawning-details)).
+- **Placement:** every kind can start in any lane its movement allows, trying the lanes left clear longest first, so the sides are no safer than the middle (see [Spawning details](#spawning-details)).
 - **Randomness:** two movers of a kind can move differently.
   - **Speed:** each mover's speed varies by up to about 25% either way, a dart's by up to 40%. Where a dart sets off is drawn apart from its speed, so a slow or a fast one can come from high up or close.
   - **Timing:** each step or hop takes a little more or less time than the last, and the pause before each varies widely.
@@ -127,6 +127,7 @@ How the planner places the road so it keeps the [Spawning](#spawning) and [Movin
   - **Darts:** a dart may set off from a spot something else already holds, crossing over or past it, so a fixed obstacle may stand, and an in-lane mover may pass, where only a dart will cross. A dart that blocks a lane (any dart but a squirrel) never blocks the path while it meets the pack, and obstacles may stand on the row before its crossing like any other
   - **Full movement:** placement preserves the path, open lanes, screen caps and reaction gaps, counting every lane a stalker or shy hopper may step or hop into. A mover never loses its sideways movement so that more obstacles fit, and a signature path is never replaced with ordinary movement
   - **Lanes:** two in-lane movers may share a lane when they never meet, always at least a cell's length apart
+- **Lane balance:** in each row, an obstacle first tries the lane where it breaks up the longest clear stretch, and the last fixed obstacles go to lanes still clear for 20 seconds or more. This only orders the choices: a stretch stays clear when the other rules refuse every place in it. No lane should stay clear for 40 seconds in any neighbourhood
 - **Path:** each neighbourhood draws its path first: it holds each lane for at least 2 rows, its lane stays open in every row, and every lane it crosses to change lanes stays clear in the row before the change. It carries on from the last neighbourhood's lane, and a walk starts it in the pack's lane. Wherever lane-blocking spawns wall off a stretch of road in a row, that stretch keeps a lane no dart sweeps, so a pack that dodged into it is never trapped
 - **Quiet stretches:** at most 3 rows in a row come on screen with no lane-blocking obstacle in view. A quiet stretch from a neighbourhood's first row or to its last runs at most half that limit, rounded down (1 row), so two neighbourhoods' quiet ends never add up past it; a neighbourhood whose rows start in view (the walk's first) has none at its start
 - **Visible kind limits:** each hazardous obstacle kind has at most two visible logical instances, fixed and moving together; skins and directions share the same kind limit
